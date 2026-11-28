@@ -428,6 +428,7 @@ function sc_erp_ensure_v3_extensions(PDO $pdo): void
     sc_erp_seed_suppliers_and_cost_matrix($pdo);
     sc_erp_seed_staff_bonuses_allowances($pdo);
     sc_erp_ensure_online_seller_v37($pdo);
+    sc_erp_ensure_admin_portal_v38($pdo);
 }
 
 /**
@@ -5072,5 +5073,743 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
         'supplier_cost_egp' => $supplierCostEgp,
         'payment_status'    => $payStatus,
         'guest_account'     => $guestAcc,
+    ];
+}
+
+/* ==========================================================================================
+ * ERP v3.8 — MASTER BACKEND CONTROL PORTAL & SUPER-ADMIN ENGINE (`/admin` + APK Distribution)
+ * Enables Owners & Super-Admins to edit and control every setting, currency FX, trip/price/cost,
+ * supplier, hotel/pickup window, vessel, branch, user/password/commission, role permission,
+ * target/discount cap, and reservation directly from `/admin` or `/app`.
+ * ========================================================================================== */
+
+function sc_erp_ensure_admin_portal_v38(PDO $pdo): void
+{
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS app_system_settings (
+            setting_key TEXT PRIMARY KEY,
+            setting_val TEXT NOT NULL DEFAULT '',
+            updated_by TEXT NOT NULL DEFAULT 'SYSTEM',
+            updated_at TEXT NOT NULL DEFAULT ''
+        )"
+    );
+
+    $defaults = [
+        'app_name_en'                => 'Sea College Dive Club — Cloud ERP',
+        'app_name_ar'                => 'سي كوليدج دايف كلوب — منظومة الإدارة والتشغيل',
+        'official_whatsapp'          => '+20 11 14567886',
+        'official_email'             => 'info@seacollegediveclub.com',
+        'apk_version'                => '3.8.0',
+        'apk_download_url'           => 'https://seacollegediveclub.com/downloads/sea-college-erp.apk',
+        'apk_banner_enabled'         => '1',
+        'guest_auto_account_enabled' => '1',
+        'guest_auto_email_enabled'   => '1',
+        'global_announcement_en'     => '',
+        'global_announcement_ar'     => '',
+    ];
+    $insSet = $pdo->prepare('INSERT OR IGNORE INTO app_system_settings (setting_key, setting_val, updated_by, updated_at) VALUES (?,?,?,?)');
+    foreach ($defaults as $k => $v) {
+        $insSet->execute([$k, $v, 'SYSTEM', '2026-11-28T00:00:00Z']);
+    }
+
+    $haveMtcCols = array_flip(array_column($pdo->query('PRAGMA table_info(master_trips_catalog)')->fetchAll(), 'name'));
+    $mtcAddCols = [
+        'is_active'          => 'INTEGER NOT NULL DEFAULT 1',
+        'has_admin_override' => 'INTEGER NOT NULL DEFAULT 0',
+        'is_custom_trip'     => 'INTEGER NOT NULL DEFAULT 0',
+        'updated_by'         => "TEXT NOT NULL DEFAULT 'SYSTEM'",
+        'updated_at'         => "TEXT NOT NULL DEFAULT ''",
+    ];
+    foreach ($mtcAddCols as $col => $ddl) {
+        if (!isset($haveMtcCols[$col])) {
+            $pdo->exec("ALTER TABLE master_trips_catalog ADD COLUMN {$col} {$ddl}");
+        }
+    }
+}
+
+/**
+ * Fetch all system settings as an associative map.
+ *
+ * @return array<string,string>
+ */
+function sc_erp_get_system_settings(PDO $pdo): array
+{
+    sc_erp_ensure_admin_portal_v38($pdo);
+    $out = [];
+    foreach ($pdo->query('SELECT setting_key, setting_val FROM app_system_settings ORDER BY setting_key ASC')->fetchAll() as $r) {
+        $out[(string) $r['setting_key']] = (string) $r['setting_val'];
+    }
+    return $out;
+}
+
+/**
+ * Save one or more system settings in `app_system_settings`.
+ *
+ * @param array<string,mixed> $kv
+ * @return array<string,string>
+ */
+function sc_erp_save_system_settings(PDO $pdo, array $kv, string $actorUser): array
+{
+    sc_erp_ensure_admin_portal_v38($pdo);
+    $allowedKeys = [
+        'app_name_en', 'app_name_ar', 'official_whatsapp', 'official_email',
+        'apk_version', 'apk_download_url', 'apk_banner_enabled',
+        'guest_auto_account_enabled', 'guest_auto_email_enabled',
+        'global_announcement_en', 'global_announcement_ar',
+    ];
+    $now = gmdate('Y-m-d\TH:i:s\Z');
+    $st  = $pdo->prepare('INSERT OR REPLACE INTO app_system_settings (setting_key, setting_val, updated_by, updated_at) VALUES (?,?,?,?)');
+    foreach ($allowedKeys as $k) {
+        if (array_key_exists($k, $kv)) {
+            $val = trim((string) $kv[$k]);
+            $st->execute([$k, substr($val, 0, 500), $actorUser, $now]);
+        }
+    }
+    return sc_erp_get_system_settings($pdo);
+}
+
+/**
+ * Build the complete Backend Control Portal payload (`GET action=admin_control_portal`).
+ *
+ * @return array<string,mixed>
+ */
+function sc_erp_build_admin_control_overview(PDO $pdo): array
+{
+    sc_erp_ensure_admin_portal_v38($pdo);
+    $apkFile = ROOT_DIR . '/assets/erp/downloads/sea-college-erp.apk';
+    $apkExists = is_file($apkFile);
+    $apkSizeKb = $apkExists ? round(((int) filesize($apkFile)) / 1024, 1) : 0.0;
+    $apkSha256 = $apkExists ? (string) hash_file('sha256', $apkFile) : '';
+
+    $dbSizeMb = defined('SC_ERP_DB_PATH') && is_file(SC_ERP_DB_PATH)
+        ? round(((int) filesize(SC_ERP_DB_PATH)) / 1048576, 2)
+        : 0.0;
+
+    $rolePermMap = [];
+    foreach ($pdo->query('SELECT role_code, perm_code FROM role_permissions ORDER BY role_code, perm_code')->fetchAll() as $rp) {
+        $rc = (string) $rp['role_code'];
+        if (!isset($rolePermMap[$rc])) {
+            $rolePermMap[$rc] = [];
+        }
+        $rolePermMap[$rc][] = (string) $rp['perm_code'];
+    }
+
+    $whereOnl = sc_erp_online_seller_sql_where();
+    $systemKpis = [
+        'active_users_count'        => (int) $pdo->query("SELECT COUNT(*) FROM users WHERE is_active = 1 AND role_code != 'GUEST_CUSTOMER'")->fetchColumn(),
+        'sellers_count'             => (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role_code IN ('SALES_REP', 'ONLINE_SELLER') AND is_active = 1")->fetchColumn(),
+        'trips_count'               => (int) $pdo->query('SELECT COUNT(*) FROM master_trips_catalog')->fetchColumn(),
+        'active_trips_count'        => (int) $pdo->query('SELECT COUNT(*) FROM master_trips_catalog WHERE is_active = 1')->fetchColumn(),
+        'suppliers_count'           => (int) $pdo->query('SELECT COUNT(*) FROM suppliers_directory WHERE is_active = 1')->fetchColumn(),
+        'cost_items_count'          => (int) $pdo->query('SELECT COUNT(*) FROM trip_supplier_cost_items WHERE is_active = 1')->fetchColumn(),
+        'hotels_count'              => (int) $pdo->query('SELECT COUNT(*) FROM hotels_directory')->fetchColumn(),
+        'vessels_count'             => (int) $pdo->query('SELECT COUNT(*) FROM vessels')->fetchColumn(),
+        'branches_count'            => (int) $pdo->query('SELECT COUNT(*) FROM branches')->fetchColumn(),
+        'reservations_count'        => (int) $pdo->query('SELECT COUNT(*) FROM reservations_fact')->fetchColumn(),
+        'online_sales_count'        => (int) $pdo->query("SELECT COUNT(*) FROM reservations_fact WHERE {$whereOnl} AND booking_state = 'EXECUTED'")->fetchColumn(),
+        'guest_accounts_count'      => (int) $pdo->query('SELECT COUNT(*) FROM guest_customer_accounts')->fetchColumn(),
+        'audit_logs_count'          => (int) $pdo->query('SELECT COUNT(*) FROM audit_logs')->fetchColumn(),
+        'db_size_mb'                => $dbSizeMb,
+        'apk_available'             => $apkExists,
+        'apk_size_kb'               => $apkSizeKb,
+        'apk_sha256'                => $apkSha256,
+        'apk_package'               => 'com.seacollegediveclub.erp',
+        'apk_download_url'          => 'https://seacollegediveclub.com/downloads/sea-college-erp.apk',
+    ];
+
+    $users = $pdo->query(
+        "SELECT u.id, u.username, u.emp_code, u.display_name_en, u.display_name_ar,
+                u.job_title_en, u.job_title_ar, u.role_code, u.branch_scope, u.vessel_scope,
+                u.rep_scope, u.referral_code, u.phone, u.email, u.avatar_url, u.bio_notes,
+                u.default_comm_insheet_pct, u.default_comm_outside_pct, u.is_active, u.updated_at,
+                r.name_en AS role_name_en, r.name_ar AS role_name_ar
+         FROM users u
+         LEFT JOIN roles r ON r.role_code = u.role_code
+         WHERE u.role_code != 'GUEST_CUSTOMER'
+         ORDER BY CASE WHEN u.role_code = 'OWNER_ADMIN' THEN 0 WHEN u.role_code = 'ONLINE_SELLER' THEN 1 WHEN u.role_code = 'SALES_REP' THEN 2 ELSE 3 END, u.id ASC"
+    )->fetchAll();
+
+    return [
+        'ok'                   => true,
+        'system_kpis'          => $systemKpis,
+        'settings'             => sc_erp_get_system_settings($pdo),
+        'fx_rates_rows'        => $pdo->query('SELECT * FROM currencies_fx ORDER BY CASE currency WHEN "EUR" THEN 0 WHEN "USD" THEN 1 WHEN "GBP" THEN 2 ELSE 3 END')->fetchAll(),
+        'master_trips'         => $pdo->query('SELECT * FROM master_trips_catalog ORDER BY is_custom_trip DESC, category_code ASC, trip_code ASC')->fetchAll(),
+        'suppliers'            => $pdo->query('SELECT * FROM suppliers_directory ORDER BY supplier_code ASC')->fetchAll(),
+        'cost_items'           => $pdo->query('SELECT * FROM trip_supplier_cost_items ORDER BY category_group ASC, item_code ASC')->fetchAll(),
+        'hotels'               => $pdo->query('SELECT * FROM hotels_directory ORDER BY zone_code ASC, name_en ASC')->fetchAll(),
+        'vessels'              => $pdo->query('SELECT * FROM vessels ORDER BY code ASC')->fetchAll(),
+        'branches'             => $pdo->query('SELECT * FROM branches ORDER BY code ASC')->fetchAll(),
+        'users'                => $users,
+        'roles'                => $pdo->query("SELECT * FROM roles WHERE role_code != 'GUEST_CUSTOMER' ORDER BY hierarchy_level DESC")->fetchAll(),
+        'permissions'          => $pdo->query('SELECT * FROM permissions ORDER BY module ASC, perm_code ASC')->fetchAll(),
+        'role_permissions_map' => $rolePermMap,
+        'seller_targets'       => $pdo->query('SELECT * FROM seller_targets_config ORDER BY CASE WHEN seller_username = "__GLOBAL__" THEN 0 ELSE 1 END, seller_username ASC')->fetchAll(),
+        'recent_vouchers'      => $pdo->query(
+            "SELECT id, voucher_no, trip_date, period_month, branch_code, hotel_name, room_no, pickup_time,
+                    trip_name, adults, children, infants, total_pax, divers_names, guest_phone,
+                    sales_rep, seller_username, online_hub_source, vessel_code,
+                    estimated_revenue_egp, deposit_egp_equiv, rest_egp_equiv, supplier_cost_egp,
+                    payment_status, boarding_status, booking_state, source_file
+             FROM reservations_fact
+             ORDER BY CASE WHEN source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK' THEN 0 ELSE 1 END, trip_date DESC, id DESC
+             LIMIT 100"
+        )->fetchAll(),
+        'recent_audits'        => $pdo->query('SELECT * FROM audit_logs ORDER BY id DESC LIMIT 100')->fetchAll(),
+    ];
+}
+
+/**
+ * Update live exchange rates (`EUR`, `USD`, `GBP` -> `EGP`) in `currencies_fx`.
+ *
+ * @param array<string,mixed> $in
+ * @return array<string,float>
+ */
+function sc_erp_admin_save_fx_rates(PDO $pdo, array $in, string $actorUser): array
+{
+    $curFx = sc_erp_fx_rates($pdo);
+    $eur = isset($in['EUR']) && (float) $in['EUR'] > 1.0 ? round((float) $in['EUR'], 4) : $curFx['EUR'];
+    $usd = isset($in['USD']) && (float) $in['USD'] > 1.0 ? round((float) $in['USD'], 4) : $curFx['USD'];
+    $gbp = isset($in['GBP']) && (float) $in['GBP'] > 1.0 ? round((float) $in['GBP'], 4) : $curFx['GBP'];
+    $now = gmdate('Y-m-d\TH:i:s\Z');
+
+    $rows = [
+        ['EGP', 'EGP', 1.0, round(1.0 / $eur, 6), $now],
+        ['EUR', '€', $eur, 1.0, $now],
+        ['USD', '$', $usd, round($usd / $eur, 6), $now],
+        ['GBP', '£', $gbp, round($gbp / $eur, 6), $now],
+    ];
+    $st = $pdo->prepare('INSERT OR REPLACE INTO currencies_fx (currency, symbol, rate_to_egp, rate_to_eur, updated_at) VALUES (?,?,?,?,?)');
+    foreach ($rows as $r) {
+        $st->execute($r);
+    }
+    return sc_erp_fx_rates($pdo);
+}
+
+/**
+ * Create, update, toggle active state, or delete a custom trip in `master_trips_catalog` + `products_catalog`.
+ *
+ * @param array<string,mixed> $in
+ * @return array<string,mixed>
+ */
+function sc_erp_admin_save_master_trip(PDO $pdo, array $in, string $actorUser): array
+{
+    sc_erp_ensure_admin_portal_v38($pdo);
+    $mode = strtolower(trim((string) ($in['op'] ?? 'save')));
+    $rawCode = trim((string) ($in['trip_code'] ?? ''));
+    $code = strtolower((string) preg_replace('/[^a-zA-Z0-9_-]/', '-', $rawCode));
+    if ($code === '') {
+        throw new InvalidArgumentException('Trip code is required');
+    }
+
+    if ($mode === 'delete') {
+        $chk = $pdo->prepare('SELECT is_custom_trip FROM master_trips_catalog WHERE trip_code = ? LIMIT 1');
+        $chk->execute([$code]);
+        $row = $chk->fetch();
+        if (!$row) {
+            throw new InvalidArgumentException('Trip not found');
+        }
+        if ((int) ($row['is_custom_trip'] ?? 0) === 1) {
+            $pdo->prepare('DELETE FROM master_trips_catalog WHERE trip_code = ?')->execute([$code]);
+            $pdo->prepare('DELETE FROM products_catalog WHERE code = ?')->execute([$code]);
+            return ['trip_code' => $code, 'deleted' => true];
+        }
+        $pdo->prepare('UPDATE master_trips_catalog SET is_active = 0, updated_by = ?, updated_at = ? WHERE trip_code = ?')
+            ->execute([$actorUser, gmdate('Y-m-d\TH:i:s\Z'), $code]);
+        return ['trip_code' => $code, 'deleted' => false, 'deactivated' => true];
+    }
+
+    $exSt = $pdo->prepare('SELECT * FROM master_trips_catalog WHERE trip_code = ? LIMIT 1');
+    $exSt->execute([$code]);
+    $existing = $exSt->fetch() ?: null;
+
+    if ($mode === 'toggle_active' && $existing) {
+        $nextAct = isset($in['is_active']) ? ((int) $in['is_active'] ? 1 : 0) : ((int) $existing['is_active'] ? 0 : 1);
+        $pdo->prepare('UPDATE master_trips_catalog SET is_active = ?, updated_by = ?, updated_at = ? WHERE trip_code = ?')
+            ->execute([$nextAct, $actorUser, gmdate('Y-m-d\TH:i:s\Z'), $code]);
+        return ['trip_code' => $code, 'is_active' => $nextAct];
+    }
+
+    $nameEn = trim((string) ($in['unified_name_en'] ?? ($existing['unified_name_en'] ?? '')));
+    if ($nameEn === '') {
+        throw new InvalidArgumentException('English trip name is required');
+    }
+    $nameAr   = trim((string) ($in['unified_name_ar'] ?? ($existing['unified_name_ar'] ?? $nameEn)));
+    $catCode  = trim((string) ($in['category_code'] ?? ($existing['category_code'] ?? 'EXCURSIONS')));
+    $supCode  = strtoupper(trim((string) ($in['supplier_code'] ?? ($existing['supplier_code'] ?? 'SEA_COLLEGE'))));
+    $supName  = trim((string) ($in['supplier_name'] ?? ($existing['supplier_name'] ?? 'Sea College Dive Club')));
+    $saleMode = strtoupper(trim((string) ($in['sale_mode'] ?? ($existing['sale_mode'] ?? 'INSHEET'))));
+    if (!in_array($saleMode, ['INSHEET', 'OUT_SIDE'], true)) {
+        $saleMode = 'INSHEET';
+    }
+    $commRate = $saleMode === 'OUT_SIDE' ? 0.25 : 0.10;
+    if (isset($in['comm_rate']) && is_numeric($in['comm_rate'])) {
+        $commRate = max(0.0, min(0.80, (float) $in['comm_rate']));
+    }
+
+    $adlEur  = max(0.0, round((float) ($in['adult_sell_eur'] ?? ($existing['adult_sell_eur'] ?? 35.0)), 2));
+    $chdEur  = max(0.0, round((float) ($in['child_sell_eur'] ?? ($existing['child_sell_eur'] ?? round($adlEur * 0.5, 2))), 2));
+    $infEur  = max(0.0, round((float) ($in['infant_sell_eur'] ?? ($existing['infant_sell_eur'] ?? 0.0)), 2));
+    $adlCost = max(0.0, round((float) ($in['adult_cost_egp'] ?? ($existing['adult_cost_egp'] ?? 0.0)), 2));
+    $chdCost = max(0.0, round((float) ($in['child_cost_egp'] ?? ($existing['child_cost_egp'] ?? 0.0)), 2));
+    $infCost = max(0.0, round((float) ($in['infant_cost_egp'] ?? ($existing['infant_cost_egp'] ?? 0.0)), 2));
+    $cover   = sc_erp_resolve_asset_webp((string) ($in['cover_webp'] ?? ($existing['cover_webp'] ?? '')));
+    $isAct   = array_key_exists('is_active', $in) ? ((int) $in['is_active'] ? 1 : 0) : (int) ($existing['is_active'] ?? 1);
+    $isCust  = $existing ? (int) ($existing['is_custom_trip'] ?? 0) : 1;
+    $isWebPub= $existing ? (int) ($existing['is_website_public'] ?? 0) : 0;
+    $aliases = $existing ? (string) ($existing['aliases_json'] ?? '[]') : (json_encode([$nameEn, $nameAr], JSON_UNESCAPED_UNICODE) ?: '[]');
+    $now     = gmdate('Y-m-d\TH:i:s\Z');
+
+    $pdo->prepare(
+        'INSERT OR REPLACE INTO master_trips_catalog
+         (trip_code, unified_name_en, unified_name_ar, category_code, supplier_code, supplier_name,
+          sale_mode, comm_rate, adult_sell_eur, child_sell_eur, infant_sell_eur,
+          adult_cost_egp, child_cost_egp, infant_cost_egp, is_website_public, cover_webp, aliases_json,
+          is_active, has_admin_override, is_custom_trip, updated_by, updated_at)
+         VALUES (?,?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?,?, ?,1,?,?,?)'
+    )->execute([
+        $code, $nameEn, $nameAr, $catCode, $supCode, $supName,
+        $saleMode, $commRate, $adlEur, $chdEur, $infEur,
+        $adlCost, $chdCost, $infCost, $isWebPub, $cover, $aliases,
+        $isAct, $isCust, $actorUser, $now,
+    ]);
+
+    // Sync `products_catalog` so New Voucher dropdown & Workspace Catalog stay 100% updated!
+    $fx = sc_erp_fx_rates($pdo);
+    $estEgp = round($adlEur * ($fx['EUR'] ?? 57.0), 2);
+    $pEx = $pdo->prepare('SELECT code FROM products_catalog WHERE code = ? LIMIT 1');
+    $pEx->execute([$code]);
+    if ($pEx->fetchColumn()) {
+        $pdo->prepare('UPDATE products_catalog SET name_en = ?, name_ar = ?, category_group = ?, price_eur = ?, price_egp_est = ?, direct_cogs_egp_est = ? WHERE code = ?')
+            ->execute([$nameEn, $nameAr, strtolower($catCode), $adlEur, $estEgp, $adlCost, $code]);
+    } else {
+        $pdo->prepare(
+            'INSERT INTO products_catalog (code, section, slug, category_group, name_en, name_ar, price_eur, price_egp_est, direct_cost_ratio, direct_cogs_egp_est, duration, is_popular, requires_padi_pic)
+             VALUES (?,?,?,?,?,?,?,?,0.32,?,?,0,0)'
+        )->execute([$code, 'tours', $code, strtolower($catCode), $nameEn, $nameAr, $adlEur, $estEgp, $adlCost, 'Full Day']);
+    }
+
+    return [
+        'trip_code'       => $code,
+        'unified_name_en' => $nameEn,
+        'adult_sell_eur'  => $adlEur,
+        'adult_cost_egp'  => $adlCost,
+        'is_active'       => $isAct,
+        'is_custom_trip'  => $isCust,
+    ];
+}
+
+/**
+ * Create or update a Sharm El Sheikh hotel & pickup window in `hotels_directory`.
+ *
+ * @param array<string,mixed> $in
+ * @return array<string,mixed>
+ */
+function sc_erp_admin_save_hotel(PDO $pdo, array $in): array
+{
+    $nameEn = trim((string) ($in['name_en'] ?? ''));
+    if ($nameEn === '') {
+        throw new InvalidArgumentException('Hotel name is required');
+    }
+    $rawCode = trim((string) ($in['code'] ?? ''));
+    $code = strtoupper((string) preg_replace('/[^a-zA-Z0-9_]/', '_', $rawCode !== '' ? $rawCode : ('HTL_' . substr(preg_replace('/[^a-zA-Z0-9]/', '', $nameEn), 0, 14))));
+    if ($code === '') {
+        $code = 'HTL_' . strtoupper(bin2hex(random_bytes(3)));
+    }
+    $zoneMap = [
+        'montazah'   => ['Montazah & Ras Nasrani', 'المنتزه ورأس نصراني', '08:10–08:20', '2–5 min'],
+        'sharks_bay' => ['Sharks Bay & SOHO Square', 'شاركس باي وسوهو سكوير', '08:00–08:10', '5–10 min'],
+        'nabq'       => ['Nabq Bay', 'خليج نبق', '07:40–07:55', '15–20 min'],
+        'naama_bay'  => ['Naama Bay', 'خليج نعمة', '07:45–08:00', '15–18 min'],
+        'hadaba'     => ['Hadaba & Ras Um Sid', 'الهضبة ورأس أم سيد', '07:30–07:45', '20–25 min'],
+        'old_market' => ['Old Market & Hay El Nour', 'السوق القديم وحي النور', '07:30–07:45', '20–25 min'],
+    ];
+    $zCode = strtolower(trim((string) ($in['zone_code'] ?? 'montazah')));
+    $zMeta = $zoneMap[$zCode] ?? $zoneMap['montazah'];
+    $zEn   = trim((string) ($in['zone_label_en'] ?? '')) ?: $zMeta[0];
+    $zAr   = trim((string) ($in['zone_label_ar'] ?? '')) ?: $zMeta[1];
+    $pick  = trim((string) ($in['pickup_window'] ?? '')) ?: $zMeta[2];
+    $drive = trim((string) ($in['drive_duration_en'] ?? '')) ?: $zMeta[3];
+    $onsite= !empty($in['is_onsite']) ? 1 : 0;
+
+    $pdo->prepare(
+        'INSERT OR REPLACE INTO hotels_directory (code, name_en, zone_code, zone_label_en, zone_label_ar, pickup_window, drive_duration_en, is_onsite)
+         VALUES (?,?,?,?,?,?,?,?)'
+    )->execute([$code, $nameEn, $zCode, $zEn, $zAr, $pick, $drive, $onsite]);
+
+    return ['code' => $code, 'name_en' => $nameEn, 'zone_code' => $zCode, 'pickup_window' => $pick];
+}
+
+function sc_erp_admin_delete_hotel(PDO $pdo, string $code): void
+{
+    $c = trim($code);
+    if ($c === '') {
+        throw new InvalidArgumentException('Hotel code required');
+    }
+    $pdo->prepare('DELETE FROM hotels_directory WHERE code = ?')->execute([$c]);
+}
+
+/**
+ * Create or update a yacht / speedboat / charter vessel in `vessels`.
+ *
+ * @param array<string,mixed> $in
+ * @return array<string,mixed>
+ */
+function sc_erp_admin_save_vessel(PDO $pdo, array $in): array
+{
+    $code = strtoupper((string) preg_replace('/[^a-zA-Z0-9_]/', '_', trim((string) ($in['code'] ?? ''))));
+    $nameEn = trim((string) ($in['name_en'] ?? ''));
+    if ($code === '' || $nameEn === '') {
+        throw new InvalidArgumentException('Vessel code and English name are required');
+    }
+    $nameAr  = trim((string) ($in['name_ar'] ?? $nameEn));
+    $vType   = strtoupper(trim((string) ($in['vessel_type'] ?? 'YACHT')));
+    $maxPax  = max(1, (int) ($in['max_pax'] ?? 36));
+    $ownStr  = trim((string) ($in['ownership_structure'] ?? 'Sea College Fleet'));
+    $partner = trim((string) ($in['partner_name'] ?? 'Sea College'));
+    $pQirat  = max(0, min(24, (int) ($in['partner_qirat'] ?? 0)));
+    $scQirat = max(0, min(24, (int) ($in['sea_college_qirat'] ?? (24 - $pQirat))));
+    $rentEgp = max(0.0, round((float) ($in['monthly_fixed_rent_egp'] ?? 0.0), 2));
+    $status  = strtoupper(trim((string) ($in['status'] ?? 'ACTIVE')));
+    if (!in_array($status, ['ACTIVE', 'DRYDOCK', 'INACTIVE'], true)) {
+        $status = 'ACTIVE';
+    }
+
+    $exSt = $pdo->prepare('SELECT * FROM vessels WHERE code = ? LIMIT 1');
+    $exSt->execute([$code]);
+    $ex = $exSt->fetch() ?: [];
+
+    $pdo->prepare(
+        'INSERT OR REPLACE INTO vessels
+         (code, name_en, name_ar, vessel_type, max_pax, ownership_structure, partner_name,
+          partner_qirat, sea_college_qirat, monthly_fixed_rent_egp,
+          drydock_capex_total_egp, drydock_sea_college_share_egp, drydock_partner_share_egp, status)
+         VALUES (?,?,?,?,?,?,?,?,?,?, ?,?,?,?)'
+    )->execute([
+        $code, $nameEn, $nameAr, $vType, $maxPax, $ownStr, $partner,
+        $pQirat, $scQirat, $rentEgp,
+        (float) ($in['drydock_capex_total_egp'] ?? ($ex['drydock_capex_total_egp'] ?? 0.0)),
+        (float) ($in['drydock_sea_college_share_egp'] ?? ($ex['drydock_sea_college_share_egp'] ?? 0.0)),
+        (float) ($in['drydock_partner_share_egp'] ?? ($ex['drydock_partner_share_egp'] ?? 0.0)),
+        $status,
+    ]);
+
+    return ['code' => $code, 'name_en' => $nameEn, 'max_pax' => $maxPax, 'status' => $status];
+}
+
+/**
+ * Create or update a company branch in `branches`.
+ *
+ * @param array<string,mixed> $in
+ * @return array<string,mixed>
+ */
+function sc_erp_admin_save_branch(PDO $pdo, array $in): array
+{
+    $code = strtoupper((string) preg_replace('/[^a-zA-Z0-9_]/', '_', trim((string) ($in['code'] ?? ''))));
+    $nameEn = trim((string) ($in['name_en'] ?? ''));
+    if ($code === '' || $nameEn === '') {
+        throw new InvalidArgumentException('Branch code and name are required');
+    }
+    $nameAr = trim((string) ($in['name_ar'] ?? $nameEn));
+    $loc    = trim((string) ($in['location'] ?? 'Sharm El Sheikh'));
+    $isAct  = array_key_exists('is_active', $in) ? ((int) $in['is_active'] ? 1 : 0) : 1;
+
+    $pdo->prepare('INSERT OR REPLACE INTO branches (code, name_en, name_ar, location, is_active) VALUES (?,?,?,?,?)')
+        ->execute([$code, $nameEn, $nameAr, $loc, $isAct]);
+
+    return ['code' => $code, 'name_en' => $nameEn, 'is_active' => $isAct];
+}
+
+/**
+ * Super-Admin User Account Create / Edit / Password Reset / Commission % / Activate-Suspend controller.
+ *
+ * @param array<string,mixed> $in
+ * @param array<string,mixed> $actor
+ * @return array<string,mixed>
+ */
+function sc_erp_admin_manage_user(PDO $pdo, array $in, array $actor): array
+{
+    $mode = strtolower(trim((string) ($in['mode'] ?? 'update')));
+    $username = strtolower(trim((string) ($in['username'] ?? '')));
+    $username = (string) preg_replace('/[^a-z0-9._-]/', '', $username);
+    if ($username === '' || strlen($username) < 3) {
+        throw new InvalidArgumentException('Valid username (>= 3 chars) is required');
+    }
+
+    // Guard against B2B tour agency names ever being provisioned in `users` (`T2_F3_02`)
+    $b2bForbidden = ['SHARM GATE', 'SHARM_GATE', 'I DIVE', 'IDIVE', 'DISCOVERY', 'RED SEA MARINE', 'CRAZY SHARK', 'ABO SAMAHA', 'PALMA'];
+    $checkBlob = strtoupper($username . ' ' . ($in['display_name_en'] ?? '') . ' ' . ($in['rep_scope'] ?? ''));
+    foreach ($b2bForbidden as $bad) {
+        if (str_contains($checkBlob, $bad)) {
+            throw new InvalidArgumentException("B2B tour agency '{$bad}' belongs in Accounts Hub (CLIENT_AR), not human staff logins");
+        }
+    }
+
+    $now = gmdate('Y-m-d\TH:i:s\Z');
+    if ($mode === 'create') {
+        $chk = $pdo->prepare('SELECT id FROM users WHERE LOWER(username) = ? LIMIT 1');
+        $chk->execute([$username]);
+        if ($chk->fetchColumn()) {
+            throw new InvalidArgumentException("Username '{$username}' already exists");
+        }
+        $initPass = trim((string) ($in['new_password'] ?? ''));
+        if (strlen($initPass) < 6) {
+            throw new InvalidArgumentException('Initial password must be at least 6 characters');
+        }
+        $roleCode = strtoupper(trim((string) ($in['role_code'] ?? 'DIVE_INSTRUCTOR')));
+        $nameEn   = trim((string) ($in['display_name_en'] ?? $username));
+        $nameAr   = trim((string) ($in['display_name_ar'] ?? $nameEn));
+        $titleEn  = trim((string) ($in['job_title_en'] ?? $roleCode));
+        $titleAr  = trim((string) ($in['job_title_ar'] ?? $titleEn));
+        $branch   = strtoupper(trim((string) ($in['branch_scope'] ?? 'CYRENE')));
+        $vessel   = strtoupper(trim((string) ($in['vessel_scope'] ?? 'ALL')));
+        $repScope = strtoupper(trim((string) ($in['rep_scope'] ?? '')));
+        $refCode  = strtolower((string) preg_replace('/[^a-z0-9]/', '', (string) ($in['referral_code'] ?? '')));
+        $inPct    = isset($in['default_comm_insheet_pct']) ? max(0.0, min(0.80, (float) $in['default_comm_insheet_pct'])) : 0.10;
+        $outPct   = isset($in['default_comm_outside_pct']) ? max(0.0, min(0.80, (float) $in['default_comm_outside_pct'])) : 0.25;
+        $empCode  = 'EMP_' . strtoupper(substr(bin2hex(random_bytes(2)), 0, 4));
+
+        $pdo->prepare(
+            'INSERT INTO users
+             (username, password_hash, pin_hint, emp_code, display_name_en, display_name_ar,
+              role_code, branch_scope, vessel_scope, rep_scope, is_active, created_at,
+              job_title_en, job_title_ar, phone, email, avatar_url, bio_notes, updated_at,
+              referral_code, default_comm_insheet_pct, default_comm_outside_pct)
+             VALUES (?,?,?, ?,?,?, ?,?,?,?,1,?, ?,?,?,?, "", "", ?, ?,?,?)'
+        )->execute([
+            $username,
+            password_hash($initPass, PASSWORD_DEFAULT),
+            'Staff Login',
+            $empCode,
+            $nameEn,
+            $nameAr,
+            $roleCode,
+            $branch,
+            $vessel,
+            $repScope,
+            $now,
+            $titleEn,
+            $titleAr,
+            trim((string) ($in['phone'] ?? '')),
+            trim((string) ($in['email'] ?? '')),
+            $now,
+            $refCode,
+            $inPct,
+            $outPct,
+        ]);
+        return ['username' => $username, 'created' => true, 'role_code' => $roleCode];
+    }
+
+    $uSt = $pdo->prepare('SELECT * FROM users WHERE LOWER(username) = ? LIMIT 1');
+    $uSt->execute([$username]);
+    $u = $uSt->fetch();
+    if (!$u) {
+        throw new InvalidArgumentException("User '{$username}' not found");
+    }
+
+    $isSelf = strtolower((string) ($actor['username'] ?? '')) === $username;
+    if ($mode === 'delete') {
+        if ($isSelf || in_array((string) $u['role_code'], ['OWNER_ADMIN', 'ONLINE_SELLER'], true)) {
+            throw new InvalidArgumentException('Core Owner / Online accounts cannot be deleted');
+        }
+        $vChk = $pdo->prepare('SELECT COUNT(*) FROM reservations_fact WHERE LOWER(seller_username) = ?');
+        $vChk->execute([$username]);
+        if ((int) $vChk->fetchColumn() > 0) {
+            $pdo->prepare('UPDATE users SET is_active = 0, updated_at = ? WHERE id = ?')->execute([$now, (int) $u['id']]);
+            return ['username' => $username, 'deleted' => false, 'deactivated' => true];
+        }
+        $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([(int) $u['id']]);
+        return ['username' => $username, 'deleted' => true];
+    }
+
+    $nextActive = array_key_exists('is_active', $in) ? ((int) $in['is_active'] ? 1 : 0) : (int) $u['is_active'];
+    if ($isSelf && $nextActive === 0) {
+        throw new InvalidArgumentException('You cannot deactivate your own active Owner account');
+    }
+
+    $roleCode = !empty($in['role_code']) ? strtoupper(trim((string) $in['role_code'])) : (string) $u['role_code'];
+    if ($isSelf && $roleCode !== 'OWNER_ADMIN') {
+        throw new InvalidArgumentException('You cannot downgrade your own Owner role');
+    }
+
+    $nameEn   = isset($in['display_name_en']) && trim((string) $in['display_name_en']) !== '' ? trim((string) $in['display_name_en']) : (string) $u['display_name_en'];
+    $nameAr   = isset($in['display_name_ar']) && trim((string) $in['display_name_ar']) !== '' ? trim((string) $in['display_name_ar']) : (string) $u['display_name_ar'];
+    $titleEn  = array_key_exists('job_title_en', $in) ? trim((string) $in['job_title_en']) : (string) $u['job_title_en'];
+    $titleAr  = array_key_exists('job_title_ar', $in) ? trim((string) $in['job_title_ar']) : (string) $u['job_title_ar'];
+    $phone    = array_key_exists('phone', $in) ? trim((string) $in['phone']) : (string) $u['phone'];
+    $email    = array_key_exists('email', $in) ? trim((string) $in['email']) : (string) $u['email'];
+    $branch   = !empty($in['branch_scope']) ? strtoupper(trim((string) $in['branch_scope'])) : (string) $u['branch_scope'];
+    $vessel   = !empty($in['vessel_scope']) ? strtoupper(trim((string) $in['vessel_scope'])) : (string) $u['vessel_scope'];
+    $repScope = array_key_exists('rep_scope', $in) ? strtoupper(trim((string) $in['rep_scope'])) : (string) $u['rep_scope'];
+    $refCode  = array_key_exists('referral_code', $in) ? strtolower((string) preg_replace('/[^a-z0-9]/', '', (string) $in['referral_code'])) : (string) $u['referral_code'];
+    $inPct    = isset($in['default_comm_insheet_pct']) && is_numeric($in['default_comm_insheet_pct']) ? max(0.0, min(0.80, (float) $in['default_comm_insheet_pct'])) : (float) $u['default_comm_insheet_pct'];
+    $outPct   = isset($in['default_comm_outside_pct']) && is_numeric($in['default_comm_outside_pct']) ? max(0.0, min(0.80, (float) $in['default_comm_outside_pct'])) : (float) $u['default_comm_outside_pct'];
+
+    $pwHash = (string) $u['password_hash'];
+    $pwReset = false;
+    if (!empty($in['new_password'])) {
+        $newPw = trim((string) $in['new_password']);
+        if (strlen($newPw) < 6) {
+            throw new InvalidArgumentException('New password must be at least 6 characters');
+        }
+        $pwHash = password_hash($newPw, PASSWORD_DEFAULT);
+        $pwReset = true;
+    }
+
+    $pdo->prepare(
+        'UPDATE users
+         SET password_hash = ?, display_name_en = ?, display_name_ar = ?,
+             job_title_en = ?, job_title_ar = ?, phone = ?, email = ?,
+             role_code = ?, branch_scope = ?, vessel_scope = ?, rep_scope = ?,
+             referral_code = ?, default_comm_insheet_pct = ?, default_comm_outside_pct = ?,
+             is_active = ?, updated_at = ?
+         WHERE id = ?'
+    )->execute([
+        $pwHash, $nameEn, $nameAr,
+        $titleEn, $titleAr, $phone, $email,
+        $roleCode, $branch, $vessel, $repScope,
+        $refCode, $inPct, $outPct,
+        $nextActive, $now,
+        (int) $u['id'],
+    ]);
+
+    return [
+        'username'       => $username,
+        'role_code'      => $roleCode,
+        'is_active'      => $nextActive,
+        'password_reset' => $pwReset,
+    ];
+}
+
+/**
+ * Update RBAC permission assignments (`role_permissions`) for a role.
+ *
+ * @param list<string> $permCodes
+ * @return array<string,mixed>
+ */
+function sc_erp_admin_save_role_permissions(PDO $pdo, string $roleCode, array $permCodes): array
+{
+    $rc = strtoupper(trim($roleCode));
+    if ($rc === '') {
+        throw new InvalidArgumentException('Role code required');
+    }
+    $validPerms = array_flip(array_column($pdo->query('SELECT perm_code FROM permissions')->fetchAll(), 'perm_code'));
+    $clean = [];
+    foreach ($permCodes as $pc) {
+        $p = trim((string) $pc);
+        if (isset($validPerms[$p])) {
+            $clean[$p] = true;
+        }
+    }
+    if ($rc === 'OWNER_ADMIN') {
+        $clean['bi.view_executive'] = true;
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('DELETE FROM role_permissions WHERE role_code = ?')->execute([$rc]);
+        $ins = $pdo->prepare('INSERT INTO role_permissions (role_code, perm_code) VALUES (?,?)');
+        foreach (array_keys($clean) as $p) {
+            $ins->execute([$rc, $p]);
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+
+    return ['role_code' => $rc, 'permissions' => array_keys($clean)];
+}
+
+/**
+ * Master Reservation Override / Edit / Void / Delete (for live test rows) from Backend Control Portal.
+ *
+ * @param array<string,mixed> $in
+ * @param array<string,mixed> $actor
+ * @return array<string,mixed>
+ */
+function sc_erp_admin_override_reservation(PDO $pdo, array $in, array $actor): array
+{
+    $id   = (int) ($in['id'] ?? 0);
+    $voNo = trim((string) ($in['voucher_no'] ?? ''));
+    $st   = $id > 0
+        ? $pdo->prepare('SELECT * FROM reservations_fact WHERE id = ? LIMIT 1')
+        : $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? LIMIT 1');
+    $st->execute([$id > 0 ? $id : $voNo]);
+    $row = $st->fetch();
+    if (!$row) {
+        throw new InvalidArgumentException('Reservation not found');
+    }
+
+    $resId = (int) $row['id'];
+    $vCode = (string) $row['voucher_no'];
+    $op    = strtolower(trim((string) ($in['op'] ?? 'update')));
+
+    if ($op === 'delete_live') {
+        $src = (string) ($row['source_file'] ?? '');
+        if (!str_starts_with($src, 'LIVE_') && $src !== 'SELLER_SHARE_LINK') {
+            throw new InvalidArgumentException('Historical audited sheet rows cannot be hard-deleted; mark CANCELLED instead');
+        }
+        $pdo->prepare('DELETE FROM reservations_fact WHERE id = ?')->execute([$resId]);
+        $pdo->prepare('DELETE FROM seller_commissions_ledger WHERE voucher_no = ?')->execute([$vCode]);
+        return ['voucher_no' => $vCode, 'deleted' => true];
+    }
+
+    $tripDate = isset($in['trip_date']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $in['trip_date'])
+        ? (string) $in['trip_date']
+        : (string) $row['trip_date'];
+    [$wk, $mo, $qr, $yr] = sc_erp_period_parts($tripDate);
+
+    $guestName = array_key_exists('divers_names', $in) ? trim((string) $in['divers_names']) : (string) $row['divers_names'];
+    $tripName  = array_key_exists('trip_name', $in) ? trim((string) $in['trip_name']) : (string) $row['trip_name'];
+    $hotel     = array_key_exists('hotel_name', $in) ? trim((string) $in['hotel_name']) : (string) $row['hotel_name'];
+    $room      = array_key_exists('room_no', $in) ? trim((string) $in['room_no']) : (string) $row['room_no'];
+    $pickup    = array_key_exists('pickup_time', $in) ? trim((string) $in['pickup_time']) : (string) $row['pickup_time'];
+    $vessel    = array_key_exists('vessel_code', $in) ? strtoupper(trim((string) $in['vessel_code'])) : (string) $row['vessel_code'];
+    $adults    = array_key_exists('adults', $in) ? max(0, (int) $in['adults']) : (int) $row['adults'];
+    $children  = array_key_exists('children', $in) ? max(0, (int) $in['children']) : (int) $row['children'];
+    $infants   = array_key_exists('infants', $in) ? max(0, (int) $in['infants']) : (int) $row['infants'];
+    $totPax    = max(0, $adults + $children + $infants);
+
+    $revEgp    = array_key_exists('estimated_revenue_egp', $in) ? max(0.0, round((float) $in['estimated_revenue_egp'], 2)) : (float) $row['estimated_revenue_egp'];
+    $depEgp    = array_key_exists('deposit_egp_equiv', $in) ? max(0.0, round((float) $in['deposit_egp_equiv'], 2)) : (float) $row['deposit_egp_equiv'];
+    $restEgp   = array_key_exists('rest_egp_equiv', $in) ? max(0.0, round((float) $in['rest_egp_equiv'], 2)) : (float) $row['rest_egp_equiv'];
+    $costEgp   = array_key_exists('supplier_cost_egp', $in) ? max(0.0, round((float) $in['supplier_cost_egp'], 2)) : (float) $row['supplier_cost_egp'];
+    $payStat   = !empty($in['payment_status']) ? strtoupper(trim((string) $in['payment_status'])) : ($restEgp <= 0.5 ? 'PAID' : 'OPEN_REST');
+    $boardStat = !empty($in['boarding_status']) ? strtoupper(trim((string) $in['boarding_status'])) : (string) $row['boarding_status'];
+    $bookState = !empty($in['booking_state']) ? strtoupper(trim((string) $in['booking_state'])) : (string) $row['booking_state'];
+
+    $pdo->prepare(
+        'UPDATE reservations_fact
+         SET trip_date = ?, period_week = ?, period_month = ?, period_quarter = ?, period_year = ?,
+             divers_names = ?, trip_name = ?, hotel_name = ?, room_no = ?, pickup_time = ?, vessel_code = ?,
+             adults = ?, children = ?, infants = ?, total_pax = ?,
+             estimated_revenue_egp = ?, actual_paid_total_egp = ?, deposit_egp_equiv = ?, rest_egp_equiv = ?,
+             supplier_cost_egp = ?, estimated_cogs_egp = ?, estimated_profit_egp = ?,
+             payment_status = ?, boarding_status = ?, booking_state = ?,
+             has_modification = 1, modification_summary = ?
+         WHERE id = ?'
+    )->execute([
+        $tripDate, $wk, $mo, $qr, $yr,
+        $guestName, $tripName, $hotel, $room, $pickup, $vessel,
+        $adults, $children, $infants, $totPax,
+        $revEgp, $revEgp, $depEgp, $restEgp,
+        $costEgp, $costEgp, round($revEgp - $costEgp, 2),
+        $payStat, $boardStat, $bookState,
+        'Admin Portal Override by ' . (string) ($actor['username'] ?? 'admin'),
+        $resId,
+    ]);
+
+    if (str_starts_with($bookState, 'CANCEL')) {
+        $pdo->prepare("UPDATE seller_commissions_ledger SET status = 'REVERSED_CANCELLED' WHERE voucher_no = ?")->execute([$vCode]);
+    }
+
+    return [
+        'id'            => $resId,
+        'voucher_no'    => $vCode,
+        'booking_state' => $bookState,
+        'revenue_egp'   => $revEgp,
     ];
 }

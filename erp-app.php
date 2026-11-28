@@ -334,16 +334,18 @@ $csrf = csrf_token();
     <div>
       <div class="brand-overline">
         <span>⚓ PADI 5★ DIVE RESORT • CDWS SHARM EL SHEIKH</span>
-        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">🚀 v3.5 LIVE</span>
+        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">🚀 v3.8 LIVE</span>
       </div>
       <h1 id="appTitle">SEA COLLEGE DIVE CLUB — Ecosystem &amp; Concierge</h1>
       <p id="appSub">Cyrene • Travco Jetty • Luxury Fleet • Suppliers &amp; Staff Rewards</p>
     </div>
   </div>
   <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+    <a href="/admin" id="adminPortalTopBtn" class="btn btn-amber" style="display:none;border-color:rgba(251,191,36,0.65);">⚙️ Control Portal</a>
     <button type="button" id="inboxTopBtn" class="btn" style="display:none;position:relative;border-color:rgba(251,191,36,0.45);" onclick="openCompanyInboxTab()">📨 <span id="inboxTopLbl">Inbox</span> <span id="inboxCountBadge" class="notif-badge" style="display:none;">0</span></button>
     <button type="button" id="notifBtn" class="btn" style="display:none;position:relative;" onclick="openNotificationsModal()">🔔 <span id="notifCountBadge" class="notif-badge" style="display:none;">0</span></button>
     <button type="button" id="userBadge" class="btn" style="display:none;padding:5px 11px;border-radius:999px;" onclick="STATE.activeTab='my_profile';renderApp();"></button>
+    <a href="/downloads/sea-college-erp.apk" id="apkTopBtn" class="btn btn-emerald" title="Download Official Signed Android APK">📲 APK</a>
     <button type="button" id="installTopBtn" class="btn btn-emerald" onclick="triggerInstallApp()">📲 Install</button>
     <button type="button" class="btn" id="langBtn" style="font-weight:900;border-color:rgba(0,210,255,0.45);" onclick="toggleLang()">🇪🇬 عربي / AR</button>
     <a href="/" class="btn" id="siteBtn">🌐 Website</a>
@@ -364,7 +366,10 @@ $csrf = csrf_token();
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
       <h2 style="font-size:17.5px;" id="loginHeading">👋 تسجيل الدخول السريع • Staff &amp; Verified Guest Sign In</h2>
-      <button type="button" class="btn" onclick="toggleLang()">🌍 عربي / EN</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <a href="/downloads/sea-college-erp.apk" class="btn btn-emerald">📲 Android APK</a>
+        <button type="button" class="btn" onclick="toggleLang()">🌍 عربي / EN</button>
+      </div>
     </div>
     <p style="font-size:12.5px;color:var(--muted);margin-bottom:8px;" id="loginDesc">
       اضغط على اسمك بالأسفل أو اكتب اسم المستخدم / بريد العميل المؤكد • Tap your staff profile or sign in with your Verified Guest Email!
@@ -411,6 +416,7 @@ $csrf = csrf_token();
       </div>
       <div id="roleBannerExtraBtns" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
         <div id="roleBannerStaffQuickBtns" style="display:flex;gap:6px;flex-wrap:wrap;">
+          <a href="/admin" class="btn btn-amber" id="btnBannerAdminPortal" style="display:none;border-color:rgba(251,191,36,0.65);">⚙️ لوحة التحكم الشاملة (/admin)</a>
           <button type="button" class="btn btn-emerald" id="btnBannerMyStatement" onclick="openMyOwnStatement()">📒 My Statement &amp; Balance</button>
           <button type="button" class="btn btn-amber" id="btnBannerRewards" onclick="openStaffRewardsTab()">🎁 Bonus &amp; Allowances</button>
           <button type="button" class="btn" id="btnBannerInbox" onclick="openCompanyInboxTab()">📨 Inbox</button>
@@ -421,6 +427,7 @@ $csrf = csrf_token();
       </div>
     </div>
 
+    <div id="globalSystemAnnouncementSlot"></div>
     <div id="pinnedInboxBannerSlot"></div>
     <nav id="navTabs" class="tabs"></nav>
     <div id="tabContent"></div>
@@ -586,12 +593,17 @@ $csrf = csrf_token();
 
 <!-- Install to Phone Guide Modal -->
 <div id="installModal" style="display:none;position:fixed;inset:0;z-index:120;background:rgba(3,12,24,0.82);padding:16px;align-items:center;justify-content:center;">
-  <div class="card" style="width:100%;max-width:440px;">
+  <div class="card" style="width:100%;max-width:460px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
       <h3 style="font-size:16px;">📲 Install Sea College App on Your Phone</h3>
       <button type="button" class="btn" onclick="document.getElementById('installModal').style.display='none'">✕</button>
     </div>
     <div style="font-size:13px;line-height:1.6;display:grid;gap:10px;">
+      <div style="padding:12px;border-radius:11px;background:linear-gradient(135deg,rgba(16,185,129,0.18),rgba(245,158,11,0.12));border:1px solid rgba(16,185,129,0.5);">
+        <div style="font-weight:900;color:#6ee7b7;margin-bottom:5px;">🤖 Android Direct APK (تثبيت مباشر لأندرويد):</div>
+        <div style="font-size:12px;color:#e2e8f0;margin-bottom:8px;">Download &amp; install the signed native Android app (<code>SeaCollege-ERP-v3.8.apk</code>) with QR camera &amp; instant notifications:</div>
+        <a href="/downloads/sea-college-erp.apk" class="btn btn-emerald" style="width:100%;justify-content:center;padding:10px;font-weight:900;">⬇️ Download SeaCollege-ERP-v3.8.apk</a>
+      </div>
       <div style="padding:10px;border-radius:9px;background:rgba(0,210,255,0.08);border:1px solid var(--border);">
         <b>🍎 iPhone / iPad (Safari):</b><br>
         1. Tap the <b>Share</b> icon (⬆️) at the bottom of Safari.<br>
@@ -599,9 +611,8 @@ $csrf = csrf_token();
         3. Tap <b>Add</b> — the <b>SeaCollege ERP</b> icon launches full-screen like a native app!
       </div>
       <div style="padding:10px;border-radius:9px;background:rgba(16,185,129,0.08);border:1px solid var(--border);">
-        <b>🤖 Android (Chrome):</b><br>
-        1. Tap the <b>⋮ Menu</b> at the top-right of Chrome.<br>
-        2. Tap <b>"Install App"</b> or <b>"Add to Home screen" (تثبيت التطبيق)</b>.
+        <b>🤖 Android (Chrome Web App):</b><br>
+        Or tap the <b>⋮ Menu</b> in Chrome &rarr; <b>"Install App"</b>.
       </div>
     </div>
   </div>
@@ -1668,6 +1679,7 @@ async function boot() {
   if (me && me.authenticated) {
     STATE.user = me.user;
     STATE.perms = me.permissions || [];
+    STATE.systemSettings = me.system_settings || {};
     STATE.unreadInbox = Number(me.unread_inbox_count || 0);
     await loadUserData();
   } else {
@@ -1768,6 +1780,8 @@ async function doLogout() {
   if (document.body) document.body.className = '';
   document.getElementById('userBadge').style.display = 'none';
   document.getElementById('notifBtn').style.display = 'none';
+  const admTop = document.getElementById('adminPortalTopBtn');
+  if (admTop) admTop.style.display = 'none';
   const ib = document.getElementById('inboxTopBtn');
   if (ib) ib.style.display = 'none';
   document.getElementById('logoutBtn').style.display = 'none';
@@ -2182,6 +2196,29 @@ function renderApp() {
     document.body.className = sellerMode ? 'role-seller' : '';
   }
   syncNotifBadge();
+  const isExecAdmin = String(u.role_code || '').toUpperCase() === 'OWNER_ADMIN';
+  const admTop = document.getElementById('adminPortalTopBtn');
+  if (admTop) {
+    admTop.style.display = isExecAdmin ? 'inline-flex' : 'none';
+    admTop.innerHTML = ar ? '⚙️ لوحة التحكم' : '⚙️ Control Portal';
+  }
+  const btnBanAdm = document.getElementById('btnBannerAdminPortal');
+  if (btnBanAdm) {
+    btnBanAdm.style.display = isExecAdmin ? 'inline-flex' : 'none';
+    btnBanAdm.innerHTML = ar ? '⚙️ لوحة التحكم الشاملة (/admin)' : '⚙️ Backend Control Portal (/admin)';
+  }
+  const sysSet = STATE.systemSettings || {};
+  const apkTop = document.getElementById('apkTopBtn');
+  if (apkTop) {
+    apkTop.style.display = sysSet.apk_banner_enabled === '0' ? 'none' : 'inline-flex';
+  }
+  const annSlot = document.getElementById('globalSystemAnnouncementSlot');
+  if (annSlot) {
+    const annTxt = ar ? (sysSet.global_announcement_ar || sysSet.global_announcement_en || '') : (sysSet.global_announcement_en || sysSet.global_announcement_ar || '');
+    annSlot.innerHTML = annTxt
+      ? `<div class="card" style="margin-bottom:10px;padding:10px 14px;background:rgba(14,165,233,0.14);border-color:rgba(56,189,248,0.45);font-weight:800;font-size:13px;color:#e0f2fe;">📢 ${esc(annTxt)}</div>`
+      : '';
+  }
   const ibTop = document.getElementById('inboxTopBtn');
   if (ibTop && guestMode) ibTop.style.display = 'none';
   const btnBanStmt = document.getElementById('btnBannerMyStatement');

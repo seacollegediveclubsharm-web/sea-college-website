@@ -122,6 +122,10 @@ function erp_snapshot_live_state(PDO $pdo): array
         'live_cost_audit'     => [],
         'live_staff_bonuses'  => [],
         'live_party_tx'       => [],
+        'live_sys_settings'   => [],
+        'live_fx_rates'       => [],
+        'live_mtc_overrides'  => [],
+        'live_hotels'         => [],
     ];
     try {
         $snap['custom_users'] = $pdo->query("SELECT * FROM users WHERE updated_at != ''")->fetchAll();
@@ -167,6 +171,18 @@ function erp_snapshot_live_state(PDO $pdo): array
     } catch (Throwable $e) {}
     try {
         $snap['live_party_tx'] = $pdo->query('SELECT * FROM financial_party_transactions')->fetchAll();
+    } catch (Throwable $e) {}
+    try {
+        $snap['live_sys_settings'] = $pdo->query("SELECT * FROM app_system_settings WHERE updated_by != 'SYSTEM'")->fetchAll();
+    } catch (Throwable $e) {}
+    try {
+        $snap['live_fx_rates'] = $pdo->query('SELECT * FROM currencies_fx')->fetchAll();
+    } catch (Throwable $e) {}
+    try {
+        $snap['live_mtc_overrides'] = $pdo->query('SELECT * FROM master_trips_catalog WHERE has_admin_override = 1 OR is_custom_trip = 1 OR is_active = 0')->fetchAll();
+    } catch (Throwable $e) {}
+    try {
+        $snap['live_hotels'] = $pdo->query('SELECT * FROM hotels_directory')->fetchAll();
     } catch (Throwable $e) {}
     return $snap;
 }
@@ -317,6 +333,12 @@ function erp_restore_live_state(PDO $impPdo, array $snap): void
         }
     }
     $insertDynamic($impPdo, 'financial_party_transactions', $snap['live_party_tx'] ?? [], 'OR IGNORE');
+
+    // 10) Restore v3.8 Backend Control Portal settings, FX rates, custom/overridden trips, and hotels
+    $insertDynamic($impPdo, 'app_system_settings', $snap['live_sys_settings'] ?? [], 'OR REPLACE', []);
+    $insertDynamic($impPdo, 'currencies_fx', $snap['live_fx_rates'] ?? [], 'OR REPLACE', []);
+    $insertDynamic($impPdo, 'master_trips_catalog', $snap['live_mtc_overrides'] ?? [], 'OR REPLACE', []);
+    $insertDynamic($impPdo, 'hotels_directory', $snap['live_hotels'] ?? [], 'OR REPLACE', []);
 }
 
 /* ---------------- PUBLIC / AUTH ACTIONS ---------------- */
@@ -395,6 +417,9 @@ if ($method !== 'POST' && in_array($action, [
     'guest_create_booking', 'send_guest_login_email',
     'save_supplier', 'save_trip_cost', 'save_staff_bonus_allowance', 'decide_staff_bonus_allowance',
     'record_party_transaction', 'confirm_website_lead_sale', 'register_online_hub_sale',
+    'admin_save_settings', 'admin_save_fx_rates', 'admin_save_master_trip',
+    'admin_save_hotel', 'admin_delete_hotel', 'admin_save_vessel', 'admin_save_branch',
+    'admin_manage_user', 'admin_save_role_permissions', 'admin_override_reservation',
 ], true)) {
     http_response_code(405);
     echo json_encode(['ok' => false, 'error' => 'POST required']);
@@ -415,6 +440,7 @@ if ($action === 'me') {
         'permissions'        => $ctx['perms'],
         'unread_inbox_count' => $inbSnap['unread_count'],
         'can_send_inbox'     => in_array('bi.view_executive', $ctx['perms'], true),
+        'system_settings'    => sc_erp_get_system_settings($pdo),
         'csrf_token'         => csrf_token(),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
@@ -619,11 +645,16 @@ if ($action === 'seller_catalog') {
     foreach ($pdo->query('SELECT * FROM master_trips_catalog')->fetchAll() as $mr) {
         $liveMtcByCode[(string) $mr['trip_code']] = $mr;
     }
-    $applyLiveMtcCost = static function (array &$arr, bool $allowSellUpdate) use ($liveMtcByCode, $eurToEgp, $usdToEgp, $gbpToEgp): void {
-        foreach ($arr as &$row) {
+    $applyLiveMtcCost = static function (array &$arr, bool $allowSellUpdate) use ($liveMtcByCode, $lang, $eurToEgp, $usdToEgp, $gbpToEgp): void {
+        $filtered = [];
+        foreach ($arr as $row) {
             $tc = (string) ($row['code'] ?? $row['id'] ?? '');
             if ($tc !== '' && isset($liveMtcByCode[$tc])) {
                 $m = $liveMtcByCode[$tc];
+                if ((int) ($m['is_active'] ?? 1) === 0) {
+                    continue;
+                }
+                $hasOverride = (int) ($m['has_admin_override'] ?? 0) === 1;
                 $row['supplier_code']             = (string) ($m['supplier_code'] ?: $row['supplier_code']);
                 $row['supplier_name']             = (string) ($m['supplier_name'] ?: $row['supplier_name']);
                 $row['default_sale_mode']         = (string) ($m['sale_mode'] ?: $row['default_sale_mode']);
@@ -631,7 +662,20 @@ if ($action === 'seller_catalog') {
                 $row['child_cost_egp']            = (float) $m['child_cost_egp'];
                 $row['infant_cost_egp']           = (float) $m['infant_cost_egp'];
                 $row['default_supplier_cost_egp'] = (float) $m['adult_cost_egp'];
-                if ($allowSellUpdate && (float) $m['adult_sell_eur'] > 0 && (int) ($m['is_website_public'] ?? 0) === 0) {
+                if ($hasOverride) {
+                    if (!empty($m['unified_name_en'])) {
+                        $row['name_en'] = (string) $m['unified_name_en'];
+                    }
+                    if (!empty($m['unified_name_ar'])) {
+                        $row['name_ar'] = (string) $m['unified_name_ar'];
+                    }
+                    $row['name']             = $lang === 'ar' ? $row['name_ar'] : ($lang === 'en' ? $row['name_en'] : $row['name']);
+                    $row['default_comm_pct'] = (float) ($m['comm_rate'] ?? $row['default_comm_pct']);
+                    if (!empty($m['cover_webp'])) {
+                        $row['cover_webp'] = sc_erp_resolve_asset_webp((string) $m['cover_webp']);
+                    }
+                }
+                if (($hasOverride || ($allowSellUpdate && (int) ($m['is_website_public'] ?? 0) === 0)) && (float) $m['adult_sell_eur'] > 0) {
                     $pE = (float) $m['adult_sell_eur'];
                     $row['price_eur']       = $pE;
                     $row['child_price_eur'] = (float) $m['child_sell_eur'];
@@ -641,8 +685,9 @@ if ($action === 'seller_catalog') {
                     $row['price_gbp']       = round(($pE * $eurToEgp) / $gbpToEgp, 2);
                 }
             }
+            $filtered[] = $row;
         }
-        unset($row);
+        $arr = $filtered;
     };
 
     $opSkusOut = [];
@@ -656,6 +701,59 @@ if ($action === 'seller_catalog') {
     $applyLiveMtcCost($items, false);
     $applyLiveMtcCost($opSkusOut, true);
     $applyLiveMtcCost($excursionsOut, true);
+
+    // Append custom trips created via Backend Control Portal (`/admin`)
+    $seenCodes = [];
+    foreach (array_merge($items, $opSkusOut, $excursionsOut) as $er) {
+        $seenCodes[(string) ($er['code'] ?? $er['id'] ?? '')] = true;
+    }
+    foreach ($liveMtcByCode as $tc => $cm) {
+        if (isset($seenCodes[$tc]) || (int) ($cm['is_custom_trip'] ?? 0) !== 1 || (int) ($cm['is_active'] ?? 1) === 0) {
+            continue;
+        }
+        $pEur = (float) $cm['adult_sell_eur'];
+        $cov  = sc_erp_resolve_asset_webp((string) ($cm['cover_webp'] ?? ''));
+        $excursionsOut[] = [
+            'id'                        => $tc,
+            'code'                      => $tc,
+            'category_group'            => strtolower((string) ($cm['category_code'] ?: 'excursions')),
+            'category_key'              => strtolower((string) ($cm['category_code'] ?: 'excursions')),
+            'category_label'            => $lang === 'ar' ? '🌟 رحلات وبرامج مخصصة' : '🌟 Custom Trips & Offers',
+            'name'                      => $lang === 'ar' ? (string) ($cm['unified_name_ar'] ?: $cm['unified_name_en']) : (string) $cm['unified_name_en'],
+            'name_en'                   => (string) $cm['unified_name_en'],
+            'name_ar'                   => (string) ($cm['unified_name_ar'] ?: $cm['unified_name_en']),
+            'summary'                   => $lang === 'ar' ? (string) ($cm['unified_name_ar'] ?: $cm['unified_name_en']) : (string) $cm['unified_name_en'],
+            'duration'                  => 'Full Day',
+            'popular'                   => true,
+            'price_eur'                 => $pEur,
+            'child_price_eur'           => (float) $cm['child_sell_eur'],
+            'infant_price_eur'          => (float) $cm['infant_sell_eur'],
+            'price_usd'                 => round(($pEur * $eurToEgp) / $usdToEgp, 2),
+            'price_gbp'                 => round(($pEur * $eurToEgp) / $gbpToEgp, 2),
+            'price_egp'                 => round($pEur * $eurToEgp, 0),
+            'supplier_code'             => (string) ($cm['supplier_code'] ?: 'SEA_COLLEGE'),
+            'supplier_name'             => (string) ($cm['supplier_name'] ?: 'Sea College Dive Club'),
+            'default_sale_mode'         => (string) ($cm['sale_mode'] ?: 'INSHEET'),
+            'default_comm_pct'          => (float) ($cm['comm_rate'] ?? 0.10),
+            'default_supplier_cost_egp' => (float) $cm['adult_cost_egp'],
+            'adult_cost_egp'            => (float) $cm['adult_cost_egp'],
+            'child_cost_egp'            => (float) $cm['child_cost_egp'],
+            'infant_cost_egp'           => (float) $cm['infant_cost_egp'],
+            'is_app_excursion'          => true,
+            'cover_webp'                => $cov,
+            'photos'                    => [$cov],
+            'video_src'                 => '/assets/videos/sea-college-sharm-red-sea-overview.mp4',
+            'video_poster'              => $cov,
+            'public_url'                => 'https://seacollegediveclub.com' . ($lang === 'en' ? '' : '/' . $lang) . '/prices',
+            'infographics'              => [
+                'min_age'       => 'All Ages',
+                'max_depth'     => 'Red Sea / Sinai',
+                'certification' => 'None',
+                'pickup'        => 'Free Hotel Transfer',
+                'included'      => ['Hotel Transfers & Professional Guide'],
+            ],
+        ];
+    }
 
     $safariVariants = [];
     $safFieldMap = [
@@ -698,17 +796,34 @@ if ($action === 'seller_catalog') {
     }
 
     $hotelsOut = [];
-    foreach (($hotelData['hotels'] ?? []) as $h) {
-        $zCode = (string) ($h['zone'] ?? 'montazah');
-        $zInfo = $zonesOut[$zCode] ?? ['pickup_window' => '08:00', 'label' => 'Sharm El Sheikh', 'drive_time' => '10 min'];
-        $hotelsOut[] = [
-            'name'          => (string) $h['name'],
-            'zone_code'     => $zCode,
-            'zone_label'    => $zInfo['label'],
-            'pickup_window' => $zInfo['pickup_window'],
-            'drive_time'    => $zInfo['drive_time'],
-            'onsite'        => !empty($h['onsite']),
-        ];
+    $dbHotelRows = $pdo->query('SELECT * FROM hotels_directory ORDER BY zone_code ASC, name_en ASC')->fetchAll();
+    if ($dbHotelRows) {
+        foreach ($dbHotelRows as $dh) {
+            $zCode = (string) ($dh['zone_code'] ?: 'montazah');
+            $zInfo = $zonesOut[$zCode] ?? ['pickup_window' => '08:00', 'label' => 'Sharm El Sheikh', 'drive_time' => '10 min'];
+            $hotelsOut[] = [
+                'code'          => (string) $dh['code'],
+                'name'          => (string) $dh['name_en'],
+                'zone_code'     => $zCode,
+                'zone_label'    => $lang === 'ar' ? (string) ($dh['zone_label_ar'] ?: $zInfo['label']) : (string) ($dh['zone_label_en'] ?: $zInfo['label']),
+                'pickup_window' => (string) ($dh['pickup_window'] ?: $zInfo['pickup_window']),
+                'drive_time'    => (string) ($dh['drive_duration_en'] ?: $zInfo['drive_time']),
+                'onsite'        => !empty($dh['is_onsite']),
+            ];
+        }
+    } else {
+        foreach (($hotelData['hotels'] ?? []) as $h) {
+            $zCode = (string) ($h['zone'] ?? 'montazah');
+            $zInfo = $zonesOut[$zCode] ?? ['pickup_window' => '08:00', 'label' => 'Sharm El Sheikh', 'drive_time' => '10 min'];
+            $hotelsOut[] = [
+                'name'          => (string) $h['name'],
+                'zone_code'     => $zCode,
+                'zone_label'    => $zInfo['label'],
+                'pickup_window' => $zInfo['pickup_window'],
+                'drive_time'    => $zInfo['drive_time'],
+                'onsite'        => !empty($h['onsite']),
+            ];
+        }
     }
 
     $discPolicy = sc_erp_get_seller_discount_policy($pdo, (string) $ctx['user']['username']);
@@ -3263,6 +3378,55 @@ if ($action === 'online_sales_hub') {
         || in_array('ops.assign_boat_driver', $ctx['perms'], true)
         || strtoupper((string) ($ctx['user']['role_code'] ?? '')) === 'ONLINE_SELLER';
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+/* ---------------- v3.8 MASTER BACKEND CONTROL PORTAL & SQLITE BACKUP (`admin_control_portal` / `admin_download_sqlite_backup`) ---------------- */
+if ($action === 'admin_control_portal') {
+    erp_require_perm($ctx, 'bi.view_executive');
+    if (strtoupper((string) ($ctx['user']['role_code'] ?? '')) !== 'OWNER_ADMIN') {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Owner / Super-Admin authority required']);
+        exit;
+    }
+    $overview = sc_erp_build_admin_control_overview($pdo);
+    $overview['csrf_token'] = csrf_token();
+    $overview['current_user'] = $ctx['user'];
+    echo json_encode($overview, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+if ($action === 'admin_download_sqlite_backup') {
+    erp_require_perm($ctx, 'bi.view_executive');
+    if (strtoupper((string) ($ctx['user']['role_code'] ?? '')) !== 'OWNER_ADMIN') {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Owner / Super-Admin authority required']);
+        exit;
+    }
+    if (!defined('SC_ERP_DB_PATH') || !is_file(SC_ERP_DB_PATH)) {
+        http_response_code(404);
+        echo json_encode(['ok' => false, 'error' => 'Database file not found']);
+        exit;
+    }
+    $tmpSnap = sys_get_temp_dir() . '/sc_erp_backup_' . bin2hex(random_bytes(6)) . '.sqlite3';
+    try {
+        $quoted = $pdo->quote($tmpSnap);
+        $pdo->exec("VACUUM INTO {$quoted}");
+    } catch (Throwable $e) {
+        @copy(SC_ERP_DB_PATH, $tmpSnap);
+    }
+    if (!is_file($tmpSnap)) {
+        http_response_code(500);
+        echo json_encode(['ok' => false, 'error' => 'Could not create SQLite snapshot']);
+        exit;
+    }
+    sc_erp_audit($pdo, (string) $ctx['user']['username'], (string) $ctx['user']['role_code'], 'ADMIN_DOWNLOAD_DB_BACKUP', 'SYSTEM', basename($tmpSnap));
+    $dlName = 'sea_college_erp_backup_' . gmdate('Ymd_His') . '.sqlite3';
+    header('Content-Type: application/x-sqlite3');
+    header('Content-Disposition: attachment; filename="' . $dlName . '"');
+    header('Content-Length: ' . (string) filesize($tmpSnap));
+    readfile($tmpSnap);
+    @unlink($tmpSnap);
     exit;
 }
 
@@ -5932,6 +6096,98 @@ if ($method === 'POST') {
             $res = sc_erp_register_or_confirm_online_sale($pdo, $rawIn, $me);
             echo json_encode($res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             exit;
+        } catch (Throwable $e) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
+            exit;
+        }
+    }
+
+    /* ---------------- v3.8 MASTER BACKEND CONTROL PORTAL MUTATIONS (`admin_*` — Owner RBAC + Audit) ---------------- */
+    if (str_starts_with($action, 'admin_')) {
+        erp_require_perm($ctx, 'bi.view_executive');
+        $me = $ctx['user'];
+        $actorUser = (string) $me['username'];
+        $actorRole = (string) $me['role_code'];
+        if (strtoupper($actorRole) !== 'OWNER_ADMIN') {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Owner / Super-Admin authority required']);
+            exit;
+        }
+
+        try {
+            if ($action === 'admin_save_settings') {
+                $settings = sc_erp_save_system_settings($pdo, is_array($rawIn['settings'] ?? null) ? $rawIn['settings'] : $rawIn, $actorUser);
+                sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_SETTINGS', 'SYSTEM_SETTINGS', 'GLOBAL', $settings);
+                echo json_encode(['ok' => true, 'settings' => $settings], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            if ($action === 'admin_save_fx_rates') {
+                $fx = sc_erp_admin_save_fx_rates($pdo, $rawIn, $actorUser);
+                sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_FX_RATES', 'CURRENCIES_FX', 'EGP_RATES', $fx);
+                echo json_encode(['ok' => true, 'fx_rates' => $fx], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            if ($action === 'admin_save_master_trip') {
+                $trip = sc_erp_admin_save_master_trip($pdo, $rawIn, $actorUser);
+                sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_MASTER_TRIP', 'MASTER_TRIPS', (string) ($trip['trip_code'] ?? ''), $trip);
+                echo json_encode(['ok' => true, 'trip' => $trip], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            if ($action === 'admin_save_hotel') {
+                $hotel = sc_erp_admin_save_hotel($pdo, $rawIn);
+                sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_HOTEL', 'HOTELS_DIRECTORY', (string) ($hotel['code'] ?? ''), $hotel);
+                echo json_encode(['ok' => true, 'hotel' => $hotel], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            if ($action === 'admin_delete_hotel') {
+                $hCode = trim((string) ($rawIn['code'] ?? ''));
+                sc_erp_admin_delete_hotel($pdo, $hCode);
+                sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_DELETE_HOTEL', 'HOTELS_DIRECTORY', $hCode);
+                echo json_encode(['ok' => true, 'deleted_code' => $hCode], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            if ($action === 'admin_save_vessel') {
+                $vessel = sc_erp_admin_save_vessel($pdo, $rawIn);
+                sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_VESSEL', 'VESSELS', (string) ($vessel['code'] ?? ''), $vessel);
+                echo json_encode(['ok' => true, 'vessel' => $vessel], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            if ($action === 'admin_save_branch') {
+                $branch = sc_erp_admin_save_branch($pdo, $rawIn);
+                sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_BRANCH', 'BRANCHES', (string) ($branch['code'] ?? ''), $branch);
+                echo json_encode(['ok' => true, 'branch' => $branch], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            if ($action === 'admin_manage_user') {
+                $uRes = sc_erp_admin_manage_user($pdo, $rawIn, $me);
+                sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_MANAGE_USER', 'USERS', (string) ($uRes['username'] ?? ''), $uRes);
+                echo json_encode(['ok' => true, 'user_result' => $uRes], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            if ($action === 'admin_save_role_permissions') {
+                $rCode = (string) ($rawIn['role_code'] ?? '');
+                $perms = is_array($rawIn['perm_codes'] ?? null) ? $rawIn['perm_codes'] : [];
+                $rpRes = sc_erp_admin_save_role_permissions($pdo, $rCode, $perms);
+                sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_ROLE_PERMS', 'ROLE_PERMISSIONS', $rCode, ['count' => count($rpRes['permissions'])]);
+                echo json_encode(['ok' => true, 'role_permissions' => $rpRes], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            if ($action === 'admin_override_reservation') {
+                $ovRes = sc_erp_admin_override_reservation($pdo, $rawIn, $me);
+                sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_OVERRIDE_RESERVATION', 'VOUCHER', (string) ($ovRes['voucher_no'] ?? ''), $ovRes);
+                echo json_encode(['ok' => true, 'reservation' => $ovRes], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
         } catch (Throwable $e) {
             http_response_code(422);
             echo json_encode(['ok' => false, 'error' => $e->getMessage()]);

@@ -153,6 +153,8 @@ AddDefaultCharset UTF-8
   RewriteRule ^(services|prices|about|contact|faq|privacy-policy|terms|thank-you)$ $1.php [L,QSA]
   RewriteRule ^check-in$ check-in.php [L,QSA]
   RewriteRule ^app$ erp-app.php [L,QSA]
+  RewriteRule ^admin$ erp-admin.php [L,QSA]
+  RewriteRule ^downloads/sea-college-erp\.apk$ handlers/download_apk.php [L,QSA]
   RewriteRule ^r/([a-zA-Z0-9._-]+)$ index.php?seller=$1 [L,QSA]
   RewriteRule ^s/([a-zA-Z0-9._-]+)/([a-zA-Z0-9._-]+)$ seller-brochure.php?seller=$1&trip=$2 [L,QSA]
   RewriteRule ^s/([a-zA-Z0-9._-]+)$ seller-brochure.php?seller=$1 [L,QSA]
