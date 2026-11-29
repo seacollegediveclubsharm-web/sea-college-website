@@ -80,6 +80,7 @@ function sc_erp_seed_trial_if_empty(PDO $pdo): void
 
         // [username, password, pin_hint, emp_code, display_en, display_ar, job_en, job_ar, phone, email, avatar, role_code, branch_scope, vessel_scope, rep_scope, referral_code, dept]
         $users = [
+            ['admin', 'SC@Admin#2026!', 'MasterAdmin', 'EMP_ADM_00', 'Super Admin (Master Control)', 'المدير العام للنظام (Super Admin)', 'Master System Administrator', 'مدير التحكم المركزي بالتطبيق والنظام', '', 'info@seacollegediveclub.com', '/assets/erp/icon-192.png', 'OWNER_ADMIN', 'ALL', 'ALL', '', '', 'EXECUTIVE'],
             ['islam.samir', 'SeaCollege@2026', 'Owner2026', 'EMP_OWN_01', 'Islam Samir', 'إسلام سمير', 'Founder & Managing Owner', 'المؤسس والشريك المالك', '+20 10 00344544', 'islam.samir@seacollegediveclub.com', '/assets/erp/avatars/islam-samir.jpg', 'OWNER_ADMIN', 'ALL', 'ALL', '', '', 'EXECUTIVE'],
             ['eng.sayed', 'SayedOwner@2026', 'Sayed2026', 'EMP_OWN_02', 'Sayed Elsharqawy', 'سيد الشرقاوي', 'Co-Founder & Managing Owner', 'الشريك المؤسس والمالك', '+20 11 14567886', 'sayed.elsharqawy@seacollegediveclub.com', '/assets/erp/avatars/sayed-elsharqawy.jpg', 'OWNER_ADMIN', 'ALL', 'ALL', '', '', 'EXECUTIVE'],
             ['tarek.cfo', 'TarekCFO@2026', 'CFO2026', 'EMP_CFO_01', 'Tarek (CFO & Treasury)', 'طارق (المدير المالي CFO)', 'Chief Financial Officer', 'المدير المالي', '', 'tarek.cfo@seacollegediveclub.com', '', 'OWNER_ADMIN', 'ALL', 'ALL', '', '', 'EXECUTIVE'],

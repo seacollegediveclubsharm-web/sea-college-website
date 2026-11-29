@@ -5125,6 +5125,40 @@ function sc_erp_ensure_admin_portal_v38(PDO $pdo): void
             $pdo->exec("ALTER TABLE master_trips_catalog ADD COLUMN {$col} {$ddl}");
         }
     }
+
+    // Ensure dedicated `admin` Master Super-Admin account (`OWNER_ADMIN`) exists with password `SC@Admin#2026!`
+    // (Never overwrites password if an Owner later changes it via `updated_at != ''`)
+    $admChk = $pdo->query("SELECT id FROM users WHERE LOWER(username) = 'admin' LIMIT 1")->fetchColumn();
+    if (!$admChk) {
+        $pdo->prepare(
+            'INSERT INTO users
+             (username, password_hash, pin_hint, emp_code, display_name_en, display_name_ar,
+              role_code, branch_scope, vessel_scope, rep_scope, is_active, created_at,
+              job_title_en, job_title_ar, phone, email, avatar_url, bio_notes, updated_at,
+              referral_code, default_comm_insheet_pct, default_comm_outside_pct)
+             VALUES (?,?,?,?,?,?, ?,?,?,?,1,?, ?,?,?,?,?,?,?, ?,0.0,0.0)'
+        )->execute([
+            'admin',
+            password_hash('SC@Admin#2026!', PASSWORD_DEFAULT),
+            'Master Admin',
+            'EMP_ADM_00',
+            'Super Admin (Master Control)',
+            'المدير العام للنظام (Super Admin)',
+            'OWNER_ADMIN',
+            'ALL',
+            'ALL',
+            '',
+            '2026-01-01T00:00:00Z',
+            'Master System Administrator',
+            'مدير التحكم المركزي بالتطبيق والنظام',
+            '',
+            'info@seacollegediveclub.com',
+            '/assets/erp/icon-192.png',
+            'Dedicated Master Backend Control Portal & App Super-Admin account.',
+            '',
+            '',
+        ]);
+    }
 }
 
 /**

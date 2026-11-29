@@ -250,11 +250,14 @@ $csrfToken = csrf_token();
       <form id="loginForm" onsubmit="submitAdminLogin(event)" style="text-align:start;display:grid;gap:12px">
         <div>
           <label class="lbl" data-i18n="username">اسم المستخدم (Username)</label>
-          <input type="text" id="loginUser" class="inp" required autocomplete="username" placeholder="username">
+          <input type="text" id="loginUser" class="inp" required autocomplete="username" placeholder="admin">
         </div>
         <div>
           <label class="lbl" data-i18n="password">كلمة المرور (Password)</label>
-          <input type="password" id="loginPass" class="inp" required autocomplete="current-password" placeholder="••••••••">
+          <div style="display:flex;gap:6px">
+            <input type="password" id="loginPass" class="inp" required autocomplete="current-password" placeholder="••••••••••••">
+            <button type="button" class="btn" style="padding:0 12px" onclick="const p=document.getElementById('loginPass');p.type=p.type==='password'?'text':'password'" title="Show / Hide Password">👁️</button>
+          </div>
         </div>
         <div id="loginErr" class="hidden" style="color:#fca5a5;font-size:12.5px;font-weight:700"></div>
         <button type="submit" class="btn btn-gold" style="padding:11px;font-size:14px" data-i18n="sign_in">🔐 دخول لوحة التحكم الشاملة</button>
