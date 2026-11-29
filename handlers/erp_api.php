@@ -3396,6 +3396,17 @@ if ($action === 'admin_control_portal') {
     exit;
 }
 
+if ($action === 'admin_vouchers_list') {
+    erp_require_perm($ctx, 'bi.view_executive');
+    if (strtoupper((string) ($ctx['user']['role_code'] ?? '')) !== 'OWNER_ADMIN') {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Owner / Super-Admin authority required']);
+        exit;
+    }
+    echo json_encode(sc_erp_admin_query_vouchers($pdo, $_GET), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
 if ($action === 'admin_download_sqlite_backup') {
     erp_require_perm($ctx, 'bi.view_executive');
     if (strtoupper((string) ($ctx['user']['role_code'] ?? '')) !== 'OWNER_ADMIN') {

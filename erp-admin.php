@@ -138,13 +138,38 @@ $csrfToken = csrf_token();
     label.lbl { display: block; font-size: 12px; font-weight: 700; color: #cbd5e1; margin-bottom: 5px; }
 
     /* Cards & Grids */
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; margin-bottom: 20px; }
     .kpi-card {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 14px 16px;
     }
-    .kpi-val { font-size: 23px; font-weight: 900; color: #fff; margin-top: 4px; }
-    .kpi-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+    button.kpi-btn {
+      width: 100%; text-align: start; cursor: pointer; position: relative;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+      background: linear-gradient(155deg, rgba(15, 35, 64, 0.96), rgba(8, 22, 44, 0.96));
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    button.kpi-btn:hover {
+      transform: translateY(-3px);
+      border-color: var(--cyan);
+      box-shadow: 0 10px 26px rgba(14, 165, 233, 0.22);
+    }
+    button.kpi-btn:active { transform: translateY(0); }
+    .kpi-val {
+      font-size: 24px; font-weight: 900; color: #fff; margin-top: 2px;
+      direction: ltr; unicode-bidi: isolate; display: inline-block;
+    }
+    .kpi-lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .kpi-cta {
+      display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;
+      font-size: 11px; font-weight: 800; color: #38bdf8;
+    }
+    button.kpi-btn:hover .kpi-cta { color: #fcd34d; }
+    @keyframes panelFlash {
+      0% { box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.75); border-color: #fbbf24; }
+      100% { box-shadow: none; }
+    }
+    .panel-flash { animation: panelFlash 1.4s ease; }
 
     .panel {
       background: rgba(15, 35, 64, 0.82); border: 1px solid var(--border);
@@ -310,7 +335,19 @@ $csrfToken = csrf_token();
         <span>🔐</span> <span data-i18n="nav_rbac">الأدوار ومصفوفة الصلاحيات</span>
       </button>
       <button class="nav-btn" data-sec="reservations" onclick="switchSec('reservations')">
-        <span>🎯</span> <span data-i18n="nav_res">التارجت والخصومات والحجوزات</span>
+        <span>🧾</span> <span data-i18n="nav_res">الفوتشرات والتارجت والخصومات</span> <span class="nav-cnt" id="cntVouchers">0</span>
+      </button>
+      <button class="nav-btn" data-sec="online" onclick="openKpiDetail('online')">
+        <span>🌐</span> <span data-i18n="nav_online">مبيعات الموقع والأونلاين</span> <span class="nav-cnt" id="cntOnline">0</span>
+      </button>
+      <button class="nav-btn" data-sec="guests" onclick="openKpiDetail('guests')">
+        <span>🌟</span> <span data-i18n="nav_guests">حسابات العملاء المعتمدين</span> <span class="nav-cnt" id="cntGuests">0</span>
+      </button>
+      <button class="nav-btn" data-sec="audits" onclick="switchSec('audits')">
+        <span>🛡️</span> <span data-i18n="nav_audits">سجل المراجعة والأمان</span> <span class="nav-cnt" id="cntAudits">0</span>
+      </button>
+      <button class="nav-btn" data-sec="warehouse" onclick="switchSec('warehouse')">
+        <span>💾</span> <span data-i18n="nav_warehouse">قاعدة البيانات والجداول</span>
       </button>
 
       <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--border);display:grid;gap:6px">
@@ -516,10 +553,13 @@ $csrfToken = csrf_token();
 
         <!-- SECTION 5: SUPPLIERS & SAFARI COST MATRIX -->
         <section id="sec-suppliers" class="adm-sec hidden">
-          <div class="panel">
+          <div class="panel" id="suppliersPanel">
             <div class="panel-head">
               <div class="panel-title">🤝 دليل الموردين والوكلاء المنفذين (Suppliers & Vendors)</div>
-              <button type="button" class="btn btn-gold" onclick="openSupplierModal(null)">➕ إضافة مورد جديد</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <a href="/handlers/erp_api.php?action=export_suppliers_costs_csv" class="btn">⬇️ تصدير Excel/CSV</a>
+                <button type="button" class="btn btn-gold" onclick="openSupplierModal(null)">➕ إضافة مورد جديد</button>
+              </div>
             </div>
             <div class="tbl-wrap">
               <table class="tbl">
@@ -531,7 +571,7 @@ $csrfToken = csrf_token();
                     <th>التواصل</th>
                     <th>عملة التسوية</th>
                     <th>الرصيد الحالي (EGP)</th>
-                    <th>تعديل</th>
+                    <th>كشف الحساب / تعديل</th>
                   </tr>
                 </thead>
                 <tbody id="suppliersTbody"></tbody>
@@ -539,7 +579,7 @@ $csrfToken = csrf_token();
             </div>
           </div>
 
-          <div class="panel">
+          <div class="panel" id="costMatrixPanel">
             <div class="panel-head">
               <div class="panel-title">🏜️ مصفوفة تكاليف الرحلات والسفاري التفصيلية (Quad / Buggy / Camel / Dinner / Pax)</div>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -646,11 +686,17 @@ $csrfToken = csrf_token();
 
         <!-- SECTION 8: STAFF, SELLERS, PASSWORDS & COMMISSIONS -->
         <section id="sec-users" class="adm-sec hidden">
-          <div class="panel">
+          <div class="panel" id="usersPanel">
             <div class="panel-head">
               <div class="panel-title">👥 حسابات الموظفين والبائعين وكلمات المرور ونسب العمولات</div>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <input class="inp" style="width:220px" id="userSearch" placeholder="🔍 بحث بالاسم أو الحساب أو الدور..." oninput="renderUsers()">
+                <select class="inp" style="width:210px" id="userRoleFilter" onchange="renderUsers()">
+                  <option value="ALL">👥 كل الموظفين والحسابات</option>
+                  <option value="SELLERS">🏷️ البائعون والأونلاين فقط (Sellers)</option>
+                  <option value="EXEC_FIN">👑 الملاك والمحاسبة والخزينة</option>
+                  <option value="OPS_CREW">🛥️ التشغيل والسقالة والطاقم</option>
+                </select>
+                <input class="inp" style="width:210px" id="userSearch" placeholder="🔍 بحث بالاسم أو الحساب..." oninput="renderUsers()">
                 <button type="button" class="btn btn-gold" onclick="openUserModal(null)">➕ إنشاء حساب موظف / بائع</button>
               </div>
             </div>
@@ -664,7 +710,7 @@ $csrfToken = csrf_token();
                     <th>الفرع / كود المبيعات</th>
                     <th>عمولة In-Sheet / Outside</th>
                     <th>الحالة</th>
-                    <th>تحكم / كلمة المرور</th>
+                    <th>كشف الحساب / كلمة المرور</th>
                   </tr>
                 </thead>
                 <tbody id="usersTbody"></tbody>
@@ -687,8 +733,49 @@ $csrfToken = csrf_token();
           </div>
         </section>
 
-        <!-- SECTION 10: TARGETS, DISCOUNT CAPS & MASTER RESERVATIONS OVERRIDE -->
+        <!-- SECTION 10: TARGETS, DISCOUNT CAPS & FULL 15,856-ROW VOUCHERS EXPLORER -->
         <section id="sec-reservations" class="adm-sec hidden">
+          <div class="panel" id="vouchersExplorerPanel">
+            <div class="panel-head">
+              <div class="panel-title">🧾 سجل الفوتشرات والحجوزات الشامل (Full Vouchers Explorer & Super-Admin Override)</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <input class="inp" style="width:210px" id="resSearch" placeholder="🔍 فوتشر، عميل، فندق، رحلة..." oninput="debouncedLoadVouchers()">
+                <select class="inp" style="width:140px" id="resMonthFilter" onchange="loadVouchersPage(1)">
+                  <option value="ALL">📅 كل الشهور</option>
+                </select>
+                <select class="inp" style="width:155px" id="resStateFilter" onchange="loadVouchersPage(1)">
+                  <option value="ALL">كل الحالات (All)</option>
+                  <option value="EXECUTED">✅ منفذ (EXECUTED)</option>
+                  <option value="CANCELLED">❌ ملغي (CANCELLED)</option>
+                  <option value="LIVE_ONLY">⚡ حجوزات التطبيق الحية</option>
+                </select>
+                <select class="inp" style="width:165px" id="resSellerFilter" onchange="loadVouchersPage(1)">
+                  <option value="ALL">👤 كل البائعين</option>
+                  <option value="ONLINE_ALL">🌐 مبيعات الأونلاين الموحدة</option>
+                </select>
+              </div>
+            </div>
+            <div class="kpi-grid" id="vouchersSummaryBar" style="margin-bottom:14px"></div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th>الفوتشر</th>
+                    <th>التاريخ</th>
+                    <th>العميل / الفندق</th>
+                    <th>الرحلة (Pax)</th>
+                    <th>البائع / المنصة</th>
+                    <th>الإيراد / المتبقي (EGP)</th>
+                    <th>الحالة</th>
+                    <th>التفاصيل / تعديل</th>
+                  </tr>
+                </thead>
+                <tbody id="resTbody"></tbody>
+              </table>
+            </div>
+            <div id="vouchersPager" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px"></div>
+          </div>
+
           <div class="panel">
             <div class="panel-head">
               <div class="panel-title">🎯 سياسات التارجت وحدود الخصم المسموحة للبائعين (Targets & Max Discount Caps)</div>
@@ -712,28 +799,141 @@ $csrfToken = csrf_token();
               </table>
             </div>
           </div>
+        </section>
 
+        <!-- SECTION 11: ONLINE SALES & WEBSITE LEADS HUB -->
+        <section id="sec-online" class="adm-sec hidden">
           <div class="panel">
             <div class="panel-head">
-              <div class="panel-title">🧾 التحكم الفائق في الحجوزات والفوتشرات (Master Reservations Override)</div>
-              <input class="inp" style="width:240px" id="resSearch" placeholder="🔍 رقم الفوتشر أو العميل أو الفندق..." oninput="renderReservations()">
+              <div class="panel-title">🌐 تفاصيل مبيعات الموقع الإلكتروني ومنصات الأونلاين الموحدة (@website.online)</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn btn-sm" onclick="openEntityDossierModal('SALES_REP','website.online')">📒 كشف الحساب المالي للأونلاين</button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="loadOnlineHub(true)">🔄 تحديث مبيعات الأونلاين</button>
+              </div>
             </div>
+            <div class="kpi-grid" id="onlineHubKpis"></div>
+            <div id="onlineHubChannels" class="grid-3" style="margin-bottom:16px"></div>
+            <h3 style="font-size:14.5px;margin-bottom:8px;color:#7dd3fc">✅ الحجوزات والمبيعات المؤكدة من الموقع ومنصات الأونلاين</h3>
             <div class="tbl-wrap">
               <table class="tbl">
                 <thead>
                   <tr>
                     <th>الفوتشر</th>
                     <th>التاريخ</th>
-                    <th>العميل / الفندق</th>
+                    <th>العميل / الجنسية</th>
                     <th>الرحلة (Pax)</th>
-                    <th>البائع / المنصة</th>
-                    <th>الإيراد / المتبقي (EGP)</th>
-                    <th>الحالة</th>
-                    <th>تحكم فوري</th>
+                    <th>المنصة (Hub)</th>
+                    <th>الإيراد (EGP)</th>
+                    <th>المتبقي</th>
+                    <th>التفاصيل</th>
                   </tr>
                 </thead>
-                <tbody id="resTbody"></tbody>
+                <tbody id="onlineConfirmedTbody"></tbody>
               </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 12: VERIFIED CLUB GUESTS & EMAIL VAULT -->
+        <section id="sec-guests" class="adm-sec hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">🌟 حسابات العملاء الفعليين وسجل إرسال بيانات الدخول بالتفصيل (Verified Club Guests)</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <input class="inp" style="width:220px" id="guestSearch" placeholder="🔍 بحث باسم العميل أو الإيميل..." oninput="renderGuestsVault()">
+                <a href="/handlers/erp_api.php?action=export_marketing_guests_csv" class="btn btn-green">⬇️ تصدير العملاء (CSV)</a>
+              </div>
+            </div>
+            <div class="kpi-grid" id="guestsKpis"></div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th>حساب العميل</th>
+                    <th>اسم الضيف والهاتف</th>
+                    <th>البريد الإلكتروني</th>
+                    <th>الفندق / الغرفة</th>
+                    <th>البائع المحيل</th>
+                    <th>آخر رحلة وحالة الحجز</th>
+                    <th>إيميل الدخول</th>
+                    <th>تحكم</th>
+                  </tr>
+                </thead>
+                <tbody id="guestsTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 13: FULL SECURITY AUDIT LOGS -->
+        <section id="sec-audits" class="adm-sec hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">🛡️ سجل المراجعة والأمان الكامل (Full Security & Operations Audit Trail)</div>
+              <input class="inp" style="width:250px" id="auditSearch" placeholder="🔍 بحث بالمستخدم أو الحركة أو الكود..." oninput="renderAuditsFull()">
+            </div>
+            <div class="tbl-wrap">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>التوقيت (UTC)</th>
+                    <th>المستخدم</th>
+                    <th>الدور</th>
+                    <th>نوع العملية</th>
+                    <th>الكيان / المرجع</th>
+                    <th>IP</th>
+                    <th>التفاصيل</th>
+                  </tr>
+                </thead>
+                <tbody id="auditsFullTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 14: SQLITE DATA WAREHOUSE & TABLES INSPECTOR -->
+        <section id="sec-warehouse" class="adm-sec hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">💾 تفاصيل مستودع البيانات الموحد والجداول والشيتات المستوردة (SQLite Data Warehouse)</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <a href="/handlers/erp_api.php?action=admin_download_sqlite_backup" class="btn btn-green">💾 تحميل نسخة احتياطية كاملة (.sqlite3)</a>
+              </div>
+            </div>
+            <div class="kpi-grid" id="warehouseKpis"></div>
+            <div class="grid-2">
+              <div>
+                <h3 style="font-size:14.5px;margin-bottom:10px;color:#7dd3fc">📊 الجداول الحية في قاعدة البيانات وعدد السجلات</h3>
+                <div class="tbl-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>اسم الجدول (SQLite Table)</th>
+                        <th>الوصف</th>
+                        <th>عدد السجلات</th>
+                      </tr>
+                    </thead>
+                    <tbody id="whTablesTbody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div>
+                <h3 style="font-size:14.5px;margin-bottom:10px;color:#fcd34d">📑 ملفات وشيتات الإكسيل المحاسبية المدمجة (ETL Workbooks)</h3>
+                <div class="tbl-wrap">
+                  <table class="tbl">
+                    <thead>
+                      <tr>
+                        <th>الملف / الشيت</th>
+                        <th>التصنيف</th>
+                        <th>الصفوف</th>
+                        <th>الحالة</th>
+                      </tr>
+                    </thead>
+                    <tbody id="whWorkbooksTbody"></tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -775,7 +975,11 @@ const I18N = {
     nav_fleet: 'اليخوت واللنشات والفروع',
     nav_users: 'الموظفون والبائعون والعمولات',
     nav_rbac: 'الأدوار ومصفوفة الصلاحيات',
-    nav_res: 'التارجت والخصومات والحجوزات',
+    nav_res: 'الفوتشرات والتارجت والخصومات',
+    nav_online: 'مبيعات الموقع والأونلاين',
+    nav_guests: 'حسابات العملاء المعتمدين',
+    nav_audits: 'سجل المراجعة والأمان',
+    nav_warehouse: 'قاعدة البيانات والجداول',
     switch_to_app: '📱 فتح تطبيق التشغيل (/app)',
     refresh: 'تحديث',
     logout: 'خروج'
@@ -794,12 +998,21 @@ const I18N = {
     nav_fleet: 'Fleet Vessels & Branches',
     nav_users: 'Staff, Sellers & Passwords',
     nav_rbac: 'Roles & Permissions RBAC',
-    nav_res: 'Targets, Caps & Bookings',
+    nav_res: 'Vouchers, Targets & Caps',
+    nav_online: 'Website & Online Sales',
+    nav_guests: 'Verified Club Guests',
+    nav_audits: 'Security Audit Logs',
+    nav_warehouse: 'Warehouse & SQLite Tables',
     switch_to_app: '📱 Open Operations App (/app)',
     refresh: 'Refresh',
     logout: 'Logout'
   }
 };
+
+let ONLINE_HUB_DATA = null;
+let GUESTS_VAULT_DATA = null;
+let VOUCHERS_CACHE = [];
+let _voucherTimer = null;
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -913,6 +1126,7 @@ async function loadPortalData(showToast) {
     return;
   }
   STATE = data;
+  VOUCHERS_CACHE = data.recent_vouchers || [];
   const u = data.current_user || {};
   document.getElementById('activeAdminName').textContent = LANG === 'ar' ? (u.display_name_ar || u.display_name_en) : u.display_name_en;
   document.getElementById('activeAdminRole').textContent = `@${u.username} · ${u.role_code}`;
@@ -920,11 +1134,92 @@ async function loadPortalData(showToast) {
   if (showToast) toast(LANG === 'ar' ? '✅ تم تحديث جميع البيانات الحية' : '✅ Live data refreshed');
 }
 
+function flashPanel(panelId) {
+  const el = document.getElementById(panelId);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  el.classList.remove('panel-flash');
+  void el.offsetWidth;
+  el.classList.add('panel-flash');
+}
+
 function switchSec(sec) {
   document.querySelectorAll('.adm-sec').forEach(s => s.classList.add('hidden'));
-  document.getElementById(`sec-${sec}`).classList.remove('hidden');
+  const target = document.getElementById(`sec-${sec}`);
+  if (target) target.classList.remove('hidden');
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.sec === sec));
   document.getElementById('sidebar').classList.remove('open');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (sec === 'reservations' && !window._vouchersLoadedOnce) {
+    loadVouchersPage(1);
+  }
+}
+
+async function openKpiDetail(key) {
+  if (key === 'staff') {
+    const rf = document.getElementById('userRoleFilter');
+    const us = document.getElementById('userSearch');
+    if (rf) rf.value = 'ALL';
+    if (us) us.value = '';
+    renderUsers();
+    switchSec('users');
+    flashPanel('usersPanel');
+  } else if (key === 'sellers') {
+    const rf = document.getElementById('userRoleFilter');
+    const us = document.getElementById('userSearch');
+    if (rf) rf.value = 'SELLERS';
+    if (us) us.value = '';
+    renderUsers();
+    switchSec('users');
+    flashPanel('usersPanel');
+  } else if (key === 'trips') {
+    const ts = document.getElementById('tripSearch');
+    if (ts) ts.value = '';
+    renderTrips();
+    switchSec('trips');
+  } else if (key === 'suppliers') {
+    switchSec('suppliers');
+    setTimeout(() => flashPanel('suppliersPanel'), 60);
+  } else if (key === 'costs') {
+    const cs = document.getElementById('costSearch');
+    if (cs) cs.value = '';
+    renderCostItems();
+    switchSec('suppliers');
+    setTimeout(() => flashPanel('costMatrixPanel'), 80);
+  } else if (key === 'hotels') {
+    const hs = document.getElementById('hotelSearch');
+    if (hs) hs.value = '';
+    renderHotels();
+    switchSec('hotels');
+  } else if (key === 'fleet') {
+    switchSec('fleet');
+  } else if (key === 'vouchers') {
+    const rs = document.getElementById('resSearch');
+    const rm = document.getElementById('resMonthFilter');
+    const rst = document.getElementById('resStateFilter');
+    const rsl = document.getElementById('resSellerFilter');
+    if (rs) rs.value = '';
+    if (rm) rm.value = 'ALL';
+    if (rst) rst.value = 'ALL';
+    if (rsl) rsl.value = 'ALL';
+    switchSec('reservations');
+    await loadVouchersPage(1);
+    flashPanel('vouchersExplorerPanel');
+  } else if (key === 'online') {
+    switchSec('online');
+    await loadOnlineHub(false);
+  } else if (key === 'guests') {
+    switchSec('guests');
+    await loadGuestsVault(false);
+  } else if (key === 'audits') {
+    const as = document.getElementById('auditSearch');
+    if (as) as.value = '';
+    renderAuditsFull();
+    switchSec('audits');
+  } else if (key === 'warehouse') {
+    renderWarehouse();
+    switchSec('warehouse');
+  }
 }
 
 function renderAll() {
@@ -935,24 +1230,34 @@ function renderAll() {
   document.getElementById('cntHotels').textContent = (STATE.hotels || []).length;
   document.getElementById('cntVessels').textContent = (STATE.vessels || []).length;
   document.getElementById('cntUsers').textContent = (STATE.users || []).length;
+  document.getElementById('cntVouchers').textContent = Number(k.reservations_count || 0).toLocaleString();
+  document.getElementById('cntOnline').textContent = k.online_sales_count || 0;
+  document.getElementById('cntGuests').textContent = k.guest_accounts_count || 0;
+  document.getElementById('cntAudits').textContent = k.audit_logs_count || 0;
 
-  // Overview KPIs & APK QR
+  const ctaTxt = LANG === 'ar' ? 'فتح التفاصيل الكاملة ↗' : 'Open Full Details ↗';
   const kpiList = [
-    ['👥 الموظفون النشطون / Staff', k.active_users_count],
-    ['🏷️ البائعون والأونلاين / Sellers', k.sellers_count],
-    ['🤿 الرحلات النشطة / Active Trips', `${k.active_trips_count} / ${k.trips_count}`],
-    ['🤝 الموردون / Suppliers', k.suppliers_count],
-    ['🏜️ بنود التكلفة / Cost Items', k.cost_items_count],
-    ['🏨 الفنادق / Sharm Hotels', k.hotels_count],
-    ['🛥️ اليخوت واللنشات / Fleet', k.vessels_count],
-    ['🧾 إجمالي الفوتشرات / Vouchers', Number(k.reservations_count || 0).toLocaleString()],
-    ['🌐 مبيعات الأونلاين / Online', k.online_sales_count],
-    ['🌟 حسابات العملاء / Club Guests', k.guest_accounts_count],
-    ['🛡️ سجل المراجعة / Audit Logs', Number(k.audit_logs_count || 0).toLocaleString()],
-    ['💾 حجم الداتا / Warehouse MB', `${k.db_size_mb} MB`]
+    ['staff',     '👥 الموظفون النشطون / Staff', k.active_users_count],
+    ['sellers',   '🏷️ البائعون والأونلاين / Sellers', k.sellers_count],
+    ['trips',     '🤿 الرحلات النشطة / Active Trips', `${k.active_trips_count} / ${k.trips_count}`],
+    ['suppliers', '🤝 الموردون / Suppliers', k.suppliers_count],
+    ['costs',     '🏜️ بنود التكلفة / Cost Items', k.cost_items_count],
+    ['hotels',    '🏨 الفنادق / Sharm Hotels', k.hotels_count],
+    ['fleet',     '🛥️ اليخوت واللنشات / Fleet', k.vessels_count],
+    ['vouchers',  '🧾 إجمالي الفوتشرات / Vouchers', Number(k.reservations_count || 0).toLocaleString()],
+    ['online',    '🌐 مبيعات الأونلاين / Online', k.online_sales_count],
+    ['guests',    '🌟 حسابات العملاء / Club Guests', k.guest_accounts_count],
+    ['audits',    '🛡️ سجل المراجعة / Audit Logs', Number(k.audit_logs_count || 0).toLocaleString()],
+    ['warehouse', '💾 حجم الداتا / Warehouse MB', `${k.db_size_mb} MB`]
   ];
-  document.getElementById('overviewKpis').innerHTML = kpiList.map(([l, v]) => `
-    <div class="kpi-card"><div class="kpi-lbl">${esc(l)}</div><div class="kpi-val">${esc(v)}</div></div>
+  document.getElementById('overviewKpis').innerHTML = kpiList.map(([key, l, v]) => `
+    <button type="button" class="kpi-card kpi-btn" onclick="openKpiDetail('${key}')">
+      <div>
+        <div class="kpi-lbl">${esc(l)}</div>
+        <div class="kpi-val">${esc(v)}</div>
+      </div>
+      <div class="kpi-cta">${esc(ctaTxt)}</div>
+    </button>
   `).join('');
 
   document.getElementById('apkMetaLine').textContent =
@@ -964,11 +1269,11 @@ function renderAll() {
     qrEl.innerHTML = window.SCQR.toSvg(apkUrl, { size: 128 });
   }
 
-  document.getElementById('overviewAudits').innerHTML = (STATE.recent_audits || []).slice(0, 20).map(a => `
-    <div style="padding:7px 10px;border-radius:8px;background:rgba(7,20,38,0.7);border:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;gap:8px">
+  document.getElementById('overviewAudits').innerHTML = (STATE.recent_audits || []).slice(0, 20).map((a, idx) => `
+    <button type="button" onclick="openAuditJsonModal(${idx})" style="width:100%;text-align:start;cursor:pointer;padding:7px 10px;border-radius:8px;background:rgba(7,20,38,0.7);border:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;gap:8px">
       <span><strong>@${esc(a.username)}</strong> · <span class="pill">${esc(a.action_type)}</span> · ${esc(a.entity_type)} #${esc(a.entity_id)}</span>
-      <span style="color:var(--muted);font-size:11px">${esc((a.created_at || '').slice(0, 16).replace('T', ' '))}</span>
-    </div>
+      <span style="color:var(--muted);font-size:11px">${esc((a.created_at || '').slice(0, 16).replace('T', ' '))} ↗</span>
+    </button>
   `).join('');
 
   // Settings
@@ -993,7 +1298,10 @@ function renderAll() {
   renderUsers();
   populateRbacDropdown();
   renderTargets();
-  renderReservations();
+  populateVoucherSellerDropdown();
+  renderVoucherRows(VOUCHERS_CACHE);
+  renderAuditsFull();
+  renderWarehouse();
 }
 
 function copyApkLink() {
@@ -1143,7 +1451,10 @@ function renderSuppliers() {
       <td>${esc(s.contact_person || '—')} ${s.phone ? `· ${esc(s.phone)}` : ''}</td>
       <td>${esc(s.settlement_currency)}</td>
       <td><strong>${Number(s.current_balance_egp || 0).toLocaleString()} ج.م</strong></td>
-      <td><button class="btn btn-sm" onclick='openSupplierModal(${JSON.stringify(s.supplier_code)})'>✏️ تعديل</button></td>
+      <td style="display:flex;gap:5px;flex-wrap:wrap">
+        <button class="btn btn-sm btn-green" onclick='openEntityDossierModal("SUPPLIER", ${JSON.stringify(s.supplier_code)})'>📒 كشف الحساب</button>
+        <button class="btn btn-sm" onclick='openSupplierModal(${JSON.stringify(s.supplier_code)})'>✏️ تعديل</button>
+      </td>
     </tr>
   `).join('');
 }
@@ -1452,11 +1763,18 @@ async function submitBranchModal(ev) {
 /* ---------------- USERS, STAFF, SELLERS & PASSWORDS ---------------- */
 function renderUsers() {
   const q = (document.getElementById('userSearch')?.value || '').trim().toLowerCase();
-  const rows = (STATE.users || []).filter(u =>
-    !q || `${u.username} ${u.display_name_en} ${u.display_name_ar} ${u.role_code} ${u.rep_scope}`.toLowerCase().includes(q)
-  );
+  const rf = document.getElementById('userRoleFilter')?.value || 'ALL';
+  const rows = (STATE.users || []).filter(u => {
+    const rc = String(u.role_code || '').toUpperCase();
+    if (rf === 'SELLERS' && !['SALES_REP', 'ONLINE_SELLER'].includes(rc)) return false;
+    if (rf === 'EXEC_FIN' && !['OWNER_ADMIN', 'CHIEF_ACCOUNTANT', 'CASHIER_TREASURY', 'HR_ADMIN', 'FLEET_PARTNER'].includes(rc)) return false;
+    if (rf === 'OPS_CREW' && !['OPERATIONS_MANAGER', 'JETTY_SUPERVISOR', 'DIVE_INSTRUCTOR', 'BOAT_CAPTAIN', 'CUSTOMER_CARE'].includes(rc)) return false;
+    return !q || `${u.username} ${u.display_name_en} ${u.display_name_ar} ${u.role_code} ${u.rep_scope}`.toLowerCase().includes(q);
+  });
   document.getElementById('usersTbody').innerHTML = rows.map(u => {
     const act = Number(u.is_active) === 1;
+    const isSeller = ['SALES_REP', 'ONLINE_SELLER'].includes(String(u.role_code || '').toUpperCase());
+    const dType = isSeller ? 'SALES_REP' : 'STAFF';
     return `<tr>
       <td><code>@${esc(u.username)}</code></td>
       <td><strong>${esc(u.display_name_en)}</strong><div style="font-size:11.5px;color:var(--muted)">${esc(u.display_name_ar)} · ${esc(u.job_title_en)}</div></td>
@@ -1464,7 +1782,10 @@ function renderUsers() {
       <td>${esc(u.branch_scope)} ${u.rep_scope ? `· <code>${esc(u.rep_scope)}</code>` : ''}</td>
       <td>${Math.round((u.default_comm_insheet_pct||0)*100)}% / ${Math.round((u.default_comm_outside_pct||0)*100)}%</td>
       <td><span class="pill ${act?'pill-ok':'pill-off'}">${act?'نشط':'موقوف'}</span></td>
-      <td><button class="btn btn-sm" onclick='openUserModal(${JSON.stringify(u.username)})'>🔑 تعديل / كلمة المرور</button></td>
+      <td style="display:flex;gap:5px;flex-wrap:wrap">
+        <button class="btn btn-sm btn-green" onclick='openEntityDossierModal("${dType}", ${JSON.stringify(u.username)})'>📒 كشف الحساب</button>
+        <button class="btn btn-sm" onclick='openUserModal(${JSON.stringify(u.username)})'>🔑 تعديل / كلمة المرور</button>
+      </td>
     </tr>`;
   }).join('');
 }
@@ -1560,7 +1881,7 @@ async function saveRbacPermissions() {
   } catch (e) { toast(e.message, true); }
 }
 
-/* ---------------- TARGETS, DISCOUNTS & RESERVATIONS OVERRIDE ---------------- */
+/* ---------------- TARGETS, DISCOUNTS & FULL 15,856-ROW VOUCHERS EXPLORER ---------------- */
 function renderTargets() {
   document.getElementById('targetsTbody').innerHTML = (STATE.seller_targets || []).map(t => `
     <tr>
@@ -1614,30 +1935,94 @@ async function submitTargetModal(ev) {
   } catch (e) { toast(e.message, true); }
 }
 
-function renderReservations() {
-  const q = (document.getElementById('resSearch')?.value || '').trim().toLowerCase();
-  const rows = (STATE.recent_vouchers || []).filter(r =>
-    !q || `${r.voucher_no} ${r.divers_names} ${r.hotel_name} ${r.trip_name} ${r.sales_rep}`.toLowerCase().includes(q)
-  );
-  document.getElementById('resTbody').innerHTML = rows.map(r => `
+function populateVoucherSellerDropdown() {
+  const sel = document.getElementById('resSellerFilter');
+  if (!sel || !STATE) return;
+  const prev = sel.value || 'ALL';
+  const sellers = (STATE.users || []).filter(u => ['SALES_REP', 'ONLINE_SELLER'].includes(String(u.role_code || '').toUpperCase()));
+  sel.innerHTML = `<option value="ALL">👤 كل البائعين</option><option value="ONLINE_ALL">🌐 مبيعات الأونلاين الموحدة</option>`
+    + sellers.map(s => `<option value="${esc(s.username)}">@${esc(s.username)} (${esc(s.rep_scope || s.display_name_en)})</option>`).join('');
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+function debouncedLoadVouchers() {
+  clearTimeout(_voucherTimer);
+  _voucherTimer = setTimeout(() => loadVouchersPage(1), 240);
+}
+
+async function loadVouchersPage(page = 1) {
+  window._vouchersLoadedOnce = true;
+  const q = (document.getElementById('resSearch')?.value || '').trim();
+  const month = document.getElementById('resMonthFilter')?.value || 'ALL';
+  const state = document.getElementById('resStateFilter')?.value || 'ALL';
+  const seller = document.getElementById('resSellerFilter')?.value || 'ALL';
+  const { status, data } = await apiGet('admin_vouchers_list', { q, month, state, seller, page, per_page: 50 });
+  if (status !== 200 || !data.ok) return;
+
+  VOUCHERS_CACHE = data.rows || [];
+  const mSel = document.getElementById('resMonthFilter');
+  if (mSel && mSel.options.length <= 1 && (data.available_months || []).length) {
+    mSel.innerHTML = `<option value="ALL">📅 كل الشهور</option>`
+      + data.available_months.map(m => `<option value="${esc(m)}" ${m===month?'selected':''}>${esc(m)}</option>`).join('');
+  }
+
+  const s = data.summary || {};
+  const sumBar = document.getElementById('vouchersSummaryBar');
+  if (sumBar) {
+    sumBar.innerHTML = `
+      <div class="kpi-card"><div class="kpi-lbl">إجمالي النتائج المطابقة</div><div class="kpi-val">${Number(s.matched_count || 0).toLocaleString()}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">منفذ / ملغي</div><div class="kpi-val">${Number(s.executed_count || 0).toLocaleString()} / ${Number(s.cancelled_count || 0).toLocaleString()}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">إجمالي الأفراد (PAX)</div><div class="kpi-val">${Number(s.total_pax || 0).toLocaleString()}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">إجمالي الإيراد (EGP)</div><div class="kpi-val">${Number(s.total_rev_egp || 0).toLocaleString()}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">إجمالي المتبقي (Rest EGP)</div><div class="kpi-val">${Number(s.total_rest_egp || 0).toLocaleString()}</div></div>
+    `;
+  }
+
+  renderVoucherRows(VOUCHERS_CACHE);
+
+  const pager = document.getElementById('vouchersPager');
+  if (pager) {
+    const pg = Number(data.page || 1);
+    const totPg = Number(data.total_pages || 1);
+    pager.innerHTML = `
+      <div style="font-size:12.5px;color:var(--muted)">صفحة <strong>${pg}</strong> من <strong>${totPg}</strong> (إجمالي ${Number(s.matched_count || 0).toLocaleString()} فوتشر)</div>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn btn-sm" ${pg <= 1 ? 'disabled' : ''} onclick="loadVouchersPage(${pg - 1})">◀ السابق</button>
+        <button type="button" class="btn btn-sm" ${pg >= totPg ? 'disabled' : ''} onclick="loadVouchersPage(${pg + 1})">التالي ▶</button>
+      </div>
+    `;
+  }
+}
+
+function renderVoucherRows(rows) {
+  document.getElementById('resTbody').innerHTML = (rows || []).map(r => `
     <tr>
       <td><code>${esc(r.voucher_no)}</code></td>
       <td>${esc(r.trip_date)}</td>
       <td><strong>${esc(r.divers_names || '—')}</strong><div style="font-size:11px;color:var(--muted)">${esc(r.hotel_name)} ${r.room_no ? `#${esc(r.room_no)}` : ''}</div></td>
       <td>${esc(r.trip_name)} (${r.total_pax} Pax)</td>
-      <td><span class="pill">${esc(r.sales_rep || r.seller_username)}</span></td>
+      <td><span class="pill">${esc(r.sales_rep || r.seller_username || 'DIRECT')}</span></td>
       <td><strong>${Number(r.estimated_revenue_egp||0).toLocaleString()}</strong> / متبقي ${Number(r.rest_egp_equiv||0).toLocaleString()}</td>
       <td><span class="pill ${r.booking_state==='EXECUTED'?'pill-ok':'pill-off'}">${esc(r.booking_state)}</span></td>
-      <td><button class="btn btn-sm" onclick='openResModal(${r.id})'>✏️ تعديل فائق</button></td>
+      <td><button class="btn btn-sm btn-primary" onclick='openResModal(${r.id})'>🔍 التفاصيل / تعديل</button></td>
     </tr>
   `).join('');
 }
 
 function openResModal(id) {
-  const r = (STATE.recent_vouchers || []).find(x => Number(x.id) === Number(id));
+  const pool = [...VOUCHERS_CACHE, ...(STATE?.recent_vouchers || []), ...(ONLINE_HUB_DATA?.confirmed_sales || [])];
+  const r = pool.find(x => Number(x.id) === Number(id));
   if (!r) return;
   const isLive = String(r.source_file || '').startsWith('LIVE_') || r.source_file === 'SELLER_SHARE_LINK';
-  openModal(`🧾 تعديل فائق للفوتشر: ${r.voucher_no}`, `
+  openModal(`🧾 التفاصيل الكاملة وتعديل الفوتشر: ${r.voucher_no}`, `
+    <div style="padding:10px 12px;border-radius:10px;background:rgba(14,165,233,0.1);border:1px solid var(--border);margin-bottom:12px;font-size:12.5px;display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px">
+      <div><strong>البائع:</strong> ${esc(r.sales_rep || r.seller_username || 'DIRECT')}</div>
+      <div><strong>المنفذ:</strong> ${esc(r.executor || 'Sea College')}</div>
+      <div><strong>الهاتف:</strong> ${esc(r.guest_phone || '—')}</div>
+      <div><strong>الجنسية:</strong> ${esc(r.nationality || '—')}</div>
+      <div><strong>عمولة البائع:</strong> ${Number(r.seller_commission_egp || 0).toLocaleString()} ج.م</div>
+      <div><strong>المصدر:</strong> <code>${esc(r.source_file || '')}</code></div>
+    </div>
     <form onsubmit="submitResModal(event, ${r.id})" style="display:grid;gap:12px">
       <div class="grid-2">
         <div><label class="lbl">تاريخ الرحلة</label><input type="date" class="inp" id="mr_date" value="${esc(r.trip_date)}"></div>
@@ -1645,7 +2030,7 @@ function openResModal(id) {
         <div><label class="lbl">اسم الرحلة</label><input class="inp" id="mr_trip" value="${esc(r.trip_name || '')}"></div>
         <div><label class="lbl">الفندق</label><input class="inp" id="mr_hotel" value="${esc(r.hotel_name || '')}"></div>
         <div><label class="lbl">رقم الغرفة</label><input class="inp" id="mr_room" value="${esc(r.room_no || '')}"></div>
-        <div><label class="lbl">موعد الباص / اليخت</label><input class="inp" id="mr_vessel" value="${esc(r.vessel_code || '')}" placeholder="Vessel Code"></div>
+        <div><label class="lbl">اليخت / اللنش</label><input class="inp" id="mr_vessel" value="${esc(r.vessel_code || '')}" placeholder="Vessel Code"></div>
         <div><label class="lbl">عدد البالغين (Adults)</label><input type="number" class="inp" id="mr_adl" value="${r.adults}"></div>
         <div><label class="lbl">عدد الأطفال (Children)</label><input type="number" class="inp" id="mr_chd" value="${r.children}"></div>
         <div><label class="lbl">إجمالي الإيراد (EGP)</label><input type="number" step="1" class="inp" id="mr_rev" value="${r.estimated_revenue_egp}"></div>
@@ -1687,6 +2072,7 @@ async function submitResModal(ev, id) {
     closeModal();
     toast('🧾 تم تعديل الفوتشر وتحديث السجلات بنجاح');
     await loadPortalData(false);
+    await loadVouchersPage(1);
   } catch (e) { toast(e.message, true); }
 }
 
@@ -1696,7 +2082,195 @@ async function deleteLiveRes(id) {
     closeModal();
     toast('🗑️ تم حذف الحجز التجريبي');
     await loadPortalData(false);
+    await loadVouchersPage(1);
   } catch (e) { toast(e.message, true); }
+}
+
+/* ---------------- ONLINE SALES HUB DRILL-DOWN ---------------- */
+async function loadOnlineHub(showToast) {
+  const { status, data } = await apiGet('online_sales_hub', { month: 'ALL', hub: 'ALL' });
+  if (status !== 200 || !data.ok) return;
+  ONLINE_HUB_DATA = data;
+  const k = data.kpis || {};
+  document.getElementById('onlineHubKpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-lbl">إجمالي حجوزات الأونلاين المؤكدة</div><div class="kpi-val">${Number(k.confirmed_vouchers_count || 0).toLocaleString()}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">إجمالي الأفراد (PAX)</div><div class="kpi-val">${Number(k.total_pax || 0).toLocaleString()}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">إجمالي مبيعات الأونلاين (EGP)</div><div class="kpi-val">${Number(k.gross_revenue_egp || 0).toLocaleString()}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">ما يعادله باليورو (€)</div><div class="kpi-val">€${Number(k.gross_revenue_eur_equiv || 0).toLocaleString()}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">طلبات الموقع قيد المتابعة</div><div class="kpi-val">${Number(k.pending_leads_count || 0).toLocaleString()}</div></div>
+  `;
+  document.getElementById('onlineHubChannels').innerHTML = (data.hubs_breakdown || []).filter(h => h.vouchers_count > 0).map(h => `
+    <div class="kpi-card">
+      <div class="kpi-lbl">${esc(h.icon || '🌐')} ${esc(h.label_ar || h.label_en)}</div>
+      <div class="kpi-val" style="font-size:18px">${h.vouchers_count} حجز · ${Number(h.gross_egp || 0).toLocaleString()} EGP</div>
+    </div>
+  `).join('');
+  document.getElementById('onlineConfirmedTbody').innerHTML = (data.confirmed_sales || []).map(r => `
+    <tr>
+      <td><code>${esc(r.voucher_no)}</code></td>
+      <td>${esc(r.trip_date)}</td>
+      <td><strong>${esc(r.divers_names || '—')}</strong><div style="font-size:11px;color:var(--muted)">${esc(r.hotel_name || '')} ${r.nationality ? `· ${esc(r.nationality)}` : ''}</div></td>
+      <td>${esc(r.trip_name)} (${r.total_pax} Pax)</td>
+      <td><span class="pill">${esc(r.online_hub_icon || '🌐')} ${esc(r.online_hub_en || r.online_hub_source || 'WEBSITE')}</span></td>
+      <td><strong>${Number(r.gross_egp || r.estimated_revenue_egp || 0).toLocaleString()} ج.م</strong></td>
+      <td>${Number(r.open_rest_egp || r.rest_egp_equiv || 0).toLocaleString()}</td>
+      <td><button class="btn btn-sm" onclick="openResModal(${r.id})">🔍 التفاصيل / تعديل</button></td>
+    </tr>
+  `).join('');
+  if (showToast) toast('🌐 تم تحديث بيانات مبيعات الموقع والأونلاين');
+}
+
+/* ---------------- VERIFIED CLUB GUESTS VAULT DRILL-DOWN ---------------- */
+async function loadGuestsVault(showToast) {
+  const { status, data } = await apiGet('marketing_guest_accounts', { filter: 'all' });
+  if (status !== 200 || !data.ok) return;
+  GUESTS_VAULT_DATA = data;
+  renderGuestsVault();
+  if (showToast) toast('🌟 تم تحديث حسابات العملاء الفعليين');
+}
+
+function renderGuestsVault() {
+  if (!GUESTS_VAULT_DATA) return;
+  const k = GUESTS_VAULT_DATA.kpis || {};
+  document.getElementById('guestsKpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-lbl">إجمالي حسابات العملاء</div><div class="kpi-val">${k.total_verified_guests || 0}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">عملاء لديهم بريد إلكتروني</div><div class="kpi-val">${k.guests_with_email || 0}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">إيميلات دخول مرسلة</div><div class="kpi-val">${k.credentials_emails_sent || 0}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">عملاء دافعون / VIP</div><div class="kpi-val">${k.paid_vip_guests || 0}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">غير مدفوع / إلغاء (إعادة استهداف)</div><div class="kpi-val">${(k.unpaid_open_guests || 0) + (k.cancelled_winback_guests || 0)}</div></div>
+  `;
+  const q = (document.getElementById('guestSearch')?.value || '').trim().toLowerCase();
+  const rows = (GUESTS_VAULT_DATA.guests || []).filter(g =>
+    !q || `${g.username} ${g.guest_name} ${g.guest_email} ${g.guest_phone} ${g.hotel_name}`.toLowerCase().includes(q)
+  );
+  document.getElementById('guestsTbody').innerHTML = rows.map(g => `
+    <tr>
+      <td><code>@${esc(g.username)}</code></td>
+      <td><strong>${esc(g.guest_name)}</strong><div style="font-size:11.5px;color:var(--muted)">${esc(g.guest_phone || '—')} · ${esc(g.nationality || '')}</div></td>
+      <td>${g.guest_email ? `<a href="mailto:${esc(g.guest_email)}">${esc(g.guest_email)}</a>` : '<span style="color:var(--muted)">لم يُضف بعد</span>'}</td>
+      <td>${esc(g.hotel_name || '—')} ${g.room_no ? `#${esc(g.room_no)}` : ''}</td>
+      <td><span class="pill">@${esc(g.referred_by_seller || 'website.online')}</span></td>
+      <td>${esc(g.latest_trip_name || '—')}<div style="font-size:11px;color:var(--muted)">${esc(g.latest_booking_status || '')}</div></td>
+      <td><span class="pill ${Number(g.credentials_email_sent) ? 'pill-ok' : 'pill-gold'}">${Number(g.credentials_email_sent) ? 'تم الإرسال ✅' : 'لم يُرسل'}</span></td>
+      <td><button class="btn btn-sm" onclick='promptSendGuestEmail(${JSON.stringify(g.username)}, ${JSON.stringify(g.guest_email || "")})'>📧 إرسال بيانات الدخول</button></td>
+    </tr>
+  `).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">لا توجد حسابات مطابقة</td></tr>`;
+}
+
+async function promptSendGuestEmail(guestUsername, currentEmail) {
+  const em = window.prompt('أدخل البريد الإلكتروني للعميل لإرسال اسم المستخدم وكلمة المرور:', currentEmail || '');
+  if (!em || !em.trim()) return;
+  try {
+    await apiPost('send_guest_login_email', { guest_username: guestUsername, guest_email: em.trim() });
+    toast('📧 تم إرسال بيانات الدخول لبريد العميل بنجاح!');
+    await loadGuestsVault(false);
+  } catch (e) { toast(e.message, true); }
+}
+
+/* ---------------- FULL SECURITY AUDIT TRAIL & WAREHOUSE INSPECTOR ---------------- */
+function renderAuditsFull() {
+  const q = (document.getElementById('auditSearch')?.value || '').trim().toLowerCase();
+  const all = STATE?.recent_audits || [];
+  const rows = all.map((a, idx) => ({ a, idx })).filter(({ a }) =>
+    !q || `${a.username} ${a.role_code} ${a.action_type} ${a.entity_type} ${a.entity_id} ${a.details_json}`.toLowerCase().includes(q)
+  );
+  document.getElementById('auditsFullTbody').innerHTML = rows.map(({ a, idx }) => `
+    <tr>
+      <td>${a.id}</td>
+      <td style="font-size:12px;color:var(--muted)">${esc((a.created_at || '').replace('T', ' ').replace('Z', ''))}</td>
+      <td><strong>@${esc(a.username)}</strong></td>
+      <td><span class="pill">${esc(a.role_code)}</span></td>
+      <td><span class="pill pill-gold">${esc(a.action_type)}</span></td>
+      <td>${esc(a.entity_type)} · <code>${esc(a.entity_id)}</code></td>
+      <td style="font-size:11.5px;color:var(--muted)">${esc(a.ip_address || '—')}</td>
+      <td><button class="btn btn-sm" onclick="openAuditJsonModal(${idx})">🔍 التفاصيل</button></td>
+    </tr>
+  `).join('');
+}
+
+function openAuditJsonModal(idx) {
+  const a = (STATE?.recent_audits || [])[idx];
+  if (!a) return;
+  let pretty = a.details_json || '{}';
+  try { pretty = JSON.stringify(JSON.parse(pretty), null, 2); } catch (_) {}
+  openModal(`🛡️ تفاصيل حركة المراجعة #${a.id} — ${a.action_type}`, `
+    <div style="display:grid;gap:8px;font-size:13px">
+      <div><strong>المستخدم:</strong> @${esc(a.username)} (${esc(a.role_code)})</div>
+      <div><strong>التوقيت:</strong> ${esc(a.created_at)} · <strong>IP:</strong> ${esc(a.ip_address || '—')}</div>
+      <div><strong>الكيان:</strong> ${esc(a.entity_type)} #${esc(a.entity_id)}</div>
+      <pre style="background:#040d1a;padding:12px;border-radius:10px;border:1px solid var(--border);overflow-x:auto;direction:ltr;text-align:left;font-size:12px;color:#7dd3fc">${esc(pretty)}</pre>
+    </div>
+  `);
+}
+
+function renderWarehouse() {
+  if (!STATE) return;
+  const k = STATE.system_kpis || {};
+  const tables = STATE.warehouse_tables || [];
+  const totalRows = tables.reduce((acc, t) => acc + Number(t.rows_count || 0), 0);
+  document.getElementById('warehouseKpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-lbl">حجم قاعدة البيانات (SQLite3)</div><div class="kpi-val">${k.db_size_mb} MB</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">عدد الجداول الرئيسية</div><div class="kpi-val">${tables.length}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">إجمالي السجلات المخزنة</div><div class="kpi-val">${totalRows.toLocaleString()}</div></div>
+    <div class="kpi-card"><div class="kpi-lbl">ملفات الإكسيل المدمجة (ETL)</div><div class="kpi-val">${(STATE.etl_workbooks || []).length}</div></div>
+  `;
+  document.getElementById('whTablesTbody').innerHTML = tables.map(t => `
+    <tr>
+      <td><code>${esc(t.table_name)}</code></td>
+      <td>${esc(LANG === 'ar' ? t.desc_ar : t.desc_en)}</td>
+      <td><strong style="direction:ltr;display:inline-block">${Number(t.rows_count || 0).toLocaleString()}</strong></td>
+    </tr>
+  `).join('');
+  document.getElementById('whWorkbooksTbody').innerHTML = (STATE.etl_workbooks || []).map(w => `
+    <tr>
+      <td style="font-size:12px"><code>${esc(w.rel_path)}</code></td>
+      <td><span class="pill">${esc(w.category)}</span></td>
+      <td>${Number(w.rows_ingested || 0).toLocaleString()} (${w.sheet_count} tabs)</td>
+      <td><span class="pill pill-ok">${esc(w.status)}</span></td>
+    </tr>
+  `).join('') || `<tr><td colspan="4" style="text-align:center;color:var(--muted)">Ready</td></tr>`;
+}
+
+/* ---------------- 360° COUNTERPARTY & STAFF FINANCIAL STATEMENT MODAL ---------------- */
+async function openEntityDossierModal(entityType, entityCode) {
+  const { status, data } = await apiGet('entity_financial_dossier', { entity_type: entityType, entity_code: entityCode });
+  if (status !== 200 || !data.ok || !data.dossier) {
+    toast(data?.error || 'تعذر تحميل كشف الحساب', true);
+    return;
+  }
+  const d = data.dossier;
+  const p = d.profile || {};
+  const s = d.summary || {};
+  const lines = d.statement_lines || [];
+  const csvUrl = `/handlers/erp_api.php?action=export_entity_statement_csv&entity_type=${encodeURIComponent(p.entity_type)}&entity_code=${encodeURIComponent(p.entity_code)}`;
+  openModal(`📒 كشف الحساب المالي الكامل: ${p.name_ar || p.name_en} (${p.entity_code})`, `
+    <div class="kpi-grid" style="margin-bottom:12px">
+      <div class="kpi-card"><div class="kpi-lbl">إجمالي المستحق / المبيعات</div><div class="kpi-val" style="font-size:18px">${Number(s.total_accrued_egp || 0).toLocaleString()} EGP</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">إجمالي الدفعات / المسحوبات</div><div class="kpi-val" style="font-size:18px">${Number(s.total_installments_egp || 0).toLocaleString()} EGP</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">الرصيد النهائي الصافي</div><div class="kpi-val" style="font-size:18px;color:#fcd34d">${Number(s.final_balance_egp || 0).toLocaleString()} EGP</div><div style="font-size:11px;color:var(--muted)">${esc(s.balance_label_ar || s.balance_label_en)}</div></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
+      <a href="${esc(csvUrl)}" class="btn btn-sm btn-green">⬇️ تحميل كشف الحساب (CSV/Excel)</a>
+    </div>
+    <div class="tbl-wrap" style="max-height:360px;overflow-y:auto">
+      <table class="tbl">
+        <thead>
+          <tr><th>التاريخ</th><th>البيان</th><th>مستحق (+)</th><th>دفعات (-)</th><th>الرصيد التراكمي</th></tr>
+        </thead>
+        <tbody>
+          ${lines.slice().reverse().slice(0, 80).map(ln => `
+            <tr>
+              <td>${esc(ln.tx_date)}</td>
+              <td><strong>${esc(ln.badge_ar || ln.badge_en)}</strong><div style="font-size:11px;color:var(--muted)">${esc(ln.description_ar || ln.description_en)}</div></td>
+              <td style="color:#6ee7b7">${ln.plus_egp ? Number(ln.plus_egp).toLocaleString() : '—'}</td>
+              <td style="color:#fca5a5">${ln.minus_egp ? Number(ln.minus_egp).toLocaleString() : '—'}</td>
+              <td><strong>${Number(ln.running_balance_egp || 0).toLocaleString()}</strong></td>
+            </tr>
+          `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted)">لا توجد حركات مسجلة</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+  `);
 }
 
 function openModal(title, html) {

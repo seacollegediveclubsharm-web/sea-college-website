@@ -5263,6 +5263,42 @@ function sc_erp_build_admin_control_overview(PDO $pdo): array
          ORDER BY CASE WHEN u.role_code = 'OWNER_ADMIN' THEN 0 WHEN u.role_code = 'ONLINE_SELLER' THEN 1 WHEN u.role_code = 'SALES_REP' THEN 2 ELSE 3 END, u.id ASC"
     )->fetchAll();
 
+    $whTableDefs = [
+        ['reservations_fact', '🧾 سجل الحجوزات والفوتشرات الموحد', 'Master Reservations & Vouchers Fact'],
+        ['raw_sheet_rows', '📊 أرشيف صفوف شيتات الإكسيل الأصلية', 'Archived Raw Excel Workbook Rows'],
+        ['journal_entries', '📘 قيود اليومية المحاسبية', 'Double-Entry GL Journal Headers'],
+        ['journal_lines', '📒 بنود قيود اليومية (مدين/دائن)', 'Double-Entry GL Journal Lines'],
+        ['daily_revenue_fact', '💵 الإيرادات اليومية النقدية والفيزا', 'Daily Multi-Currency Cash & VISA Revenue'],
+        ['expense_vouchers_fact', '💸 أذون الصرف والمصروفات', 'Expense Vouchers & Safe Outflows'],
+        ['subledger_lines', '📑 سطور الأستاذ المساعد والشركاء', 'Counterparty & Partner Subledger Lines'],
+        ['payroll_monthly_fact', '👥 مسيرات الرواتب والعمولات الشهرية', 'Monthly Staff Payroll & Commissions'],
+        ['seller_commissions_ledger', '🏷️ دفتر عمولات البائعين التفصيلي', 'Itemized Seller Commissions Ledger'],
+        ['trip_supplier_cost_items', '🏜️ مصفوفة تكاليف الرحلات والسفاري', 'Trip & Safari Supplier Cost Matrix'],
+        ['master_trips_catalog', '🤿 كتالوج الرحلات والبرامج الموحد', 'Master Trips & Courses Catalog'],
+        ['suppliers_directory', '🤝 دليل الموردين والوكلاء', 'Suppliers & Vendors Directory'],
+        ['hotels_directory', '🏨 دليل فنادق شرم الشيخ ومواعيد الباص', 'Sharm Hotels & Pickup Windows'],
+        ['website_leads_crm', '🌐 طلبات الموقع ومنصات الأونلاين', 'Website & Online Hubs CRM Leads'],
+        ['guest_customer_accounts', '🌟 حسابات العملاء المعتمدين', 'Verified Repeat Guest Accounts'],
+        ['users', '🔐 حسابات المستخدمين والصلاحيات', 'System Users & Staff Logins'],
+        ['audit_logs', '🛡️ سجل المراجعة والأمان', 'Security & Operations Audit Logs'],
+    ];
+    $warehouseTables = [];
+    foreach ($whTableDefs as [$tblName, $descAr, $descEn]) {
+        try {
+            $cnt = (int) $pdo->query("SELECT COUNT(*) FROM {$tblName}")->fetchColumn();
+            $warehouseTables[] = [
+                'table_name' => $tblName,
+                'desc_ar'    => $descAr,
+                'desc_en'    => $descEn,
+                'rows_count' => $cnt,
+            ];
+        } catch (Throwable $e) {}
+    }
+    $etlWorkbooks = [];
+    try {
+        $etlWorkbooks = $pdo->query('SELECT rel_path, category, sheet_count, rows_ingested, status FROM etl_workbooks_catalog ORDER BY rows_ingested DESC LIMIT 60')->fetchAll();
+    } catch (Throwable $e) {}
+
     return [
         'ok'                   => true,
         'system_kpis'          => $systemKpis,
@@ -5279,17 +5315,112 @@ function sc_erp_build_admin_control_overview(PDO $pdo): array
         'permissions'          => $pdo->query('SELECT * FROM permissions ORDER BY module ASC, perm_code ASC')->fetchAll(),
         'role_permissions_map' => $rolePermMap,
         'seller_targets'       => $pdo->query('SELECT * FROM seller_targets_config ORDER BY CASE WHEN seller_username = "__GLOBAL__" THEN 0 ELSE 1 END, seller_username ASC')->fetchAll(),
+        'warehouse_tables'     => $warehouseTables,
+        'etl_workbooks'        => $etlWorkbooks,
         'recent_vouchers'      => $pdo->query(
             "SELECT id, voucher_no, trip_date, period_month, branch_code, hotel_name, room_no, pickup_time,
-                    trip_name, adults, children, infants, total_pax, divers_names, guest_phone,
-                    sales_rep, seller_username, online_hub_source, vessel_code,
-                    estimated_revenue_egp, deposit_egp_equiv, rest_egp_equiv, supplier_cost_egp,
+                    trip_name, adults, children, infants, total_pax, divers_names, guest_phone, guest_email, nationality,
+                    sales_rep, seller_username, online_hub_source, vessel_code, executor,
+                    estimated_revenue_egp, deposit_egp_equiv, rest_egp_equiv, supplier_cost_egp, seller_commission_egp,
                     payment_status, boarding_status, booking_state, source_file
              FROM reservations_fact
              ORDER BY CASE WHEN source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK' THEN 0 ELSE 1 END, trip_date DESC, id DESC
              LIMIT 100"
         )->fetchAll(),
-        'recent_audits'        => $pdo->query('SELECT * FROM audit_logs ORDER BY id DESC LIMIT 100')->fetchAll(),
+        'recent_audits'        => $pdo->query('SELECT * FROM audit_logs ORDER BY id DESC LIMIT 300')->fetchAll(),
+    ];
+}
+
+/**
+ * Paginated, searchable & filterable Master Vouchers Explorer across all `reservations_fact` rows.
+ *
+ * @param array<string,mixed> $q
+ * @return array<string,mixed>
+ */
+function sc_erp_admin_query_vouchers(PDO $pdo, array $q): array
+{
+    $search = trim((string) ($q['q'] ?? ''));
+    $month  = strtoupper(trim((string) ($q['month'] ?? 'ALL')));
+    $state  = strtoupper(trim((string) ($q['state'] ?? 'ALL')));
+    $seller = trim((string) ($q['seller'] ?? 'ALL'));
+    $page   = max(1, (int) ($q['page'] ?? 1));
+    $perPg  = max(20, min(100, (int) ($q['per_page'] ?? 50)));
+    $offset = ($page - 1) * $perPg;
+
+    $where  = ['1=1'];
+    $params = [];
+
+    if ($month !== '' && $month !== 'ALL' && preg_match('/^\d{4}-\d{2}$/', $month)) {
+        $where[]  = 'period_month = ?';
+        $params[] = $month;
+    }
+    if ($state === 'EXECUTED') {
+        $where[] = "booking_state = 'EXECUTED'";
+    } elseif ($state === 'CANCELLED') {
+        $where[] = "booking_state LIKE 'CANCEL%'";
+    } elseif ($state === 'LIVE_ONLY') {
+        $where[] = "(source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK')";
+    }
+    if ($seller !== '' && strtoupper($seller) !== 'ALL') {
+        if (strtoupper($seller) === 'ONLINE_ALL') {
+            $where[] = '(' . sc_erp_online_seller_sql_where() . ')';
+        } else {
+            $where[]  = '(LOWER(seller_username) = LOWER(?) OR UPPER(sales_rep) = UPPER(?))';
+            $params[] = $seller;
+            $params[] = $seller;
+        }
+    }
+    if ($search !== '') {
+        $like = '%' . $search . '%';
+        $where[] = '(voucher_no LIKE ? OR divers_names LIKE ? OR hotel_name LIKE ? OR trip_name LIKE ? OR sales_rep LIKE ? OR guest_phone LIKE ?)';
+        array_push($params, $like, $like, $like, $like, $like, $like);
+    }
+
+    $wSql = implode(' AND ', $where);
+    $sumSt = $pdo->prepare(
+        "SELECT COUNT(*) AS matched_count,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN 1 ELSE 0 END), 0) AS executed_count,
+                COALESCE(SUM(CASE WHEN booking_state LIKE 'CANCEL%' THEN 1 ELSE 0 END), 0) AS cancelled_count,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN total_pax ELSE 0 END), 0) AS total_pax,
+                ROUND(COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN estimated_revenue_egp ELSE 0 END), 0), 2) AS total_rev_egp,
+                ROUND(COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN rest_egp_equiv ELSE 0 END), 0), 2) AS total_rest_egp
+         FROM reservations_fact
+         WHERE {$wSql}"
+    );
+    $sumSt->execute($params);
+    $summary = $sumSt->fetch() ?: [
+        'matched_count' => 0, 'executed_count' => 0, 'cancelled_count' => 0,
+        'total_pax' => 0, 'total_rev_egp' => 0.0, 'total_rest_egp' => 0.0,
+    ];
+
+    $rowsSt = $pdo->prepare(
+        "SELECT id, voucher_no, trip_date, period_month, branch_code, hotel_name, room_no, pickup_time,
+                trip_name, adults, children, infants, total_pax, divers_names, guest_phone, guest_email, nationality,
+                sales_rep, seller_username, online_hub_source, vessel_code, executor,
+                estimated_revenue_egp, deposit_egp_equiv, rest_egp_equiv, supplier_cost_egp, seller_commission_egp,
+                payment_status, boarding_status, booking_state, source_file
+         FROM reservations_fact
+         WHERE {$wSql}
+         ORDER BY CASE WHEN source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK' THEN 0 ELSE 1 END, trip_date DESC, id DESC
+         LIMIT {$perPg} OFFSET {$offset}"
+    );
+    $rowsSt->execute($params);
+    $rows = $rowsSt->fetchAll();
+
+    $months = array_column(
+        $pdo->query("SELECT DISTINCT period_month FROM reservations_fact WHERE period_month != '' ORDER BY period_month DESC")->fetchAll(),
+        'period_month'
+    );
+
+    $totalMatched = (int) ($summary['matched_count'] ?? 0);
+    return [
+        'ok'               => true,
+        'page'             => $page,
+        'per_page'         => $perPg,
+        'total_pages'      => max(1, (int) ceil($totalMatched / $perPg)),
+        'summary'          => $summary,
+        'available_months' => $months,
+        'rows'             => $rows,
     ];
 }
 
