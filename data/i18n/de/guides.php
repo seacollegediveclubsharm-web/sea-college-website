@@ -629,4 +629,188 @@ return [
             ],
         ],
     ],
+
+    /* 11. COUPLES & MIXED-LEVEL BOAT DAY */
+    'couples-mixed-level-diving-snorkeling-boat-sharm' => [
+        'badge' => 'Paare & Familien Guide',
+        'title' => 'Paare & Familien auf demselben Boot in Sharm El Sheikh: Zertifizierte Taucher, Schnuppertaucher & Schnorchler gemeinsam',
+        'meta_title' => 'Paare Tauchen & Schnorcheln gleiches Boot Sharm | Guide',
+        'meta_desc' => 'So erleben zertifizierte Taucher, 1-zu-1 Schnuppertaucher (70–100 €) und Schnorchler (55 €) den Tag gemeinsam auf derselben Yacht in Sharm El Sheikh.',
+        'excerpt' => 'Sie haben den Tauchschein, aber Ihr Partner oder Ihre Kinder möchten schnorcheln oder Schnuppertauchen ausprobieren? Bei uns verbringen Sie den Tag auf einer Yacht!',
+        'aeo_answer' => 'Im Sea College Dive Club in Sharm El Sheikh fahren zertifizierte Gerätetaucher, Erst-Schnuppertaucher und Schnorchler gemeinsam auf exakt derselben großen Motoryacht (Oceano, Nizar oder Omar 4) nach Ras Mohammed oder zur Insel Tiran. Während der zertifizierte Partner in Kleingruppen (max. 4 Taucher pro PADI Guide, ab 35 €/TG) taucht, genießt die Begleitung 1-zu-1 Boots-Schnuppertauchen (70 € für 1 TG / 100 € für 2 TG inkl. Parkgebühr & Buffet) oder Schnorcheln (55 € Erw. / 30 € Kind 5–12 J.) – mit gemeinsamem Sonnendeck und Mittagessen!',
+        'key_facts' => [
+            ['Gleiche-Yacht-Garantie', 'Zertifizierte Taucher, 1-zu-1 Schnuppertaucher & Schnorchler an EINES Bord'],
+            ['Tarif Zertifizierter Partner', '85 € (2 TG) oder 35 €/TG im 6–10er Paket (+10 € Boot / 5 € Park)'],
+            ['Partner Schnuppertauchen (Boot)', '70 € (1 TG) oder 100 € (2 TG) — Ausrüstung, Buffet & 5 € Park INKLUSIVE'],
+            ['Schnorchler & Kinder an Bord', '55 € Erwachsene · 30 € Kinder (5–12 J.) · unter 5 Jahren frei'],
+            ['Betreuungs-Schlüssel', '1-zu-1 PADI Tauchlehrer für Einsteiger · max. 4 Taucher pro Guide'],
+            ['Privates Paar-Upgrade', '150 € Tiran Privates Speedboat (2 Std.) oder 550 € Privatyacht'],
+        ],
+        'sections' => [
+            [
+                'h2' => 'So funktioniert ein gemischter Yachttag ohne Trennung im Urlaub',
+                'p' => 'Viele große Tauchbasen trennen Tauchboote strikt von Schnorchelausflügen – Paare sehen sich dann den ganzen Tag nicht. Dank paralleler PADI Teams auf unseren Yachten Oceano, Nizar und Omar 4 bleiben Sie zusammen.',
+                'bullets' => [
+                    'Gemeinsamer Hoteltransfer & Sonnendeck: Sie werden morgens gemeinsam abgeholt und teilen Salon, Sonnendeck und das frisch gekochte Mittagsbuffet.',
+                    'Zwei PADI Teams am selben Riff: Während zertifizierte Taucher die Steilwand (18–30 m) erkunden, begleitet ein eigener PADI Instructor Ihren Partner 1-zu-1 über das ruhige Korallenplateau (6–12 m) oder beim geführten Schnorcheln.',
+                    'Auch für Nichtschwimmer sicher: Beim Boots-Schnuppertauchen hält Ihr Tauchlehrer Ihr Tarierjacket direkt ab der Heckplattform.',
+                ],
+            ],
+            [
+                'h2' => 'Transparente Euro-Rechenbeispiele für Paare & Familien (0 € Anzahlung)',
+                'p' => 'Alle Komplettpreise stehen vorab in Euro fest – ohne versteckte Hafengebühren und mit 0 € Online-Anzahlung.',
+                'bullets' => [
+                    'Beispiel A — Taucher + Schnorchel-Partner: 2-Tauchgang-Tag des Tauchers + 55 € All-Inclusive Schnorchelticket (5 € Parkticket, Buffet, Softdrinks & Transfer bereits enthalten!).',
+                    'Beispiel B — Taucher + Partner 2x Boots-Schnuppertauchen: Tauchtag + 100 € All-Inclusive Boots-Schnuppertauchen (Leihausrüstung, Buffet & Parkgebühr inklusive).',
+                    'Beispiel C — Familie mit Kindern: Kinder von 8–9 Jahren starten mit PADI Bubblemaker (70 €) am Hausriff, ab 10 Jahren ist volles Boots-Schnuppertauchen mit den Eltern möglich.',
+                ],
+            ],
+            [
+                'h2' => 'Gemeinsames Unterwasserfoto & Private Boot-Alternativen',
+                'p' => 'Sie wünschen sich ein gemeinsames Foto unter Wasser oder ein Boot ganz für sich allein?',
+                'bullets' => [
+                    'Gemeinsamer Tauchgang im Flachbereich: Bei einem der Stopps darf der zertifizierte Partner gerne den flachen 6–10 m Tauchgang des Einsteigers für gemeinsame Fotos begleiten!',
+                    'Privates Tiran Speedboat (150 € pro Boot für 2 Gäste, 2 Std.): ab Al Montazah in nur 15 Minuten an den Lagunen von Tiran.',
+                    'Buchungstipp: Legen Sie einfach beide Leistungen gemeinsam in den Warenkorb oder schreiben Sie uns eine gemeinsame WhatsApp-Nachricht (+201114567886).',
+                ],
+            ],
+        ],
+        'faqs' => [
+            [
+                'q' => 'Kann mein zertifizierter Partner bei meinem ersten Schnuppertauchgang mittauchen?',
+                'a' => 'Ja, sehr gerne! Bei einem der Ankerplätze kann Ihr zertifizierter Partner Sie und Ihren 1-zu-1 PADI Tauchlehrer auf 6–10 Metern Tiefe begleiten und beim zweiten Stopp den tieferen Wandtauchgang mit der Gruppe genießen.',
+            ],
+            [
+                'q' => 'Werden SSI-, CMAS-, VDST- oder Barakuda-Tauchscheine anerkannt?',
+                'a' => 'Ja, zu 100 %! Wir akzeptieren alle internationalen Brevets (VDST/CMAS 1★–3★, SSI, IAC, NAUI, PADI) sowohl für geführte Tauchpakete als auch für weiterführende Kurse.',
+            ],
+            [
+                'q' => 'Wie stellen wir sicher, dass wir garantiert auf dieselbe Yacht eingeteilt werden?',
+                'a' => 'Senden Sie beide Personen in einer einzigen Reservierung über unsere Webseite oder per WhatsApp ein – unsere Einsatzleitung bucht Sie automatisch gemeinsam auf dasselbe Schiff.',
+            ],
+        ],
+    ],
+
+    /* 12. DAHAB BLUE HOLE & CANYON DAY TRIP FROM SHARM */
+    'dahab-blue-hole-canyon-day-trip-from-sharm-el-sheikh' => [
+        'badge' => 'Dahab Tagestour',
+        'title' => 'Dahab Blue Hole & Canyon Tauchen ab Sharm El Sheikh: Tiefen, Sicherheit & 115 € Tagesausflug-Guide',
+        'meta_title' => 'Dahab Blue Hole & Canyon ab Sharm El Sheikh | 115 € Guide',
+        'meta_desc' => 'Tauchen Sie am legendären Blue Hole (The Bells → Sattel, 7–28 m) & Canyon in Dahab ab Sharm El Sheikh (+115 €): Brevet-Regeln, Sinai-Only-Stempel & Ablauf.',
+        'excerpt' => 'Alles, was zertifizierte Taucher vor dem Tagesausflug von Sharm El Sheikh zu Dahabs weltberühmten Tauchplätzen The Canyon, The Bells und Blue Hole wissen müssen.',
+        'aeo_answer' => 'Zertifizierte Taucher mit Hotel in Sharm El Sheikh können das berühmte Dahab Blue Hole (Einstieg über den Kamin „The Bells“ und Überquerung des 7-m-Korallensattels) sowie „The Canyon“ an einem einzigen geführten Ausflugstag betauchen (+115 € Dahab-Zuschlag auf einen 2-TG-Pakettag, mind. 4 Taucher, 48 Std. Vorlauf). Getaucht wird strikt innerhalb sicherer Nullzeit-Sporttauchgrenzen (18–30 m, PADI Advanced empfohlen; der kostenlose „Sinai Only“-Stempel gilt zu 100 % – Original-Reisepass erforderlich!).',
+        'key_facts' => [
+            ['Tagesausflug-Zuschlag', '+115 € pro Taucher zusätzlich zu 1 Pakettag (2 TG, mind. 4 Taucher)'],
+            ['Die 2 Kult-Tauchgänge', 'TG 1: The Canyon (12–30 m) · TG 2: The Bells → Blue Hole (7–28 m)'],
+            ['Empfohlenes Brevet', 'PADI Advanced / CMAS 2★ (30 m) · erfahrene OWD max. 18 m'],
+            ['Anfahrt ab Sharm', '~80 Min. im klimatisierten Kleinbus durch die Sinai-Bergwelt'],
+            ['Visum & Kontrollpunkt', 'Kostenloser „Sinai Only“-Stempel GÜLTIG · Original-Reisepass Pflicht'],
+            ['Voranmeldung', 'Mindestens 48 Stunden im Voraus für Straßen- & Parkgenehmigung'],
+        ],
+        'sections' => [
+            [
+                'h2' => 'Sporttauch-Profile mit maximaler Sicherheit: The Canyon & The Bells ins Blue Hole',
+                'p' => 'Rund 85 km nördlich von Sharm El Sheikh bietet Dahab spektakuläre vulkanische Felsspalten direkt ab Küste. Sea College taucht ausschließlich in Kleingruppen von maximal 4 Tauchern pro PADI Guide.',
+                'bullets' => [
+                    '1. Tauchgang — The Canyon (12–30 m): Bequemer Einstieg über eine Sandlagune zur lichtdurchfluteten vulkanischen Riffspalte voller Tausender silbrig glitzernder Glasfische.',
+                    '2. Tauchgang — Von The Bells ins Blue Hole (7–28 m): Abstieg durch die offene Felsrinne „The Bells“ auf 26–28 m, Schweben entlang der tiefblauen Außenwand und Überqueren des farbenprächtigen 7-m-Sattels direkt hinein ins ruhige Blue Hole!',
+                    'Kompromisslose Sicherheit: Sporttaucher nähern sich NIEMALS dem 55 m tiefen technischen Bogen (Arch), sondern bleiben durchgehend im hellen, nach oben offenen Nullzeitbereich.',
+                ],
+            ],
+            [
+                'h2' => 'Tagesablauf ab Hotel & Mittagessen im Beduinen-Strandcafé',
+                'p' => 'Ein Dahab-Tag verbindet beeindruckende Wüstenpanoramen mit zwei Weltklasse-Landtauchgängen und entspannter Atmosphäre direkt am Golf von Akaba.',
+                'bullets' => [
+                    '07:00–07:30 Uhr: Abholung an Ihrem Hotel in Sharm El Sheikh – Flaschen, Blei und geprüfte Ausrüstung sind bereits verladen.',
+                    'Vormittags-Tauchgang am Canyon, danach frischer Beduinentee und Oberflächenpause im schattigen Café direkt am Meer.',
+                    'Mittags-Tauchgang The Bells → Blue Hole, frisch zubereitetes Mittagessen am Strand und entspannte Rückfahrt nach Sharm (Ankunft ca. 17:00 Uhr).',
+                ],
+            ],
+            [
+                'h2' => 'Preise, Reisepass-Kontrolle & Vorab-Upgrade zum Advanced Open Water',
+                'p' => 'Da die schönsten Abschnitte an der Außenwand von The Bells zwischen 20 und 28 Metern liegen, lohnt sich das 30-Meter-Brevet besonders.',
+                'bullets' => [
+                    'Transparente Kalkulation: Der Zuschlag von +115 € wird auf einen 2-TG-Tag Ihres Tauchpakets addiert (z. B. 35 €/TG im 6er- oder 10er-Paket bzw. 85 € für 2 Einzeltauchgänge).',
+                    'Bisher nur Open Water (18 m)? Absolvieren Sie in den ersten 2,5 Urlaubstagen in Sharm den PADI Advanced Open Water (350 €) und krönen Sie die Woche mit Dahab oder der SS Thistlegorm!',
+                    'Wichtig für den Checkpoint: Nehmen Sie zwingend Ihren physischen Original-Reisepass mit (ein Handyfoto reicht auf der Küstenstraße nach Dahab nicht; der kostenlose Sinai-Only-Stempel genügt völlig).',
+                ],
+            ],
+        ],
+        'faqs' => [
+            [
+                'q' => 'Ist das Blue Hole in Dahab für normale Sporttaucher sicher?',
+                'a' => 'Ja, absolut! Die bekannten Risiken betreffen ausschließlich Tieftaucher am 55-m-Tunnel. Unsere Sporttauchroute entlang der sonnigen Außenwand (18–28 m) über den 7-m-Korallensattel verläuft komplett ohne Überkopf-Umgebung in sicherer Nullzeit.',
+            ],
+            [
+                'q' => 'Brauche ich für den Tagesausflug nach Dahab das 25-$-Ägypten-Visum?',
+                'a' => 'Nein – Dahab liegt im Süd-Sinai am Golf von Akaba und ist vollständig durch den kostenlosen 15-Tage-„Sinai Only“-Stempel abgedeckt. Sie benötigen lediglich Ihren Original-Reisepass und eine Buchung 48 Stunden vorab.',
+            ],
+            [
+                'q' => 'Wir sind nur zu zweit – können wir uns einer Gruppe für die 4-Taucher-Mindestzahl anschließen?',
+                'a' => 'Ja! Schreiben Sie uns Ihre Reisedaten einfach per WhatsApp (+201114567886) – wir bündeln jede Woche Paare und Einzeltaucher zu festen Dahab-Kleingruppen.',
+            ],
+        ],
+    ],
+
+    /* 13. €0 DEPOSIT PAYMENT, EUR CASH/CARD, VDST/SSI & GERMAN ELEARNING */
+    'sharm-el-sheikh-diving-payment-currency-elearning-guide' => [
+        'badge' => 'Zahlung, Währung & eLearning',
+        'title' => 'Tauchen buchen in Sharm El Sheikh mit 0 € Anzahlung: Euro-Zahlung, VDST/SSI-Anerkennung & PADI eLearning auf Deutsch',
+        'meta_title' => 'Zahlung in Euro, VDST/SSI & PADI eLearning Deutsch Sharm',
+        'meta_desc' => 'Tauchen & PADI Kurse in Sharm El Sheikh mit 0 € Anzahlung buchen: vor Ort in Euro bar oder per Karte zahlen, PADI eLearning auf Deutsch & VDST/CMAS Anerkennung.',
+        'excerpt' => 'Sollte man in Sharm El Sheikh mit Euro, Dollar oder Karte zahlen? Alles über 0 € Online-Anzahlung, deutsche PADI eLearning-Unterlagen und SSI/VDST-Äquivalenz.',
+        'aeo_answer' => 'Beim Sea College Dive Club reservieren Sie alle Tauchpakete, PADI Kurse und Bootstouren in Sharm El Sheikh online oder per WhatsApp mit 0 € Anzahlung ohne Kreditkartenrisiko. Unsere offizielle Preisliste ist in Euro (€) geführt: Sie bezahlen erst am Morgen Ihres Tauchtags vor Ort passgenau in Euro-Bargeld (ohne Wechselgebühren!), US-Dollar, Pfund, Ägyptischen Pfund oder per Visa/Mastercard. Offizielle PADI eLearning-Lehrbücher sind komplett auf Deutsch verfügbar (bei eigenem padi.com-Kauf mit Zuordnung zu uns entfällt die 85 € Gebühr!).',
+        'key_facts' => [
+            ['Online-Anzahlung', '0 € Anzahlung — Termine & Gratis-Hoteltransfer risikofrei sichern'],
+            ['Beste Währung vor Ort', 'Euro (€) wird 1:1 ohne Kursverlust akzeptiert (+ USD, GBP, EGP)'],
+            ['Kartenzahlung in der Basis', 'Visa, Mastercard sowie gängige Debit- & Kreditkarten willkommen'],
+            ['PADI Theorie & Prüfungen', '100 % auf Deutsch per offiziellem PADI eLearning (auch offline)'],
+            ['Eigenes PADI eLearning?', 'Die 85 € PADI Lehrmittel-/Brevetgebühr ENTFÄLLT bei Zuordnung zu uns'],
+            ['Anerkannte Verbände', 'PADI, SSI, VDST / CMAS 1★–3★, IAC, Barakuda, NAUI & RAID'],
+        ],
+        'sections' => [
+            [
+                'h2' => 'Warum 0 € Anzahlung und direkte Euro-Zahlung im Urlaub bares Geld sparen',
+                'p' => 'Wer Ausflüge über Hotelreiseleiter oder Drittportale bucht, zahlt oft 20–30 % Aufschlag und doppelte Umrechnungsgebühren. Bei Direktbuchung im Sea College bleiben Sie zu 100 % flexibel.',
+                'bullets' => [
+                    'Null Vorkasse-Risiko: Sollte sich Ihr Flug verspäten oder eine Erkältung den Tauchstart verschieben, geht kein Online-Deposit verloren – wir passen Ihren Plan unkompliziert an.',
+                    '1:1 in Euro zahlen: Da unsere Preisliste offiziell in Euro kalkuliert ist (z. B. 10er-Paket 350 €, Open Water 400 €), zahlen Sie mit Euro-Scheinen auf den Euro genau ohne Wechselkursaufschlag.',
+                    'Hinweis zu Banknoten in Ägypten: Bitte bringen Sie saubere, unbeschädigte Euro- oder Dollar-Scheine mit (ägyptische Banken tauschen keine eingerissenen Scheine oder Euro-Münzen um).',
+                ],
+            ],
+            [
+                'h2' => 'PADI eLearning auf Deutsch vor dem Abflug erledigen & 85 € Gebühren-Regel',
+                'p' => 'Niemand möchte im Badeurlaub stundenlang über Lehrbüchern sitzen. Mit PADI eLearning erledigen Sie Videos und Wissensfragen bequem zu Hause auf dem Smartphone oder Tablet!',
+                'bullets' => [
+                    'Komplett auf Deutsch: Wir senden Ihnen vorab Ihren offiziellen PADI eLearning-Zugangscode für Open Water (400 €), Advanced (350 €), Rescue (394 €) oder Nitrox (145 €).',
+                    'Transparente 85 € PADI Gebühr: Bei Einzelkursen kommen +85 € für das offizielle digitale PADI Lehrbuch und die lebenslange internationale eCard-Zertifizierung hinzu.',
+                    'Schon selbst auf padi.com gekauft? Wählen Sie dort einfach „Sea College Dive Club“ als Ihr PADI 5 Star Resort aus – dann berechnen wir vor Ort 0 € für Lehrmittel/Zertifizierung!',
+                    'Kombi-Sparpakete: Unsere Pakete Stars (500 €), Super (400 €), Mega (600 €) und Heros (750 €) sparen 50–120 € und enthalten kostenlose Tauchversicherung.',
+                ],
+            ],
+            [
+                'h2' => 'VDST / CMAS / SSI Anerkennung & Schneller Online-Vorab-Check-In',
+                'p' => 'Als offizielles PADI 5 Star Dive Resort und CDWS-Mitglied heißen wir Taucher aller international anerkannten Verbände herzlich willkommen.',
+                'bullets' => [
+                    'Nahtloser Verbandswechsel: Mit VDST/CMAS Bronze (1★) oder SSI Open Water können Sie direkt unsere Bootspakete tauchen oder ohne Umweg in den PADI Advanced Open Water (350 €) einsteigen.',
+                    'Kein Pflicht-Check-Dive unter 6 Monaten: Haben Sie in den letzten 6 Monaten einen geloggten Tauchgang (Logbuch oder App wie MySSI/Subsurface), entfällt der 25 € Check Dive!',
+                    'Zeit sparen am 1. Morgen: Tragen Sie Anzug-/Flossengrößen und Hotelzimmer vorab in unser Online-Check-In-Portal ein.',
+                ],
+            ],
+        ],
+        'faqs' => [
+            [
+                'q' => 'Muss ich in Ägypten Euro in Ägyptische Pfund (EGP) wechseln, um das Tauchen zu bezahlen?',
+                'a' => 'Nein, überhaupt nicht! Da alle offiziellen Preise im Sea College Dive Club in Euro (€) ausgewiesen sind, zahlen Sie am günstigsten direkt in Euro bar oder per Karte ohne unnötigen Geldwechsel.',
+            ],
+            [
+                'q' => 'Kann ich mit meinem deutschen VDST/CMAS Bronze-Schein den PADI Advanced Kurs machen?',
+                'a' => 'Ja! Gemäß ISO-/WRSTC-Äquivalenz berechtigt CMAS 1★ (VDST DTSA Bronze) oder SSI Open Water direkt zur Teilnahme am PADI Advanced Open Water Kurs (350 €) sowie am Enriched Air Nitrox Kurs (145 €).',
+            ],
+            [
+                'q' => 'Ist eine Druckkammer-Tauchversicherung in Sharm El Sheikh Pflicht?',
+                'a' => 'Wir empfehlen jedem Taucher dringend aktiven Schutz (z. B. AquaMed oder DAN). Falls Sie keine eigene Jahrespolice besitzen, können Sie beim Check-In unkompliziert eine Kurzzeit-Tauchversicherung für 3, 7, 10 oder 14 Tage abschließen (in unseren Kurs-Bundles bereits gratis enthalten).',
+            ],
+        ],
+    ],
 ];

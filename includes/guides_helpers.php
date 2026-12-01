@@ -152,6 +152,10 @@ function schema_guide_article(array $g): array
     ];
     $aboutPair = $aboutMap[LANG] ?? $aboutMap['en'];
 
+    $modIso = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $g['updated'])
+        ? ($g['updated'] . 'T08:00:00+02:00')
+        : (string) $g['updated'];
+
     $article = [
         '@type'            => 'Article',
         '@id'              => $fullUrl . '#article',
@@ -159,8 +163,8 @@ function schema_guide_article(array $g): array
         'description'      => $g['meta_desc'] ?: $g['excerpt'],
         'image'            => [$imgUrl],
         'inLanguage'       => LANG,
-        'datePublished'    => '2026-01-15',
-        'dateModified'     => $g['updated'],
+        'datePublished'    => '2026-01-15T08:00:00+02:00',
+        'dateModified'     => $modIso,
         'wordCount'        => $wordCount,
         'author'           => $orgRef,
         'publisher'        => $orgRef,

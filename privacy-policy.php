@@ -41,7 +41,7 @@ if (LINKEDIN_PARTNER_ID !== '' && ENABLE_LINKEDIN_TAG) {
 
 require ROOT_DIR . '/includes/header.php';
 ?>
-<section class="page-hero"><div class="container"><h1><?= te('footer_privacy') ?></h1></div></section>
+<section class="page-hero"><div class="container"><?= breadcrumbs_html($page['breadcrumbs'], true) ?><h1><?= te('footer_privacy') ?></h1></div></section>
 <section class="section">
   <div class="container container--narrow prose" lang="en" dir="ltr">
     <?php if (t('legal_en_only') !== ''): ?><p class="alert" lang="<?= e(LANG) ?>" dir="<?= e(DIR) ?>"><?= te('legal_en_only') ?></p><?php endif; ?>

@@ -22,7 +22,7 @@ $page['breadcrumbs']    = [
     [t('breadcrumb_home'), '/'],
     [t('nav_guides'), '/guides'],
 ];
-$page['speakable']      = ['.page-hero h1', '.page-hero p'];
+$page['speakable']      = ['.page-hero h1', '.page-hero .hero__sub'];
 
 $itemList = [];
 $pos = 1;
@@ -59,7 +59,7 @@ require ROOT_DIR . '/includes/header.php';
       <a class="chip" href="<?= e(page_link('/dive-sites-sharm-el-sheikh')) ?>">🗺️ <?= te('nav_dive_sites') ?></a>
       <a class="chip" href="<?= e(page_link('/prices', 'dive-calculator')) ?>">🧮 <?= te('calc_jump_chip') ?></a>
       <a class="chip" href="#dive-finder-quiz">🧭 <?= te('quiz_jump_chip') ?></a>
-      <a class="chip" href="<?= e(page_link('/check-in')) ?>">🪪 <?= te('nav_checkin') ?></a>
+      <a class="chip" href="<?= e(page_link('/check-in')) ?>" rel="nofollow">🪪 <?= te('nav_checkin') ?></a>
     </nav>
   </div>
 </section>

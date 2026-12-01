@@ -425,7 +425,7 @@ return [
   'eq-torch' => [
     'photos' => [
       'images/items/sea-college-sharm-underwater-dive-torch-rental-sharm.jpg',
-      'images/items/sea-college-sharm-padi-night-diver-sharm-el-sheikh.jpg',
+      'images/items/sea-college-sharm-padi-night-diver-course-sharm-el-sheikh.jpg',
       'images/center/sea-college-dive-club-center-04-equipment-room-lockers-nov2026.jpg'
     ],
     'video' => [
@@ -473,7 +473,7 @@ return [
   'eq-sm-tank' => [
     'photos' => [
       'images/items/sea-college-sharm-12l-sidemount-air-tank-sharm.jpg',
-      'images/items/sea-college-sharm-padi-sidemount-diver-sharm-el-sheikh.jpg',
+      'images/items/sea-college-sharm-padi-sidemount-diver-course-sharm-el-sheikh.jpg',
       'images/items/sea-college-sharm-15l-air-tank-upgrade-sharm.jpg'
     ],
     'video' => [
@@ -485,7 +485,7 @@ return [
   'eq-sm-full' => [
     'photos' => [
       'images/items/sea-college-sharm-full-sidemount-equipment-rental-sharm.jpg',
-      'images/items/sea-college-sharm-padi-sidemount-diver-sharm-el-sheikh.jpg',
+      'images/items/sea-college-sharm-padi-sidemount-diver-course-sharm-el-sheikh.jpg',
       'images/center/sea-college-dive-club-center-07-scuba-rigs-wall-nov2026.jpg'
     ],
     'video' => [

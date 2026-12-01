@@ -64,7 +64,7 @@ require ROOT_DIR . '/includes/header.php';
         <a class="chip" href="#faq-<?= e($cKey) ?>"><?= e($cMeta['icon'] . ' ' . $cMeta['label']) ?></a>
       <?php endforeach; ?>
       <a class="chip" href="<?= e(page_link('/prices', 'dive-calculator')) ?>">🧮 <?= te('calc_jump_chip') ?></a>
-      <a class="chip" href="#hotel-pickup-checker">🚐 <?= te('nav_checkin') ?></a>
+      <a class="chip" href="#hotel-pickup-checker">🚐 <?= te('hc_eyebrow') ?></a>
     </nav>
   </div>
 </section>

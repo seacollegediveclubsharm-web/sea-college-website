@@ -629,4 +629,188 @@ return [
             ],
         ],
     ],
+
+    /* 11. COUPLES & MIXED-LEVEL BOAT DAY */
+    'couples-mixed-level-diving-snorkeling-boat-sharm' => [
+        'badge' => 'Guida Coppie & Famiglie',
+        'title' => 'Coppie e Famiglie sulla Stessa Barca a Sharm El Sheikh: Sub Brevettati, Battesimo del Mare e Snorkeling Insieme',
+        'meta_title' => 'Immersioni e Snorkeling Coppie Stessa Barca Sharm | Guida',
+        'meta_desc' => 'Come sub brevettati, principianti al primo Battesimo del Mare (€70–€100) e chi fa snorkeling (€55) escono insieme sullo stesso yacht a Sharm El Sheikh.',
+        'excerpt' => 'Hai il brevetto sub ma il tuo partner o i bambini vogliono fare snorkeling o provare il primo Battesimo del Mare? Scopri come restare insieme sullo stesso yacht!',
+        'aeo_answer' => 'Al Sea College Dive Club di Sharm El Sheikh i sub brevettati, chi prova il primo Battesimo del Mare e chi fa snorkeling salgono esattamente sullo stesso grande yacht a motore (Oceano, Nizar o Omar 4) verso Ras Mohammed o l’Isola di Tiran. Mentre il partner brevettato si immerge in piccoli gruppi (max 4 sub per guida PADI, da €35/imm.), l’altro può fare una prova sub 1-a-1 con istruttore parlante italiano (€70 1 imm. / €100 2 imm. tutto incluso) o snorkeling giornaliero (€55 adulto / €30 bimbo 5–12 anni), pranzando e prendendo il sole insieme!',
+        'key_facts' => [
+            ['Stesso Yacht Garantito', 'Sub brevettati, Battesimo del Mare e snorkelisti viaggiano INSIEME'],
+            ['Quota Partner Brevettato', '€85 (2 imm.) o €35/imm. nei pacchetti 6–10 imm. (+€10 barca / €5 parco)'],
+            ['Partner Principiante (Barca)', '€70 (1 imm.) o €100 (2 imm.) — attrezzatura, pranzo e parco €5 INCLUSI'],
+            ['Snorkeling & Bambini', '€55 Adulto · €30 Bimbo (5–12 anni) · sotto 5 anni gratis'],
+            ['Sicurezza in Acqua', 'Istruttore PADI 1-a-1 per i principianti · max 4 brevettati/guida'],
+            ['Alternativa Barca Privata', 'Motoscafo privato Tiran €150 (2h) o Yacht privato da €550/giorno'],
+        ],
+        'sections' => [
+            [
+                'h2' => 'Come funziona la giornata mista in yacht senza dividere la coppia o la famiglia',
+                'p' => 'Molti diving dei villaggi separano le barche dei sub brevettati dalle escursioni snorkeling, costringendo le coppie a passare la giornata divise. Sugli yacht spaziosi di Sea College operano due team PADI dedicati in contemporanea.',
+                'bullets' => [
+                    'Transfer e relax insieme: il pulmino climatizzato vi prende insieme al vostro villaggio (Domina, Reef Oasis, Veraclub, Jaz, Rixos) e condividete ponte sole, salone e pranzo a buffet caldo.',
+                    'Doppio team agli ormeggi protetti: mentre i brevettati esplorano la parete corallina (18–30 m), un istruttore segue il partner principiante mano nella mano sul giardino corallino poco profondo (6–12 m) o guida lo snorkeling in superficie.',
+                    'Perfetto anche per chi non sa nuotare: gilet salvagente su misura per lo snorkeling e assetto gestito al 100% dall’istruttore per il Battesimo del Mare.',
+                ],
+            ],
+            [
+                'h2' => 'Esempi chiari di prezzi in Euro per coppie e famiglie (€0 acconto)',
+                'p' => 'Zero sorprese al porto: tutti i costi sono chiari in Euro prima di partire, con prenotazione online a €0 di acconto.',
+                'bullets' => [
+                    'Coppia A — Sub Brevettato + Partner Snorkeling: giornata 2 immersioni del sub + biglietto Snorkeling €55 All-Inclusive (tassa parco €5, pranzo, bevande e transfer già compresi!).',
+                    'Coppia B — Sub Brevettato + Battesimo del Mare in Barca: il partner principiante vive 2 vere immersioni dalla barca a €100 tutto incluso (attrezzatura, pranzo e biglietto parco €5 compresi).',
+                    'Famiglie con bambini: bimbi 8–9 anni provano il PADI Bubblemaker (€70) in piscina/House Reef, mentre dai 10 anni possono fare il Battesimo in barca con mamma e papà.',
+                ],
+            ],
+            [
+                'h2' => 'Foto sott’acqua insieme e opzione Motoscafo o Yacht Privato',
+                'p' => 'Volete un ricordo subacqueo di coppia o un’imbarcazione tutta per voi lontano dalla folla?',
+                'bullets' => [
+                    'Immersione insieme a bassa profondità: in una delle soste il partner brevettato può unirsi al giro guidato tra i 6 e i 10 metri del principiante per scattare foto insieme tra i pesci pagliaccio!',
+                    'Motoscafo privato a Tiran (€150 a barca per 2 ospiti, 2 ore): in 15 minuti da Al Montazah siete nelle lagune turchesi di Tiran in totale intimità.',
+                    'Basta inserire entrambi i nomi in un’unica richiesta sul sito o su WhatsApp (+201114567886) per essere assegnati allo stesso yacht.',
+                ],
+            ],
+        ],
+        'faqs' => [
+            [
+                'q' => 'Il mio compagno brevettato può immergersi vicino a me durante il mio primo Battesimo del Mare?',
+                'a' => 'Certamente! In una delle soste il sub brevettato può scendere insieme a te e al tuo istruttore PADI 1-a-1 fino a 6–10 metri per vivere l’emozione insieme, e fare l’altra immersione profonda sulla parete con il gruppo certificato.',
+            ],
+            [
+                'q' => 'Accettate brevetti italiani FIPSAS, CMAS, ANIS o SSI per il partner certificato?',
+                'a' => 'Sì, al 100%! Riconosciamo tutti i brevetti internazionali (FIPSAS, CMAS 1°–3° grado, SSI, NADD, ANIS, PADI) sia per i pacchetti immersioni sia per i corsi avanzati.',
+            ],
+            [
+                'q' => 'Come prenotiamo per essere sicuri di salire sulla stessa barca?',
+                'a' => 'Aggiungete entrambi i servizi nel carrello sulla pagina Prezzi oppure scriveteci un unico messaggio WhatsApp (+201114567886): il nostro ufficio operativo vi registra insieme sullo stesso manifesto barca.',
+            ],
+        ],
+    ],
+
+    /* 12. DAHAB BLUE HOLE & CANYON DAY TRIP FROM SHARM */
+    'dahab-blue-hole-canyon-day-trip-from-sharm-el-sheikh' => [
+        'badge' => 'Spedizione Dahab',
+        'title' => 'Escursione Immersioni al Blue Hole e Canyon di Dahab da Sharm El Sheikh: Profondità, Sicurezza e Guida €115',
+        'meta_title' => 'Blue Hole e Canyon Dahab da Sharm El Sheikh | Guida €115',
+        'meta_desc' => 'Immergiti al leggendario Blue Hole (The Bells → Sella 7–28m) e al Canyon di Dahab partendo da Sharm El Sheikh (+€115): brevetto richiesto, visto Sinai Only e orari.',
+        'excerpt' => 'Tutto quello che un sub brevettato deve sapere prima di prenotare la giornata da Sharm El Sheikh ai mitici siti di Dahab: The Canyon, The Bells e il Blue Hole.',
+        'aeo_answer' => 'I subacquei brevettati in vacanza a Sharm El Sheikh possono immergersi sia al Canyon (12–30 m) sia al celebre Blue Hole di Dahab (entrando dal camino di The Bells e attraversando la Sella corallina a 7 m) in un’unica giornata organizzata (+€115 di supplemento su una giornata del pacchetto immersioni, min. 4 sub, prenotazione 48h prima). Le immersioni restano rigorosamente entro i limiti ricreativi in curva di sicurezza (consigliato brevetto Advanced 30 m; basta il timbro gratuito "Sinai Only" portando il passaporto originale).',
+        'key_facts' => [
+            ['Supplemento Escursione Dahab', '+€115 a sub aggiunto a 1 giorno (2 imm.) del pacchetto (min. 4 sub)'],
+            ['Profilo delle 2 Immersioni', 'Imm. 1: The Canyon (12–30 m) · Imm. 2: The Bells → Blue Hole (7–28 m)'],
+            ['Brevetto Consigliato', 'PADI Advanced / 2° Grado (30 m) · Open Water esperti max 18 m'],
+            ['Trasferimento da Sharm', '~80 minuti in minivan A/C lungo il deserto del Sinai e Golfo di Aqaba'],
+            ['Visto e Documenti', 'Timbro gratuito "Sinai Only" VALIDO · Passaporto originale obbligatorio'],
+            ['Preavviso Prenotazione', 'Minimo 48 ore prima per i permessi della polizia turistica'],
+        ],
+        'sections' => [
+            [
+                'h2' => 'Come si svolgono in totale sicurezza le immersioni al Canyon e al Blue Hole',
+                'p' => 'A 85 km a nord di Sharm El Sheikh, Dahab offre paesaggi vulcanici sommersi unici nel Mar Rosso. Sea College organizza gruppi ristretti di massimo 4 sub per guida PADI.',
+                'bullets' => [
+                    '1ª Immersione — The Canyon (12–30 m): ingresso comodo da una laguna sabbiosa fino alla spettacolare spaccatura vulcanica illuminata dai raggi di sole e popolata da migliaia di pesci vetro.',
+                    '2ª Immersione — Da The Bells al Blue Hole (7–28 m): discesa lungo il camino aperto di The Bells fino a 26–28 m, volo lungo la parete blu esterna e passaggio sopra la coloratissima Sella corallina a 7 metri dentro le acque calme del Blue Hole!',
+                    'Massima sicurezza ricreativa: i gruppi ricreativi NON si avvicinano mai all’Arco tecnico dei 55 metri, restando sempre in acque limpide, soleggiate e senza soffitti chiusi.',
+                ],
+            ],
+            [
+                'h2' => 'Programma della giornata e pranzo beduino fronte mare',
+                'p' => 'La spedizione a Dahab unisce il fascino delle montagne del Sinai, due immersioni iconiche da riva e l’atmosfera rilassata dei caffè beduini sul Golfo di Aqaba.',
+                'bullets' => [
+                    'Ore 07:00–07:30: partenza dal tuo hotel a Sharm El Sheikh con bombole, zavorra e attrezzature già caricate dal nostro staff.',
+                    'Immersione mattutina al Canyon seguita da tè caldo alla menta e relax all’ombra sul mare.',
+                    'Immersione di mezzogiorno The Bells → Blue Hole, pranzo fresco fronte mare con vista sulle montagne saudite e rientro in hotel verso le 17:00.',
+                ],
+            ],
+            [
+                'h2' => 'Costi trasparenti, posti di blocco e upgrade al brevetto Advanced',
+                'p' => 'Poiché le formazioni più belle di The Bells e del Canyon si trovano tra 18 e 28 metri, il brevetto Advanced / 2° grado ti permette di godertele al 100%.',
+                'bullets' => [
+                    'Calcolo chiaro: il supplemento di +€115 si somma a 1 giornata (2 immersioni) del tuo pacchetto sub (es. €35/imm. nei pacchetti da 6 o 10 imm., o €85 per 2 imm. singole).',
+                    'Hai solo il brevetto Open Water (18 m)? Puoi conseguire il PADI Advanced (€350 in 2,5 giorni) a Sharm nei primi giorni di vacanza prima di andare a Dahab!',
+                    'Documento obbligatorio: porta con te il passaporto fisico originale per il controllo stradale tra Sharm e Dahab (il timbro gratuito Sinai Only di 15 giorni copre interamente Dahab).',
+                ],
+            ],
+        ],
+        'faqs' => [
+            [
+                'q' => 'Il Blue Hole di Dahab è sicuro per i subacquei ricreativi?',
+                'a' => 'Assolutamente sì! La fama estrema del Blue Hole riguarda esclusivamente il tunnel tecnico a 55 metri. Il percorso ricreativo The Bells → Sella (7–28 m) costeggia una parete esterna luminosa in curva di sicurezza, con massimo 4 sub per guida PADI.',
+            ],
+            [
+                'q' => 'Serve il visto egiziano da $25 per andare da Sharm El Sheikh a Dahab?',
+                'a' => 'No! Dahab fa parte della costa del Sud Sinai sul Golfo di Aqaba, quindi il timbro gratuito "Sinai Only" (15 giorni) è valido al 100%. Ricorda solo di portare il passaporto originale e prenotare almeno 48 ore prima.',
+            ],
+            [
+                'q' => 'Siamo solo in 2 subacquei: possiamo unirci a un gruppo per raggiungere il minimo di 4?',
+                'a' => 'Certo! Scrivici su WhatsApp (+201114567886) le date del tuo soggiorno: organizziamo uscite settimanali condivise per Dahab unendo coppie e singoli sub brevettati.',
+            ],
+        ],
+    ],
+
+    /* 13. €0 DEPOSIT PAYMENT, CURRENCY, FIPSAS/CMAS & ITALIAN PADI ELEARNING */
+    'sharm-el-sheikh-diving-payment-currency-elearning-guide' => [
+        'badge' => 'Pagamenti, Brevetti & eLearning',
+        'title' => 'Come Prenotare Immersioni a Sharm El Sheikh con €0 Acconto: Pagamenti in Euro, Brevetti FIPSAS/CMAS e PADI eLearning in Italiano',
+        'meta_title' => 'Pagamenti Euro, Brevetti FIPSAS & PADI eLearning Sharm',
+        'meta_desc' => 'Prenota immersioni e corsi sub a Sharm El Sheikh con €0 di acconto online: paga in Euro contanti o carta, manuali PADI eLearning in italiano e validità FIPSAS/CMAS.',
+        'excerpt' => 'Meglio pagare in Euro, Dollari o con carta a Sharm? Come funzionano i manuali PADI eLearning in italiano, i brevetti FIPSAS/SSI e la prenotazione a €0 di acconto?',
+        'aeo_answer' => 'Al Sea College Dive Club prenoti pacchetti immersioni, corsi sub PADI ed escursioni in barca a Sharm El Sheikh con €0 di acconto online senza inserire alcuna carta di credito. Il nostro listino ufficiale è direttamente in Euro (€): saldi comodamente al centro diving la mattina dell’uscita in Euro contanti (senza commissioni di cambio!), Dollari, Sterline, Lire Egiziane o con carta Visa/Mastercard. I manuali PADI eLearning sono disponibili in italiano (e se hai già acquistato l’eLearning su padi.com affiliandoti a noi, risparmi la quota manuale di €85!).',
+        'key_facts' => [
+            ['Acconto Prenotazione Online', '€0 di acconto — blocchi date e transfer gratuito senza carta'],
+            ['Valuta Ideale per Italiani', 'Euro (€) accettati 1-a-1 senza alcun costo di cambio valuta!'],
+            ['Carte Accettate in Sede', 'Visa, Mastercard e carte di debito/credito abilitate all’estero'],
+            ['Manuali ed Esami PADI', '100% in Italiano (codice digitale ufficiale PADI eLearning)'],
+            ['Sconto Proprio eLearning', 'Quota PADI €85 AZZERATA se hai già acquistato il codice affiliato a noi'],
+            ['Brevetti Riconosciuti', 'FIPSAS, CMAS 1°–3°, SSI, ANIS, NADD, SNSI, RAID e PADI'],
+        ],
+        'sections' => [
+            [
+                'h2' => 'Perché prenotare diretto a €0 di acconto e pagare direttamente in Euro',
+                'p' => 'Per i viaggiatori italiani pagare direttamente in Euro elimina doppi cambi sfavorevoli in aeroporto e sovrapprezzi del 20–30% dei tour operator in villaggio.',
+                'bullets' => [
+                    'Zero anticipo online: confermi su WhatsApp o sul sito il tuo istruttore parlante italiano e il ritiro gratuito dal villaggio; paghi solo quando arrivi al nostro centro a Cyrene Sharm (Al Montazah).',
+                    'Listino nativo in Euro (€): una 10 immersioni costa esattamente €350 (€35/imm.) e un corso Open Water €400 — pagando in banconote Euro paghi la cifra esatta al centesimo (accettiamo anche USD, GBP, EGP e carte Visa/Mastercard).',
+                    'Consiglio banconote: porta banconote integre senza strappi; per eventuali mance piccole i tagli da 5 € e 10 € sono comodissimi (niente monete metalliche ai cambi egiziani).',
+                ],
+            ],
+            [
+                'h2' => 'Studio teorico PADI eLearning in Italiano prima di partire dall’Italia',
+                'p' => 'Vuoi goderti il sole del Mar Rosso invece di studiare in aula durante la vacanza? Con il PADI eLearning completi video e quiz in italiano sul telefono già da casa!',
+                'bullets' => [
+                    'Manuali ufficiali in italiano: disponibili per Scuba Diver, Open Water (€400), Advanced (€350), Rescue (€394) e Nitrox (€145).',
+                    'Regola trasparente sugli €85: ai corsi singoli si aggiunge la quota ufficiale PADI di +€85 per manuale digitale e rilascio del brevetto internazionale eCard a vita.',
+                    'Hai già comprato l’eLearning sul sito PADI? Seleziona Sea College Dive Club come tuo PADI 5 Star Resort e non pagherai gli €85 in loco!',
+                    'Pacchetti risparmio: i bundle Stars (€500), Super (€400), Mega (€600) e Heros (€750) fanno risparmiare da €50 a €120 e includono l’assicurazione subacquea.',
+                ],
+            ],
+            [
+                'h2' => 'Equivalenza brevetti italiani FIPSAS / CMAS / SSI e Check-In Online',
+                'p' => 'Che tu ti sia brevettato in un club subacqueo in Italia o in vacanza, il tuo brevetto è pienamente valido nel Mar Rosso.',
+                'bullets' => [
+                    'Passaggio diretto tra didattiche: con un brevetto FIPSAS/CMAS 1° grado (P1) o SSI Open Water puoi fare subito immersioni guidate dalla barca oppure iscriverti direttamente al PADI Advanced Open Water (€350).',
+                    'Esenzione Check Dive (€25): se hai registrato un’immersione negli ultimi 6 mesi sul tuo logbook cartaceo o app digitale, salti la Check Dive e sali subito in barca!',
+                    'Check-In pre-arrivo: invia taglie muta/pinne e nome dell’hotel tramite il nostro modulo Check-In per trovare tutta l’attrezzatura già pronta nella tua cesta.',
+                ],
+            ],
+        ],
+        'faqs' => [
+            [
+                'q' => 'Conviene cambiare gli Euro in Lire Egiziane per pagare il diving a Sharm?',
+                'a' => 'No, non serve! Poiché il listino ufficiale di Sea College è in Euro (€), pagare direttamente in Euro contanti ti evita qualsiasi perdita di cambio. Se invece preferisci pagare con carta o in Dollari/Lire Egiziane, applichiamo il tasso bancario ufficiale del giorno.',
+            ],
+            [
+                'q' => 'Ho un brevetto FIPSAS / CMAS 1ª Stella: posso fare il corso PADI Advanced (€350)?',
+                'a' => 'Sì, certamente! In base agli accordi internazionali di equivalenza ISO/WRSTC, il brevetto CMAS 1★ / FIPSAS P1 o SSI Open Water consente l’accesso diretto al corso PADI Advanced Open Water (30 metri) e alla specialità Nitrox.',
+            ],
+            [
+                'q' => 'L’assicurazione del mio viaggio copre anche le immersioni prenotate fuori dal villaggio?',
+                'a' => 'Sì: Sea College Dive Club è un centro ufficiale PADI 5 Star Dive Resort accreditato dalla camera governativa egiziana CDWS con copertura per camera iperbarica (acquistabile anche in loco per 3, 7, 10 o 14 giorni, e inclusa gratis nei pacchetti corsi combinati).',
+            ],
+        ],
+    ],
 ];

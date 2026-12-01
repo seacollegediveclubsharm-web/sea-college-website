@@ -178,6 +178,23 @@ function schema_item_detail(array $it, array $seo, string $catLabel, array $gbp,
             'returnMethod'         => 'https://schema.org/ReturnAtKiosk',
             'returnFees'           => 'https://schema.org/FreeReturn',
         ],
+        'shippingDetails' => [
+            '@type'               => 'OfferShippingDetails',
+            'shippingRate'        => [
+                '@type'    => 'MonetaryAmount',
+                'value'    => '0',
+                'currency' => 'EUR',
+            ],
+            'shippingDestination' => [
+                '@type'          => 'DefinedRegion',
+                'addressCountry' => 'EG',
+            ],
+            'deliveryTime'        => [
+                '@type'        => 'ShippingDeliveryTime',
+                'handlingTime' => ['@type' => 'QuantitativeValue', 'minValue' => 0, 'maxValue' => 0, 'unitCode' => 'DAY'],
+                'transitTime'  => ['@type' => 'QuantitativeValue', 'minValue' => 0, 'maxValue' => 0, 'unitCode' => 'DAY'],
+            ],
+        ],
     ];
     if ($it['price'] !== null) {
         $offer['price'] = (string) $it['price'];
@@ -226,7 +243,11 @@ function schema_item_detail(array $it, array $seo, string $catLabel, array $gbp,
         'provider'    => $orgRef,
     ];
     if ($it['price'] !== null) {
-        $primary['offers'] = $offer;
+        $primaryOffer = $offer;
+        if ($type === 'Course') {
+            $primaryOffer['category'] = 'Paid';
+        }
+        $primary['offers'] = $primaryOffer;
     }
 
     if ($type === 'Course') {
@@ -235,9 +256,13 @@ function schema_item_detail(array $it, array $seo, string $catLabel, array $gbp,
             : $credPair[1];
         $primary['availableLanguage'] = array_keys(SUPPORTED_LANGS);
         $inst = [
-            '@type'      => 'CourseInstance',
-            'courseMode' => 'onsite',
-            'location'   => [
+            '@type'          => 'CourseInstance',
+            'courseMode'     => 'onsite',
+            'courseSchedule' => [
+                '@type'           => 'Schedule',
+                'repeatFrequency' => 'P1D',
+            ],
+            'location'       => [
                 '@type'   => 'Place',
                 'name'    => SITE_NAME . ' — Cyrene Sharm, Al Montazah',
                 'address' => BUSINESS['street'] . ', ' . BUSINESS['city'],

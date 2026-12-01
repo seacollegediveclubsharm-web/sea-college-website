@@ -629,5 +629,189 @@ return [
             ],
         ],
     ],
+
+    /* 11. COUPLES & MIXED-LEVEL BOAT DAY */
+    'couples-mixed-level-diving-snorkeling-boat-sharm' => [
+        'badge' => 'Guide Couples & Familles',
+        'title' => 'Couples & Familles sur le Même Yacht à Charm el-Cheikh : Plongeurs Certifiés, Baptême et Snorkeling Ensemble',
+        'meta_title' => 'Plongée & Snorkeling Couples Même Bateau Charm el-Cheikh',
+        'meta_desc' => 'Comment plongeurs certifiés, débutants en baptême bateau (70–100 €) et snorkelers (55 €) partagent exactement le même yacht à Charm el-Cheikh sans se séparer.',
+        'excerpt' => 'Vous êtes plongeur certifié mais votre conjoint(e) ou vos enfants préfèrent le snorkeling ou un baptême ? Voici comment passer toute la journée sur le même yacht !',
+        'aeo_answer' => 'Au Sea College Dive Club à Charm el-Cheikh (Sharm El Sheikh), les plongeurs certifiés, les débutants en baptême et les amateurs de snorkeling embarquent exactement sur le même grand yacht motorisé (Oceano, Nizar ou Omar 4) vers Ras Mohammed ou Tiran. Pendant que le plongeur certifié explore le tombant en petite palanquée (max 4 plongeurs/guide PADI, dès 35 €/pl.), son partenaire profite d’un baptême 1-contre-1 avec moniteur francophone (70 € 1 pl. / 100 € 2 pl. tout compris) ou du snorkeling (55 € adulte / 30 € enfant) !',
+        'key_facts' => [
+            ['Même Yacht Garanti', 'Plongeurs certifiés, baptêmes 1-contre-1 et snorkelers naviguent ENSEMBLE'],
+            ['Tarif Plongeur Certifié', '85 € (2 pl.) ou 35 €/pl. en forfait 6–10 pl. (+10 € bateau / 5 € parc)'],
+            ['Partenaire Baptême Bateau', '70 € (1 pl.) ou 100 € (2 pl.) — équipement, déjeuner & taxe 5 € INCLUS'],
+            ['Snorkeling & Enfants à Bord', '55 € Adulte · 30 € Enfant (5–12 ans) · moins de 5 ans gratuit'],
+            ['Encadrement Sécurité', 'Moniteur PADI 1-contre-1 pour débutant · max 4 certifiés par guide'],
+            ['Option Privatisée Couple VIP', 'Speedboat privé Tiran 150 € (2h) ou Yacht privé dès 550 €/jour'],
+        ],
+        'sections' => [
+            [
+                'h2' => 'Comment fonctionne une journée mixte sur le même bateau sans séparer votre couple',
+                'p' => 'Beaucoup de clubs séparent les bateaux d’exploration des sorties snorkeling, obligeant les couples à passer la journée chacun de leur côté. Sur nos yachts spacieux, deux équipes PADI opèrent simultanément.',
+                'bullets' => [
+                    'Navette hôtel & pont soleil partagés : notre van climatisé vous récupère ensemble le matin, et vous partagez le grand sundeck, le salon et le buffet chaud préparé à bord.',
+                    'Double encadrement aux mouillages abrités : pendant que la palanquée certifiée explore le tombant (18–30 m), un moniteur francophone accompagne votre moitié en 1-contre-1 sur le jardin corallien peu profond (6–12 m) ou guide la randonnée palmée.',
+                    'Accessible même sans savoir nager : gilet de flottabilité ajusté en snorkeling et prise en charge intégrale par le moniteur dès la plateforme arrière en baptême.',
+                ],
+            ],
+            [
+                'h2' => 'Exemples concrets de budget en Euros pour couples et familles (0 € d’acompte)',
+                'p' => 'Zéro mauvaise surprise à la marina : nos tarifs tout compris en Euros sont affichés d’avance avec réservation à 0 € d’acompte.',
+                'bullets' => [
+                    'Scénario A — Plongeur Certifié + Conjoint Snorkeling : journée 2 plongées du plongeur + forfait Snorkeling 55 € Tout Compris (taxe parc 5 €, buffet, boissons et transfert inclus !).',
+                    'Scénario B — Plongeur Certifié + Baptême 2 Plongées Bateau : journée exploration + Baptême 2 plongées bateau à 100 € Tout Compris (matériel, repas & taxe parc 5 € inclus).',
+                    'Scénario C — Famille avec enfants : dès 8–9 ans initiation PADI Bubblemaker (70 €) sur notre House Reef calme, et dès 10 ans baptême complet depuis le yacht avec les parents.',
+                ],
+            ],
+            [
+                'h2' => 'Photo sous-marine à deux & privatisation Speedboat ou Yacht',
+                'p' => 'Envie d’un souvenir photo sous l’eau en amoureux ou d’un bateau rien que pour votre tribu ?',
+                'bullets' => [
+                    'Plonger ensemble à faible profondeur : sur l’un des mouillages, le plongeur certifié peut accompagner la balade peu profonde (6–10 m) de son partenaire en baptême pour poser ensemble devant les coraux !',
+                    'Speedboat privé Île de Tiran (150 € le bateau pour 2 pers., 2h) : à seulement 15 minutes de navigation depuis notre plage d’Al Montazah.',
+                    'Astuce réservation : ajoutez simplement vos deux formules dans le même panier ou envoyez un seul message WhatsApp (+201114567886).',
+                ],
+            ],
+        ],
+        'faqs' => [
+            [
+                'q' => 'Mon conjoint certifié peut-il plonger à côté de moi pendant mon baptême de plongée ?',
+                'a' => 'Oui, avec grand plaisir ! Sur l’un des arrêts, le plongeur certifié peut se joindre à vous et à votre moniteur 1-contre-1 entre 6 et 10 mètres pour partager ce moment magique, puis faire son autre plongée profonde sur le tombant.',
+            ],
+            [
+                'q' => 'Acceptez-vous les brevets français FFESSM / CMAS Niveau 1, 2, 3 et ANMP ?',
+                'a' => 'Oui à 100 % ! Toutes les certifications FFESSM, CMAS 1★–3★, ANMP, FSGT, SSI et PADI sont reconnues pour nos forfaits d’exploration comme pour les passerelles vers les cours PADI.',
+            ],
+            [
+                'q' => 'Comment être certains d’être inscrits sur le même yacht ?',
+                'a' => 'Regroupez les deux participants dans une seule demande sur notre site ou via WhatsApp (+201114567886) : notre équipe opérationnelle vous place automatiquement sur le même bateau.',
+            ],
+        ],
+    ],
+
+    /* 12. DAHAB BLUE HOLE & CANYON DAY TRIP FROM SHARM */
+    'dahab-blue-hole-canyon-day-trip-from-sharm-el-sheikh' => [
+        'badge' => 'Expédition Dahab',
+        'title' => 'Plonger au Blue Hole et au Canyon de Dahab depuis Charm el-Cheikh : Profondeurs, Sécurité & Guide 115 €',
+        'meta_title' => 'Blue Hole & Canyon Dahab depuis Charm el-Cheikh | 115 €',
+        'meta_desc' => 'Excursion plongée d’une journée depuis Charm el-Cheikh vers le mythique Blue Hole (The Bells → Selle 7–28m) et le Canyon de Dahab (+115 €) : niveaux & visa.',
+        'excerpt' => 'Tout savoir avant de réserver votre journée d’exploration depuis Charm el-Cheikh vers les deux sites légendaires de Dahab : The Canyon, The Bells et le Blue Hole.',
+        'aeo_answer' => 'Les plongeurs certifiés séjournant à Charm el-Cheikh (Sharm El Sheikh) peuvent plonger sur le mythique Blue Hole de Dahab (entrée par la cheminée The Bells et passage de la Selle corallienne à 7 m) ainsi qu’au Canyon en une seule journée guidée (+115 € de supplément sur une journée de votre forfait plongée, min. 4 plongeurs, réservation 48h à l’avance). Les profils restent strictement dans les limites récréatives sans décompression (niveau Advanced / N2 recommandé ; timbre gratuit « Sinai Only » 100 % valable avec passeport original).',
+        'key_facts' => [
+            ['Supplément Journée Dahab', '+115 € / plongeur ajouté à 1 jour (2 plongées) du forfait (min. 4 pl.)'],
+            ['Les 2 Plongées Mythiques', 'Plongée 1 : The Canyon (12–30 m) · Plongée 2 : The Bells → Blue Hole (7–28 m)'],
+            ['Niveau Recommandé', 'PADI Advanced / Niveau 2 (30 m) · Open Water / N1 expérimentés max 18 m'],
+            ['Trajet depuis Charm', '~80 min en minibus climatisé à travers les montagnes du Sinaï'],
+            ['Visa & Contrôle Routier', 'Timbre gratuit « Sinai Only » VALABLE · Passeport original obligatoire'],
+            ['Délai de Réservation', 'Minimum 48 heures à l’avance pour les autorisations de route'],
+        ],
+        'sections' => [
+            [
+                'h2' => 'Profils récréatifs en toute sécurité : The Canyon et The Bells vers le Blue Hole',
+                'p' => 'À 85 km au nord de Charm el-Cheikh, Dahab offre des failles volcaniques spectaculaires accessibles du bord. Sea College limite chaque palanquée à 4 plongeurs maximum par guide PADI.',
+                'bullets' => [
+                    '1re Plongée — The Canyon (12–30 m) : mise à l’eau douce dans un lagon sablonneux jusqu’à une faille volcanique baignée de lumière et remplie de milliers de poissons-hachettes scintillants.',
+                    '2e Plongée — De The Bells au Blue Hole (7–28 m) : descente le long de la cheminée ouverte « The Bells » jusqu’à 26–28 m, survol du tombant bleu cobalt extérieur et franchissement du col corallien multicolore à 7 m (la Selle) directement dans le calme du Blue Hole !',
+                    'Sécurité absolue : nos palanquées loisir ne s’approchent JAMAIS de l’Arche technique à 55 m et évoluent intégralement en zone claire sans plafond ni palier obligatoire.',
+                ],
+            ],
+            [
+                'h2' => 'Programme de la journée & déjeuner bédouin au bord du golfe d’Aqaba',
+                'p' => 'Une journée à Dahab allie paysages désertiques grandioses, plongées mythiques du rivage et convivialité des cafés bédouins face à la mer.',
+                'bullets' => [
+                    '07h00–07h30 : départ de votre hôtel à Charm el-Cheikh avec blocs, plombs et équipements déjà chargés par notre équipe.',
+                    'Plongée matinale au Canyon suivie d’un thé à la menthe chaud dans un salon bédouin ombragé face au lagon.',
+                    'Plongée de midi The Bells → Blue Hole, déjeuner grillé frais en bord de mer face aux montagnes saoudiennes, puis retour confortable vers 17h00.',
+                ],
+            ],
+            [
+                'h2' => 'Tarif transparent, contrôle des passeports et passerelle Niveau 2 / Advanced',
+                'p' => 'Les plus belles parois de The Bells se situant entre 20 et 28 mètres, détenir une prérogative 30 m permet d’en profiter pleinement.',
+                'bullets' => [
+                    'Calcul simple : le supplément de +115 € s’ajoute à 1 journée (2 plongées) de votre pack d’exploration (ex. 35 €/pl. en pack 6 ou 10 plongées, ou 85 € pour 2 plongées isolées).',
+                    'Vous êtes Niveau 1 / Open Water (18 m) ? Passez votre PADI Advanced Open Water (350 € en 2,5 jours) dès votre arrivée à Charm avant d’aller à Dahab !',
+                    'Document impératif : emportez votre passeport papier original pour le poste de contrôle routier entre Charm et Dahab (le tampon gratuit Sinai Only de 15 jours suffit amplement).',
+                ],
+            ],
+        ],
+        'faqs' => [
+            [
+                'q' => 'Le Blue Hole de Dahab est-il sûr pour des plongeurs loisir ?',
+                'a' => 'Oui, totalement ! Les accidents médiatisés concernent uniquement les plongeurs techniques tentant le tunnel profond à 55 m. L’itinéraire loisir The Bells → Selle (7–28 m) longe un tombant extérieur lumineux en courbe de sécurité sans aucun milieu sous plafond.',
+            ],
+            [
+                'q' => 'Faut-il le visa égyptien à 25 $ pour aller plonger à Dahab depuis Charm el-Cheikh ?',
+                'a' => 'Non ! Dahab fait partie du Sud-Sinaï sur le golfe d’Aqaba : le timbre gratuit « Sinai Only » (15 jours) est 100 % valable. Munissez-vous simplement de votre passeport original et réservez 48h avant.',
+            ],
+            [
+                'q' => 'Nous ne sommes que 2 plongeurs : comment atteindre le minimum de 4 participants ?',
+                'a' => 'Écrivez-nous vos dates de séjour sur WhatsApp (+201114567886) ! Nous regroupons chaque semaine des binômes et plongeurs solos Advanced pour former de petites palanquées vers Dahab.',
+            ],
+        ],
+    ],
+
+    /* 13. €0 DEPOSIT PAYMENT, EUR CASH/CARD, FFESSM/CMAS & FRENCH ELEARNING */
+    'sharm-el-sheikh-diving-payment-currency-elearning-guide' => [
+        'badge' => 'Paiement, FFESSM & eLearning',
+        'title' => 'Réserver sa Plongée à Charm el-Cheikh avec 0 € d’Acompte : Paiement en Euros, Équivalence FFESSM/CMAS & PADI eLearning en Français',
+        'meta_title' => 'Paiement Euros, Brevets FFESSM & PADI eLearning Charm',
+        'meta_desc' => 'Réservez vos plongées et cours PADI à Charm el-Cheikh avec 0 € d’acompte : paiement sur place en Euros ou carte, eLearning en français et équivalence FFESSM N1–N3.',
+        'excerpt' => 'Faut-il payer en Euros, Dollars ou carte bancaire en Égypte ? Tout savoir sur l’acompte à 0 €, les cours PADI eLearning en français et la reconnaissance FFESSM/CMAS.',
+        'aeo_answer' => 'Au Sea College Dive Club, vous réservez tous vos forfaits plongée, cours PADI francophones et sorties bateau à Charm el-Cheikh en ligne ou sur WhatsApp avec 0 € d’acompte sans carte bancaire. Notre grille officielle étant en Euros (€), vous réglez sur place le matin de votre plongée directement en espèces Euros (zéro frais de change !), Dollars, Livres ou par carte Visa/Mastercard. Les supports officiels PADI eLearning sont fournis en français (et les 85 € de frais de manuel sont offerts si vous avez déjà acheté votre code affilié sur padi.com !).',
+        'key_facts' => [
+            ['Acompte en Ligne', '0 € d’acompte — bloquez dates & navette gratuite sans risque'],
+            ['Devise Idéale sur Place', 'Euros (€ EUR) acceptés 1 pour 1 sans frais de change (+ USD, GBP, EGP)'],
+            ['Cartes Bancaires Acceptées', 'Visa & Mastercard acceptées directement au club en bord de mer'],
+            ['Cours & Théorie PADI', '100 % en Français via code officiel PADI eLearning (mode hors-ligne)'],
+            ['Votre Propre eLearning ?', 'Frais PADI de 85 € OFFERTS si votre code padi.com est affilié au club'],
+            ['Brevets Reconnus', 'FFESSM Niveau 1–4, CMAS 1★–3★, ANMP, FSGT, SSI, PADI & NAUI'],
+        ],
+        'sections' => [
+            [
+                'h2' => 'Pourquoi réserver en direct à 0 € d’acompte et régler en Euros vous fait économiser',
+                'p' => 'Pour les voyageurs français, belges et suisses, payer directement en Euros évite les doubles commissions de change à l’aéroport et les marges de 20 à 30 % des revendeurs d’hôtels.',
+                'bullets' => [
+                    'Zéro avance de trésorerie : vous confirmez votre moniteur francophone et votre transfert hôtel gratuit sans prépaiement ; en cas d’imprévu d’avion ou d’oreilles, aucun acompte n’est perdu.',
+                    'Tarifs natifs en Euros (€) : un pack 10 plongées à 350 € ou un cours Open Water à 400 € se règle au centime près en billets Euros (nous acceptons aussi USD, CHF/GBP convertis ou EGP au taux bancaire du jour ainsi que Visa/Mastercard).',
+                    'Conseil billets : prévoyez des coupures propres et non déchirées (les pièces en Euros ne sont pas échangées par les banques égyptiennes).',
+                ],
+            ],
+            [
+                'h2' => 'Théorie PADI eLearning en Français avant le départ & règle des 85 €',
+                'p' => 'Profitez à 100 % du soleil de la Mer Rouge : validez tranquillement vos vidéos et quiz en français dans le train ou l’avion grâce à l’application PADI !',
+                'bullets' => [
+                    'Supports officiels en français : disponibles pour Scuba Diver (250 €), Open Water (400 €), Advanced (350 €), Rescue (394 €) et Nitrox (145 €).',
+                    'Transparence sur les +85 € : chaque cours individuel ajoute +85 € couvrant le manuel numérique officiel PADI eLearning et l’émission à vie de votre carte internationale eCard.',
+                    'Déjà acheté sur padi.com ? Choisissez « Sea College Dive Club » comme centre PADI 5★ affilié et vous ne paierez pas les 85 € sur place !',
+                    'Packs combinés économiques : nos packs Stars (500 €), Super (400 €), Mega (600 €) et Heros (750 €) économisent 50 à 120 € et incluent l’assurance plongée.',
+                ],
+            ],
+            [
+                'h2' => 'Équivalences FFESSM / CMAS / ANMP ↔ PADI & Pré-Check-In en ligne',
+                'p' => 'Que vous veniez d’un club associatif français, belge ou suisse, vos niveaux sont immédiatement reconnus.',
+                'bullets' => [
+                    'Passerelles directes : un plongeur FFESSM Niveau 1 / CMAS 1★ (PE20/PA20) accède directement à nos palanquées guidées et peut s’inscrire au PADI Advanced Open Water (350 €, prérogative 30 m autonome) ou au Nitrox (145 €).',
+                    'Exemption de Check Dive (25 €) : si votre carnet papier ou application affiche une plongée datant de moins de 6 mois, vous embarquez directement sans Check Dive facturée !',
+                    'Gagnez du temps le 1er matin : transmettez vos tailles de combinaison/palmes sur notre portail Check-In avant votre vol.',
+                ],
+            ],
+        ],
+        'faqs' => [
+            [
+                'q' => 'Dois-je changer mes Euros en Livres Égyptiennes pour payer mes plongées ?',
+                'a' => 'Surtout pas ! Nos prix officiels étant fixés en Euros (€), régler directement en Euros espèces (ou carte) vous évite toute perte au change.',
+            ],
+            [
+                'q' => 'Je suis Niveau 1 FFESSM : puis-je passer directement l’Advanced PADI (350 €) ?',
+                'a' => 'Oui, tout à fait ! Selon les accords d’équivalence WRSTC/CMAS-PADI, votre Niveau 1 / CMAS 1★ vous ouvre directement l’accès au cours PADI Advanced Open Water (5 plongées d’aventure jusqu’à 30 m en 2,5 jours) ainsi qu’au cours Nitrox.',
+            ],
+            [
+                'q' => 'Ma licence FFESSM / assurance DAN couvre-t-elle la plongée à Charm el-Cheikh ?',
+                'a' => 'Oui : les assurances DAN, Lafont/Cabinet FFESSM (selon option monde) et AquaMed fonctionnent parfaitement dans notre centre agréé CDWS. Si besoin, une assurance caisson hyperbare temporaire (3 à 14 jours) est disponible sur place.',
+            ],
+        ],
+    ],
 ];
 

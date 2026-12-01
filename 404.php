@@ -10,6 +10,7 @@ $page['id'] = '404';
 $page['title'] = t('meta_404_title');
 $page['description'] = t('404_text');
 $page['noindex'] = true;
+$page['nofollow'] = true;
 
 require ROOT_DIR . '/includes/header.php';
 ?>

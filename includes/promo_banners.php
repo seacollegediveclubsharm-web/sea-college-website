@@ -78,7 +78,7 @@ function render_top_promo_banner(string $theme = 'bundles', string $placement = 
       <div class="promo-banner__media">
         <?= sc_picture($cfg['img'], $cfg['title'], 240, 180, ['sizes' => '(max-width: 719px) 92vw, 195px']) ?>
         <span class="promo-banner__logo-chip">
-          <?= sc_picture('images/logo.jpg', '', 26, 26, ['sizes' => '26px']) ?>
+          <?= sc_picture('images/logo.jpg', SITE_NAME, 26, 26, ['sizes' => '26px']) ?>
           <span>PADI 5★</span>
         </span>
       </div>

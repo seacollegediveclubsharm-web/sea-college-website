@@ -169,7 +169,7 @@ return static function (array $it, array $seo, string $id, string $gid, string $
             return [
                 'h1'         => $name . ' à Charm el-Cheikh — Croisière Privée Mer Rouge (' . $pStr . ')',
                 'meta_title' => 'Yacht Privé Charm el-Cheikh (' . $minPax . '–' . $maxPax . ' pers.) | ' . $pStr,
-                'meta_desc'  => 'Privatisez un grand yacht avec chef & équipage à Charm el-Cheikh (Sharm El Sheikh) : ' . $name . ' à ' . $pStr . ($fromPp ? ' (dès ' . $fromPp . '/pers.)' : '') . ' vers Ras Mohammed ou Tiran !',
+                'meta_desc'  => 'Yacht privé ' . $minPax . '–' . $maxPax . ' pers. à Charm el-Cheikh (' . $pStr . ($fromPp ? ', dès ' . $fromPp . '/pers.' : '') . ') : chef à bord, équipage, snorkeling Ras Mohammed ou Tiran & 0 € d’acompte !',
                 'aeo_answer' => 'La formule ' . $name . ' chez Sea College Dive Club à Charm el-Cheikh (Sharm El Sheikh) coûte ' . $pStr . ' pour l’intégralité du yacht privatisé pendant 7 à 8 heures' . ($fromPp ? ' (soit dès ' . $fromPp . ' par personne à ' . $maxPax . ' convives !)' : '') . '. Elle comprend votre yacht exclusif avec capitaine, marins, chef préparant un grand déjeuner buffet frais à bord, boissons toute la journée, matériel et guide snorkeling, transferts privés et itinéraire au choix vers Ras Mohammed & l’Île Blanche ou le Détroit de Tiran.',
                 'overview'   => [
                     'Rien n’égale la liberté d’un yacht motorisé égyptien rien que pour votre couple, votre famille élargie ou votre groupe d’amis (' . $minPax . ' à ' . $maxPax . ' personnes) : pont supérieur ensoleillé avec matelas, grand salon intérieur, plateforme de mise à l’eau au ras des flots et service attentionné du matin au soir.',

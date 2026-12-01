@@ -716,6 +716,90 @@ function schema_faq(array $nums): array
     return ['@type' => 'FAQPage', 'mainEntity' => $q];
 }
 
+/** Optimize <title> length without mid-word truncation or duplicate stems. */
+function sc_seo_meta_title(string $title): string
+{
+    $t = trim((string) preg_replace('/\s+/u', ' ', $title));
+    if ($t === '') {
+        return SITE_NAME;
+    }
+    if (LANG === 'zh') {
+        if (mb_strlen($t, 'UTF-8') > 39) {
+            $t = (string) preg_replace('/\s*\|\s*(?:沙姆沙伊赫\s*)?Sea College(?:\s+Dive Club|\s+PADI\s*五星潜店)?$/u', ' | Sea College', $t);
+        }
+        if (mb_strlen($t, 'UTF-8') > 41 && preg_match('/^(.{24,}?)\s*\|\s*Sea College$/u', $t, $m)) {
+            $t = trim($m[1]);
+        }
+        return $t;
+    }
+    if (mb_strlen($t, 'UTF-8') > 65) {
+        $t = (string) preg_replace('/\s*\|\s*Sea College(?:\s+Dive Club(?:\s+Sharm(?:\s+El\s+Sheikh)?)?|\s+Sharm|\s+Charm el-Cheikh|\s+Шарм)$/iu', ' | Sea College', $t);
+        $t = (string) preg_replace('/\s*\|\s*سي كوليدج(?:\s+دايف كلوب|\s+شرم الشيخ)$/u', ' | سي كوليدج', $t);
+    }
+    if (mb_strlen($t, 'UTF-8') > 65 && preg_match('/^(.{40,}?)\s*\|\s*(?:Sea College|سي كوليدج)$/iu', $t, $m)) {
+        $t = trim($m[1]);
+    }
+    return $t;
+}
+
+/** Optimize <meta name="description"> at clean sentence/clause boundaries within SERP display limits. */
+function sc_seo_meta_desc(string $desc): string
+{
+    $d = trim((string) preg_replace('/\s+/u', ' ', $desc));
+    $max = (LANG === 'zh') ? 112 : 160;
+    if ($d === '' || mb_strlen($d, 'UTF-8') <= $max) {
+        return $d;
+    }
+    $slice = mb_substr($d, 0, $max, 'UTF-8');
+    if (LANG === 'zh') {
+        foreach (['！', '。', '；', ' · ', '，'] as $sep) {
+            $pos = mb_strrpos($slice, $sep, 0, 'UTF-8');
+            if ($pos !== false && $pos >= 65) {
+                $cut = trim(mb_substr($slice, 0, $pos, 'UTF-8'));
+                return $cut . (in_array($sep, ['！', '。'], true) ? $sep : '。');
+            }
+        }
+        return rtrim(mb_substr($d, 0, $max - 1, 'UTF-8'), ' ，、·') . '…';
+    }
+    foreach (['! ', '. ', ' · ', ' — ', '; ', ', '] as $sep) {
+        $pos = mb_strrpos($slice, $sep, 0, 'UTF-8');
+        if ($pos !== false && $pos >= 108) {
+            $cut = rtrim(mb_substr($slice, 0, $pos, 'UTF-8'), ' .,;·—-');
+            return $cut . ($sep === '! ' ? '!' : '.');
+        }
+    }
+    $sp = mb_strrpos(mb_substr($d, 0, $max - 1, 'UTF-8'), ' ', 0, 'UTF-8');
+    if ($sp !== false && $sp >= 100) {
+        return rtrim(mb_substr($d, 0, $sp, 'UTF-8'), ' .,;·—-+') . '…';
+    }
+    return mb_substr($d, 0, $max - 1, 'UTF-8') . '…';
+}
+
+/** Resolve exact pixel dimensions and MIME type for local Open Graph images. */
+function sc_og_image_meta(string $imgUrl): array
+{
+    static $cache = [];
+    if (isset($cache[$imgUrl])) {
+        return $cache[$imgUrl];
+    }
+    $out = ['width' => 0, 'height' => 0, 'mime' => ''];
+    $urlPath = (string) (parse_url($imgUrl, PHP_URL_PATH) ?: '');
+    if (str_starts_with($urlPath, '/assets/')) {
+        $disk = ROOT_DIR . $urlPath;
+        if (is_file($disk)) {
+            $info = @getimagesize($disk);
+            if (is_array($info) && !empty($info[0]) && !empty($info[1])) {
+                $out = [
+                    'width'  => (int) $info[0],
+                    'height' => (int) $info[1],
+                    'mime'   => (string) ($info['mime'] ?? ''),
+                ];
+            }
+        }
+    }
+    return $cache[$imgUrl] = $out;
+}
+
 /* ---------------- Page meta defaults ---------------- */
 $page = [
     'id' => 'home',
