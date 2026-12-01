@@ -204,4 +204,50 @@ if (is_file($metaOfflineCli) && is_file($googleOctCli)) {
     $line('FAIL', 'Offline Conversion CLIs', 'Missing offline sync CLI script(s)');
 }
 
+/* 10. Unified Omnichannel ERP v3.7 CRM & AI Agent Gateway */
+$omniEngineFile = dirname(__DIR__) . '/includes/omnichannel_crm.php';
+$omniApiFile    = dirname(__DIR__) . '/handlers/omnichannel_crm_api.php';
+$omniSyncCli    = dirname(__DIR__) . '/docs/omnichannel_crm_hub_sync.php';
+if (is_file($omniEngineFile) && is_file($omniApiFile) && is_file($omniSyncCli)) {
+    require_once dirname(__DIR__) . '/includes/erp_db.php';
+    require_once $omniEngineFile;
+    $crmPdo = sc_erp_pdo();
+    $tablesOk = false;
+    if ($crmPdo) {
+        $tblMap = array_flip(array_column($crmPdo->query("SELECT name FROM sqlite_master WHERE type='table'")->fetchAll(), 'name'));
+        $tablesOk = isset(
+            $tblMap['website_leads_crm'],
+            $tblMap['omnichannel_crm_threads'],
+            $tblMap['omnichannel_crm_messages'],
+            $tblMap['omnichannel_crm_events'],
+            $tblMap['ai_agent_api_audit']
+        );
+    }
+    $tokNote = ((defined('CRM_API_SECRET') && strlen(CRM_API_SECRET) >= 16) || (defined('CRM_API_TOKEN_SHA256') && strlen(CRM_API_TOKEN_SHA256) === 64))
+        ? 'API token configured'
+        : 'ERP session+CSRF active (set CRM_API_SECRET in config/secrets.php for external CLI agents)';
+    if ($tablesOk) {
+        if ($pingNetwork && function_exists('curl_init')) {
+            $ch = curl_init(SITE_URL . '/api/omnichannel-crm?action=health');
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT        => 6,
+                CURLOPT_USERAGENT      => 'SeaCollegeVerify/1.0',
+            ]);
+            $rawH = (string) curl_exec($ch);
+            $codeH = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            $decH = json_decode($rawH, true);
+            $liveOk = ($codeH === 200 && !empty($decH['ok']));
+            $line($liveOk ? 'OK' : 'WARN', 'Omnichannel CRM v3.7 API', "SQLite 5-table schema ready | Live /api/omnichannel-crm HTTP {$codeH} | {$tokNote}");
+        } else {
+            $line('OK', 'Omnichannel CRM v3.7 API', 'SQLite 5-table schema + 8-role /api/omnichannel-crm + hub sync CLI ready | ' . $tokNote);
+        }
+    } else {
+        $line('FAIL', 'Omnichannel CRM v3.7 API', 'SQLite schema tables missing');
+    }
+} else {
+    $line('FAIL', 'Omnichannel CRM v3.7 API', 'Missing includes/omnichannel_crm.php or handlers/omnichannel_crm_api.php');
+}
+
 echo "\nTip: pass --ping-network to test live TLS/HTTP reachability without writing dummy rows.\n";

@@ -136,6 +136,112 @@ function doPost(e) {
           journey
         ]);
       }
+    } else if (type === 'paid_update' || type === 'paid' || type === 'status_update') {
+      const sh = ss.getSheetByName('Leads');
+      let updatedRow = 0;
+      const targetEv = String(data.event_id || '').trim();
+      const targetPh = String(data.phone || '').replace(/\D+/g, '');
+      const targetEm = String(data.email || '').trim().toLowerCase();
+      const newStatus = String(data.status || (type === 'status_update' ? 'Confirmed' : 'Paid')).trim();
+      const paidEurVal = Number(data.final_paid_eur || data.estimated_total_eur || 0);
+
+      if (sh && sh.getLastRow() >= 2) {
+        const allVals = sh.getRange(2, 1, sh.getLastRow() - 1, 28).getValues();
+        for (let i = allVals.length - 1; i >= 0; i--) {
+          const rEv = String(allVals[i][1] || '').trim();
+          const rPh = String(allVals[i][5] || '').replace(/\D+/g, '');
+          const rEm = String(allVals[i][6] || '').trim().toLowerCase();
+          if ((targetEv && rEv === targetEv) || (targetPh.length >= 8 && rPh === targetPh) || (targetEm && rEm === targetEm)) {
+            updatedRow = i + 2;
+            sh.getRange(updatedRow, 3).setValue(newStatus);
+            if (paidEurVal > 0) {
+              sh.getRange(updatedRow, 4).setValue(paidEurVal);
+            }
+            const alreadyExported = String(allVals[i][20] || '').trim();
+            if (newStatus === 'Paid' && !alreadyExported) {
+              const convTime = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm:ss+02:00');
+              const rowGclid = String(allVals[i][15] || data.gclid || data.gbraid || data.wbraid || '').trim();
+              const rowFbclid = String(allVals[i][16] || data.fbclid || '').trim();
+              const rowFbc = String(allVals[i][23] || data.fbc || '').trim();
+              const rowFbp = String(allVals[i][24] || data.fbp || '').trim();
+              const rowPhone = String(allVals[i][5] || data.phone || '').trim();
+              const rowEmail = String(allVals[i][6] || data.email || '').trim();
+              const rowInterest = String(allVals[i][7] || data.interest || '').trim();
+              const effEur = paidEurVal > 0 ? paidEurVal : (parseFloat(allVals[i][13] || 0) || 50);
+              const tags = [];
+              if (rowGclid) {
+                const oct = ss.getSheetByName('Google_Ads_OCT_Export');
+                if (oct) {
+                  const convName = rEv.indexOf('wa_') === 0 ? 'WhatsApp Lead' : 'Reservation Form Submitted';
+                  oct.appendRow([rowGclid, convName, convTime, effEur, 'EUR']);
+                  tags.push('GADS');
+                }
+              }
+              if (rowFbclid || rowFbc || rowEmail || rowPhone) {
+                const metaOct = ss.getSheetByName('Meta_Offline_CAPI_Export') || ss.insertSheet('Meta_Offline_CAPI_Export');
+                metaOct.appendRow([convTime, rEv || targetEv, 'Purchase', effEur, 'EUR', rowFbclid, rowFbc, rowFbp, rowEmail, rowPhone, rowInterest, 'READY_FOR_CAPI']);
+                tags.push('META');
+              }
+              if (tags.length > 0) {
+                sh.getRange(updatedRow, 21).setValue('QUEUED(' + tags.join('+') + ') ' + convTime);
+              }
+            }
+            break;
+          }
+        }
+      }
+
+      if (sh && updatedRow === 0 && newStatus === 'Paid') {
+        const convTime = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyy-MM-dd HH:mm:ss+02:00');
+        const tags = [];
+        const gId = String(data.gclid || data.gbraid || data.wbraid || '').trim();
+        const fbId = String(data.fbclid || '').trim();
+        const fbcV = String(data.fbc || '').trim();
+        const fbpV = String(data.fbp || '').trim();
+        const effEur = paidEurVal > 0 ? paidEurVal : 50;
+        if (gId) {
+          const oct = ss.getSheetByName('Google_Ads_OCT_Export');
+          if (oct) {
+            oct.appendRow([gId, 'Reservation Form Submitted', convTime, effEur, 'EUR']);
+            tags.push('GADS');
+          }
+        }
+        if (fbId || fbcV || data.email || data.phone) {
+          const metaOct = ss.getSheetByName('Meta_Offline_CAPI_Export') || ss.insertSheet('Meta_Offline_CAPI_Export');
+          metaOct.appendRow([convTime, targetEv, 'Purchase', effEur, 'EUR', fbId, fbcV, fbpV, data.email || '', data.phone || '', data.interest || '', 'READY_FOR_CAPI']);
+          tags.push('META');
+        }
+        sh.appendRow([
+          data.queued_at || new Date().toISOString(),
+          targetEv,
+          'Paid',
+          effEur,
+          data.name || '',
+          data.phone || '',
+          data.email || '',
+          data.interest || '',
+          data.people || 1,
+          data.date || '',
+          data.hotel || '',
+          '',
+          data.lang || 'en',
+          effEur,
+          '[]',
+          gId,
+          fbId,
+          data.utm_source || '',
+          '',
+          data.utm_campaign || '',
+          tags.length > 0 ? ('QUEUED(' + tags.join('+') + ') ' + convTime) : '',
+          data.ttclid || '',
+          data.msclkid || '',
+          fbcV,
+          fbpV,
+          chSource,
+          firstCh,
+          journey
+        ]);
+      }
     } else {
       const sh = ss.getSheetByName('Leads');
       sh.appendRow([

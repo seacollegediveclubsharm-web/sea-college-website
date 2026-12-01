@@ -63,6 +63,9 @@ function sc_erp_pdo(): ?PDO
 
         require_once __DIR__ . '/erp_v3_extensions.php';
         sc_erp_ensure_v3_extensions($pdo);
+
+        require_once __DIR__ . '/omnichannel_crm.php';
+        sc_crm_ensure_schema($pdo);
         return $pdo;
     } catch (Throwable $e) {
         error_log('SC_ERP DB connection warning: ' . $e->getMessage());
@@ -127,8 +130,34 @@ function sc_erp_ensure_schema_and_columns(PDO $pdo): void
             'commission_status'     => "TEXT NOT NULL DEFAULT 'NONE'",
         ],
         'website_leads_crm' => [
-            'seller_username' => "TEXT NOT NULL DEFAULT ''",
-            'sales_rep_code'  => "TEXT NOT NULL DEFAULT ''",
+            'seller_username'       => "TEXT NOT NULL DEFAULT ''",
+            'sales_rep_code'        => "TEXT NOT NULL DEFAULT ''",
+            'online_hub_source'     => "TEXT NOT NULL DEFAULT 'WEBSITE_DIRECT'",
+            'online_seller_account' => "TEXT NOT NULL DEFAULT ''",
+            'adults'                => 'INTEGER NOT NULL DEFAULT 1',
+            'children'              => 'INTEGER NOT NULL DEFAULT 0',
+            'infants'               => 'INTEGER NOT NULL DEFAULT 0',
+            'paid_deposit_egp'      => 'REAL NOT NULL DEFAULT 0',
+            'rest_due_egp'          => 'REAL NOT NULL DEFAULT 0',
+            'confirmed_at'          => "TEXT NOT NULL DEFAULT ''",
+            'confirmed_by'          => "TEXT NOT NULL DEFAULT ''",
+            'pipeline_stage'        => "TEXT NOT NULL DEFAULT 'New'",
+            'channel'               => "TEXT NOT NULL DEFAULT 'WEBSITE_FORM'",
+            'ttclid'                => "TEXT NOT NULL DEFAULT ''",
+            'msclkid'               => "TEXT NOT NULL DEFAULT ''",
+            'gbraid'                => "TEXT NOT NULL DEFAULT ''",
+            'wbraid'                => "TEXT NOT NULL DEFAULT ''",
+            'fbc'                   => "TEXT NOT NULL DEFAULT ''",
+            'fbp'                   => "TEXT NOT NULL DEFAULT ''",
+            'utm_medium'            => "TEXT NOT NULL DEFAULT ''",
+            'utm_term'              => "TEXT NOT NULL DEFAULT ''",
+            'utm_content'           => "TEXT NOT NULL DEFAULT ''",
+            'owner_agent'           => "TEXT NOT NULL DEFAULT 'lara'",
+            'sla_due_at'            => "TEXT NOT NULL DEFAULT ''",
+            'last_touch_at'         => "TEXT NOT NULL DEFAULT ''",
+            'notes'                 => "TEXT NOT NULL DEFAULT ''",
+            'thread_id'             => 'INTEGER NOT NULL DEFAULT 0',
+            'oct_synced_at'         => "TEXT NOT NULL DEFAULT ''",
         ],
     ];
 
@@ -610,6 +639,7 @@ function sc_erp_ingest_website_lead(array $lead): void
         }
         $eventId = (string) ($lead['event_id'] ?? ('lead_' . bin2hex(random_bytes(6))));
         $now     = (string) ($lead['received_at'] ?? gmdate('c'));
+        $slaDue  = gmdate('c', (strtotime($now) ?: time()) + 300);
         $tripDt  = (string) ($lead['date'] ?? '');
         if ($tripDt === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $tripDt)) {
             $tripDt = gmdate('Y-m-d');
@@ -627,16 +657,21 @@ function sc_erp_ingest_website_lead(array $lead): void
         $onlineHub  = function_exists('sc_erp_detect_online_hub') ? sc_erp_detect_online_hub($lead) : 'WEBSITE_DIRECT';
         $onlineAcc  = $seller ? '' : 'website.online';
         $leadStatus = ($voNo !== '' && !$seller) ? 'CONFIRMED_WEBSITE_BOOKING' : 'NEW';
+        $leadStage  = ($voNo !== '' && !$seller) ? 'Confirmed' : 'New';
         $confAt     = ($voNo !== '' && !$seller) ? $now : '';
         $confBy     = ($voNo !== '' && !$seller) ? 'WEBSITE_AUTO' : '';
+        $channel    = function_exists('sc_crm_infer_omnichannel') ? sc_crm_infer_omnichannel($lead) : 'WEBSITE_FORM';
+        $ownerAgent = $sellerUser !== '' ? $sellerUser : 'lara';
 
         $stmt = $pdo->prepare(
             'INSERT OR REPLACE INTO website_leads_crm
              (event_id, received_at, lead_type, lang, guest_name, phone, email, interest_items,
               people, adults, trip_date, hotel, room_no, cert_level, gear_sizes_json, estimated_eur, final_paid_eur,
               status, gclid, fbclid, utm_source, utm_campaign, assigned_to, linked_voucher_no,
-              seller_username, sales_rep_code, online_hub_source, online_seller_account, confirmed_at, confirmed_by)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+              seller_username, sales_rep_code, online_hub_source, online_seller_account, confirmed_at, confirmed_by,
+              pipeline_stage, channel, ttclid, msclkid, gbraid, wbraid, fbc, fbp,
+              utm_medium, utm_term, utm_content, owner_agent, sla_due_at, last_touch_at, notes)
+             VALUES (?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?,0, ?,?,?,?,?,?,?, ?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?)'
         );
         $stmt->execute([
             $eventId,
@@ -668,7 +703,31 @@ function sc_erp_ingest_website_lead(array $lead): void
             $onlineAcc,
             $confAt,
             $confBy,
+            $leadStage,
+            $channel,
+            (string) ($lead['ttclid'] ?? ''),
+            (string) ($lead['msclkid'] ?? ''),
+            (string) ($lead['gbraid'] ?? ''),
+            (string) ($lead['wbraid'] ?? ''),
+            (string) ($lead['fbc'] ?? ''),
+            (string) ($lead['fbp'] ?? ''),
+            (string) ($lead['utm_medium'] ?? ''),
+            (string) ($lead['utm_term'] ?? ''),
+            (string) ($lead['utm_content'] ?? ''),
+            $ownerAgent,
+            $slaDue,
+            $now,
+            trim((string) ($lead['message'] ?? '')),
         ]);
+
+        if (function_exists('sc_crm_record_lead_thread_and_event')) {
+            sc_crm_record_lead_thread_and_event(
+                $pdo,
+                $eventId,
+                array_merge($lead, ['seller_username' => $sellerUser, 'pipeline_stage' => $leadStage]),
+                $voNo
+            );
+        }
 
         if ($voNo !== '') {
             $fx      = sc_erp_fx_rates($pdo);
@@ -856,6 +915,7 @@ function sc_erp_ingest_diver_checkin(array $row, array $attr = []): void
             return;
         }
         $cid        = (string) ($row['checkin_id'] ?? ('ci_' . bin2hex(random_bytes(6))));
+        $now        = (string) ($row['submitted_at'] ?? gmdate('c'));
         $rawSeller  = (string) ($row['seller_username'] ?? $row['seller'] ?? $attr['seller'] ?? $attr['rep'] ?? '');
         $seller     = sc_erp_resolve_seller($pdo, $rawSeller);
         $sellerUser = $seller ? (string) $seller['username'] : '';
@@ -879,12 +939,13 @@ function sc_erp_ingest_diver_checkin(array $row, array $attr = []): void
              (event_id, received_at, lead_type, lang, guest_name, phone, email, interest_items,
               people, trip_date, hotel, room_no, cert_level, gear_sizes_json, estimated_eur, final_paid_eur,
               status, gclid, fbclid, utm_source, utm_campaign, assigned_to, linked_voucher_no,
-              seller_username, sales_rep_code, online_hub_source, online_seller_account)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?,?,?,?,?,?,?,?,?,?,?)'
+              seller_username, sales_rep_code, online_hub_source, online_seller_account,
+              pipeline_stage, channel, ttclid, msclkid, gbraid, wbraid, owner_agent, last_touch_at, notes)
+             VALUES (?,?,?,?,?,?,?,?, ?,?,?,?,?,?,0,0, ?,?,?,?,?,?,?, ?,?,?,?, ?,?,?,?,?,?,?,?,?)'
         );
         $stmt->execute([
             $cid,
-            (string) ($row['submitted_at'] ?? gmdate('c')),
+            $now,
             'DIVER_CHECKIN',
             (string) ($row['lang'] ?? 'en'),
             (string) ($row['name'] ?? ''),
@@ -908,7 +969,20 @@ function sc_erp_ingest_diver_checkin(array $row, array $attr = []): void
             $sellerRep,
             $onlineHub,
             $onlineAcc,
+            'Qualified',
+            'DIVER_CHECKIN',
+            (string) ($attr['ttclid'] ?? ''),
+            (string) ($attr['msclkid'] ?? ''),
+            (string) ($attr['gbraid'] ?? ''),
+            (string) ($attr['wbraid'] ?? ''),
+            'karim',
+            $now,
+            trim((string) ($row['gear_notes'] ?? '')),
         ]);
+
+        if (function_exists('sc_crm_record_checkin_thread_and_event')) {
+            sc_crm_record_checkin_thread_and_event($pdo, $cid, $row, $attr);
+        }
     } catch (Throwable $e) {
         error_log('SC_ERP checkin sync warning: ' . $e->getMessage());
     }
@@ -924,6 +998,9 @@ function sc_erp_ingest_wa_beacon(array $row): void
         if (!$pdo) {
             return;
         }
+        $eventId    = (string) ($row['event_id'] ?? ('wa_' . bin2hex(random_bytes(6))));
+        $now        = (string) ($row['clicked_at'] ?? gmdate('c'));
+        $slaDue     = gmdate('c', (strtotime($now) ?: time()) + 300);
         $rawSeller  = (string) ($row['seller_username'] ?? $row['seller'] ?? $row['rep'] ?? '');
         $seller     = sc_erp_resolve_seller($pdo, $rawSeller);
         $sellerUser = $seller ? (string) $seller['username'] : '';
@@ -936,12 +1013,14 @@ function sc_erp_ingest_wa_beacon(array $row): void
              (event_id, received_at, lead_type, lang, guest_name, phone, email, interest_items,
               people, trip_date, hotel, room_no, cert_level, gear_sizes_json, estimated_eur, final_paid_eur,
               status, gclid, fbclid, utm_source, utm_campaign, assigned_to, linked_voucher_no,
-              seller_username, sales_rep_code, online_hub_source, online_seller_account)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?,?,?)'
+              seller_username, sales_rep_code, online_hub_source, online_seller_account,
+              pipeline_stage, channel, ttclid, msclkid, gbraid, wbraid, fbc, fbp,
+              utm_medium, utm_term, utm_content, owner_agent, sla_due_at, last_touch_at)
+             VALUES (?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?,0, ?,?,?,?,?,?,?, ?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?)'
         );
         $stmt->execute([
-            (string) ($row['event_id'] ?? ('wa_' . bin2hex(random_bytes(6)))),
-            (string) ($row['clicked_at'] ?? gmdate('c')),
+            $eventId,
+            $now,
             'WHATSAPP_CLICK',
             (string) ($row['lang'] ?? 'en'),
             'WhatsApp Visitor (' . (string) ($row['placement'] ?? 'site') . ')',
@@ -966,7 +1045,25 @@ function sc_erp_ingest_wa_beacon(array $row): void
             $sellerRep,
             $onlineHub,
             $onlineAcc,
+            'New',
+            'WHATSAPP',
+            (string) ($row['ttclid'] ?? ''),
+            (string) ($row['msclkid'] ?? ''),
+            (string) ($row['gbraid'] ?? ''),
+            (string) ($row['wbraid'] ?? ''),
+            (string) ($row['fbc'] ?? ''),
+            (string) ($row['fbp'] ?? ''),
+            (string) ($row['utm_medium'] ?? ''),
+            (string) ($row['utm_term'] ?? ''),
+            (string) ($row['utm_content'] ?? ''),
+            $sellerUser !== '' ? $sellerUser : 'lara',
+            $slaDue,
+            $now,
         ]);
+
+        if (function_exists('sc_crm_record_wa_beacon_thread_and_event')) {
+            sc_crm_record_wa_beacon_thread_and_event($pdo, $eventId, $row);
+        }
     } catch (Throwable $e) {
         error_log('SC_ERP WA beacon sync warning: ' . $e->getMessage());
     }

@@ -137,35 +137,41 @@
     ],
     "seo_and_aeo_architecture": {
       "xml_sitemap_url": "https://seacollegediveclub.com/sitemap.xml",
-      "total_indexed_urls": 744,
-      "routes_per_language": 93,
+      "total_indexed_urls": 864,
+      "routes_per_language": 108,
+      "ai_aeo_llms_endpoints": 16,
+      "total_indexnow_urls": 880,
       "dedicated_item_pages": 80,
+      "commercial_guides_per_language": 13,
       "category_hub_urls": [
         "/diving-trips-sharm-el-sheikh",
         "/diving-courses-sharm-el-sheikh",
         "/padi-course-bundles-sharm-el-sheikh",
-        "/snorkeling-and-boats-sharm-el-sheikh"
+        "/snorkeling-and-boats-sharm-el-sheikh",
+        "/guides",
+        "/faq"
       ],
       "authority_content_hubs": [
         "/dive-sites-sharm-el-sheikh (Interactive Red Sea Map + Depth/Certification Cards + 12-Month Water Temp & Visibility Chart)",
         "/gallery (Authentic Underwater Photo/Video Lightbox + Named PADI Instructor Profiles)",
-        "/prices.php (Full EUR Price List + Interactive Dive Budget Calculator + Online Diver Check-In)",
-        "/about.php, /services.php, /contact.php"
+        "/prices (Full EUR Price List + Interactive Dive Budget Calculator + 0% Promo Official Catalog)",
+        "/check-in (Standalone Pre-Arrival Diver Check-In & Coastguard Permit Portal)",
+        "/about, /services, /contact, /guides, /faq"
       ],
       "structured_data_json_ld": [
         "SportsActivityLocation + LocalBusiness + DiveCenter (NAP, GeoCoordinates, 4.9★ AggregateRating 3,270 reviews, sameAs social/PADI/Tripadvisor)",
-        "Product + Offer (EUR price, InStock, priceValidUntil) on all 80 item pages",
+        "Product + Offer (EUR price, Merchant Listings category taxonomy, InStock, priceValidUntil) on all 80 item pages",
         "Course (PADI courses) & TouristTrip (dive/snorkeling/boat tours)",
-        "VideoObject (embedded HD underwater video galleries)",
-        "FAQPage (AEO direct-answer Q&As for ChatGPT, Gemini AI Overviews & Perplexity)",
+        "VideoObject (embedded HD underwater video galleries with ISO timezone & duration)",
+        "FAQPage (per-trip & /faq hub AEO direct-answer Q&As for ChatGPT, Gemini AI Overviews & Perplexity)",
         "BreadcrumbList & bidirectional 8-language + x-default hreflang clusters"
       ],
-      "legacy_url_protection": "All old WordPress /product/<slug>/ URLs 301-redirect cleanly to the new /tours/<slug> or /courses/<slug> while preserving ?gclid, ?fbclid, and ?utm_* via [L,QSA]."
+      "legacy_url_protection": "All old WordPress /product/<slug>/ URLs and .php URLs single-hop 301-redirect cleanly to canonical extensionless /tours/<slug>, /courses/<slug>, or top-level routes while preserving ?gclid, ?fbclid, ?ttclid, ?msclkid, and ?utm_* via [L,QSA]."
     },
     "interactive_conversion_tools_on_site": [
       {
         "tool": "Interactive Dive Budget & Fee Calculator",
-        "url": "https://seacollegediveclub.com/prices.php#calculator",
+        "url": "https://seacollegediveclub.com/prices#calculator",
         "mechanism": "Divers select number of dives (1-10+) + boat days (€10/day) + marine park days (€5/day) + full equipment rental (€25/day) + Nitrox (€8/day) -> pushes exact itemized bundle into Cart or pre-filled WhatsApp."
       },
       {
@@ -180,8 +186,8 @@
       },
       {
         "tool": "Multi-Item Booking Cart + Dual Checkout + Pre-Arrival Diver Check-In",
-        "url": "https://seacollegediveclub.com/prices.php#checkin",
-        "mechanism": "Visitors add courses/dives/supplements to persistent cart -> submit instant Reservation Form (writes to CRM + fires Enhanced Conversions) OR send itemized cart to WhatsApp (+20 111 456 7886). Confirmed guests complete Online PADI Check-In prior to arrival."
+        "url": "https://seacollegediveclub.com/check-in",
+        "mechanism": "Visitors add courses/dives/supplements to persistent cart -> submit instant Reservation Form (writes to Unified ERP v3.7 Omnichannel CRM + fires Enhanced Conversions) OR send itemized cart to WhatsApp (+20 111 456 7886). Confirmed guests complete Online PADI Check-In at /check-in prior to arrival."
       }
     ],
     "analytics_and_ad_tracking": {
@@ -194,7 +200,7 @@
         "phone_call_click": "8hA2CLrgqd4cEJP6-Kg-"
       },
       "meta_pixel_id": "2980406819004765 (Browser Pixel + Server-Side Meta Conversions API with shared Event_ID deduplication)",
-      "attribution_cookie_persistence": "90-day first/last-touch cookie storing utm_source, utm_medium, utm_campaign, utm_term, utm_content, gclid, gbraid, wbraid, fbclid, ttclid"
+      "attribution_cookie_persistence": "90-day first/last-touch cookie storing utm_source, utm_medium, utm_campaign, utm_term, utm_content, gclid, gbraid, wbraid, fbclid, ttclid, msclkid, fbc, fbp, seller"
     }
   },
   "official_eur_pricing_catalog": {
@@ -411,6 +417,29 @@
     ]
   },
   "connected_crm_and_operations_spreadsheets": {
+    "unified_internal_erp_v3_7_omnichannel_crm": {
+      "app_url": "https://seacollegediveclub.com/app",
+      "rest_api_endpoint": "https://seacollegediveclub.com/api/omnichannel-crm",
+      "meta_inbox_webhook": "https://seacollegediveclub.com/webhooks/meta-inbox",
+      "sqlite_tables": [
+        "website_leads_crm (5-stage pipeline: New -> Contacted -> Qualified -> Confirmed -> Paid)",
+        "omnichannel_crm_threads (Website, Seller QR, WhatsApp, Instagram DM, Messenger DM, Direct Email, /check-in, Reviews)",
+        "omnichannel_crm_messages",
+        "omnichannel_crm_events",
+        "ai_agent_api_audit"
+      ],
+      "supported_ai_agent_roles": [
+        "lara",
+        "hossam",
+        "ayman",
+        "karim",
+        "nadia",
+        "tarek",
+        "video_director",
+        "sales_team"
+      ],
+      "closed_loop_roas_bridge": "Cashier SETTLED/PAID on reservations_fact (or CRM mark_paid) automatically transitions linked CRM leads to Paid (PAID_COMPLETED + Final_Paid_EUR) and queues Google Ads OCT + Meta Offline CAPI Purchase events."
+    },
     "sheet_1_website_leads_and_oct_crm": {
       "spreadsheet_id": "1ItvQGWnrHwnSbyGDoGNtV2CkVwNJXIyU_aaIFxIOGbc",
       "url": "https://docs.google.com/spreadsheets/d/1ItvQGWnrHwnSbyGDoGNtV2CkVwNJXIyU_aaIFxIOGbc/edit",
@@ -418,9 +447,11 @@
         "Leads",
         "Checkins",
         "Newsletter",
-        "Google_Ads_OCT_Export"
+        "WhatsApp_Clicks",
+        "Google_Ads_OCT_Export",
+        "Meta_Offline_CAPI_Export"
       ],
-      "automation_flow": "Website reservation/cart submissions POST via Apps Script webhook with Event_ID, Cart_JSON, Estimated_EUR, Lang, gclid, fbclid & UTMs. When Reservation Desk updates Status='Paid' and enters Final_Paid_EUR, Google_Ads_OCT_Export automatically formats the GCLID + EUR conversion value for daily Google Ads Offline Conversion import."
+      "automation_flow": "Website reservation/cart submissions, WhatsApp click beacons, and ERP v3.7 Cashier Paid updates POST via Apps Script webhook with Event_ID, Final_Paid_EUR, Lang, gclid, fbclid, ttclid, msclkid & UTMs, automatically queuing Google_Ads_OCT_Export & Meta_Offline_CAPI_Export."
     },
     "sheet_2_google_ads_live_sync_hub": {
       "spreadsheet_id": "15IkDV14kxGAbr8DSGOB6auNe4paTNOa5UXmw9d5kVtk",
@@ -433,29 +464,41 @@
         "Search_Terms",
         "Ads",
         "Conversion_Actions",
-        "Action_Queue"
+        "Meta_Overview",
+        "Meta_Campaigns",
+        "SEO_Semrush_8Lang_Routing"
       ],
-      "automation_flow": "Hourly Google Ads Script exports live campaign, keyword, search term, and ad performance from Account 365-126-5545."
+      "automation_flow": "Hourly Google Ads & Meta sync exports live campaign, keyword, search term, and ad performance from Google Ads 365-126-5545 and Meta act_1810425550247894."
     },
     "sheet_3_master_marketing_and_sales_operations_hub": {
       "spreadsheet_id": "15vrkKvIO9dGbIKOOvHy2MtSf7uKViyvSq8PWb4EINMY",
       "url": "https://docs.google.com/spreadsheets/d/15vrkKvIO9dGbIKOOvHy2MtSf7uKViyvSq8PWb4EINMY/edit",
+      "total_clean_tabs": 17,
       "tabs": [
         "01_Executive_KPI_Hub (IMPORTRANGE live formulas from Sheets 1 & 2 + Monthly Funnel Targets)",
         "02_Accounts_Tech_Stack",
         "03_8Lang_Ads_URL_Matrix",
         "04_Google_Ads_Cutover_SOP",
-        "05_Social_Video_Calendar",
-        "06_Sales_CRM_WhatsApp_SOP",
+        "06_Sales_CRM_WhatsApp_SOP (Unified ERP v3.7 Omnichannel CRM & AI Agent SOP)",
         "07_Competitor_Price_Benchmark",
-        "08_90Day_Action_Plan"
+        "08_90Day_Action_Plan",
+        "09_Ready_To_Launch_Ads",
+        "10_WhatsApp_Sales_Queue",
+        "11_Integrated_Funnel_Dec2026 (3,750 Google + 1,040 Meta EGP/d)",
+        "12_RSA_Keyword_Expansion_Pack",
+        "14_SEO_Semrush_8Lang_Hub",
+        "15_Master_Status_Tracker",
+        "16_Designs_Reels_Production_Plan (Single canonical 24-asset creative & reels plan)",
+        "17_NanoBananaPro_Image_JSON",
+        "18_Veo31_Ultra_Video_JSON",
+        "19_VideoDirector_Agent_JSON"
       ]
     }
   },
   "live_google_ads_account_baseline_and_gaps": {
     "customer_id": "365-126-5545",
     "currency": "EGP (approx 52 EGP = 1 EUR)",
-    "active_campaign": "sea college start (ID: 24058786556, SEARCH, MAXIMIZE_CONVERSIONS, Daily Budget: 2,000 EGP)",
+    "active_campaign": "sea college start (ID: 24058786556, SEARCH, MAXIMIZE_CONVERSIONS, Target 8-Lang Daily Budget: 3,750 EGP/d)",
     "all_time_historical": {
       "impressions": 78307,
       "clicks": 5030,
@@ -499,12 +542,12 @@
   },
   "required_deliverables_from_gemini": [
     "1. EXECUTIVE GROWTH STRATEGY & POSITIONING MATRIX: How Sea College wins each customer segment (Certified Divers, First-Time Beginners/DSD, PADI Course Students, VIP Private Yacht/Speedboat Groups) across our 8 language markets.",
-    "2. FINANCIAL & BOOKING FUNNEL MODEL (MONTHS 1, 2, 3 & 6): Starting from €1,850/month (~$2,000/mo) paid ad spend, calculate realistic clicks, CPC, CVR, leads, WhatsApp close rate, bookings, AOV, Gross Direct EUR Revenue, CAC, and ROAS — with clear scale triggers when verified CRM ROAS > 5.0x.",
+    "2. FINANCIAL & BOOKING FUNNEL MODEL (MONTHS 1, 2, 3 & 6): Starting from 4,790 EGP/day (3,750 Google Ads + 1,040 Meta Ads) paid ad spend, calculate realistic clicks, CPC, CVR, leads, WhatsApp close rate, bookings, AOV, Gross Direct EUR Revenue, CAC, and ROAS — with clear scale triggers when verified CRM ROAS > 5.0x.",
     "3. ZERO-DISRUPTION GOOGLE ADS ARCHITECTURE & 8-LANGUAGE CAMPAIGN BUILD: Exact campaign structure, daily budget split, bidding strategy transition (Maximize Conversions -> tCPA/tROAS via Google_Ads_OCT_Export), negative keyword lists, and native RSA headlines/descriptions for EN, RU, IT, DE, PL, FR, AR, and ZH mapped to our exact clean URLs.",
     "4. PAID & ORGANIC SOCIAL + VIDEO ENGINE (IG, FB, TIKTOK, YOUTUBE, XIAOHONGSHU/VK): Weekly content pillars, exact 3-second video hooks using our underwater/boat/pool footage and named instructors, plus a high-ROAS Meta Pixel + CAPI retargeting funnel.",
-    "5. SEO + AEO (AI SEARCH / CHATGPT / GEMINI / PERPLEXITY) DOMINATION PLAN: How to rank our 80 tour/course pages, Dive Sites Conditions Guide, and 8-language hubs #1 for commercial Sharm diving queries and AI travel recommendations.",
+    "5. SEO + AEO (AI SEARCH / CHATGPT / GEMINI / PERPLEXITY) DOMINATION PLAN: How to rank our 80 tour/course pages, 13 Multilingual Commercial Guides, Dive Sites Conditions Guide, and 8-language hubs #1 for commercial Sharm diving queries and AI travel recommendations.",
     "6. REVIEW VELOCITY, IN-RESORT QR & HOTEL B2B PARTNERSHIP PLAYBOOK: Turning Ivy Cyrene guests, neighbouring Al Montazah/Sharks Bay concierges, and daily boat guests into zero-CAC bookings and 100+ new Google & Tripadvisor (#26104236) reviews per quarter.",
-    "7. WHATSAPP + GOOGLE SHEETS CRM REVENUE OPERATIONS SOP: Exact speed-to-lead (<5 min) scripts, upsell ladders (OWD -> Stars/Mega Bundle; Dive Pack -> Nitrox/Thistlegorm/Zodiac), pre-arrival Check-In workflow, and daily 'Status=Paid' offline conversion hygiene.",
-    "8. WEEK-BY-WEEK 90-DAY IMPLEMENTATION ROADMAP: Concrete tasks, owners, time estimates, and weekly Friday KPI review rituals synchronized directly with the 8 tabs of our Sea College Marketing & Sales Operations Hub Google Sheet."
+    "7. UNIFIED OMNICHANNEL ERP v3.7 CRM + WHATSAPP REVENUE OPERATIONS SOP: Exact speed-to-lead (<5 min) scripts, upsell ladders (OWD -> Stars/Mega Bundle; Dive Pack -> Nitrox/Thistlegorm/Zodiac), pre-arrival /check-in workflow, and automated Cashier SETTLED -> Paid offline conversion sync.",
+    "8. WEEK-BY-WEEK 90-DAY IMPLEMENTATION ROADMAP: Concrete tasks, owners, time estimates, and weekly Friday KPI review rituals synchronized directly with the 17 tabs of our Sea College Marketing & Sales Operations Hub Google Sheet."
   ]
 }

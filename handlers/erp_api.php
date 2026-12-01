@@ -107,25 +107,29 @@ function erp_require_perm(?array $ctx, string ...$anyOf): array
 function erp_snapshot_live_state(PDO $pdo): array
 {
     $snap = [
-        'custom_users'        => [],
-        'live_vouchers'       => [],
-        'live_crm'            => [],
-        'live_commissions'    => [],
-        'live_feedback'       => [],
-        'live_expenses'       => [],
-        'live_inbox_msgs'     => [],
-        'live_inbox_reads'    => [],
-        'live_guest_accounts' => [],
-        'live_guest_emails'   => [],
-        'live_suppliers'      => [],
-        'live_cost_items'     => [],
-        'live_cost_audit'     => [],
-        'live_staff_bonuses'  => [],
-        'live_party_tx'       => [],
-        'live_sys_settings'   => [],
-        'live_fx_rates'       => [],
-        'live_mtc_overrides'  => [],
-        'live_hotels'         => [],
+        'custom_users'         => [],
+        'live_vouchers'        => [],
+        'live_crm'             => [],
+        'live_crm_threads'     => [],
+        'live_crm_messages'    => [],
+        'live_crm_events'      => [],
+        'live_crm_agent_audit' => [],
+        'live_commissions'     => [],
+        'live_feedback'        => [],
+        'live_expenses'        => [],
+        'live_inbox_msgs'      => [],
+        'live_inbox_reads'     => [],
+        'live_guest_accounts'  => [],
+        'live_guest_emails'    => [],
+        'live_suppliers'       => [],
+        'live_cost_items'      => [],
+        'live_cost_audit'      => [],
+        'live_staff_bonuses'   => [],
+        'live_party_tx'        => [],
+        'live_sys_settings'    => [],
+        'live_fx_rates'        => [],
+        'live_mtc_overrides'   => [],
+        'live_hotels'          => [],
     ];
     try {
         $snap['custom_users'] = $pdo->query("SELECT * FROM users WHERE updated_at != ''")->fetchAll();
@@ -135,6 +139,18 @@ function erp_snapshot_live_state(PDO $pdo): array
     } catch (Throwable $e) {}
     try {
         $snap['live_crm'] = $pdo->query('SELECT * FROM website_leads_crm')->fetchAll();
+    } catch (Throwable $e) {}
+    try {
+        $snap['live_crm_threads'] = $pdo->query('SELECT * FROM omnichannel_crm_threads')->fetchAll();
+    } catch (Throwable $e) {}
+    try {
+        $snap['live_crm_messages'] = $pdo->query('SELECT * FROM omnichannel_crm_messages')->fetchAll();
+    } catch (Throwable $e) {}
+    try {
+        $snap['live_crm_events'] = $pdo->query('SELECT * FROM omnichannel_crm_events')->fetchAll();
+    } catch (Throwable $e) {}
+    try {
+        $snap['live_crm_agent_audit'] = $pdo->query('SELECT * FROM ai_agent_api_audit')->fetchAll();
     } catch (Throwable $e) {}
     try {
         $snap['live_commissions'] = $pdo->query("SELECT * FROM seller_commissions_ledger WHERE source_channel LIKE 'LIVE_%' OR source_channel = 'SELLER_SHARE_LINK' OR voucher_no LIKE 'TRIAL-%' OR voucher_no LIKE 'WEB-%' OR voucher_no LIKE 'ONL-%' OR voucher_no LIKE 'SLB-%' OR voucher_no LIKE 'VIP-%'")->fetchAll();
@@ -197,6 +213,8 @@ function erp_restore_live_state(PDO $impPdo, array $snap): void
     sc_erp_ensure_schema_and_columns($impPdo);
     sc_erp_ensure_user_profiles($impPdo);
     sc_erp_ensure_v3_extensions($impPdo);
+    require_once ROOT_DIR . '/includes/omnichannel_crm.php';
+    sc_crm_ensure_schema($impPdo);
 
     $insertDynamic = static function (PDO $db, string $table, array $rows, string $conflictClause = 'OR IGNORE', array $skipCols = ['id']): void {
         if (!$rows) {
@@ -269,8 +287,18 @@ function erp_restore_live_state(PDO $impPdo, array $snap): void
         }
     }
 
-    // 3) Restore live website CRM leads (keyed by UNIQUE event_id)
-    $insertDynamic($impPdo, 'website_leads_crm', $snap['live_crm'], 'OR REPLACE');
+    // 3) Restore live Omnichannel CRM threads, messages, events, audit & website leads (preserving thread IDs!)
+    $insertDynamic($impPdo, 'omnichannel_crm_threads', $snap['live_crm_threads'] ?? [], 'OR REPLACE', []);
+    $insertDynamic($impPdo, 'website_leads_crm', $snap['live_crm'] ?? [], 'OR REPLACE');
+    $validThreadIds = array_flip(array_column($impPdo->query('SELECT id FROM omnichannel_crm_threads')->fetchAll(), 'id'));
+    foreach (($snap['live_crm_messages'] ?? []) as $cm) {
+        $tid = (int) ($cm['thread_id'] ?? 0);
+        if ($tid > 0 && isset($validThreadIds[$tid])) {
+            $insertDynamic($impPdo, 'omnichannel_crm_messages', [$cm], 'OR IGNORE', []);
+        }
+    }
+    $insertDynamic($impPdo, 'omnichannel_crm_events', $snap['live_crm_events'] ?? [], 'OR IGNORE', []);
+    $insertDynamic($impPdo, 'ai_agent_api_audit', $snap['live_crm_agent_audit'] ?? [], 'OR IGNORE', []);
 
     // 4) Restore live seller commissions (keyed by UNIQUE(voucher_no, seller_username, source_channel))
     $insertDynamic($impPdo, 'seller_commissions_ledger', $snap['live_commissions'], 'OR REPLACE');
@@ -420,6 +448,7 @@ if ($method !== 'POST' && in_array($action, [
     'admin_save_settings', 'admin_save_fx_rates', 'admin_save_master_trip',
     'admin_save_hotel', 'admin_delete_hotel', 'admin_save_vessel', 'admin_save_branch',
     'admin_manage_user', 'admin_save_role_permissions', 'admin_override_reservation',
+    'crm_ingest_lead', 'crm_update_stage', 'crm_assign_lead', 'crm_append_message', 'crm_issue_voucher', 'crm_mark_paid',
 ], true)) {
     http_response_code(405);
     echo json_encode(['ok' => false, 'error' => 'POST required']);
@@ -3441,6 +3470,39 @@ if ($action === 'admin_download_sqlite_backup') {
     exit;
 }
 
+if ($action === 'omnichannel_crm_workspace') {
+    erp_require_perm($ctx, 'crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers', 'sales.view_own_sales');
+    $wsPayload = sc_crm_workspace_payload($pdo, $ctx['user'], $ctx['perms'], [
+        'stage'       => (string) ($_GET['stage'] ?? 'ALL'),
+        'channel'     => (string) ($_GET['channel'] ?? 'ALL'),
+        'lang'        => (string) ($_GET['lang'] ?? 'all'),
+        'owner_agent' => (string) ($_GET['owner_agent'] ?? 'all'),
+        'q'           => (string) ($_GET['q'] ?? ''),
+    ]);
+    echo json_encode($wsPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+if ($action === 'omnichannel_crm_thread') {
+    erp_require_perm($ctx, 'crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers', 'sales.view_own_sales');
+    $canSeeAll = in_array('crm.manage_leads_ads', $ctx['perms'], true)
+        || in_array('bi.view_executive', $ctx['perms'], true)
+        || in_array('gl.view_all_ledgers', $ctx['perms'], true)
+        || strtoupper((string) ($ctx['user']['role_code'] ?? '')) === 'ONLINE_SELLER';
+    $scope = $canSeeAll ? [] : [
+        'seller_username' => (string) ($ctx['user']['username'] ?? ''),
+        'sales_rep_code'  => (string) ($ctx['user']['rep_scope'] ?? ''),
+    ];
+    try {
+        $detail = sc_crm_query_threads($pdo, ['thread_id' => (int) ($_GET['thread_id'] ?? 0)], $scope);
+        echo json_encode(array_merge(['ok' => true], $detail), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    } catch (Throwable $thErr) {
+        http_response_code(str_contains($thErr->getMessage(), 'Forbidden') ? 403 : 404);
+        echo json_encode(['ok' => false, 'error' => $thErr->getMessage()]);
+    }
+    exit;
+}
+
 /* ---------------- MUTATING OPERATIONAL & TRIAL ACTIONS (POST + CSRF + RBAC) ---------------- */
 if ($method === 'POST') {
     $csrfTok = (string) ($rawIn['csrf_token'] ?? $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
@@ -4399,6 +4461,19 @@ if ($method === 'POST') {
 
         sc_erp_sync_guest_account_on_voucher_change($pdo, $v, 'CONFIRMED_PAID');
 
+        if ($voNo !== '' && function_exists('sc_crm_mark_lead_or_voucher_paid')) {
+            try {
+                sc_crm_mark_lead_or_voucher_paid(
+                    $pdo,
+                    ['voucher_no' => $voNo, 'paid_egp' => $totalPaidNow, 'from_cashier_hook' => true],
+                    (string) $ctx['user']['username'],
+                    (string) $ctx['user']['role_code']
+                );
+            } catch (Throwable $crmBoardErr) {
+                error_log('CRM collect_rest_board sync warning: ' . $crmBoardErr->getMessage());
+            }
+        }
+
         if (!empty($v['seller_username'])) {
             sc_erp_push_notification(
                 $pdo,
@@ -4705,6 +4780,19 @@ if ($method === 'POST') {
 
         if (!empty($v['guest_account_username'])) {
             sc_erp_sync_guest_account_on_voucher_change($pdo, $v, $isFullyDoneAndPaid ? 'CONFIRMED_PAID' : 'CONFIRMED_UNPAID');
+        }
+
+        if ($newRestEquiv <= 0.01 && function_exists('sc_crm_mark_lead_or_voucher_paid')) {
+            try {
+                sc_crm_mark_lead_or_voucher_paid(
+                    $pdo,
+                    ['voucher_no' => $voNo, 'paid_egp' => $actualPaidTotal, 'from_cashier_hook' => true],
+                    (string) $ctx['user']['username'],
+                    (string) $ctx['user']['role_code']
+                );
+            } catch (Throwable $crmSettleErr) {
+                error_log('CRM settlement sync warning: ' . $crmSettleErr->getMessage());
+            }
         }
 
         echo json_encode([
@@ -6105,6 +6193,23 @@ if ($method === 'POST') {
             }
 
             $res = sc_erp_register_or_confirm_online_sale($pdo, $rawIn, $me);
+            if (!empty($res['voucher_no']) && strtoupper((string) ($res['payment_status'] ?? '')) === 'PAID' && function_exists('sc_crm_mark_lead_or_voucher_paid')) {
+                try {
+                    sc_crm_mark_lead_or_voucher_paid(
+                        $pdo,
+                        [
+                            'voucher_no'        => (string) $res['voucher_no'],
+                            'event_id'          => (string) ($rawIn['event_id'] ?? ''),
+                            'paid_egp'          => (float) ($res['paid_egp'] ?? $res['total_egp'] ?? 0.0),
+                            'from_cashier_hook' => true,
+                        ],
+                        (string) ($me['username'] ?? 'online'),
+                        (string) ($me['role_code'] ?? 'ONLINE_SELLER')
+                    );
+                } catch (Throwable $onlCrmErr) {
+                    error_log('Online sale CRM sync warning: ' . $onlCrmErr->getMessage());
+                }
+            }
             echo json_encode($res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             exit;
         } catch (Throwable $e) {
@@ -6202,6 +6307,112 @@ if ($method === 'POST') {
         } catch (Throwable $e) {
             http_response_code(422);
             echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
+            exit;
+        }
+    }
+
+    /* ---------------- UNIFIED OMNICHANNEL CRM v3.7 MUTATING ACTIONS ---------------- */
+    if (in_array($action, ['crm_ingest_lead', 'crm_update_stage', 'crm_assign_lead', 'crm_append_message', 'crm_issue_voucher', 'crm_mark_paid'], true)) {
+        erp_require_perm($ctx, 'crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers', 'sales.create_voucher', 'sales.view_own_sales');
+        $me       = $ctx['user'];
+        $mePerms  = $ctx['perms'];
+        $actor    = (string) ($me['username'] ?? 'staff');
+        $roleCode = (string) ($me['role_code'] ?? 'SALES_REP');
+        $isFullCrm = in_array('crm.manage_leads_ads', $mePerms, true)
+            || in_array('bi.view_executive', $mePerms, true)
+            || in_array('gl.view_all_ledgers', $mePerms, true)
+            || strtoupper($roleCode) === 'ONLINE_SELLER';
+
+        $assertLeadScope = static function (string $key) use ($pdo, $isFullCrm, $actor): void {
+            if ($isFullCrm || $key === '') {
+                return;
+            }
+            $row = sc_crm_find_lead($pdo, $key);
+            if (!$row || strtolower((string) ($row['seller_username'] ?? '')) !== strtolower($actor)) {
+                http_response_code(403);
+                echo json_encode(['ok' => false, 'error' => 'Horizontal isolation: you may only modify your own assigned leads']);
+                exit;
+            }
+        };
+
+        try {
+            if ($action === 'crm_ingest_lead') {
+                $payload = $rawIn;
+                if (!$isFullCrm) {
+                    $payload['seller_username'] = $actor;
+                    $payload['owner_agent']     = $actor;
+                }
+                $res = sc_crm_ingest_lead_unified($pdo, $payload, $actor, 'sales_team');
+                sc_erp_audit($pdo, $actor, $roleCode, 'CRM_INGEST_LEAD', 'CRM_LEAD', (string) $res['event_id']);
+                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            if ($action === 'crm_update_stage') {
+                $evKey = trim((string) ($rawIn['event_id'] ?? $rawIn['lead_id'] ?? ''));
+                $assertLeadScope($evKey);
+                $res = sc_crm_update_lead_stage($pdo, $evKey, (string) ($rawIn['stage'] ?? 'Contacted'), $rawIn, $actor, 'sales_team');
+                sc_erp_audit($pdo, $actor, $roleCode, 'CRM_UPDATE_STAGE', 'CRM_LEAD', $evKey, ['new_stage' => $res['new_stage'] ?? '']);
+                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            if ($action === 'crm_assign_lead') {
+                if (!$isFullCrm) {
+                    http_response_code(403);
+                    echo json_encode(['ok' => false, 'error' => 'Only CRM managers / executives can reassign leads']);
+                    exit;
+                }
+                $evKey = trim((string) ($rawIn['event_id'] ?? $rawIn['lead_id'] ?? ''));
+                $res = sc_crm_assign_lead(
+                    $pdo,
+                    $evKey,
+                    (string) ($rawIn['owner_agent'] ?? 'sales_team'),
+                    (string) ($rawIn['seller'] ?? $rawIn['seller_username'] ?? ''),
+                    $actor,
+                    'sales_team'
+                );
+                sc_erp_audit($pdo, $actor, $roleCode, 'CRM_ASSIGN_LEAD', 'CRM_LEAD', $evKey);
+                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            if ($action === 'crm_append_message') {
+                $evKey = trim((string) ($rawIn['event_id'] ?? $rawIn['lead_event_id'] ?? ''));
+                if ($evKey !== '') {
+                    $assertLeadScope($evKey);
+                }
+                $res = sc_crm_append_message($pdo, $rawIn, $actor, 'sales_team');
+                sc_erp_audit($pdo, $actor, $roleCode, 'CRM_APPEND_MESSAGE', 'CRM_THREAD', (string) ($res['thread_id'] ?? 0));
+                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            if ($action === 'crm_issue_voucher') {
+                $evKey = trim((string) ($rawIn['event_id'] ?? $rawIn['lead_id'] ?? ''));
+                $assertLeadScope($evKey);
+                $res = sc_crm_issue_voucher_from_lead($pdo, $evKey, $rawIn, $actor, 'sales_team');
+                sc_erp_audit($pdo, $actor, $roleCode, 'CRM_ISSUE_VOUCHER', 'VOUCHER', (string) $res['voucher_no'], ['event_id' => $evKey]);
+                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+
+            if ($action === 'crm_mark_paid') {
+                if (!$isFullCrm && !in_array('safe.record_tx', $mePerms, true)) {
+                    http_response_code(403);
+                    echo json_encode(['ok' => false, 'error' => 'Insufficient authority to mark CRM revenue Paid']);
+                    exit;
+                }
+                $res = sc_crm_mark_lead_or_voucher_paid($pdo, $rawIn, $actor, strtolower($roleCode));
+                sc_erp_audit($pdo, $actor, $roleCode, 'CRM_MARK_PAID', 'CRM_LEAD', (string) ($rawIn['event_id'] ?? $rawIn['voucher_no'] ?? ''), [
+                    'final_paid_eur' => $res['final_paid_eur'] ?? 0,
+                ]);
+                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+        } catch (Throwable $crmEx) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $crmEx->getMessage()]);
             exit;
         }
     }
