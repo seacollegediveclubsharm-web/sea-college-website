@@ -6,6 +6,7 @@
  */
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/includes/cms_bridge.php';
 require_once dirname(__DIR__) . '/includes/i18n_data.php';
 
 return sc_overlay_gallery_team([

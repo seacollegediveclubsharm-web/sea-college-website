@@ -6,3 +6,6 @@ storage/*
 *.log
 .DS_Store
 config/secrets.php
+config/.secrets.lock
+assets/images/uploads/*
+!assets/images/uploads/.gitkeep

@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/components.php';
+require_once __DIR__ . '/cms_bridge.php';
 
 function guide_path(array|string $g): string
 {
@@ -19,7 +20,7 @@ function guide_url(array|string $g): string
 }
 
 /**
- * Load all guides from data/guides.php and overlay data/i18n/{lang}/guides.php
+ * Load all guides from data/guides.php and overlay data/i18n/{lang}/guides.php + CMS overrides
  * into a normalized localized structure for the active LANG.
  *
  * @return array<string, array>
@@ -37,6 +38,7 @@ function sc_load_guides(): array
     if (!is_array($raw)) {
         return [];
     }
+    $raw = sc_cms_apply_guides($raw);
 
     $ov = [];
     if (LANG !== 'en' && LANG !== 'ar') {
@@ -47,9 +49,13 @@ function sc_load_guides(): array
         }
     }
 
+    $isAdminRaw = defined('SC_CMS_ADMIN_RAW') && SC_CMS_ADMIN_RAW === true;
     $out = [];
     foreach ($raw as $key => $g) {
         if (!is_array($g)) {
+            continue;
+        }
+        if (!$isAdminRaw && !empty($g['hidden'])) {
             continue;
         }
         $slug = (string) ($g['slug'] ?? (is_string($key) ? $key : ''));
@@ -67,55 +73,92 @@ function sc_load_guides(): array
                 : (is_array($g[LANG] ?? null) ? $g[LANG] : $en));
         }
 
-        $imgRaw = ltrim((string) ($g['img'] ?? 'images/hero.jpg'), '/');
-        $imgRel = str_starts_with($imgRaw, 'images/') ? $imgRaw : ('images/' . $imgRaw);
+        // Apply CMS per-language edits ON TOP OF static data/i18n/{lang}/guides.php
+        if (!empty($g['_cms_i18n'][LANG]) && is_array($g['_cms_i18n'][LANG])) {
+            foreach ($g['_cms_i18n'][LANG] as $ck => $cv) {
+                if ((is_string($cv) && trim($cv) !== '') || (is_array($cv) && $cv !== [])) {
+                    $locBlock[$ck] = $cv;
+                }
+            }
+        }
+
+        $imgRaw = ltrim(sc_cms_str($g['img'] ?? 'images/hero.jpg', 'images/hero.jpg'), '/');
+        if ($imgRaw === '') {
+            $imgRaw = 'images/hero.jpg';
+        }
+        $imgRel = (str_starts_with($imgRaw, 'images/') || str_starts_with($imgRaw, 'videos/')) ? $imgRaw : ('images/' . $imgRaw);
 
         $facts = [];
-        foreach (($locBlock['key_facts'] ?? $en['key_facts'] ?? []) as $f) {
-            if (is_array($f)) {
-                $lbl = (string) ($f['label'] ?? $f[0] ?? '');
-                $val = sc_sync_live_review_text((string) ($f['val'] ?? $f[1] ?? ''));
-                if ($lbl !== '' && $val !== '') {
-                    $facts[] = [$lbl, $val];
+        $rawFacts = $locBlock['key_facts'] ?? ($en['key_facts'] ?? []);
+        if (is_array($rawFacts)) {
+            foreach ($rawFacts as $f) {
+                if (is_array($f)) {
+                    $lbl = trim(sc_cms_str($f['label'] ?? ($f[0] ?? '')));
+                    $val = sc_sync_live_review_text(trim(sc_cms_str($f['val'] ?? ($f[1] ?? ''))));
+                    if ($lbl !== '' && $val !== '') {
+                        $facts[] = [$lbl, $val];
+                    }
                 }
             }
         }
 
         $sections = [];
-        foreach (($locBlock['sections'] ?? $en['sections'] ?? []) as $sec) {
-            if (!is_array($sec)) {
-                continue;
-            }
-            $h2 = (string) ($sec['h2'] ?? '');
-            $pRaw = $sec['p'] ?? '';
-            $paras = is_array($pRaw)
-                ? array_values(array_filter(array_map(static fn($x): string => sc_sync_live_review_text((string) $x), $pRaw)))
-                : ($pRaw !== '' ? [sc_sync_live_review_text((string) $pRaw)] : []);
-            $bullets = array_values(array_filter(array_map(static fn($x): string => sc_sync_live_review_text((string) $x), (array) ($sec['bullets'] ?? []))));
-            if ($h2 !== '' || $paras || $bullets) {
-                $sections[] = ['h2' => $h2, 'paras' => $paras, 'bullets' => $bullets];
+        $rawSections = $locBlock['sections'] ?? ($en['sections'] ?? []);
+        if (is_array($rawSections)) {
+            foreach ($rawSections as $sec) {
+                if (!is_array($sec)) {
+                    continue;
+                }
+                $h2 = sc_cms_str($sec['h2'] ?? '');
+                $pRaw = $sec['p'] ?? ($sec['paras'] ?? '');
+                $paras = is_array($pRaw)
+                    ? array_values(array_filter(array_map(static fn(string $s): string => sc_sync_live_review_text($s), sc_cms_str_list($pRaw))))
+                    : (trim(sc_cms_str($pRaw)) !== '' ? [sc_sync_live_review_text(trim(sc_cms_str($pRaw)))] : []);
+                $bullets = array_values(array_filter(array_map(
+                    static fn(string $s): string => sc_sync_live_review_text($s),
+                    sc_cms_str_list($sec['bullets'] ?? [])
+                )));
+                if ($h2 !== '' || $paras || $bullets) {
+                    $sections[] = ['h2' => $h2, 'paras' => $paras, 'bullets' => $bullets];
+                }
             }
         }
 
-        $faqs = sc_resolve_faqs((array) ($locBlock['faqs'] ?? $en['faqs'] ?? []));
+        $faqs = sc_resolve_faqs(is_array($locBlock['faqs'] ?? null) ? $locBlock['faqs'] : (is_array($en['faqs'] ?? null) ? $en['faqs'] : []));
 
-        $title = (string) ($locBlock['title'] ?? $en['title'] ?? $slug);
-        $out[$slug] = [
+        $title = sc_cms_str($locBlock['title'] ?? ($en['title'] ?? $slug), $slug);
+        if ($title === '') {
+            $title = $slug;
+        }
+        $readMin = isset($g['read_min']) && is_numeric($g['read_min']) ? max(1, (int) $g['read_min']) : 5;
+        $updatedStr = trim(sc_cms_str($g['updated'] ?? date('Y-m-d'))) ?: date('Y-m-d');
+        $badgeStr = sc_cms_str($locBlock['badge'] ?? ($en['badge'] ?? t('nav_guides')), t('nav_guides'));
+        $metaTitleStr = sc_cms_str($locBlock['meta_title'] ?? ($en['meta_title'] ?? ($title . ' | ' . SITE_NAME)), $title . ' | ' . SITE_NAME);
+        $excerptRaw = sc_cms_str($locBlock['excerpt'] ?? ($en['excerpt'] ?? ''));
+        $metaDescRaw = sc_cms_str($locBlock['meta_desc'] ?? ($en['meta_desc'] ?? $excerptRaw), $excerptRaw);
+        $aeoRaw = sc_cms_str($locBlock['aeo_answer'] ?? ($en['aeo_answer'] ?? ''));
+
+        $entry = [
             'slug'        => $slug,
             'img'         => $imgRel,
-            'read_min'    => max(1, (int) ($g['read_min'] ?? 5)),
-            'updated'     => (string) ($g['updated'] ?? date('Y-m-d')),
-            'related_ids' => array_values((array) ($g['related_ids'] ?? [])),
-            'badge'       => (string) ($locBlock['badge'] ?? $en['badge'] ?? t('nav_guides')),
+            'read_min'    => $readMin,
+            'updated'     => $updatedStr,
+            'related_ids' => sc_cms_str_list($g['related_ids'] ?? []),
+            'badge'       => $badgeStr,
             'title'       => $title,
-            'meta_title'  => (string) ($locBlock['meta_title'] ?? $en['meta_title'] ?? ($title . ' | ' . SITE_NAME)),
-            'meta_desc'   => sc_sync_live_review_text((string) ($locBlock['meta_desc'] ?? $en['meta_desc'] ?? ($locBlock['excerpt'] ?? $en['excerpt'] ?? ''))),
-            'excerpt'     => sc_sync_live_review_text((string) ($locBlock['excerpt'] ?? $en['excerpt'] ?? '')),
-            'aeo_answer'  => sc_sync_live_review_text((string) ($locBlock['aeo_answer'] ?? $en['aeo_answer'] ?? '')),
+            'meta_title'  => $metaTitleStr,
+            'meta_desc'   => sc_sync_live_review_text($metaDescRaw),
+            'excerpt'     => sc_sync_live_review_text($excerptRaw),
+            'aeo_answer'  => sc_sync_live_review_text($aeoRaw),
             'key_facts'   => $facts,
             'sections'    => $sections,
             'faqs'        => $faqs,
         ];
+        if ($isAdminRaw) {
+            $entry['hidden'] = !empty($g['hidden']);
+            $entry['is_custom'] = !empty($g['is_custom']);
+        }
+        $out[$slug] = $entry;
     }
 
     return $out;

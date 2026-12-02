@@ -20,7 +20,7 @@ require_once ROOT_DIR . '/includes/catalog_helpers.php';
 $catalog = require ROOT_DIR . '/data/catalog.php';
 
 $feedLang = LANG;
-$commercialOnly = (($_GET['include_addons'] ?? '') !== '1');
+$commercialOnly = (sc_get_str('include_addons') !== '1');
 $filename = $feedLang === 'en'
     ? 'google-ad-customizer.csv'
     : ('google-ad-customizer-' . $feedLang . '.csv');
@@ -41,10 +41,13 @@ fputcsv($out, ['Item_ID', 'Title', 'Price_EUR', 'Category', 'Target_URL'], ',', 
 
 $seen = [];
 foreach ($catalog as $catKey => $cat) {
-    $catEnLabel = (string) ($cat['label']['en'] ?? ($cat['label'][$feedLang] ?? $catKey));
+    $catEnLabel = sc_cms_str($cat['label']['en'] ?? ($cat['label'][$feedLang] ?? $catKey), (string) $catKey);
     foreach ($cat['groups'] as $group) {
         foreach ($group['items'] as $it) {
-            if (!isset($it['price']) || !is_numeric($it['price']) || (float) $it['price'] <= 0 || empty($it['slug'])) {
+            if (!empty($it['hidden'])) {
+                continue;
+            }
+            if (!isset($it['price']) || !is_numeric($it['price']) || !is_finite((float) $it['price']) || round((float) $it['price'], 2) < 0.01 || empty($it['slug'])) {
                 continue;
             }
             if ($commercialOnly && !sc_is_catalog_item($it)) {

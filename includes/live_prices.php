@@ -20,7 +20,7 @@ function sc_live_prices_path(): string
  */
 function sc_parse_sheet_num(mixed $val): ?float
 {
-    if ($val === null || $val === '' || is_bool($val)) {
+    if ($val === null || $val === '' || !is_scalar($val) || is_bool($val)) {
         return null;
     }
     if (is_int($val) || is_float($val)) {
@@ -30,11 +30,24 @@ function sc_parse_sheet_num(mixed $val): ?float
     if ($s === '' || strcasecmp($s, 'on request') === 0 || $s === '—' || $s === '-') {
         return null;
     }
-    $clean = preg_replace('/[^0-9.\-]/', '', str_replace(',', '.', $s));
+    $norm = str_replace(',', '.', $s);
+    // Strip currency symbols/codes, percent signs & whitespace (incl. NBSP) while preserving exponent chars (e/E/+/-)
+    $sNorm = (string) preg_replace('/(?:EUR|USD|GBP|EGP|[\s\x{00A0}€$£%])/iu', '', $norm);
+    if ($sNorm !== '' && is_numeric($sNorm)) {
+        // Genuine numeric (incl. scientific notation): overflow like "1e400" becomes INF -> rejected
+        $f = (float) $sNorm;
+        return is_finite($f) ? $f : null;
+    }
+    // Malformed exponent remnants (e.g. "1e400abc", "1.e400abc", "1e--400") must never collapse into a fabricated finite value
+    if (preg_match('/[0-9.]\s*[eE]\s*[+\-]*\s*\d/', $sNorm)) {
+        return null;
+    }
+    $clean = preg_replace('/[^0-9.\-]/', '', $norm);
     if ($clean === null || $clean === '' || !is_numeric($clean)) {
         return null;
     }
-    return (float) $clean;
+    $f = (float) $clean;
+    return is_finite($f) ? $f : null;
 }
 
 /**
@@ -42,7 +55,7 @@ function sc_parse_sheet_num(mixed $val): ?float
  */
 function sc_parse_sheet_pct(mixed $val): float
 {
-    if ($val === null || $val === '') {
+    if ($val === null || $val === '' || !is_scalar($val) || is_bool($val)) {
         return 0.0;
     }
     $rawStr = trim((string) $val);
@@ -94,7 +107,7 @@ function sc_parse_price_sheet_csv(string $csvText): ?array
     for ($r = 6, $n = count($grid); $r < $n; $r++) {
         $row = $grid[$r];
         $id = trim((string) ($row[0] ?? ''));
-        if ($id === '' || !preg_match('/^[a-z0-9\-]+$/', $id)) {
+        if ($id === '' || !preg_match('/^[a-zA-Z0-9_\-]{1,64}$/', $id)) {
             continue;
         }
         $payload['items'][$id] = [
@@ -122,11 +135,16 @@ function sc_normalize_live_price_payload(array $raw): array
     $catsRaw   = is_array($raw['categories'] ?? null) ? $raw['categories'] : [];
     $itemsRaw  = is_array($raw['items'] ?? null) ? $raw['items'] : [];
 
-    $globalAct = strtoupper(trim((string) ($globalRaw['activate'] ?? 'AUTO')));
+    $rawGlobalAct = $globalRaw['activate'] ?? 'AUTO';
+    $globalAct = is_scalar($rawGlobalAct) && !is_bool($rawGlobalAct)
+        ? strtoupper(trim((string) $rawGlobalAct))
+        : 'AUTO';
     if (!in_array($globalAct, ['AUTO', 'YES', 'NO'], true)) {
         $globalAct = 'AUTO';
     }
-    $incAddons = strtoupper(trim((string) ($globalRaw['include_addons'] ?? 'NO'))) === 'YES';
+    $rawIncAddons = $globalRaw['include_addons'] ?? 'NO';
+    $incAddons = ($rawIncAddons === true)
+        || (is_scalar($rawIncAddons) && !is_bool($rawIncAddons) && in_array(strtoupper(trim((string) $rawIncAddons)), ['YES', 'TRUE', '1'], true));
     $globalPct = ($globalAct === 'NO') ? 0.0 : sc_parse_sheet_pct($globalRaw['discount_pct'] ?? 0);
 
     $normCats = [];
@@ -136,11 +154,12 @@ function sc_normalize_live_price_payload(array $raw): array
 
     $normItems = [];
     foreach ($itemsRaw as $id => $row) {
-        $cleanId = trim((string) $id);
-        if ($cleanId === '' || !preg_match('/^[a-z0-9\-]{1,64}$/', $cleanId) || !is_array($row)) {
+        $cleanId = is_scalar($id) && !is_bool($id) ? trim((string) $id) : '';
+        if ($cleanId === '' || !preg_match('/^[a-zA-Z0-9_\-]{1,64}$/', $cleanId) || !is_array($row)) {
             continue;
         }
-        $act = strtoupper(trim((string) ($row['activate_discount'] ?? 'AUTO')));
+        $rawAct = $row['activate_discount'] ?? 'AUTO';
+        $act = is_scalar($rawAct) && !is_bool($rawAct) ? strtoupper(trim((string) $rawAct)) : 'AUTO';
         if (!in_array($act, ['AUTO', 'YES', 'NO'], true)) {
             $act = 'AUTO';
         }
@@ -151,23 +170,26 @@ function sc_normalize_live_price_payload(array $raw): array
         $bSave = sc_parse_sheet_num($row['bundle_save_eur'] ?? null);
 
         $normItems[$cleanId] = [
-            'standard_eur'       => ($std !== null && $std > 0) ? round($std, 2) : null,
+            'standard_eur'       => ($std !== null && round($std, 2) >= 0.01) ? round($std, 2) : null,
             'activate_discount'  => $act,
-            'discount_price_eur' => ($discP !== null && $discP > 0) ? round($discP, 2) : null,
+            'discount_price_eur' => ($discP !== null && round($discP, 2) >= 0.01) ? round($discP, 2) : null,
             'discount_pct'       => $discK,
-            'child_price_eur'    => ($child !== null && $child > 0) ? round($child, 2) : null,
-            'bundle_save_eur'    => ($bSave !== null && $bSave > 0) ? round($bSave, 2) : null,
+            'child_price_eur'    => ($child !== null && round($child, 2) >= 0.01) ? round($child, 2) : null,
+            'bundle_save_eur'    => ($bSave !== null && round($bSave, 2) >= 0.01) ? round($bSave, 2) : null,
         ];
     }
 
+    $rawSheetId = $raw['sheet_id'] ?? (defined('PRICE_SHEET_ID') ? PRICE_SHEET_ID : '');
+    $rawPromoLabel = $globalRaw['promo_label'] ?? '';
+
     return [
-        'sheet_id'   => trim((string) ($raw['sheet_id'] ?? (defined('PRICE_SHEET_ID') ? PRICE_SHEET_ID : ''))),
+        'sheet_id'   => is_scalar($rawSheetId) && !is_bool($rawSheetId) ? trim((string) $rawSheetId) : '',
         'synced_at'  => gmdate('c'),
         'global'     => [
             'discount_pct'   => $globalPct,
             'activate'       => $globalAct,
             'include_addons' => $incAddons,
-            'promo_label'    => substr(trim((string) ($globalRaw['promo_label'] ?? '')), 0, 80),
+            'promo_label'    => is_scalar($rawPromoLabel) && !is_bool($rawPromoLabel) ? substr(trim((string) $rawPromoLabel), 0, 80) : '',
         ],
         'categories' => $normCats,
         'items'      => $normItems,
@@ -217,8 +239,10 @@ function sc_load_live_prices(): ?array
     $csvUrl = defined('PRICE_SHEET_CSV_URL') ? PRICE_SHEET_CSV_URL : '';
     $ttl = defined('PRICE_SHEET_PULL_TTL') ? max(1, PRICE_SHEET_PULL_TTL) : 5;
     $forceRefresh = isset($_GET['refresh_prices']) && $_GET['refresh_prices'] === '1';
+    // Admin/offline contexts (`/admin`, `core.dashboard`, `docs/admin_passwd.php`) must stay 100% offline: cache only
+    $adminRaw = defined('SC_CMS_ADMIN_RAW') && SC_CMS_ADMIN_RAW === true;
 
-    if ($csvUrl !== '' && str_starts_with($csvUrl, 'https://docs.google.com/spreadsheets/')) {
+    if (!$adminRaw && $csvUrl !== '' && str_starts_with($csvUrl, 'https://docs.google.com/spreadsheets/')) {
         $stale = !is_file($path) || $forceRefresh || ((time() - (int) @filemtime($path)) >= $ttl);
         if ($stale && function_exists('curl_init')) {
             $ch = curl_init($csvUrl);
@@ -268,98 +292,133 @@ function sc_clean_eur_val(float $v): int|float
 }
 
 /**
+ * Overlay a single normalized `live_prices.json` item entry (`$ov`) + category/global
+ * sheet discount rules onto a single catalog item `$it`.
+ *
+ * @param array<string,mixed> $it
+ * @param array<string,mixed> $ov
+ * @return array<string,mixed>
+ */
+function sc_apply_live_price_to_item(
+    array $it,
+    array $ov,
+    float $catPct = 0.0,
+    float $globalPct = 0.0,
+    string $globalAct = 'AUTO',
+    bool $incAddons = false
+): array {
+    $id = is_scalar($it['id'] ?? null) && !is_bool($it['id']) ? (string) $it['id'] : '';
+    static $insBaseline = ['ins-3' => 15.0, 'ins-7' => 25.0, 'ins-10' => 35.0, 'ins-14' => 45.0];
+
+    // 1. Base / Standard EUR price (preserve baseline EUR for ins-3/7/10/14 when Sheet cell is blank/"On request")
+    $baseEur = $ov['standard_eur'] ?? ($insBaseline[$id] ?? null);
+    if ($baseEur === null || !is_numeric($baseEur) || is_bool($baseEur) || !is_finite((float) $baseEur) || (float) $baseEur <= 0) {
+        $it['price'] = isset($insBaseline[$id]) ? sc_clean_eur_val($insBaseline[$id]) : null;
+        unset($it['regular_price'], $it['discount_pct'], $it['save']);
+        return $it;
+    }
+    $baseFloat = (float) $baseEur;
+
+    // Recover underlying bundle save without double-counting any previously applied discount diff
+    $prevDiscDiff = (!empty($it['regular_price']) && isset($it['price']) && is_numeric($it['price']) && is_numeric($it['regular_price']) && (float) $it['regular_price'] > (float) $it['price'])
+        ? ((float) $it['regular_price'] - (float) $it['price'])
+        : 0.0;
+    $fallbackBundleSave = (isset($it['save']) && is_numeric($it['save']))
+        ? max(0.0, round((float) $it['save'] - $prevDiscDiff, 2))
+        : 0.0;
+    $baseBundleSave = isset($ov['bundle_save_eur']) && is_numeric($ov['bundle_save_eur'])
+        ? (float) $ov['bundle_save_eur']
+        : $fallbackBundleSave;
+
+    // Determine if item is an add-on / rental / fee
+    $isAddon = ($id === 'dive-extra' || $id === 'padi-cert-fee'
+        || str_starts_with($id, 'eq-') || str_starts_with($id, 'fee-') || str_starts_with($id, 'ins-'));
+
+    // 2. Resolve active discount hierarchy
+    $rawAct = $ov['activate_discount'] ?? 'AUTO';
+    $act = is_scalar($rawAct) && !is_bool($rawAct) ? strtoupper(trim((string) $rawAct)) : 'AUTO';
+    $finalFloat = $baseFloat;
+    $appliedPct = 0.0;
+
+    if ($act !== 'NO' && $baseFloat > 0) {
+        $manualSale = isset($ov['discount_price_eur']) && is_numeric($ov['discount_price_eur'])
+            ? (float) $ov['discount_price_eur']
+            : null;
+        $itemPct = isset($ov['discount_pct']) && is_numeric($ov['discount_pct']) ? (float) $ov['discount_pct'] : 0.0;
+
+        if ($manualSale !== null && $manualSale > 0 && $manualSale < $baseFloat) {
+            $finalFloat = $manualSale;
+            $appliedPct = ($baseFloat - $finalFloat) / $baseFloat;
+        } elseif ($itemPct > 0.0) {
+            $finalFloat = round($baseFloat * (1.0 - $itemPct));
+            $appliedPct = $itemPct;
+        } elseif ($catPct > 0.0) {
+            $finalFloat = round($baseFloat * (1.0 - $catPct));
+            $appliedPct = $catPct;
+        } elseif ($globalPct > 0.0 && $globalAct !== 'NO' && (!$isAddon || $incAddons)) {
+            $finalFloat = round($baseFloat * (1.0 - $globalPct));
+            $appliedPct = $globalPct;
+        }
+    }
+
+    $finalFloat = max(1.0, $finalFloat);
+    $it['price'] = sc_clean_eur_val($finalFloat);
+
+    if ($finalFloat < ($baseFloat - 0.009)) {
+        $diff = $baseFloat - $finalFloat;
+        $it['regular_price'] = sc_clean_eur_val($baseFloat);
+        $it['discount_pct']  = max(1, (int) round(($diff / $baseFloat) * 100));
+        $it['save']          = sc_clean_eur_val($baseBundleSave + $diff);
+    } else {
+        unset($it['regular_price'], $it['discount_pct']);
+        if ($baseBundleSave > 0) {
+            $it['save'] = sc_clean_eur_val($baseBundleSave);
+        } else {
+            unset($it['save']);
+        }
+    }
+
+    // 3. Optional Child EUR price (scales by applied percentage if no manual child override)
+    if (isset($ov['child_price_eur']) && is_numeric($ov['child_price_eur']) && !is_bool($ov['child_price_eur']) && is_finite((float) $ov['child_price_eur']) && (float) $ov['child_price_eur'] > 0) {
+        $childBase = (float) $ov['child_price_eur'];
+        $childFinal = ($appliedPct > 0.0 && $finalFloat < $baseFloat)
+            ? max(1.0, round($childBase * (1.0 - $appliedPct)))
+            : $childBase;
+        $it['child_price'] = sc_clean_eur_val($childFinal);
+    }
+
+    return $it;
+}
+
+/**
  * Overlay live Google Sheet EUR prices & discounts onto the master catalog structure.
  */
 function sc_apply_live_prices(array $catalog): array
 {
+    if (!empty($GLOBALS['SC_RAW_BASELINE_CATALOG_READ'])) {
+        return $catalog;
+    }
     $live = sc_load_live_prices();
     if ($live === null) {
         return $catalog;
     }
 
-    $globalPct    = (float) ($live['global']['discount_pct'] ?? 0.0);
-    $globalAct    = strtoupper((string) ($live['global']['activate'] ?? 'AUTO'));
+    $globalPct    = isset($live['global']['discount_pct']) && is_numeric($live['global']['discount_pct']) ? (float) $live['global']['discount_pct'] : 0.0;
+    $rawGlobalAct = $live['global']['activate'] ?? 'AUTO';
+    $globalAct    = is_scalar($rawGlobalAct) && !is_bool($rawGlobalAct) ? strtoupper(trim((string) $rawGlobalAct)) : 'AUTO';
     $incAddons    = !empty($live['global']['include_addons']);
     $catPcts      = is_array($live['categories'] ?? null) ? $live['categories'] : [];
     $itemOverrides = is_array($live['items'] ?? null) ? $live['items'] : [];
 
     foreach ($catalog as $catKey => &$cat) {
-        $catPct = (float) ($catPcts[$catKey] ?? 0.0);
+        $catPct = isset($catPcts[$catKey]) && is_numeric($catPcts[$catKey]) ? (float) $catPcts[$catKey] : 0.0;
         foreach ($cat['groups'] as &$g) {
             foreach ($g['items'] as &$it) {
-                $id = (string) ($it['id'] ?? '');
-                if ($id === '' || !isset($itemOverrides[$id])) {
+                $id = is_scalar($it['id'] ?? null) && !is_bool($it['id']) ? (string) $it['id'] : '';
+                if ($id === '' || !isset($itemOverrides[$id]) || !is_array($itemOverrides[$id])) {
                     continue;
                 }
-                $ov = $itemOverrides[$id];
-
-                // 1. Base / Standard EUR price
-                $baseEur = $ov['standard_eur'] ?? null;
-                if ($baseEur === null) {
-                    $it['price'] = null;
-                    unset($it['regular_price'], $it['discount_pct']);
-                    continue;
-                }
-                $baseFloat = (float) $baseEur;
-                $baseBundleSave = isset($ov['bundle_save_eur']) && $ov['bundle_save_eur'] !== null
-                    ? (float) $ov['bundle_save_eur']
-                    : (isset($it['save']) && is_numeric($it['save']) ? (float) $it['save'] : 0.0);
-
-                // Determine if item is an add-on / rental / fee
-                $isAddon = ($id === 'dive-extra' || $id === 'padi-cert-fee'
-                    || str_starts_with($id, 'eq-') || str_starts_with($id, 'fee-') || str_starts_with($id, 'ins-'));
-
-                // 2. Resolve active discount hierarchy
-                $act = strtoupper((string) ($ov['activate_discount'] ?? 'AUTO'));
-                $finalFloat = $baseFloat;
-                $appliedPct = 0.0;
-
-                if ($act !== 'NO' && $baseFloat > 0) {
-                    $manualSale = isset($ov['discount_price_eur']) && is_numeric($ov['discount_price_eur'])
-                        ? (float) $ov['discount_price_eur']
-                        : null;
-                    $itemPct = (float) ($ov['discount_pct'] ?? 0.0);
-
-                    if ($manualSale !== null && $manualSale > 0 && $manualSale < $baseFloat) {
-                        $finalFloat = $manualSale;
-                        $appliedPct = ($baseFloat - $finalFloat) / $baseFloat;
-                    } elseif ($itemPct > 0.0) {
-                        $finalFloat = round($baseFloat * (1.0 - $itemPct));
-                        $appliedPct = $itemPct;
-                    } elseif ($catPct > 0.0) {
-                        $finalFloat = round($baseFloat * (1.0 - $catPct));
-                        $appliedPct = $catPct;
-                    } elseif ($globalPct > 0.0 && $globalAct !== 'NO' && (!$isAddon || $incAddons)) {
-                        $finalFloat = round($baseFloat * (1.0 - $globalPct));
-                        $appliedPct = $globalPct;
-                    }
-                }
-
-                $finalFloat = max(1.0, $finalFloat);
-                $it['price'] = sc_clean_eur_val($finalFloat);
-
-                if ($finalFloat < ($baseFloat - 0.009)) {
-                    $diff = $baseFloat - $finalFloat;
-                    $it['regular_price'] = sc_clean_eur_val($baseFloat);
-                    $it['discount_pct']  = max(1, (int) round(($diff / $baseFloat) * 100));
-                    $it['save']          = sc_clean_eur_val($baseBundleSave + $diff);
-                } else {
-                    unset($it['regular_price'], $it['discount_pct']);
-                    if ($baseBundleSave > 0) {
-                        $it['save'] = sc_clean_eur_val($baseBundleSave);
-                    } else {
-                        unset($it['save']);
-                    }
-                }
-
-                // 3. Optional Child EUR price (scales by applied percentage if no manual child override)
-                if (isset($ov['child_price_eur']) && is_numeric($ov['child_price_eur']) && (float) $ov['child_price_eur'] > 0) {
-                    $childBase = (float) $ov['child_price_eur'];
-                    $childFinal = ($appliedPct > 0.0 && $finalFloat < $baseFloat)
-                        ? max(1.0, round($childBase * (1.0 - $appliedPct)))
-                        : $childBase;
-                    $it['child_price'] = sc_clean_eur_val($childFinal);
-                }
+                $it = sc_apply_live_price_to_item($it, $itemOverrides[$id], $catPct, $globalPct, $globalAct, $incAddons);
             }
         }
     }

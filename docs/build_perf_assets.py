@@ -57,6 +57,11 @@ def build_css() -> None:
         "/* ==========================================================================\n   Feature 2: 30-Second Dive / Course Recommender Quiz",
         "/* ==========================================================================\n   Feature 3: Interactive Dive Sites SVG Map",
     )
+    # The PADI Courses Journey infographic CSS sits at the tail of the quiz slice; split it out
+    # so routes rendering the Journey on the default `base` bundle (e.g. /services#padi-courses)
+    # receive `.padi-journey` styles too.
+    journey_marker = "/* ---------- Interactive PADI Courses Chronological Depth-Timeline Infographic ---------- */"
+    journey_sec = quiz_sec[quiz_sec.index(journey_marker):]
     sites_sec, work = slice_between(
         work,
         "/* ==========================================================================\n   Feature 3: Interactive Dive Sites SVG Map",
@@ -96,7 +101,7 @@ def build_css() -> None:
         "sites": work + "\n" + prices_sec + "\n" + sites_sec,
         "gallery": work + "\n" + gallery_sec + "\n" + fleet_sec,
         "about": work + "\n" + gallery_sec + "\n" + fleet_sec,
-        "base": work + "\n" + prices_sec + "\n" + checkin_sec,
+        "base": work + "\n" + prices_sec + "\n" + journey_sec + "\n" + checkin_sec,
     }
     print("=== CSS BUNDLES ===")
     for name, src in bundles.items():

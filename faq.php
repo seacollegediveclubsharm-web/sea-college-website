@@ -98,7 +98,7 @@ require ROOT_DIR . '/includes/header.php';
             <h2 class="faq-cat__title" dir="auto"><span><?= e($cMeta['icon']) ?></span> <?= e($cMeta['label']) ?></h2>
             <div class="faq">
               <?php foreach ($cMeta['faqs'] as $idx => [$q, $a]):
-                  $hay = mb_strtolower($q . ' ' . $a . ' ' . $cMeta['label']);
+                  $hay = mb_strtolower($q . ' ' . $a . ' ' . $cMeta['label'], 'UTF-8');
               ?>
                 <details class="faq__item" data-faq-entry="<?= e($hay) ?>"<?= $idx === 0 ? ' open' : '' ?>>
                   <summary dir="auto"><?= e($q) ?></summary>

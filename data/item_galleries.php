@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 
-return [
+require_once dirname(__DIR__) . '/includes/cms_bridge.php';
+
+return sc_cms_apply_item_galleries([
   'dsd-quick-reef' => [
     'photos' => [
       'images/items/gallery/sea-college-sharm-courses-gallery-01.jpg',
@@ -962,4 +964,4 @@ return [
       'dur' => '0:18'
     ]
   ]
-];
+]);

@@ -10,12 +10,21 @@
  */
 declare(strict_types=1);
 
+if (!defined('ROOT_DIR')) {
+    define('ROOT_DIR', dirname(__DIR__));
+}
+require_once ROOT_DIR . '/includes/cms_bridge.php';
+
 /* Optional, git-ignored: config/secrets.php returning ['META_CAPI_TOKEN' => '...', ...].
- * Upload it with hPanel File Manager; see config/secrets.example.php. */
+ * Respects SC_SECRETS_FILE in CLI / cli-server for hermetic E2E testing. */
 $GLOBALS['SC_SECRETS'] = [];
-if (is_file(__DIR__ . '/secrets.php')) {
+$sc_secrets_path = sc_cms_secrets_path();
+if (is_file($sc_secrets_path)) {
     try {
-        $GLOBALS['SC_SECRETS'] = (array) (require __DIR__ . '/secrets.php');
+        $loadedSecrets = require $sc_secrets_path;
+        if (is_array($loadedSecrets)) {
+            $GLOBALS['SC_SECRETS'] = $loadedSecrets;
+        }
     } catch (\Throwable $e) {
         error_log('Sea College secrets.php error: ' . $e->getMessage());
     }
@@ -24,11 +33,32 @@ if (is_file(__DIR__ . '/secrets.php')) {
 if (!function_exists('sc_env')) {
     function sc_env(string $key, string $default = ''): string
     {
-        $v = $GLOBALS['SC_SECRETS'][$key] ?? getenv($key);
-        if ($v === false || $v === '') {
-            $v = $_SERVER[$key] ?? $_ENV[$key] ?? $default;
+        if ((PHP_SAPI === 'cli' || PHP_SAPI === 'cli-server') && in_array($key, ['SITE_URL', 'SITE_ENV'], true)) {
+            $cliEnv = getenv($key);
+            if (is_string($cliEnv) && trim($cliEnv) !== '') {
+                return trim($cliEnv);
+            }
         }
-        return trim((string) $v);
+        $v = $GLOBALS['SC_SECRETS'][$key] ?? null;
+        if (is_bool($v)) {
+            $v = $v ? '1' : '0';
+        } elseif (!is_scalar($v)) {
+            $v = null;
+        }
+        if ($v === null || $v === '') {
+            $v = getenv($key);
+        }
+        if ($v === false || $v === null || $v === '') {
+            $cand = $_SERVER[$key] ?? $_ENV[$key] ?? null;
+            if (is_bool($cand)) {
+                $v = $cand ? '1' : '0';
+            } elseif (is_scalar($cand)) {
+                $v = $cand;
+            } else {
+                $v = $default;
+            }
+        }
+        return is_scalar($v) ? trim((string) $v) : $default;
     }
 }
 
@@ -40,14 +70,61 @@ if (!function_exists('sc_secret')) {
 }
 
 /* ---------------------------------------------------------------
+ * CMS Settings & Reviews Override Closures (`storage/cms/settings.json` & `reviews.json`)
+ * ------------------------------------------------------------- */
+$sc_cms_cfg = sc_cms_settings();
+$sc_cms_rev = sc_cms_reviews_config();
+$sc_cfg_nonempty = static function (string $key, string $fallback) use ($sc_cms_cfg): string {
+    if (isset($sc_cms_cfg[$key]) && is_scalar($sc_cms_cfg[$key]) && !is_bool($sc_cms_cfg[$key])) {
+        $v = trim((string) $sc_cms_cfg[$key]);
+        if ($v !== '') {
+            return $v;
+        }
+    }
+    return $fallback;
+};
+$sc_cfg_opt = static function (string $key, string $fallback) use ($sc_cms_cfg): string {
+    if (array_key_exists($key, $sc_cms_cfg) && is_scalar($sc_cms_cfg[$key]) && !is_bool($sc_cms_cfg[$key])) {
+        return trim((string) $sc_cms_cfg[$key]);
+    }
+    return $fallback;
+};
+$sc_cfg_bool = static function (string $key, bool $fallback) use ($sc_cms_cfg): bool {
+    if (!array_key_exists($key, $sc_cms_cfg)) {
+        return $fallback;
+    }
+    $v = $sc_cms_cfg[$key];
+    if (is_bool($v)) {
+        return $v;
+    }
+    if (is_int($v) || is_float($v)) {
+        return (bool) $v;
+    }
+    if (!is_string($v)) {
+        return $fallback;
+    }
+    $s = strtolower(trim($v));
+    if (in_array($s, ['1', 'true', 'yes', 'on'], true)) {
+        return true;
+    }
+    if (in_array($s, ['0', 'false', 'no', 'off', ''], true)) {
+        return false;
+    }
+    return $fallback;
+};
+
+/* ---------------------------------------------------------------
  * Site basics
  * ------------------------------------------------------------- */
-define('SITE_NAME', 'Sea College Dive Club');
-$sc_req_host = strtolower((string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? '')));
+define('SITE_NAME', $sc_cfg_nonempty('SITE_NAME', 'Sea College Dive Club'));
+$sc_raw_host = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? '';
+$sc_req_host = is_string($sc_raw_host) ? strtolower((string) preg_replace('/:\d+$/', '', $sc_raw_host)) : '';
 $sc_is_staging_host = ($sc_req_host !== '') && (str_contains($sc_req_host, 'hostingersite.com') || in_array($sc_req_host, ['localhost', '127.0.0.1'], true));
 define('SITE_ENV', sc_env('SITE_ENV', $sc_is_staging_host ? 'staging' : 'production')); // production | staging
 define('SITE_URL', rtrim(sc_env('SITE_URL', 'https://seacollegediveclub.com'), '/'));
-define('SITE_NOINDEX', SITE_ENV !== 'production'); // keep staging out of Google, index production automatically
+if (!defined('SITE_NOINDEX')) {
+    define('SITE_NOINDEX', SITE_ENV !== 'production'); // keep staging out of Google, index production automatically
+}
 define('DEFAULT_LANG', 'en');
 define('SUPPORTED_LANGS', [
     'en' => 'English',
@@ -62,38 +139,75 @@ define('SUPPORTED_LANGS', [
 define('RTL_LANGS', ['ar']);
 define('PRIMARY_CURRENCY', 'EUR');
 // Indicative conversion rates for the currency switcher (display only; checkout locked in EUR).
-define('CURRENCY_RATES', ['EUR' => 1.0, 'USD' => 1.08, 'GBP' => 0.85, 'PLN' => 4.30, 'AED' => 3.97, 'SAR' => 4.05, 'CNY' => 7.85, 'EGP' => 52.0]);
+$sc_currency_rates = ['EUR' => 1.0, 'USD' => 1.08, 'GBP' => 0.85, 'PLN' => 4.30, 'AED' => 3.97, 'SAR' => 4.05, 'CNY' => 7.85, 'EGP' => 52.0];
+if (isset($sc_cms_cfg['CURRENCY_RATES']) && is_array($sc_cms_cfg['CURRENCY_RATES'])) {
+    foreach ($sc_cms_cfg['CURRENCY_RATES'] as $curCode => $curRate) {
+        $cc = strtoupper(trim((string) $curCode));
+        if ($cc !== 'EUR' && isset($sc_currency_rates[$cc]) && is_numeric($curRate) && (float) $curRate > 0) {
+            $sc_currency_rates[$cc] = round((float) $curRate, 4);
+        }
+    }
+    $sc_currency_rates['EUR'] = 1.0;
+}
+define('CURRENCY_RATES', $sc_currency_rates);
 define('CURRENCY_SYMBOLS', ['EUR' => '€', 'USD' => '$', 'GBP' => '£', 'PLN' => 'zł', 'AED' => 'د.إ', 'SAR' => 'ر.س', 'CNY' => '¥', 'EGP' => 'E£']);
 define('PRICE_VALIDITY_NOTE', 'Prices in EUR per person unless stated. Final price confirmed at booking.');
 
 /* ---------------------------------------------------------------
  * Business / NAP (Name-Address-Phone) — keep identical to Google Business Profile
  * ------------------------------------------------------------- */
-define('BUSINESS', [
-    'legal_name'   => 'Sea College Dive Club',
-    'street'       => 'Cyrene Sharm Hotel / Ivy Cyrene Island Aqua Park Resort, Al Montazah',
-    'postal_code'  => '46619',
-    'city'         => 'Sharm El Sheikh',
-    'region'       => 'South Sinai',
-    'country'      => 'EG',
-    'lat'          => 27.9805263, // Verified GBP pin latitude
-    'lng'          => 34.4239091, // Verified GBP pin longitude
-    'phone'        => '+201114567886',
-    'phone_display'=> '+201114567886',
-    'phone_alt'    => [],
-    'email'        => 'info@seacollegediveclub.com',
-    'hours'        => 'Mo-Su 08:00-18:00',
-    'hours_display'=> 'Mon–Sun · 08:00–18:00',
-    'rating'       => 4.9,
-    'review_count' => 3270,
-    'padi_level'   => 'PADI 5 Star Dive Resort',
-    'founded'      => '2019',
-    'price_range'  => '€€',
-]);
+$sc_business_defaults = [
+    'legal_name'    => 'Sea College Dive Club',
+    'street'        => 'Cyrene Sharm Hotel / Ivy Cyrene Island Aqua Park Resort, Al Montazah',
+    'postal_code'   => '46619',
+    'city'          => 'Sharm El Sheikh',
+    'region'        => 'South Sinai',
+    'country'       => 'EG',
+    'lat'           => 27.9805263, // Verified GBP pin latitude
+    'lng'           => 34.4239091, // Verified GBP pin longitude
+    'phone'         => '+201114567886',
+    'phone_display' => '+201114567886',
+    'phone_alt'     => [],
+    'email'         => 'info@seacollegediveclub.com',
+    'hours'         => 'Mo-Su 08:00-18:00',
+    'hours_display' => 'Mon–Sun · 08:00–18:00',
+    'rating'        => 4.9,
+    'review_count'  => 3270,
+    'padi_level'    => 'PADI 5 Star Dive Resort',
+    'founded'       => '2019',
+    'price_range'   => '€€',
+];
+if (isset($sc_cms_cfg['BUSINESS']) && is_array($sc_cms_cfg['BUSINESS'])) {
+    foreach (['legal_name', 'street', 'postal_code', 'city', 'region', 'country', 'phone', 'phone_display', 'email', 'hours', 'hours_display', 'padi_level', 'founded', 'price_range'] as $bk) {
+        if (isset($sc_cms_cfg['BUSINESS'][$bk]) && is_scalar($sc_cms_cfg['BUSINESS'][$bk]) && !is_bool($sc_cms_cfg['BUSINESS'][$bk])) {
+            $bv = trim((string) $sc_cms_cfg['BUSINESS'][$bk]);
+            if ($bv !== '') {
+                $sc_business_defaults[$bk] = $bv;
+            }
+        }
+    }
+    if (isset($sc_cms_cfg['BUSINESS']['lat']) && is_numeric($sc_cms_cfg['BUSINESS']['lat'])) {
+        $sc_business_defaults['lat'] = (float) $sc_cms_cfg['BUSINESS']['lat'];
+    }
+    if (isset($sc_cms_cfg['BUSINESS']['lng']) && is_numeric($sc_cms_cfg['BUSINESS']['lng'])) {
+        $sc_business_defaults['lng'] = (float) $sc_cms_cfg['BUSINESS']['lng'];
+    }
+    if (isset($sc_cms_cfg['BUSINESS']['phone_alt']) && is_array($sc_cms_cfg['BUSINESS']['phone_alt'])) {
+        $sc_business_defaults['phone_alt'] = sc_cms_str_list($sc_cms_cfg['BUSINESS']['phone_alt']);
+    }
+}
+$sc_cfg_rev_candidate = $sc_cms_rev['review_count']
+    ?? (isset($sc_cms_cfg['BUSINESS']['review_count']) && is_numeric($sc_cms_cfg['BUSINESS']['review_count']) ? (int) $sc_cms_cfg['BUSINESS']['review_count'] : 3270);
+$sc_business_defaults['review_count'] = max(3270, is_numeric($sc_cfg_rev_candidate) ? (int) $sc_cfg_rev_candidate : 3270);
+$sc_business_defaults['rating'] = (float) (
+    $sc_cms_rev['rating']
+    ?? (isset($sc_cms_cfg['BUSINESS']['rating']) && is_numeric($sc_cms_cfg['BUSINESS']['rating']) ? round((float) $sc_cms_cfg['BUSINESS']['rating'], 1) : 4.9)
+);
+define('BUSINESS', $sc_business_defaults);
 
-define('MAPS_URL', 'https://maps.app.goo.gl/JweBzniP2hS1VpgK7');
-define('MAPS_EMBED_QUERY', 'Sea College Dive Club, Sharm El Sheikh');
-define('GOOGLE_PLACE_ID', sc_env('GOOGLE_PLACE_ID', 'ChIJ75cBQp5LUxQRMjrNYQx93g0')); // GBP Place ID (0x14534b9e420197ef:0x0dde7d0c61cd3a32)
+define('MAPS_URL', $sc_cfg_nonempty('MAPS_URL', 'https://maps.app.goo.gl/JweBzniP2hS1VpgK7'));
+define('MAPS_EMBED_QUERY', $sc_cfg_nonempty('MAPS_EMBED_QUERY', 'Sea College Dive Club, Sharm El Sheikh'));
+define('GOOGLE_PLACE_ID', $sc_cfg_nonempty('GOOGLE_PLACE_ID', (string) ($sc_cms_rev['place_id'] ?? sc_env('GOOGLE_PLACE_ID', 'ChIJ75cBQp5LUxQRMjrNYQx93g0')))); // GBP Place ID (0x14534b9e420197ef:0x0dde7d0c61cd3a32)
 define('GBP_LOCATION_ID', sc_env('GBP_LOCATION_ID', '15687555981863554557'));       // Verified Google Business Profile Location ID
 define('GBP_FID', sc_env('GBP_FID', '999373659456748082'));
 define('GBP_ACCOUNT_ID', sc_secret('GBP_ACCOUNT_ID', ''));                          // Auto-discovered via GBP v4 accounts.list if empty
@@ -124,32 +238,41 @@ define('TRIPADVISOR_CACHE_TTL', 21600); // 6 hours server-side cache
 /* ---------------------------------------------------------------
  * Social profiles (empty = hidden)
  * ------------------------------------------------------------- */
-define('SOCIAL', [
+$sc_social_defaults = [
     'youtube'     => sc_env('SOCIAL_YOUTUBE', 'https://www.youtube.com/@seacollege.diveclub'),
     'instagram'   => 'https://www.instagram.com/seacollege.diveclub/',
     'facebook'    => 'https://www.facebook.com/seacollegediveclub',
     'tiktok'      => sc_env('SOCIAL_TIKTOK', 'https://www.tiktok.com/@seacollegediveclub'),
     'tripadvisor' => sc_env('SOCIAL_TRIPADVISOR', TRIPADVISOR_URL),
-]);
+];
+if (isset($sc_cms_cfg['SOCIAL']) && is_array($sc_cms_cfg['SOCIAL'])) {
+    foreach ($sc_social_defaults as $sKey => $sDef) {
+        if (array_key_exists($sKey, $sc_cms_cfg['SOCIAL']) && is_scalar($sc_cms_cfg['SOCIAL'][$sKey]) && !is_bool($sc_cms_cfg['SOCIAL'][$sKey])) {
+            $sc_social_defaults[$sKey] = trim((string) $sc_cms_cfg['SOCIAL'][$sKey]);
+        }
+    }
+}
+define('SOCIAL', $sc_social_defaults);
 
 /* ---------------------------------------------------------------
  * WhatsApp click-to-chat
  * ------------------------------------------------------------- */
-define('WHATSAPP_NUMBER', '201114567886'); // digits only, intl format (+201114567886)
+$sc_wa_digits = preg_replace('/\D+/', '', $sc_cfg_nonempty('WHATSAPP_NUMBER', '201114567886'));
+define('WHATSAPP_NUMBER', ($sc_wa_digits !== null && $sc_wa_digits !== '') ? $sc_wa_digits : '201114567886'); // digits only, intl format (+201114567886)
 
 /* ---------------------------------------------------------------
  * Google ecosystem
  * ------------------------------------------------------------- */
-define('GTM_ID', sc_env('GTM_ID', 'GTM-PBVQ56XC'));           // Google Tag / GTM container ID
-define('GA4_ID', sc_env('GA4_ID', 'G-99528RZN9Z'));           // GA4 Web Stream Measurement ID
-define('GA4_VIA_GTM', sc_env('GA4_VIA_GTM', '') === '1');     // set '1' only if firing GA4 inside GTM
-define('GOOGLE_ADS_ID', sc_env('GOOGLE_ADS_ID', 'AW-16728866067')); // Google Ads account 365-126-5545
-define('GOOGLE_ADS_LEAD_LABEL', sc_env('GOOGLE_ADS_LEAD_LABEL', 'LCPWCKD0vOIcEJP6-Kg-')); // Reservation Form Submitted
-define('GOOGLE_ADS_WHATSAPP_LABEL', sc_env('GOOGLE_ADS_WHATSAPP_LABEL', 'rh4WCOXW4d8cEJP6-Kg-')); // WhatsApp Lead
-define('GOOGLE_ADS_CALL_LABEL', sc_env('GOOGLE_ADS_CALL_LABEL', '8hA2CLrgqd4cEJP6-Kg-')); // Click to call
-define('GOOGLE_ADS_VIA_GTM', sc_env('GOOGLE_ADS_VIA_GTM', '') === '1'); // set '1' only if firing Ads conversions inside GTM
-define('GSC_VERIFICATION', sc_env('GSC_VERIFICATION', 'MUaOhb7KY5wwxWBDLVgRYIGRxrsU_cW2o36ihx1Kv1k')); // Search Console meta token
-define('GTG_ENABLED', sc_env('GTG_ENABLED', '1') === '1');    // Google Tag Gateway (First-Party Mode via *.fps.goog)
+define('GTM_ID', $sc_cfg_opt('GTM_ID', sc_env('GTM_ID', 'GTM-PBVQ56XC')));           // Google Tag / GTM container ID
+define('GA4_ID', $sc_cfg_opt('GA4_ID', sc_env('GA4_ID', 'G-99528RZN9Z')));           // GA4 Web Stream Measurement ID
+define('GA4_VIA_GTM', $sc_cfg_bool('GA4_VIA_GTM', sc_env('GA4_VIA_GTM', '') === '1'));     // set '1' only if firing GA4 inside GTM
+define('GOOGLE_ADS_ID', $sc_cfg_opt('GOOGLE_ADS_ID', sc_env('GOOGLE_ADS_ID', 'AW-16728866067'))); // Google Ads account 365-126-5545
+define('GOOGLE_ADS_LEAD_LABEL', $sc_cfg_opt('GOOGLE_ADS_LEAD_LABEL', sc_env('GOOGLE_ADS_LEAD_LABEL', 'LCPWCKD0vOIcEJP6-Kg-'))); // Reservation Form Submitted
+define('GOOGLE_ADS_WHATSAPP_LABEL', $sc_cfg_opt('GOOGLE_ADS_WHATSAPP_LABEL', sc_env('GOOGLE_ADS_WHATSAPP_LABEL', 'rh4WCOXW4d8cEJP6-Kg-'))); // WhatsApp Lead
+define('GOOGLE_ADS_CALL_LABEL', $sc_cfg_opt('GOOGLE_ADS_CALL_LABEL', sc_env('GOOGLE_ADS_CALL_LABEL', '8hA2CLrgqd4cEJP6-Kg-'))); // Click to call
+define('GOOGLE_ADS_VIA_GTM', $sc_cfg_bool('GOOGLE_ADS_VIA_GTM', sc_env('GOOGLE_ADS_VIA_GTM', '') === '1')); // set '1' only if firing Ads conversions inside GTM
+define('GSC_VERIFICATION', $sc_cfg_opt('GSC_VERIFICATION', sc_env('GSC_VERIFICATION', 'MUaOhb7KY5wwxWBDLVgRYIGRxrsU_cW2o36ihx1Kv1k'))); // Search Console meta token
+define('GTG_ENABLED', $sc_cfg_bool('GTG_ENABLED', sc_env('GTG_ENABLED', '1') === '1'));    // Google Tag Gateway (First-Party Mode via *.fps.goog)
 define('GTG_GTM_PATH', '/s-tm');                              // First-party path for GTM-PBVQ56XC
 define('GTG_ADS_PATH', '/s-aw');                              // First-party path for unified Google Tag (AW-16728866067 + G-99528RZN9Z)
 define('GTG_GA4_PATH', '/s-ga');                              // First-party path for standalone GA4 (G-99528RZN9Z)
@@ -157,32 +280,32 @@ define('GTG_GA4_PATH', '/s-ga');                              // First-party pat
 /* ---------------------------------------------------------------
  * Paid social pixels
  * ------------------------------------------------------------- */
-define('META_PIXEL_ID', sc_env('META_PIXEL_ID', '2980406819004765'));
-define('FB_DOMAIN_VERIFICATION', sc_env('FB_DOMAIN_VERIFICATION', 'hgespqg872v6rcmkb8zglk4jx9y61v')); // Meta Business Suite domain verification meta tag
-define('META_BUSINESS_ID', sc_env('META_BUSINESS_ID', '660290192579947'));   // Meta Business Portfolio: seacollegediveclub
-define('META_AD_ACCOUNT_ID', sc_env('META_AD_ACCOUNT_ID', 'act_1810425550247894')); // Meta Ad Account: Sea College Ad acc (EGP)
-define('META_PAGE_ID', sc_env('META_PAGE_ID', '114089131683616'));           // Facebook Page: sea college dive club
-define('META_CATALOG_ID', sc_env('META_CATALOG_ID', '555610010235756'));     // Meta Catalog: SEA COLLEGE TRIPS
-define('META_CAPI_TOKEN', sc_env('META_CAPI_TOKEN', ''));     // secret: env only (System User token)
+define('META_PIXEL_ID', $sc_cfg_opt('META_PIXEL_ID', sc_env('META_PIXEL_ID', '2980406819004765')));
+define('FB_DOMAIN_VERIFICATION', $sc_cfg_opt('FB_DOMAIN_VERIFICATION', sc_env('FB_DOMAIN_VERIFICATION', 'hgespqg872v6rcmkb8zglk4jx9y61v'))); // Meta Business Suite domain verification meta tag
+define('META_BUSINESS_ID', $sc_cfg_opt('META_BUSINESS_ID', sc_env('META_BUSINESS_ID', '660290192579947')));   // Meta Business Portfolio: seacollegediveclub
+define('META_AD_ACCOUNT_ID', $sc_cfg_opt('META_AD_ACCOUNT_ID', sc_env('META_AD_ACCOUNT_ID', 'act_1810425550247894'))); // Meta Ad Account: Sea College Ad acc (EGP)
+define('META_PAGE_ID', $sc_cfg_opt('META_PAGE_ID', sc_env('META_PAGE_ID', '114089131683616')));           // Facebook Page: sea college dive club
+define('META_CATALOG_ID', $sc_cfg_opt('META_CATALOG_ID', sc_env('META_CATALOG_ID', '555610010235756')));     // Meta Catalog: SEA COLLEGE TRIPS
+define('META_CAPI_TOKEN', sc_env('META_CAPI_TOKEN', ''));     // secret: env/secrets.php only (System User token)
 define('META_ACCESS_TOKEN', sc_env('META_ACCESS_TOKEN', META_CAPI_TOKEN)); // System User token for Meta Marketing & Catalog Graph API
-define('META_CAPI_TEST_CODE', sc_env('META_CAPI_TEST_CODE', ''));
-define('META_IG_ID', sc_env('META_IG_ID', '17841459801345654'));             // Instagram Business Account: @seacollege.diveclub
-define('META_WABA_ID', sc_env('META_WABA_ID', '1466166818696930'));         // WhatsApp Business Account: Sea college dive club
-define('META_WABA_PHONE_ID', sc_env('META_WABA_PHONE_ID', '1394410417097578')); // WABA Cloud Phone ID
+define('META_CAPI_TEST_CODE', $sc_cfg_opt('META_CAPI_TEST_CODE', sc_env('META_CAPI_TEST_CODE', '')));
+define('META_IG_ID', $sc_cfg_opt('META_IG_ID', sc_env('META_IG_ID', '17841459801345654')));             // Instagram Business Account: @seacollege.diveclub
+define('META_WABA_ID', $sc_cfg_opt('META_WABA_ID', sc_env('META_WABA_ID', '1466166818696930')));         // WhatsApp Business Account: Sea college dive club
+define('META_WABA_PHONE_ID', $sc_cfg_opt('META_WABA_PHONE_ID', sc_env('META_WABA_PHONE_ID', '1394410417097578'))); // WABA Cloud Phone ID
 define('META_WEBHOOK_VERIFY_TOKEN', sc_env('META_WEBHOOK_VERIFY_TOKEN', 'sc_lara_inbox_2026'));
 define('META_APP_SECRET', sc_secret('META_APP_SECRET', ''));
 define('META_GRAPH_VERSION', 'v21.0');
-define('LARA_WHATSAPP_AUTOREPLY', sc_env('LARA_WHATSAPP_AUTOREPLY', '0') === '1'); // OFF by default: protects live WhatsApp Web team/vendor/captain chats
+define('LARA_WHATSAPP_AUTOREPLY', $sc_cfg_bool('LARA_WHATSAPP_AUTOREPLY', sc_env('LARA_WHATSAPP_AUTOREPLY', '0') === '1')); // OFF by default: protects live WhatsApp Web team/vendor/captain chats
 define('GEMINI_API_KEY', sc_secret('GEMINI_API_KEY', '')); // Optional Gemini 2.5 Flash key for natural contextual multi-turn concierge replies
-define('TIKTOK_PIXEL_ID', sc_secret('TIKTOK_PIXEL_ID', ''));
-define('MICROSOFT_UET_ID', sc_secret('MICROSOFT_UET_ID', ''));
-define('LINKEDIN_PARTNER_ID', sc_env('LINKEDIN_PARTNER_ID', ''));
+define('TIKTOK_PIXEL_ID', $sc_cfg_opt('TIKTOK_PIXEL_ID', sc_secret('TIKTOK_PIXEL_ID', '')));
+define('MICROSOFT_UET_ID', $sc_cfg_opt('MICROSOFT_UET_ID', sc_secret('MICROSOFT_UET_ID', '')));
+define('LINKEDIN_PARTNER_ID', $sc_cfg_opt('LINKEDIN_PARTNER_ID', sc_env('LINKEDIN_PARTNER_ID', '')));
 
 /* Feature flags (allow switching a pixel off without deleting its ID) */
-define('ENABLE_META_PIXEL', true);
-define('ENABLE_TIKTOK_PIXEL', true);
-define('ENABLE_MICROSOFT_UET', true);
-define('ENABLE_LINKEDIN_TAG', false);
+define('ENABLE_META_PIXEL', $sc_cfg_bool('ENABLE_META_PIXEL', true));
+define('ENABLE_TIKTOK_PIXEL', $sc_cfg_bool('ENABLE_TIKTOK_PIXEL', true));
+define('ENABLE_MICROSOFT_UET', $sc_cfg_bool('ENABLE_MICROSOFT_UET', true));
+define('ENABLE_LINKEDIN_TAG', $sc_cfg_bool('ENABLE_LINKEDIN_TAG', false));
 
 /* ---------------------------------------------------------------
  * Consent
@@ -193,18 +316,33 @@ define('CONSENT_COOKIE_DAYS', 180);
 /* ---------------------------------------------------------------
  * Leads: email, SMTP, CRM webhook, storage
  * ------------------------------------------------------------- */
-define('LEAD_NOTIFY_EMAIL', sc_env('LEAD_NOTIFY_EMAIL', 'info@seacollegediveclub.com'));
+define('LEAD_NOTIFY_EMAIL', $sc_cfg_nonempty('LEAD_NOTIFY_EMAIL', sc_env('LEAD_NOTIFY_EMAIL', 'info@seacollegediveclub.com')));
 define('SMTP_HOST', sc_env('SMTP_HOST', 'smtp.hostinger.com'));
 define('SMTP_PORT', (int) sc_env('SMTP_PORT', '465'));
 define('SMTP_USER', sc_env('SMTP_USER', ''));
-define('SMTP_PASS', sc_env('SMTP_PASS', ''));                // secret: env only
+define('SMTP_PASS', sc_env('SMTP_PASS', ''));                // secret: env/secrets.php only
 define('MAIL_FROM', sc_env('MAIL_FROM', SMTP_USER !== '' ? SMTP_USER : 'no-reply@seacollegediveclub.com'));
 define('IMAP_HOST', sc_env('IMAP_HOST', 'imap.hostinger.com'));
 define('IMAP_PORT', (int) sc_env('IMAP_PORT', '993'));
 define('LARA_EMAIL_AUTOREPLY', sc_env('LARA_EMAIL_AUTOREPLY', '1') === '1');
 define('OWNER_COPY_EMAIL', sc_env('OWNER_COPY_EMAIL', 'seacollegediveclubsharm@gmail.com'));
-define('CRM_WEBHOOK_URL', sc_env('CRM_WEBHOOK_URL', 'https://script.google.com/macros/s/AKfycbwu3oBfPJ8394AYuoBTB5FjPO5lTmlJMz-jVxK8BaWJ1-YOX3sSrvFd-YBDQDgUFx3C/exec')); // Leads & OCT CRM Sheet webhook
-define('LEADS_STORAGE_DIR', sc_env('LEADS_STORAGE_DIR', dirname(__DIR__) . '/storage'));
+define('CRM_WEBHOOK_URL', $sc_cfg_opt('CRM_WEBHOOK_URL', sc_env('CRM_WEBHOOK_URL', 'https://script.google.com/macros/s/AKfycbwu3oBfPJ8394AYuoBTB5FjPO5lTmlJMz-jVxK8BaWJ1-YOX3sSrvFd-YBDQDgUFx3C/exec'))); // Leads & OCT CRM Sheet webhook
+$sc_default_storage_dir = dirname(__DIR__) . '/storage';
+if ((PHP_SAPI === 'cli' || PHP_SAPI === 'cli-server') && is_string(getenv('SC_CMS_STORAGE_DIR')) && trim((string) getenv('SC_CMS_STORAGE_DIR')) !== '') {
+    $sc_cms_env_dir = rtrim(trim((string) getenv('SC_CMS_STORAGE_DIR')), '/');
+    $sc_cms_parent_dir = dirname($sc_cms_env_dir);
+    $sc_cms_base_name = basename($sc_cms_env_dir) ?: 'cms';
+    $sc_sys_tmp = rtrim(sys_get_temp_dir(), '/');
+    $sc_parent_is_shared_tmp = ($sc_cms_parent_dir === '' || $sc_cms_parent_dir === '/' || $sc_cms_parent_dir === '/tmp' || $sc_cms_parent_dir === $sc_sys_tmp);
+    if ($sc_cms_base_name === 'cms' && !$sc_parent_is_shared_tmp) {
+        $sc_default_storage_dir = $sc_cms_parent_dir;
+    } elseif (!$sc_parent_is_shared_tmp) {
+        $sc_default_storage_dir = $sc_cms_parent_dir . '/.' . $sc_cms_base_name . '_leads';
+    } else {
+        $sc_default_storage_dir = ($sc_cms_parent_dir === '/' || $sc_cms_parent_dir === '' ? '/tmp' : $sc_cms_parent_dir) . '/.' . $sc_cms_base_name . '_leads';
+    }
+}
+define('LEADS_STORAGE_DIR', sc_env('LEADS_STORAGE_DIR', $sc_default_storage_dir));
 define('GOOGLE_REVIEWS_CACHE_FILE', sc_env('GOOGLE_REVIEWS_CACHE_FILE', LEADS_STORAGE_DIR . '/google_reviews_cache.json'));
 define('RATE_LIMIT_SECONDS', 20);                             // min seconds between submissions per session
 

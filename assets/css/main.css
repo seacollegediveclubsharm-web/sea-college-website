@@ -673,9 +673,13 @@ form.is-loading button[type="submit"] { opacity: .6; pointer-events: none; }
 .padi-combo__acts .btn { flex: 1 1 auto; justify-content: center; padding-inline: .6rem; font-size: .8rem; }
 
 @media (max-width: 480px) {
-  .padi-step { grid-template-columns: 40px minmax(0, 1fr); gap: .6rem; }
+  .padi-journey { padding: 1.15rem 1rem; }
+  .padi-step { grid-template-columns: 38px minmax(0, 1fr); gap: .55rem; }
   .padi-step__node { width: 32px; height: 32px; font-size: .85rem; }
-  .padi-step__card { padding: .95rem 1rem; }
+  .padi-step__card { padding: .9rem .95rem; min-width: 0; }
+  .padi-addon-pill { max-width: 100%; flex-wrap: wrap; }
+  .padi-combo { padding: 1rem .95rem; }
+  .padi-combo__card-top { flex-wrap: wrap; }
   .padi-step__actions .btn { flex: 1 1 auto; }
 }
 @media (min-width: 640px) {

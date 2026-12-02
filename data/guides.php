@@ -5,7 +5,9 @@
  */
 declare(strict_types=1);
 
-return [
+require_once dirname(__DIR__) . '/includes/cms_bridge.php';
+
+return sc_cms_apply_guides([
     /* ======================================================================
      * 1. BEST TIME TO DIVE SHARM EL SHEIKH
      * ====================================================================== */
@@ -1325,4 +1327,4 @@ return [
             ],
         ],
     ],
-];
+]);

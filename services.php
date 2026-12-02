@@ -62,6 +62,10 @@ require ROOT_DIR . '/includes/header.php';
       </div>
       <a class="btn btn--ghost btn--sm" href="<?= e(hub_url($cat)) ?>"><?= te('all_category_items') ?> →</a>
     </header>
+    <?php if ($slug === 'padi-courses'): ?>
+      <?php require_once ROOT_DIR . '/includes/courses_journey.php'; ?>
+      <?= render_courses_journey($catalog, 'services') ?>
+    <?php endif; ?>
     <?php foreach ($cat['groups'] as $g): ?>
       <div class="catalog-group" id="<?= e($g['id']) ?>" data-filter-group>
         <h3 class="group-title"><?= e(loc($g['title'])) ?></h3>

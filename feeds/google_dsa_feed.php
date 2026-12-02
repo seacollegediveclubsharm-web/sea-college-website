@@ -20,11 +20,11 @@ require_once ROOT_DIR . '/includes/catalog_helpers.php';
 
 $catalog = require ROOT_DIR . '/data/catalog.php';
 
-$reqLang = isset($_GET['lang']) ? strtolower(trim((string) $_GET['lang'])) : '';
+$reqLang = strtolower(sc_get_str('lang'));
 $langs = ($reqLang !== '' && isset(SUPPORTED_LANGS[$reqLang]))
     ? [$reqLang]
     : array_keys(SUPPORTED_LANGS);
-$includeAddons = (($_GET['include_addons'] ?? '') === '1');
+$includeAddons = (sc_get_str('include_addons') === '1');
 
 /**
  * Build semicolon-separated DSA custom labels for a catalog item.
@@ -129,8 +129,11 @@ foreach ($langs as $lg) {
     foreach ($catalog as $catKey => $cat) {
         foreach ($cat['groups'] as $group) {
             foreach ($group['items'] as $it) {
+                if (!empty($it['hidden'])) {
+                    continue;
+                }
                 $ok = $includeAddons
-                    ? (isset($it['price']) && is_numeric($it['price']) && (float) $it['price'] > 0 && !empty($it['slug']))
+                    ? (isset($it['price']) && is_numeric($it['price']) && is_finite((float) $it['price']) && round((float) $it['price'], 2) >= 0.01 && !empty($it['slug']))
                     : sc_is_catalog_item($it);
                 if (!$ok) {
                     continue;

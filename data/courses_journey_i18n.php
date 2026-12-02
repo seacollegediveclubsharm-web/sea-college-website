@@ -5,7 +5,9 @@
  */
 declare(strict_types=1);
 
-return [
+require_once dirname(__DIR__) . '/includes/cms_bridge.php';
+
+return sc_cms_apply_courses_journey([
     'en' => [
         'eyebrow'        => 'Official PADI 5★ Progression · From First Breath to Red Sea Pro',
         'title'          => 'Your Step-by-Step PADI Scuba Diving Journey in Sharm El Sheikh',
@@ -413,4 +415,4 @@ return [
         'combo_cta_all'  => '对比全部 4 大连报套餐 →',
         'combo_save'     => '立省 {amt}',
     ],
-];
+]);

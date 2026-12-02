@@ -5,8 +5,11 @@
  */
 declare(strict_types=1);
 
-define('ROOT_DIR', dirname(__DIR__));
+if (!defined('ROOT_DIR')) {
+    define('ROOT_DIR', dirname(__DIR__));
+}
 require_once ROOT_DIR . '/config/site_config.php';
+require_once ROOT_DIR . '/includes/cms_bridge.php';
 
 /* ---------------- Session (lazy: only on POST or existing session cookie) ---------------- */
 function sc_ensure_session(): void
@@ -31,7 +34,8 @@ function sc_ensure_session(): void
         session_start();
     }
 }
-if (!defined('SC_NO_SESSION') && ((($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') || !empty($_COOKIE['sc_sid']))) {
+$scReqMethod = is_string($_SERVER['REQUEST_METHOD'] ?? null) ? $_SERVER['REQUEST_METHOD'] : 'GET';
+if (!defined('SC_NO_SESSION') && ($scReqMethod === 'POST' || (isset($_COOKIE['sc_sid']) && is_string($_COOKIE['sc_sid']) && $_COOKIE['sc_sid'] !== ''))) {
     sc_ensure_session();
 }
 
@@ -42,8 +46,9 @@ if (!headers_sent()) {
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('X-Permitted-Cross-Domain-Policies: none');
+    $scRawReferer = is_string($_SERVER['HTTP_REFERER'] ?? null) ? $_SERVER['HTTP_REFERER'] : '';
     $scIsTagAssistant = isset($_GET['gtm_debug']) || isset($_GET['__gsa']) || isset($_GET['tag_assistant'])
-        || (bool) preg_match('#^https://(tagassistant\.google\.com|ads\.google\.com|www\.googletagmanager\.com)(/|$)#i', (string) ($_SERVER['HTTP_REFERER'] ?? ''));
+        || (bool) preg_match('#^https://(tagassistant\.google\.com|ads\.google\.com|www\.googletagmanager\.com)(/|$)#i', $scRawReferer);
     header('Cross-Origin-Opener-Policy: ' . ($scIsTagAssistant ? 'unsafe-none' : 'same-origin-allow-popups'));
     header('Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()');
     header("Content-Security-Policy: default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://www.google.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://adservice.google.com https://cct.google https://tagassistant.google.com https://connect.facebook.net https://analytics.tiktok.com https://bat.bing.com https://*.bing.com https://*.clarity.ms https://snap.licdn.com https://www.tripadvisor.com https://www.tripadvisor.com.eg https://static.tacdn.com https://www.jscache.com; style-src 'self' 'unsafe-inline' https://static.tacdn.com https://fonts.googleapis.com https://tagassistant.google.com https://www.googletagmanager.com; img-src 'self' https: data: blob: https://bat.bing.com https://*.bing.com https://*.clarity.ms; font-src 'self' https: data:; connect-src 'self' https: https://bat.bing.com https://*.bing.com https://*.clarity.ms; frame-src 'self' https://www.google.com https://maps.google.com https://www.googletagmanager.com https://td.doubleclick.net https://bid.g.doubleclick.net https://www.googleadservices.com https://tagassistant.google.com https://cct.google https://bat.bing.com https://www.tripadvisor.com https://www.tripadvisor.com.eg https://www.facebook.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https://wa.me; object-src 'none'; upgrade-insecure-requests");
@@ -78,7 +83,7 @@ function asset(string $path): string
 function sc_get_str(string $key, string $default = ''): string
 {
     $v = $_GET[$key] ?? $default;
-    return is_scalar($v) ? trim((string) $v) : $default;
+    return is_scalar($v) && !is_bool($v) ? trim((string) $v) : $default;
 }
 
 function sc_detect_lang(): string
@@ -96,7 +101,8 @@ function sc_detect_lang(): string
         return $p;
     }
     // 3) Direct URL path prefix fallback (e.g. ErrorDocument 404 on /ru/missing-page or CLI tests)
-    $reqPath = (string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
+    $rawReqUri = is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '/';
+    $reqPath = sc_request_path($rawReqUri);
     $pattern = '#^/(' . implode('|', array_map('preg_quote', $supported)) . ')(?=/|$)#i';
     if (preg_match($pattern, $reqPath, $m)) {
         $detected = strtolower($m[1]);
@@ -122,9 +128,12 @@ function sc_arrow_prev(): string
     return IS_RTL ? '→' : '←';
 }
 
-$GLOBALS['SC_STRINGS'] = require ROOT_DIR . '/lang/en.php';
-if (LANG !== 'en' && is_file(ROOT_DIR . '/lang/' . LANG . '.php')) {
-    $GLOBALS['SC_STRINGS'] = array_replace($GLOBALS['SC_STRINGS'], require ROOT_DIR . '/lang/' . LANG . '.php');
+$GLOBALS['SC_STRINGS'] = sc_cms_apply_translations(require ROOT_DIR . '/lang/en.php', 'en');
+if (LANG !== 'en') {
+    if (is_file(ROOT_DIR . '/lang/' . LANG . '.php')) {
+        $GLOBALS['SC_STRINGS'] = array_replace($GLOBALS['SC_STRINGS'], require ROOT_DIR . '/lang/' . LANG . '.php');
+    }
+    $GLOBALS['SC_STRINGS'] = sc_cms_apply_translations($GLOBALS['SC_STRINGS'], LANG);
 }
 
 require_once ROOT_DIR . '/includes/google_reviews.php';
@@ -132,9 +141,11 @@ require_once ROOT_DIR . '/includes/google_reviews.php';
 /** Translate (raw). Use te() when printing into HTML. */
 function t(string $key, array $vars = []): string
 {
-    $s = $GLOBALS['SC_STRINGS'][$key] ?? $key;
+    $raw = $GLOBALS['SC_STRINGS'][$key] ?? $key;
+    $s = is_scalar($raw) && !is_bool($raw) ? (string) $raw : $key;
     foreach ($vars as $k => $v) {
-        $s = str_replace('{' . $k . '}', (string) $v, $s);
+        $rep = is_scalar($v) && !is_bool($v) ? (string) $v : '';
+        $s = str_replace('{' . $k . '}', $rep, $s);
     }
     return sc_sync_live_review_text($s);
 }
@@ -145,18 +156,40 @@ function te(string $key, array $vars = []): string
 }
 
 /** Pick localized value from ['en'=>..,'ar'=>..,'ru'=>..] arrays or return string. */
-function loc(array|string|null $v): string
+function loc(mixed $v): string
 {
     if (is_array($v)) {
-        return sc_sync_live_review_text((string) ($v[LANG] ?? $v['en'] ?? reset($v)));
+        if ($v === []) {
+            return '';
+        }
+        $picked = $v[LANG] ?? $v['en'] ?? reset($v);
+        return sc_sync_live_review_text(is_scalar($picked) && !is_bool($picked) ? (string) $picked : '');
+    }
+    if (!is_scalar($v) || is_bool($v)) {
+        return '';
     }
     return sc_sync_live_review_text((string) $v);
+}
+
+/**
+ * Extract the path component of a raw REQUEST_URI without letting parse_url() treat a leading `//` as a
+ * scheme-relative authority (e.g. `//prices` or `//courses/owd`); strips query/fragment and collapses `/+`.
+ */
+function sc_request_path(string $rawUri): string
+{
+    $pathPart = substr($rawUri, 0, strcspn($rawUri, '?#'));
+    if (preg_match('#^[a-z][a-z0-9+.\-]*://#i', $pathPart)) {
+        // RFC 7230 absolute-form request-target (e.g. `http://host/path`): only here is an authority legitimate
+        $parsedPath = parse_url($pathPart, PHP_URL_PATH);
+        $pathPart = is_string($parsedPath) ? $parsedPath : '/';
+    }
+    return (string) preg_replace('#/+#', '/', '/' . ltrim($pathPart, '/'));
 }
 
 /** Strip any leading /{lang} prefix from a path and normalize /index.php & core .php routes to clean extensionless paths. */
 function strip_lang_prefix(string $path): string
 {
-    $p = '/' . ltrim($path, '/');
+    $p = (string) preg_replace('#/+#', '/', '/' . ltrim($path, '/'));
     $pattern = '#^/(' . implode('|', array_map('preg_quote', array_keys(SUPPORTED_LANGS))) . ')(?=/|$)#i';
     $p = (string) preg_replace($pattern, '', $p);
     if ($p === '' || $p === '/index.php' || preg_match('#^/r/[a-zA-Z0-9._-]+/?$#', $p)) {
@@ -172,7 +205,9 @@ function strip_lang_prefix(string $path): string
 /** Canonical unprefixed path of the current page (e.g. '/', '/prices.php', '/courses/padi-open-water-diver-sharm-el-sheikh'). */
 function base_request_path(): string
 {
-    $raw = (string) ($GLOBALS['page']['canonical_path'] ?? (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'));
+    $rawUri = is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '/';
+    $rawCanon = $GLOBALS['page']['canonical_path'] ?? sc_request_path($rawUri);
+    $raw = is_scalar($rawCanon) && !is_bool($rawCanon) ? (string) $rawCanon : '/';
     return strip_lang_prefix($raw);
 }
 
@@ -255,7 +290,10 @@ function sc_is_catalog_product_id(string $id): bool
 
 function sc_is_catalog_item(array $it): bool
 {
-    if (!isset($it['price']) || !is_numeric($it['price']) || (float) $it['price'] <= 0) {
+    if (!empty($it['hidden'])) {
+        return false;
+    }
+    if (!isset($it['price']) || !is_numeric($it['price']) || !is_finite((float) $it['price']) || round((float) $it['price'], 2) < 0.01) {
         return false;
     }
     if (empty($it['slug'])) {
@@ -265,10 +303,24 @@ function sc_is_catalog_item(array $it): bool
 }
 
 /* ---------------- Money ---------------- */
+/** True iff $eur is a finite numeric EUR amount >= €0.01 (never <= 0, INF, or NAN). */
+function sc_eur_is_displayable(mixed $eur): bool
+{
+    if ($eur === null || is_bool($eur) || !(is_int($eur) || is_float($eur) || (is_string($eur) && is_numeric($eur)))) {
+        return false;
+    }
+    $f = (float) $eur;
+    return is_finite($f) && round($f, 2) >= 0.01;
+}
+
 function money(float|int|null $eur): string
 {
-    if ($eur === null) {
+    if ($eur === null || !is_finite((float) $eur) || round((float) $eur, 2) <= 0.0) {
         return t('price_on_request');
+    }
+    $r = round((float) $eur, 2);
+    if ($r < 1.0) {
+        return '€' . number_format($r, 2, '.', ',');
     }
     return '€' . number_format((float) $eur, 0, '.', ',');
 }
@@ -335,13 +387,14 @@ function sc_app_secret(): string
             return $key = $raw;
         }
     }
-    if (is_dir(LEADS_STORAGE_DIR) || @mkdir(LEADS_STORAGE_DIR, 0750, true)) {
+    $prodStorageDir = ROOT_DIR . '/storage';
+    if (rtrim(LEADS_STORAGE_DIR, '/') === $prodStorageDir && is_dir($prodStorageDir)) {
         $gen = bin2hex(random_bytes(32));
         if (@file_put_contents($secretFile, $gen, LOCK_EX) !== false) {
             return $key = $gen;
         }
     }
-    return $key = hash('sha256', __DIR__ . '|' . SITE_URL . '|sc_hmac_v1');
+    return $key = hash_hmac('sha256', rtrim(LEADS_STORAGE_DIR, '/') . '|' . SITE_URL, __DIR__ . '|sc_hmac_v1');
 }
 
 function csrf_token(): string
@@ -362,17 +415,20 @@ function csrf_verify(?string $token): bool
     }
     if (str_contains($token, '.')) {
         [$tsStr, $sig] = explode('.', $token, 2);
-        if (ctype_digit($tsStr) && strlen($sig) === 64) {
-            $ts = (int) $tsStr;
-            if (abs(time() - $ts) <= 86400) {
-                $expected = hash_hmac('sha256', 'sc_csrf|' . $tsStr, sc_app_secret());
-                if (hash_equals($expected, $sig)) {
-                    return true;
-                }
-            }
+        if (!ctype_digit($tsStr) || strlen($sig) !== 64 || !ctype_xdigit($sig)) {
+            return false;
         }
+        $ts = (int) $tsStr;
+        if (abs(time() - $ts) > 86400) {
+            return false;
+        }
+        $expected = hash_hmac('sha256', 'sc_csrf|' . $tsStr, sc_app_secret());
+        if (hash_equals($expected, $sig)) {
+            return true;
+        }
+        return !empty($_SESSION['csrf_token']) && is_string($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
     }
-    return !empty($_SESSION['csrf_token']) && hash_equals((string) $_SESSION['csrf_token'], $token);
+    return !empty($_SESSION['csrf_token']) && is_string($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
 }
 
 /* ---------------- UTM / click-ID & Meta _fbc/_fbp attribution ---------------- */
@@ -405,11 +461,11 @@ function sc_set_seller_cookie(string $sellerCode): void
 function attribution(): array
 {
     $a = is_array($GLOBALS['SC_ATTR'] ?? null) ? $GLOBALS['SC_ATTR'] : [];
-    if (empty($a['seller']) && !empty($a['rep'])) {
+    if (empty($a['seller']) && !empty($a['rep']) && is_scalar($a['rep']) && !is_bool($a['rep'])) {
         $a['seller'] = sc_normalize_seller_token((string) $a['rep']);
     }
-    if (empty($a['seller']) && !empty($_COOKIE['sc_seller'])) {
-        $s = sc_normalize_seller_token((string) $_COOKIE['sc_seller']);
+    if (empty($a['seller']) && isset($_COOKIE['sc_seller']) && is_string($_COOKIE['sc_seller']) && $_COOKIE['sc_seller'] !== '') {
+        $s = sc_normalize_seller_token($_COOKIE['sc_seller']);
         if ($s !== '') {
             $a['seller'] = $s;
         }
@@ -425,7 +481,7 @@ function sc_sanitize_meta_cookie(string $val): string
 
 function sc_resolve_fbc(?array $attr = null, string $postedFbc = ''): string
 {
-    $cookieFbc = sc_sanitize_meta_cookie((string) ($_COOKIE['_fbc'] ?? ''));
+    $cookieFbc = is_string($_COOKIE['_fbc'] ?? null) ? sc_sanitize_meta_cookie($_COOKIE['_fbc']) : '';
     $urlFbclid = trim((string) preg_replace('/[^\w\-]/', '', sc_get_str('fbclid')));
     if ($urlFbclid !== '') {
         if ($cookieFbc !== '' && str_ends_with($cookieFbc, '.' . $urlFbclid)) {
@@ -441,11 +497,12 @@ function sc_resolve_fbc(?array $attr = null, string $postedFbc = ''): string
         return $cleanPosted;
     }
     $a = $attr ?? attribution();
-    $storedFbc = sc_sanitize_meta_cookie((string) ($a['fbc'] ?? ''));
+    $storedFbc = is_scalar($a['fbc'] ?? null) && !is_bool($a['fbc']) ? sc_sanitize_meta_cookie((string) $a['fbc']) : '';
     if ($storedFbc !== '') {
         return $storedFbc;
     }
-    $fbclid = trim((string) preg_replace('/[^\w\-]/', '', (string) ($a['fbclid'] ?? '')));
+    $rawFbclid = is_scalar($a['fbclid'] ?? null) && !is_bool($a['fbclid']) ? (string) $a['fbclid'] : '';
+    $fbclid = trim((string) preg_replace('/[^\w\-]/', '', $rawFbclid));
     if ($fbclid !== '') {
         return 'fb.1.' . ((int) round(microtime(true) * 1000)) . '.' . substr($fbclid, 0, 220);
     }
@@ -454,7 +511,7 @@ function sc_resolve_fbc(?array $attr = null, string $postedFbc = ''): string
 
 function sc_resolve_fbp(?array $attr = null, string $postedFbp = ''): string
 {
-    $cookieFbp = sc_sanitize_meta_cookie((string) ($_COOKIE['_fbp'] ?? ''));
+    $cookieFbp = is_string($_COOKIE['_fbp'] ?? null) ? sc_sanitize_meta_cookie($_COOKIE['_fbp']) : '';
     if ($cookieFbp !== '') {
         return $cookieFbp;
     }
@@ -463,13 +520,13 @@ function sc_resolve_fbp(?array $attr = null, string $postedFbp = ''): string
         return $cleanPosted;
     }
     $a = $attr ?? attribution();
-    return sc_sanitize_meta_cookie((string) ($a['fbp'] ?? ''));
+    return is_scalar($a['fbp'] ?? null) && !is_bool($a['fbp']) ? sc_sanitize_meta_cookie((string) $a['fbp']) : '';
 }
 
 function sc_infer_channel(array $a): string
 {
-    $src = strtolower(trim((string) ($a['utm_source'] ?? '')));
-    $med = strtolower(trim((string) ($a['utm_medium'] ?? '')));
+    $src = is_scalar($a['utm_source'] ?? null) && !is_bool($a['utm_source']) ? strtolower(trim((string) $a['utm_source'])) : '';
+    $med = is_scalar($a['utm_medium'] ?? null) && !is_bool($a['utm_medium']) ? strtolower(trim((string) $a['utm_medium'])) : '';
     if (!empty($a['gclid']) || !empty($a['gbraid']) || !empty($a['wbraid']) || ($src === 'google' && in_array($med, ['cpc', 'ppc', 'paid', 'pmax'], true))) {
         return 'Google Ads';
     }
@@ -485,7 +542,7 @@ function sc_infer_channel(array $a): string
     if ($src !== '') {
         return ucfirst($src) . ($med !== '' ? ' (' . $med . ')' : '');
     }
-    if (!empty($a['seller'])) {
+    if (!empty($a['seller']) && is_scalar($a['seller']) && !is_bool($a['seller'])) {
         return 'Seller QR (' . $a['seller'] . ')';
     }
     return 'Organic / Direct';
@@ -495,8 +552,8 @@ function sc_resolve_channel_summary(array $a): array
 {
     $hasGoogle = !empty($a['gclid']) || !empty($a['gbraid']) || !empty($a['wbraid']);
     $hasMeta   = !empty($a['fbclid']) || !empty($a['fbc']);
-    $last      = !empty($a['last_channel']) ? (string) $a['last_channel'] : sc_infer_channel($a);
-    $first     = !empty($a['first_channel']) ? (string) $a['first_channel'] : $last;
+    $last      = !empty($a['last_channel']) && is_scalar($a['last_channel']) && !is_bool($a['last_channel']) ? (string) $a['last_channel'] : sc_infer_channel($a);
+    $first     = !empty($a['first_channel']) && is_scalar($a['first_channel']) && !is_bool($a['first_channel']) ? (string) $a['first_channel'] : $last;
 
     if ($hasGoogle && $hasMeta) {
         $primary = ($last === 'Meta Ads') ? 'Meta Ads (Google Assisted)' : 'Google Ads (Meta Assisted)';
@@ -518,19 +575,30 @@ function sc_capture_attribution(): void
 {
     $allowedKeys = [...UTM_KEYS, 'fbc', 'fbp', 'landing_page', 'captured_at', 'first_channel', 'last_channel', 'journey_path'];
     $prev = [];
-    if (!empty($_COOKIE['sc_attr'])) {
-        $d = json_decode((string) base64_decode((string) $_COOKIE['sc_attr'], true), true);
+    if (isset($_COOKIE['sc_attr']) && is_string($_COOKIE['sc_attr']) && $_COOKIE['sc_attr'] !== '') {
+        $rawAttrJson = base64_decode($_COOKIE['sc_attr'], true);
+        $d = is_string($rawAttrJson) ? json_decode($rawAttrJson, true) : null;
         if (is_array($d)) {
-            $prev = array_intersect_key($d, array_flip($allowedKeys));
+            foreach (array_intersect_key($d, array_flip($allowedKeys)) as $ak => $av) {
+                if (is_scalar($av) && !is_bool($av)) {
+                    $prev[$ak] = (string) $av;
+                }
+            }
         }
     } elseif (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['attribution']) && is_array($_SESSION['attribution'])) {
-        $prev = array_intersect_key($_SESSION['attribution'], array_flip($allowedKeys));
+        foreach (array_intersect_key($_SESSION['attribution'], array_flip($allowedKeys)) as $ak => $av) {
+            if (is_scalar($av) && !is_bool($av)) {
+                $prev[$ak] = (string) $av;
+            }
+        }
     }
-    $priorSeller = sc_normalize_seller_token((string) ($prev['seller'] ?? $prev['rep'] ?? ($_COOKIE['sc_seller'] ?? '')));
+    $cookieSeller = is_string($_COOKIE['sc_seller'] ?? null) ? $_COOKIE['sc_seller'] : '';
+    $rawPriorSeller = $prev['seller'] ?? $prev['rep'] ?? $cookieSeller;
+    $priorSeller = is_scalar($rawPriorSeller) && !is_bool($rawPriorSeller) ? sc_normalize_seller_token((string) $rawPriorSeller) : '';
 
     $found = [];
     foreach (UTM_KEYS as $k) {
-        if (isset($_GET[$k]) && is_scalar($_GET[$k]) && (string) $_GET[$k] !== '') {
+        if (isset($_GET[$k]) && is_scalar($_GET[$k]) && !is_bool($_GET[$k]) && (string) $_GET[$k] !== '') {
             $found[$k] = substr(preg_replace('/[^\w\-\.\~\:\/@ ]/u', '', (string) $_GET[$k]) ?? '', 0, 200);
         }
     }
@@ -574,7 +642,8 @@ function sc_capture_attribution(): void
             $merged['journey_path'] = $prevPath;
         }
         if (empty($merged['landing_page'])) {
-            $merged['landing_page'] = substr((string) ($_SERVER['REQUEST_URI'] ?? '/'), 0, 300);
+            $reqUri = is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '/';
+            $merged['landing_page'] = substr($reqUri, 0, 300);
         }
         $merged['captured_at'] = gmdate('c');
         $GLOBALS['SC_ATTR'] = $merged;
@@ -593,7 +662,7 @@ function sc_capture_attribution(): void
     } elseif ($prev !== []) {
         if (empty($prev['seller']) && $priorSeller !== '') {
             $prev['seller'] = $priorSeller;
-        } elseif (!empty($prev['seller'])) {
+        } elseif (!empty($prev['seller']) && is_scalar($prev['seller'])) {
             $prev['seller'] = sc_normalize_seller_token((string) $prev['seller']);
         }
         $GLOBALS['SC_ATTR'] = $prev;
@@ -619,7 +688,8 @@ function sc_apply_seller_referral(string $rawSeller): void
     $cur = attribution();
     $cur['seller'] = $norm;
     if (empty($cur['landing_page'])) {
-        $cur['landing_page'] = substr((string) ($_SERVER['REQUEST_URI'] ?? '/'), 0, 300);
+        $reqUri = is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '/';
+        $cur['landing_page'] = substr($reqUri, 0, 300);
     }
     if (empty($cur['captured_at'])) {
         $cur['captured_at'] = gmdate('c');
@@ -644,15 +714,18 @@ function sc_apply_seller_referral(string $rawSeller): void
 function attribution_fields(): string
 {
     $a = attribution();
-    $ref = $_SESSION['first_referrer'] ?? substr((string) ($_SERVER['HTTP_REFERER'] ?? ''), 0, 300);
+    $rawRef = $_SESSION['first_referrer'] ?? ($_SERVER['HTTP_REFERER'] ?? '');
+    $ref = is_scalar($rawRef) && !is_bool($rawRef) ? substr((string) $rawRef, 0, 300) : '';
     $html = '';
     foreach (array_unique(UTM_KEYS) as $k) {
-        $html .= '<input type="hidden" name="' . e($k) . '" value="' . e((string) ($a[$k] ?? '')) . '">';
+        $val = is_scalar($a[$k] ?? null) && !is_bool($a[$k]) ? (string) $a[$k] : '';
+        $html .= '<input type="hidden" name="' . e($k) . '" value="' . e($val) . '">';
     }
     $html .= '<input type="hidden" name="fbc" value="' . e(sc_resolve_fbc($a)) . '">';
     $html .= '<input type="hidden" name="fbp" value="' . e(sc_resolve_fbp($a)) . '">';
-    $html .= '<input type="hidden" name="landing_page" value="' . e((string) ($a['landing_page'] ?? '')) . '">';
-    $html .= '<input type="hidden" name="referrer" value="' . e((string) $ref) . '">';
+    $lp = is_scalar($a['landing_page'] ?? null) && !is_bool($a['landing_page']) ? (string) $a['landing_page'] : '';
+    $html .= '<input type="hidden" name="landing_page" value="' . e($lp) . '">';
+    $html .= '<input type="hidden" name="referrer" value="' . e($ref) . '">';
     return $html;
 }
 
@@ -664,9 +737,9 @@ function whatsapp_link(string $topic = '', string $placement = 'general'): strin
     if ($topic !== '') {
         $msg .= ' ' . t('wa_interest', ['topic' => $topic]);
     }
-    $src = !empty($a['utm_source']) ? (string) $a['utm_source'] : 'website';
-    $camp = !empty($a['utm_campaign']) ? (string) $a['utm_campaign'] : $placement;
-    $seller = trim((string) ($a['seller'] ?? ''));
+    $src = !empty($a['utm_source']) && is_scalar($a['utm_source']) && !is_bool($a['utm_source']) ? (string) $a['utm_source'] : 'website';
+    $camp = !empty($a['utm_campaign']) && is_scalar($a['utm_campaign']) && !is_bool($a['utm_campaign']) ? (string) $a['utm_campaign'] : $placement;
+    $seller = is_scalar($a['seller'] ?? null) && !is_bool($a['seller']) ? trim((string) $a['seller']) : '';
     $sellerSuffix = $seller !== '' ? (' | seller: ' . $seller) : '';
     $msg .= "\n\n[ref: " . $src . ' / ' . $camp . ' / ' . LANG . $sellerSuffix . ']';
     return 'https://wa.me/' . preg_replace('/\D/', '', WHATSAPP_NUMBER) . '?text=' . rawurlencode($msg);
@@ -676,7 +749,8 @@ function whatsapp_link(string $topic = '', string $placement = 'general'): strin
 function sc_active_seller_referral(): ?array
 {
     $a = attribution();
-    $raw = trim((string) ($a['seller'] ?? $a['rep'] ?? ''));
+    $cand = $a['seller'] ?? $a['rep'] ?? '';
+    $raw = is_scalar($cand) && !is_bool($cand) ? trim((string) $cand) : '';
     if ($raw === '') {
         return null;
     }
@@ -692,7 +766,8 @@ function sc_render_seller_referral_pill(): string
 /* ---------------- Consent ---------------- */
 function consent_state(): string
 {
-    $c = strtolower(trim((string) ($_COOKIE[CONSENT_COOKIE] ?? '')));
+    $rawConsent = $_COOKIE[CONSENT_COOKIE] ?? '';
+    $c = is_string($rawConsent) ? strtolower(trim($rawConsent)) : '';
     if ($c === 'all' || $c === 'granted') {
         return 'all';
     }
@@ -717,12 +792,24 @@ function schema_faq(array $nums): array
 }
 
 /* ---------------- Page meta defaults ---------------- */
-$page = [
-    'id' => 'home',
-    'title' => t('meta_home_title'),
-    'description' => t('meta_home_desc'),
-    'image' => url('assets/images/og-default.jpg'),
-    'type' => 'website',
-    'schema' => [],
-    'breadcrumbs' => [],
-];
+if (defined('SC_CMS_ADMIN_RAW') && SC_CMS_ADMIN_RAW === true) {
+    $page = [
+        'id' => 'admin',
+        'title' => SITE_NAME . ' — Admin CMS',
+        'description' => '',
+        'image' => url('assets/images/og-default.jpg'),
+        'type' => 'website',
+        'schema' => [],
+        'breadcrumbs' => [],
+    ];
+} else {
+    $page = [
+        'id' => 'home',
+        'title' => t('meta_home_title'),
+        'description' => t('meta_home_desc'),
+        'image' => url('assets/images/og-default.jpg'),
+        'type' => 'website',
+        'schema' => [],
+        'breadcrumbs' => [],
+    ];
+}

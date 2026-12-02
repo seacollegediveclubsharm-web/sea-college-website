@@ -13,34 +13,81 @@
  */
 declare(strict_types=1);
 
-function sc_gbp_seed_reviews(string $lang): array
+require_once __DIR__ . '/cms_bridge.php';
+
+function sc_gbp_seed_reviews_path(): string
 {
     $rootDir = defined('ROOT_DIR') ? ROOT_DIR : dirname(__DIR__);
-    $seedFile = $rootDir . '/storage/google_reviews_seed.json';
+    if (defined('LEADS_STORAGE_DIR')) {
+        $cand = rtrim(LEADS_STORAGE_DIR, '/') . '/google_reviews_seed.json';
+        if (is_file($cand)) {
+            return $cand;
+        }
+    }
+    return $rootDir . '/storage/google_reviews_seed.json';
+}
+
+function sc_gbp_seed_reviews(string $lang): array
+{
+    $revCfg = sc_cms_reviews_config();
+    $floor = max(3270, (int) BUSINESS['review_count'], (int) ($revCfg['floor_count'] ?? 3270));
+    $cmsCurated = $revCfg['reviews_by_lang'][$lang] ?? $revCfg['reviews'] ?? [];
+
+    $seedFile = sc_gbp_seed_reviews_path();
+    $seedReviews = [];
+    $seedRating = (float) ($revCfg['rating'] ?? BUSINESS['rating']);
+    $seedCount = max($floor, (int) ($revCfg['review_count'] ?? $floor));
+
     if (is_file($seedFile)) {
         $raw = @file_get_contents($seedFile);
         $decoded = is_string($raw) ? json_decode($raw, true) : null;
-        if (is_array($decoded) && !empty($decoded['reviews'])) {
-            $decoded['rating'] = (float) ($decoded['rating'] ?? BUSINESS['rating']);
-            $decoded['review_count'] = max((int) BUSINESS['review_count'], (int) ($decoded['review_count'] ?? 0));
-            return $decoded;
+        if (is_array($decoded)) {
+            if (!empty($decoded['rating']) && is_numeric($decoded['rating'])) {
+                $seedRating = round((float) $decoded['rating'], 1);
+            }
+            if (!empty($decoded['review_count']) && is_numeric($decoded['review_count'])) {
+                $seedCount = max($floor, (int) $decoded['review_count']);
+            }
+            $rawSeedList = $decoded['reviews_by_lang'][$lang] ?? $decoded['reviews'] ?? [];
+            if (is_array($rawSeedList)) {
+                foreach ($rawSeedList as $sr) {
+                    if (is_array($sr) && empty($sr['hidden']) && empty($sr['deleted']) && !empty($sr['text'])) {
+                        $seedReviews[] = [
+                            'author' => (string) ($sr['author'] ?? 'Google Guest'),
+                            'rating' => max(1, min(5, (int) ($sr['rating'] ?? 5))),
+                            'text'   => (string) $sr['text'],
+                            'time'   => (string) ($sr['time'] ?? 'Google Review'),
+                            'url'    => (string) ($sr['url'] ?? GOOGLE_REVIEWS_URL),
+                        ];
+                    }
+                }
+            }
         }
     }
-    $reviews = [];
-    if (function_exists('t')) {
-        for ($i = 1; $i <= 4; $i++) {
-            $reviews[] = [
-                'author' => t("rev_{$i}_name"),
-                'rating' => 5,
-                'text'   => t("rev_{$i}_text"),
-                'time'   => t('gbp_review_label') !== 'gbp_review_label' ? t('gbp_review_label') : 'Google Review',
-                'url'    => GOOGLE_REVIEWS_URL,
-            ];
+
+    if (!empty($cmsCurated)) {
+        $reviews = $cmsCurated;
+    } elseif (!empty($seedReviews)) {
+        $reviews = $seedReviews;
+    } else {
+        $reviews = [];
+        if (function_exists('t')) {
+            for ($i = 1; $i <= 4; $i++) {
+                $reviews[] = [
+                    'author' => t("rev_{$i}_name"),
+                    'rating' => 5,
+                    'text'   => t("rev_{$i}_text"),
+                    'time'   => t('gbp_review_label') !== 'gbp_review_label' ? t('gbp_review_label') : 'Google Review',
+                    'url'    => GOOGLE_REVIEWS_URL,
+                ];
+            }
         }
     }
+
     return [
-        'rating'       => (float) BUSINESS['rating'],
-        'review_count' => (int) BUSINESS['review_count'],
+        'place_id'     => GOOGLE_PLACE_ID,
+        'rating'       => $revCfg['manual_override'] && $revCfg['rating'] !== null ? (float) $revCfg['rating'] : $seedRating,
+        'review_count' => $revCfg['manual_override'] && $revCfg['review_count'] !== null ? max(3270, (int) $revCfg['review_count']) : $seedCount,
         'reviews'      => $reviews,
         'synced_at'    => null,
         'source'       => 'seed',
@@ -304,14 +351,50 @@ function sc_gbp_format_count(int $count, ?string $lang = null): string
  * Returns ['rating' => float, 'review_count' => int, 'reviews' => array, 'synced_at' => ?string, 'source' => string].
  * Automatically syncs Place ID `ChIJ75cBQp5LUxQRMjrNYQx93g0` every 6 hours into `storage/google_reviews_cache.json`.
  */
+/**
+ * Apply CMS floor (`>= 3270`), manual override, and curated featured reviews onto any resolved GBP payload.
+ *
+ * @param array<string,mixed> $res
+ * @param array<string,mixed> $seed
+ * @param array<string,mixed> $revCfg
+ * @return array<string,mixed>
+ */
+function sc_gbp_finalize_reviews_result(array $res, array $seed, array $revCfg, string $lang): array
+{
+    $floor = max(3270, (int) BUSINESS['review_count'], (int) ($revCfg['floor_count'] ?? 3270));
+    if (!empty($revCfg['manual_override']) && $revCfg['review_count'] !== null) {
+        $res['review_count'] = max(3270, (int) $revCfg['review_count']);
+    } else {
+        $res['review_count'] = max($floor, (int) ($res['review_count'] ?? $floor));
+    }
+    if (!empty($revCfg['manual_override']) && $revCfg['rating'] !== null) {
+        $res['rating'] = round((float) $revCfg['rating'], 1);
+    }
+    $curated = $revCfg['reviews_by_lang'][$lang] ?? $revCfg['reviews'] ?? [];
+    if (!empty($curated)) {
+        $res['reviews'] = $curated;
+    } elseif (empty($res['reviews'])) {
+        $res['reviews'] = $seed['reviews'];
+    }
+    $res['place_id'] = (string) ($res['place_id'] ?? GOOGLE_PLACE_ID);
+    return $res;
+}
+
+/**
+ * Returns ['rating' => float, 'review_count' => int, 'reviews' => array, 'synced_at' => ?string, 'source' => string].
+ * Automatically syncs Place ID `ChIJ75cBQp5LUxQRMjrNYQx93g0` every 6 hours into `storage/google_reviews_cache.json`.
+ */
 function gbp_reviews_data(bool $forceRefresh = false): array
 {
-    static $memo = [];
+    if (!isset($GLOBALS['SC_GBP_REVIEWS_MEMO']) || !is_array($GLOBALS['SC_GBP_REVIEWS_MEMO'])) {
+        $GLOBALS['SC_GBP_REVIEWS_MEMO'] = [];
+    }
     $lang = defined('LANG') ? LANG : 'en';
-    if (!$forceRefresh && isset($memo[$lang])) {
-        return $memo[$lang];
+    if (!$forceRefresh && isset($GLOBALS['SC_GBP_REVIEWS_MEMO'][$lang])) {
+        return $GLOBALS['SC_GBP_REVIEWS_MEMO'][$lang];
     }
 
+    $revCfg = sc_cms_reviews_config();
     $seed = sc_gbp_seed_reviews($lang);
     $cacheFile = defined('GOOGLE_REVIEWS_CACHE_FILE')
         ? GOOGLE_REVIEWS_CACHE_FILE
@@ -323,21 +406,25 @@ function gbp_reviews_data(bool $forceRefresh = false): array
         $decoded = json_decode((string) @file_get_contents($cacheFile), true);
         if (is_array($decoded) && !empty($decoded['rating']) && !empty($decoded['review_count'])) {
             $cached = $decoded;
-            if (!$forceRefresh && $age < GOOGLE_REVIEWS_CACHE_TTL) {
+            if (!$forceRefresh && ($age < GOOGLE_REVIEWS_CACHE_TTL || $revCfg['auto_sync'] === false)) {
                 $reviews = $cached['reviews_by_lang'][$lang] ?? $cached['reviews'] ?? [];
                 if (empty($reviews)) {
                     $reviews = $seed['reviews'];
                 }
-                return $memo[$lang] = [
+                return $GLOBALS['SC_GBP_REVIEWS_MEMO'][$lang] = sc_gbp_finalize_reviews_result([
                     'place_id'     => (string) ($cached['place_id'] ?? GOOGLE_PLACE_ID),
                     'rating'       => round((float) $cached['rating'], 1),
                     'review_count' => (int) $cached['review_count'],
                     'reviews'      => $reviews,
                     'synced_at'    => $cached['synced_at'] ?? null,
                     'source'       => (string) ($cached['source'] ?? 'cache'),
-                ];
+                ], $seed, $revCfg, $lang);
             }
         }
+    }
+
+    if ($revCfg['auto_sync'] === false && !$forceRefresh) {
+        return $GLOBALS['SC_GBP_REVIEWS_MEMO'][$lang] = sc_gbp_finalize_reviews_result($seed, $seed, $revCfg, $lang);
     }
 
     $live = null;
@@ -350,6 +437,7 @@ function gbp_reviews_data(bool $forceRefresh = false): array
     }
 
     if ($live !== null && $live['rating'] >= 3.5 && $live['rating'] <= 5.0 && $live['review_count'] >= 1000) {
+        $floor = max(3270, (int) BUSINESS['review_count'], (int) ($revCfg['floor_count'] ?? 3270));
         $reviewsByLang = is_array($cached['reviews_by_lang'] ?? null) ? $cached['reviews_by_lang'] : [];
         if (!empty($live['reviews'])) {
             $reviewsByLang[$lang] = $live['reviews'];
@@ -357,7 +445,7 @@ function gbp_reviews_data(bool $forceRefresh = false): array
         $payload = [
             'place_id'        => GOOGLE_PLACE_ID,
             'rating'          => round((float) $live['rating'], 1),
-            'review_count'    => (int) $live['review_count'],
+            'review_count'    => max($floor, (int) $live['review_count']),
             'synced_at'       => (string) $live['synced_at'],
             'source'          => (string) $live['source'],
             'reviews_by_lang' => $reviewsByLang,
@@ -368,14 +456,14 @@ function gbp_reviews_data(bool $forceRefresh = false): array
             ? $live['reviews']
             : ($reviewsByLang[$lang] ?? $seed['reviews']);
 
-        return $memo[$lang] = [
+        return $GLOBALS['SC_GBP_REVIEWS_MEMO'][$lang] = sc_gbp_finalize_reviews_result([
             'place_id'     => GOOGLE_PLACE_ID,
             'rating'       => $payload['rating'],
             'review_count' => $payload['review_count'],
             'reviews'      => $reviews,
             'synced_at'    => $payload['synced_at'],
             'source'       => $payload['source'],
-        ];
+        ], $seed, $revCfg, $lang);
     }
 
     // Upstream temporarily unreachable: preserve last-known-good cache (or seed) with 15-min retry backoff
@@ -383,27 +471,27 @@ function gbp_reviews_data(bool $forceRefresh = false): array
     if ($cached !== null) {
         @touch($cacheFile, $backoffMtime);
         $reviews = $cached['reviews_by_lang'][$lang] ?? $cached['reviews'] ?? $seed['reviews'];
-        return $memo[$lang] = [
+        return $GLOBALS['SC_GBP_REVIEWS_MEMO'][$lang] = sc_gbp_finalize_reviews_result([
             'place_id'     => (string) ($cached['place_id'] ?? GOOGLE_PLACE_ID),
             'rating'       => round((float) $cached['rating'], 1),
             'review_count' => (int) $cached['review_count'],
             'reviews'      => !empty($reviews) ? $reviews : $seed['reviews'],
             'synced_at'    => $cached['synced_at'] ?? null,
             'source'       => (string) ($cached['source'] ?? 'stale_cache'),
-        ];
+        ], $seed, $revCfg, $lang);
     }
 
     sc_write_gbp_cache($cacheFile, [
         'place_id'        => GOOGLE_PLACE_ID,
         'rating'          => (float) $seed['rating'],
-        'review_count'    => (int) $seed['review_count'],
+        'review_count'    => max(3270, (int) $seed['review_count']),
         'synced_at'       => null,
         'source'          => 'seed_backoff',
         'reviews_by_lang' => [],
     ]);
     @touch($cacheFile, $backoffMtime);
 
-    return $memo[$lang] = $seed;
+    return $GLOBALS['SC_GBP_REVIEWS_MEMO'][$lang] = sc_gbp_finalize_reviews_result($seed, $seed, $revCfg, $lang);
 }
 
 /**
@@ -412,6 +500,9 @@ function gbp_reviews_data(bool $forceRefresh = false): array
  */
 function sc_sync_live_review_text(string $text, ?string $lang = null): string
 {
+    if (defined('SC_CMS_ADMIN_RAW') && SC_CMS_ADMIN_RAW === true) {
+        return $text;
+    }
     if (!str_contains($text, '270')) {
         return $text;
     }

@@ -449,20 +449,30 @@ function lara_render_branded_email_html(string $markdownText, string $lang = 'en
 
     $contentHtml = implode("\n", $htmlBlocks);
 
+    require_once __DIR__ . '/google_reviews.php';
+    $gbpData = function_exists('gbp_reviews_data') ? gbp_reviews_data(false, $lang) : [];
+    $revCount = max(3270, (int) ($gbpData['review_count'] ?? (defined('BUSINESS') ? (BUSINESS['review_count'] ?? 3270) : 3270)));
+    $revRating = number_format((float) ($gbpData['rating'] ?? (defined('BUSINESS') ? (BUSINESS['rating'] ?? 4.9) : 4.9)), 1, '.', '');
+    $revCountFmt = number_format($revCount, 0, '.', ',');
+    $siteNameEsc = htmlspecialchars(defined('SITE_NAME') ? SITE_NAME : 'Sea College Dive Club', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $waNumEsc = htmlspecialchars(defined('WHATSAPP_NUMBER') ? WHATSAPP_NUMBER : '201114567886', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $phoneDispEsc = htmlspecialchars(defined('BUSINESS') ? (string) (BUSINESS['phone_display'] ?? '+20 111 456 7886') : '+20 111 456 7886', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $emailEsc = htmlspecialchars(defined('BUSINESS') ? (string) (BUSINESS['email'] ?? 'info@seacollegediveclub.com') : 'info@seacollegediveclub.com', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
     return <<<HTML
 <div dir="{$dir}" style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:1.65;color:#0f172a;max-width:680px;margin:0 auto;text-align:{$align};">
   <div style="background:#082f49;color:#ffffff;padding:16px 22px;border-radius:10px 10px 0 0;">
-    <div style="font-size:18px;font-weight:700;letter-spacing:0.2px;">Sea College Dive Club · Sharm El Sheikh</div>
-    <div style="font-size:12px;color:#bae6fd;margin-top:2px;">Official PADI 5-Star Dive Resort &amp; CDWS Accredited Marine Center · 4.9★ (3,270+ Reviews)</div>
+    <div style="font-size:18px;font-weight:700;letter-spacing:0.2px;">{$siteNameEsc} · Sharm El Sheikh</div>
+    <div style="font-size:12px;color:#bae6fd;margin-top:2px;">Official PADI 5-Star Dive Resort &amp; CDWS Accredited Marine Center · {$revRating}★ ({$revCountFmt}+ Reviews)</div>
   </div>
   <div style="border:1px solid #e2e8f0;border-top:none;padding:22px;border-radius:0 0 10px 10px;background:#ffffff;">
     {$contentHtml}
     <hr style="border:none;border-top:1px solid #e2e8f0;margin:22px 0 14px;">
     <div style="font-size:13px;color:#475569;line-height:1.55;">
       <strong style="color:#0f172a;">Lara — Diver &amp; Private Charter Concierge</strong><br>
-      Sea College Dive Club · Cyrene Sharm / Ivy Cyrene Island Resort, Al Montazah, Sharm El Sheikh<br>
-      WhatsApp &amp; Phone: <a href="https://wa.me/201114567886" style="color:#0284c7;text-decoration:none;font-weight:600;">+20 111 456 7886</a> ·
-      Email: <a href="mailto:info@seacollegediveclub.com" style="color:#0284c7;text-decoration:none;">info@seacollegediveclub.com</a> ·
+      {$siteNameEsc} · Cyrene Sharm / Ivy Cyrene Island Resort, Al Montazah, Sharm El Sheikh<br>
+      WhatsApp &amp; Phone: <a href="https://wa.me/{$waNumEsc}" style="color:#0284c7;text-decoration:none;font-weight:600;">{$phoneDispEsc}</a> ·
+      Email: <a href="mailto:{$emailEsc}" style="color:#0284c7;text-decoration:none;">{$emailEsc}</a> ·
       Web: <a href="https://seacollegediveclub.com" style="color:#0284c7;text-decoration:none;">seacollegediveclub.com</a>
     </div>
   </div>
@@ -483,8 +493,12 @@ function lara_email_compose_ai_reply(array $msg): ?array
         return null;
     }
 
+    require_once __DIR__ . '/google_reviews.php';
+    $gbpSys = function_exists('gbp_reviews_data') ? gbp_reviews_data(false, 'en') : [];
+    $sysRevFmt = number_format(max(3270, (int) ($gbpSys['review_count'] ?? (defined('BUSINESS') ? (BUSINESS['review_count'] ?? 3270) : 3270))), 0, '.', ',');
+
     $sysPrompt = <<<'SYS'
-You are Lara, Head of Customer Care & Private Charter / Diving Concierge at Sea College Dive Club (Official PADI 5-Star Dive Resort & CDWS Accredited Dive Center in Al Montazah, Sharm El Sheikh, Egypt; rated 4.9★ across 3,270+ Google reviews).
+You are Lara, Head of Customer Care & Private Charter / Diving Concierge at Sea College Dive Club (Official PADI 5-Star Dive Resort & CDWS Accredited Dive Center in Al Montazah, Sharm El Sheikh, Egypt; rated 4.9★ across {{REV_COUNT}}+ Google reviews).
 Official Website: https://seacollegediveclub.com
 Official Email: info@seacollegediveclub.com
 Direct WhatsApp / Phone: +201114567886 (https://wa.me/201114567886)
@@ -557,6 +571,7 @@ C) TEAM, PICKUP ZONES, AVAILABILITY & TERMS:
 
 OUTPUT FORMAT — Return ONLY valid JSON matching schema.
 SYS;
+    $sysPrompt = str_replace('{{REV_COUNT}}', $sysRevFmt, $sysPrompt);
 
     $userPrompt = "From: {$msg['from_name']} <{$msg['from_email']}>\nSubject: {$msg['subject']}\n\nEmail Body:\n" . mb_substr($msg['body'], 0, 6000, 'UTF-8');
 

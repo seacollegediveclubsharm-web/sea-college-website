@@ -9,7 +9,7 @@ require_once __DIR__ . '/catalog_helpers.php';
 
 function price_html(int|float|null $eur, string $unit = '', int|float|null $regularEur = null): string
 {
-    if ($eur === null) {
+    if ($eur === null || !is_finite((float) $eur) || round((float) $eur, 2) <= 0.0) {
         return '<span class="price price--req">' . te('price_on_request') . '</span>';
     }
     $suffix = match ($unit) {
@@ -17,7 +17,7 @@ function price_html(int|float|null $eur, string $unit = '', int|float|null $regu
         'boat' => ' <small>' . te('per_boat') . '</small>',
         default => '',
     };
-    $hasSale = ($regularEur !== null && (float) $regularEur > ((float) $eur + 0.009));
+    $hasSale = ($regularEur !== null && is_finite((float) $regularEur) && round((float) $regularEur, 2) >= 0.01 && (float) $regularEur > ((float) $eur + 0.009));
     $oldHtml = $hasSale
         ? '<del class="price-old" data-eur="' . e((string) $regularEur) . '"><bdi dir="ltr">' . e(money($regularEur)) . '</bdi></del> '
         : '';
@@ -27,8 +27,13 @@ function price_html(int|float|null $eur, string $unit = '', int|float|null $regu
 
 function sc_save_badge_text(array $it): string
 {
-    $pct  = !empty($it['discount_pct']) ? (int) $it['discount_pct'] : 0;
-    $save = !empty($it['save']) ? $it['save'] : null;
+    if (!isset($it['price']) || !is_numeric($it['price']) || !is_finite((float) $it['price']) || round((float) $it['price'], 2) < 0.01) {
+        return '';
+    }
+    $pct  = !empty($it['discount_pct']) && is_numeric($it['discount_pct']) && is_finite((float) $it['discount_pct']) ? (int) $it['discount_pct'] : 0;
+    $save = isset($it['save']) && is_numeric($it['save']) && !is_bool($it['save']) && is_finite((float) $it['save']) && round((float) $it['save'], 2) >= 0.01
+        ? (is_int($it['save']) || is_float($it['save']) ? $it['save'] : (float) $it['save'])
+        : null;
     if ($pct > 0 && $save !== null) {
         return '<bdi dir="ltr">-' . $pct . '%</bdi> · ' . te('save') . ' <bdi dir="ltr" data-eur="' . e((string) $save) . '">' . e(money($save)) . '</bdi>';
     }
@@ -44,36 +49,49 @@ function sc_save_badge_text(array $it): string
 function add_button(array $it): string
 {
     $disp = item_name($it);
+    $hasValidPrice = isset($it['price']) && is_numeric($it['price']) && is_finite((float) $it['price']) && round((float) $it['price'], 2) >= 0.01;
     return '<button type="button" class="btn btn--add" data-add-to-cart'
-        . ' data-id="' . e($it['id']) . '" data-name="' . e($disp) . '"'
-        . ' data-price="' . e($it['price'] === null ? '' : (string) $it['price']) . '"'
+        . ' data-id="' . e((string) ($it['id'] ?? '')) . '" data-name="' . e($disp) . '"'
+        . ' data-price="' . e($hasValidPrice ? (string) $it['price'] : '') . '"'
         . ' aria-label="' . te('add_to_booking') . ': ' . e($disp) . '">+ ' . te('add_to_booking') . '</button>';
 }
 
 function card_wa_button(array $it): string
 {
     $disp = item_name($it);
-    $topic = $disp . ($it['price'] !== null ? ' (' . money($it['price']) . ')' : '');
+    $hasValidPrice = isset($it['price']) && is_numeric($it['price']) && is_finite((float) $it['price']) && round((float) $it['price'], 2) >= 0.01;
+    $eurNum = $hasValidPrice ? (is_int($it['price']) || is_float($it['price']) ? $it['price'] : (float) $it['price']) : null;
+    $topic = $disp . ($eurNum !== null ? ' (' . money($eurNum) . ')' : '');
     $href = whatsapp_link($topic, 'card_wa');
     $waSvg = '<svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.8-4.17-4.94-4.36-.15-.19-1.18-1.57-1.18-3s.75-2.12 1.01-2.41c.27-.29.58-.36.78-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.31.02.5-.1.19-.15.31-.29.48-.15.17-.31.38-.44.51-.15.15-.3.3-.13.59.17.29.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.35 1.46.29.15.46.12.63-.07.17-.19.73-.85.92-1.14.19-.29.39-.24.65-.15.27.1 1.7.8 1.99.95.29.15.48.22.56.34.07.12.07.7-.17 1.38z"/></svg>';
     return '<a class="btn btn--wa btn--sm btn--wa-card" href="' . e($href) . '" target="_blank" rel="noopener"'
         . ' data-track="whatsapp_click" data-placement="card_wa"'
         . ' data-item-id="' . e((string) ($it['id'] ?? '')) . '"'
         . ' data-item-name="' . e($disp) . '"'
-        . ' data-item-eur="' . e($it['price'] === null ? '' : (string) $it['price']) . '"'
+        . ' data-item-eur="' . e($hasValidPrice ? (string) $it['price'] : '') . '"'
         . ' aria-label="WhatsApp: ' . e($disp) . '">' . $waSvg . '<span>WhatsApp</span></a>';
 }
 
 /** Experience/product card used on home, services, category hubs & related items. */
 function product_card(array $it, string $image = 'images/hero.jpg', bool $eager = false): string
 {
-    $img = !empty($it['img']) ? 'images/' . $it['img'] : $image;
+    $rawImg = !empty($it['img']) ? ltrim((string) $it['img'], '/') : '';
+    $img = $rawImg !== ''
+        ? (str_starts_with($rawImg, 'images/') ? $rawImg : 'images/' . $rawImg)
+        : $image;
     $href = !empty($it['slug']) ? item_url($it) : page_link('/prices');
     $title = item_name($it);
     $desc = item_desc($it);
     $dur = item_duration($it);
-    $searchText = mb_strtolower($title . ' ' . $desc . ' ' . $it['name'] . ' ' . ($it['desc'] ?? ''));
-    $child = isset($it['child_price']) ? ' <small>· ' . te('child') . ' <bdi dir="ltr" data-eur="' . e((string) $it['child_price']) . '">' . e(money($it['child_price'])) . '</bdi></small>' : '';
+    $searchText = mb_strtolower($title . ' ' . $desc . ' ' . ($it['name'] ?? '') . ' ' . ($it['desc'] ?? ''));
+    $hasValidPrice = isset($it['price']) && is_numeric($it['price']) && is_finite((float) $it['price']) && round((float) $it['price'], 2) >= 0.01;
+    $eurVal = $hasValidPrice ? (is_int($it['price']) || is_float($it['price']) ? $it['price'] : (float) $it['price']) : null;
+    $regVal = (isset($it['regular_price']) && is_numeric($it['regular_price']) && is_finite((float) $it['regular_price']) && round((float) $it['regular_price'], 2) >= 0.01)
+        ? (is_int($it['regular_price']) || is_float($it['regular_price']) ? $it['regular_price'] : (float) $it['regular_price'])
+        : null;
+    $hasValidChild = isset($it['child_price']) && is_numeric($it['child_price']) && !is_bool($it['child_price']) && is_finite((float) $it['child_price']) && round((float) $it['child_price'], 2) >= 0.01;
+    $childVal = $hasValidChild ? (is_int($it['child_price']) || is_float($it['child_price']) ? $it['child_price'] : (float) $it['child_price']) : null;
+    $child = $childVal !== null ? ' <small>· ' . te('child') . ' <bdi dir="ltr" data-eur="' . e((string) $childVal) . '">' . e(money($childVal)) . '</bdi></small>' : '';
     $saveTxt = sc_save_badge_text($it);
     $save = $saveTxt !== '' ? '<span class="pcard__save">' . $saveTxt . '</span>' : '';
 
@@ -83,7 +101,9 @@ function product_card(array $it, string $image = 'images/hero.jpg', bool $eager 
         'loading' => $eager ? 'eager' : 'lazy',
         'sizes' => '(max-width: 599px) 78vw, 240px',
     ]);
-    if (!empty($it['popular'])) {
+    if (!empty($it['badge_text'])) {
+        $html .= '<span class="pcard__badge">' . e((string) $it['badge_text']) . '</span>';
+    } elseif (!empty($it['popular'])) {
         $html .= '<span class="pcard__badge">' . te('popular') . '</span>';
     }
     $html .= $save . '</a>';
@@ -94,7 +114,7 @@ function product_card(array $it, string $image = 'images/hero.jpg', bool $eager 
         $html .= '<p class="pcard__desc" dir="auto">' . e($desc) . '</p>';
     }
     $html .= '<div class="pcard__foot">';
-    $html .= '<span class="pcard__price">' . ($it['price'] !== null ? te('from') . ' ' : '') . price_html($it['price'], $it['unit'] ?? '', $it['regular_price'] ?? null) . $child . '</span>';
+    $html .= '<span class="pcard__price">' . ($hasValidPrice ? te('from') . ' ' : '') . price_html($eurVal, (string) ($it['unit'] ?? ''), $regVal) . $child . '</span>';
     $html .= '<span class="pcard__actions">' . card_wa_button($it) . '<a class="btn btn--detail btn--sm" href="' . e($href) . '">' . te('cta_details') . '</a>' . add_button($it) . '</span>';
     $html .= '</div></div></article>';
     return $html;
@@ -106,7 +126,12 @@ function compact_item_row(array $it): string
     $href = !empty($it['slug']) ? item_url($it) : page_link('/prices');
     $title = item_name($it);
     $desc = item_desc($it);
-    $searchText = mb_strtolower($title . ' ' . $desc . ' ' . $it['name'] . ' ' . ($it['desc'] ?? ''));
+    $searchText = mb_strtolower($title . ' ' . $desc . ' ' . ($it['name'] ?? '') . ' ' . ($it['desc'] ?? ''));
+    $hasValidPrice = isset($it['price']) && is_numeric($it['price']) && is_finite((float) $it['price']) && round((float) $it['price'], 2) >= 0.01;
+    $eurVal = $hasValidPrice ? (is_int($it['price']) || is_float($it['price']) ? $it['price'] : (float) $it['price']) : null;
+    $regVal = (isset($it['regular_price']) && is_numeric($it['regular_price']) && is_finite((float) $it['regular_price']) && round((float) $it['regular_price'], 2) >= 0.01)
+        ? (is_int($it['regular_price']) || is_float($it['regular_price']) ? $it['regular_price'] : (float) $it['regular_price'])
+        : null;
 
     $html = '<div class="crow" data-filter-item="' . e($searchText) . '">';
     $html .= '<div class="crow__info">';
@@ -116,7 +141,7 @@ function compact_item_row(array $it): string
     }
     $html .= '</div>';
     $html .= '<div class="crow__meta">';
-    $html .= '<span class="crow__price">' . price_html($it['price'], $it['unit'] ?? '', $it['regular_price'] ?? null) . '</span>';
+    $html .= '<span class="crow__price">' . price_html($eurVal, (string) ($it['unit'] ?? ''), $regVal) . '</span>';
     $html .= '<a class="btn btn--detail btn--sm" href="' . e($href) . '">' . te('cta_details') . '</a>';
     $html .= add_button($it);
     $html .= '</div></div>';
@@ -201,27 +226,59 @@ function comparison_table_html(string $mode, array $catalog, string $currentId):
     $html .= '</tr></thead><tbody>';
 
     foreach ($rows as $r) {
-        $isCur = $r['id'] === $currentId;
+        $rowId = (string) ($r['id'] ?? '');
+        $isCur = $rowId === $currentId;
+        $hasValidPrice = isset($r['price']) && is_numeric($r['price']) && is_finite((float) $r['price']) && round((float) $r['price'], 2) >= 0.01;
+        $eurVal = $hasValidPrice ? (is_int($r['price']) || is_float($r['price']) ? $r['price'] : (float) $r['price']) : null;
+        $regVal = (isset($r['regular_price']) && is_numeric($r['regular_price']) && is_finite((float) $itReg = $r['regular_price']) && round((float) $itReg, 2) >= 0.01)
+            ? (is_int($itReg) || is_float($itReg) ? $itReg : (float) $itReg)
+            : null;
         $note = '—';
-        if ($mode === 'packages' && preg_match('/^dive-(\d+)$/', $r['id'], $m)) {
+        if ($mode === 'packages' && preg_match('/^dive-(\d+)$/', $rowId, $m)) {
             $d = (int) $m[1];
-            $per = round($r['price'] / $d, 2);
-            $fmtPer = ($per == (int) $per) ? (string) (int) $per : number_format($per, 2);
-            $note = '<bdi dir="ltr">€' . e($fmtPer) . '</bdi> ' . te('per_dive_unit');
-        } elseif ($r['id'] === 'dive-extra') {
-            $note = '<bdi dir="ltr" data-eur="' . e((string) $r['price']) . '">' . e(money($r['price'])) . '</bdi> ' . te('per_dive_unit') . ' (11+)';
-        } elseif (!empty($r['save']) || !empty($r['discount_pct'])) {
+            if ($hasValidPrice && $d > 0) {
+                $per = round((float) $r['price'] / $d, 2);
+                $fmtPer = ($per == (int) $per) ? (string) (int) $per : number_format($per, 2);
+                $note = '<bdi dir="ltr">€' . e($fmtPer) . '</bdi> ' . te('per_dive_unit');
+            } elseif (!$hasValidPrice) {
+                $note = te('price_on_request');
+            } else {
+                $descShort = e(mb_substr(item_desc($r), 0, 68));
+                $note = $descShort !== '' ? $descShort : '—';
+            }
+        } elseif ($rowId === 'dive-extra') {
+            if ($hasValidPrice) {
+                $note = '<bdi dir="ltr" data-eur="' . e((string) $eurVal) . '">' . e(money($eurVal)) . '</bdi> ' . te('per_dive_unit') . ' (11+)';
+            } else {
+                $note = te('price_on_request');
+            }
+        } elseif ($hasValidPrice && (!empty($r['save']) || !empty($r['discount_pct']))) {
             $note = '<span class="save">' . sc_save_badge_text($r) . '</span>';
-        } elseif ($mode === 'charters' && preg_match('/-(\d+)$/', $r['id'], $m)) {
+        } elseif ($mode === 'charters' && preg_match('/-(\d+)$/', $rowId, $m)) {
             $maxPax = (int) $m[1];
-            $fromPp = (int) ceil($r['price'] / $maxPax);
-            $note = te('from') . ' ~<bdi dir="ltr">€' . $fromPp . '</bdi> ' . te('per_person');
-        } elseif ($mode === 'speedboats' && preg_match('/speed-(\d)h/', $r['id'], $m)) {
+            if ($hasValidPrice && $maxPax > 0) {
+                $fromPp = (int) ceil((float) $r['price'] / $maxPax);
+                $note = te('from') . ' ~<bdi dir="ltr">€' . $fromPp . '</bdi> ' . te('per_person');
+            } elseif (!$hasValidPrice) {
+                $note = te('price_on_request');
+            } else {
+                $descShort = e(mb_substr(item_desc($r), 0, 68));
+                $note = $descShort !== '' ? $descShort : '—';
+            }
+        } elseif ($mode === 'speedboats' && preg_match('/speed-(\d+)h/', $rowId, $m)) {
             $hrs = (int) $m[1];
-            $unitMax = t('per_hour_max5') !== 'per_hour_max5' ? t('per_hour_max5') : '/ h (max 5)';
-            $note = '<bdi dir="ltr">€' . (int) round($r['price'] / $hrs) . '</bdi> ' . e($unitMax);
+            if ($hasValidPrice && $hrs > 0) {
+                $unitMax = t('per_hour_max5') !== 'per_hour_max5' ? t('per_hour_max5') : '/ h (max 5)';
+                $note = '<bdi dir="ltr">€' . (int) round((float) $r['price'] / $hrs) . '</bdi> ' . e($unitMax);
+            } elseif (!$hasValidPrice) {
+                $note = te('price_on_request');
+            } else {
+                $descShort = e(mb_substr(item_desc($r), 0, 68));
+                $note = $descShort !== '' ? $descShort : '—';
+            }
         } else {
-            $note = e(mb_substr(item_desc($r), 0, 68));
+            $descShort = e(mb_substr(item_desc($r), 0, 68));
+            $note = $descShort !== '' ? $descShort : (!$hasValidPrice ? te('price_on_request') : '—');
         }
 
         $dur = item_duration($r);
@@ -232,7 +289,7 @@ function comparison_table_html(string $mode, array $catalog, string $currentId):
         $html .= '<td><a class="cmp-link" href="' . e(item_url($r)) . '">' . e(item_name($r)) . '</a>'
             . ($isCur ? ' <span class="badge">' . te('compare_current') . '</span>' : '') . '</td>';
         $html .= '<td class="ptable__dur">' . e($dur) . '</td>';
-        $html .= '<td class="ptable__price">' . price_html($r['price'], $r['unit'] ?? '', $r['regular_price'] ?? null) . '</td>';
+        $html .= '<td class="ptable__price">' . price_html($eurVal, (string) ($r['unit'] ?? ''), $regVal) . '</td>';
         $html .= '<td>' . $note . '</td>';
         $html .= '</tr>';
     }
@@ -253,7 +310,7 @@ function schema_offer_catalog(string $name, array $cat): array
     $offers = [];
     foreach ($cat['groups'] as $g) {
         foreach ($g['items'] as $it) {
-            if ($it['price'] === null) {
+            if (!isset($it['price']) || !is_numeric($it['price']) || !is_finite((float) $it['price']) || round((float) $it['price'], 2) < 0.01) {
                 continue;
             }
             $itemUrl = !empty($it['slug']) ? SITE_URL . item_url($it) : SITE_URL . page_link('/prices');

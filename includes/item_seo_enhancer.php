@@ -507,9 +507,56 @@ function sc_enrich_item_seo(array $it, array $seo, array $resolved): array
     }
 
     $travellerFaqs = sc_build_item_traveller_faqs($it);
-    $resolved['faqs'] = sc_merge_item_faqs($resolved['faqs'] ?? [], $travellerFaqs);
+    $itemId = (string) ($it['id'] ?? '');
+    $cmsFaqs = ($itemId !== '' && function_exists('sc_cms_item_faqs_override'))
+        ? sc_cms_item_faqs_override($itemId, $lang)
+        : null;
+    if ($cmsFaqs === null && !empty($it['is_custom']) && $lang !== 'en' && $itemId !== '' && function_exists('sc_cms_item_faqs_override')) {
+        $cmsFaqs = sc_cms_item_faqs_override($itemId, 'en');
+    }
+    if ($cmsFaqs !== null) {
+        $cmsPairs = [];
+        foreach ($cmsFaqs as $pair) {
+            $cmsPairs[] = [$pair['q'], $pair['a']];
+        }
+        $resolved['faqs'] = sc_merge_item_faqs($cmsPairs, $travellerFaqs);
+    } else {
+        $resolved['faqs'] = sc_merge_item_faqs($resolved['faqs'] ?? [], $travellerFaqs);
+    }
 
     return $resolved;
+}
+
+/**
+ * Infer a contextual upgrade badge translation key for any catalog item ID.
+ */
+function sc_upgrade_badge_for_item(string $cid, ?array $cand = null): string
+{
+    if (str_starts_with($cid, 'bundle-')) {
+        return 'upg_badge_bundle';
+    }
+    if ($cid === 'nitrox' || str_contains($cid, 'nx')) {
+        return 'upg_badge_nitrox';
+    }
+    if (in_array($cid, ['sup-thistlegorm', 'sup-dunraven', 'sup-millionhope', 'wreck'], true)) {
+        return 'upg_badge_wreck';
+    }
+    if (str_starts_with($cid, 'speed-') || str_starts_with($cid, 'private-')) {
+        return 'upg_badge_vip_boat';
+    }
+    if (str_starts_with($cid, 'dive-')) {
+        return 'upg_badge_pack_saver';
+    }
+    if ($cid === 'dsd') {
+        return 'upg_badge_padi_credit';
+    }
+    if (str_starts_with($cid, 'dsd-') || $cid === 'bubblemaker') {
+        return 'upg_badge_boat_upgrade';
+    }
+    if (is_array($cand) && ($cand['section'] ?? '') === 'courses') {
+        return 'upg_badge_next_step';
+    }
+    return 'upg_badge_popular';
 }
 
 /**
@@ -759,10 +806,10 @@ function sc_recommended_upgrades(array $catalog, array $current, array $seoRelat
         ],
     ];
 
-    $candidates = $matrix[$id] ?? [];
-    if (!$candidates) {
+    $matrixRows = $matrix[$id] ?? [];
+    if (!$matrixRows) {
         if (str_starts_with($id, 'private-')) {
-            $candidates = [
+            $matrixRows = [
                 ['private-6-10',   'upg_badge_vip_boat'],
                 ['private-11-15',  'upg_badge_vip_boat'],
                 ['dsd-quick-boat', 'upg_badge_try_dive'],
@@ -770,7 +817,7 @@ function sc_recommended_upgrades(array $catalog, array $current, array $seoRelat
                 ['dive-6',         'upg_badge_pack_saver'],
             ];
         } elseif (str_starts_with($id, 'sup-')) {
-            $candidates = [
+            $matrixRows = [
                 ['dive-6',         'upg_badge_pack_saver'],
                 ['dive-10',        'upg_badge_pack_saver'],
                 ['sup-thistlegorm','upg_badge_wreck'],
@@ -778,14 +825,14 @@ function sc_recommended_upgrades(array $catalog, array $current, array $seoRelat
                 ['wreck',          'upg_badge_next_step'],
             ];
         } elseif ($cat === 'padi-courses') {
-            $candidates = [
+            $matrixRows = [
                 ['bundle-super',   'upg_badge_bundle'],
                 ['bundle-heros',   'upg_badge_bundle'],
                 ['dive-6',         'upg_badge_pack_saver'],
                 ['sup-thistlegorm','upg_badge_wreck'],
             ];
         } else {
-            $candidates = [
+            $matrixRows = [
                 ['dive-6',         'upg_badge_pack_saver'],
                 ['dive-10',        'upg_badge_pack_saver'],
                 ['eq-full',        'upg_badge_popular'],
@@ -794,14 +841,36 @@ function sc_recommended_upgrades(array $catalog, array $current, array $seoRelat
         }
     }
 
-    // Append $seoRelated as fallback with 'upg_badge_popular'
+    $matrixBadges = [];
+    foreach ($matrixRows as [$mCid, $mBadge]) {
+        $matrixBadges[(string) $mCid] = $mBadge;
+    }
+
+    // CMS per-item `related` override takes top priority ahead of hardcoded matrix & baseline $seoRelated
+    $candidates = [];
+    $cmsRelated = ($id !== '' && function_exists('sc_cms_item_related_override'))
+        ? sc_cms_item_related_override($id)
+        : null;
+    if (is_array($cmsRelated)) {
+        foreach ($cmsRelated as $relId) {
+            $rStr = (string) $relId;
+            $candidates[] = [$rStr, $matrixBadges[$rStr] ?? sc_upgrade_badge_for_item($rStr, $all[$rStr] ?? null)];
+        }
+    }
+
+    foreach ($matrixRows as $mRow) {
+        $candidates[] = $mRow;
+    }
+
+    // Append $seoRelated as fallback with contextual badge
     foreach ($seoRelated as $relId) {
-        $candidates[] = [(string) $relId, 'upg_badge_popular'];
+        $rStr = (string) $relId;
+        $candidates[] = [$rStr, $matrixBadges[$rStr] ?? sc_upgrade_badge_for_item($rStr, $all[$rStr] ?? null)];
     }
 
     $picked = [];
     foreach ($candidates as [$cid, $bKey]) {
-        if ($cid === $id || isset($picked[$cid]) || !isset($all[$cid])) {
+        if ($cid === $id || isset($picked[$cid]) || !isset($all[$cid]) || !empty($all[$cid]['hidden'])) {
             continue;
         }
         $picked[$cid] = [
@@ -815,17 +884,32 @@ function sc_recommended_upgrades(array $catalog, array $current, array $seoRelat
 
     if (count($picked) < $limit) {
         foreach ($all as $cid => $cand) {
-            if ($cid === $id || isset($picked[$cid])) {
+            if ($cid === $id || isset($picked[$cid]) || !empty($cand['hidden'])) {
                 continue;
             }
             if ($cand['_cat_key'] === $cat && empty($cand['_compact'])) {
                 $picked[$cid] = [
                     'item'      => $cand,
-                    'badge_key' => 'upg_badge_popular',
+                    'badge_key' => sc_upgrade_badge_for_item((string) $cid, $cand),
                 ];
                 if (count($picked) >= $limit) {
                     break;
                 }
+            }
+        }
+    }
+
+    if (count($picked) < $limit) {
+        foreach ($all as $cid => $cand) {
+            if ($cid === $id || isset($picked[$cid]) || !empty($cand['hidden']) || !empty($cand['_compact'])) {
+                continue;
+            }
+            $picked[$cid] = [
+                'item'      => $cand,
+                'badge_key' => sc_upgrade_badge_for_item((string) $cid, $cand),
+            ];
+            if (count($picked) >= $limit) {
+                break;
             }
         }
     }

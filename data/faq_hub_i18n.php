@@ -7,7 +7,9 @@
  */
 declare(strict_types=1);
 
-return [
+require_once dirname(__DIR__) . '/includes/cms_bridge.php';
+
+return sc_cms_apply_faq_hub([
     'categories' => [
         'pricing' => [
             'icon' => '💶',
@@ -548,6 +550,28 @@ return [
                         'zh' => '由于 SS Thistlegorm 沉船位于 16–30 米深水区且偶有海流，要求持有 AOW 进阶证书（或同等30米资质）且至少 20 潜记录。€150 远征附加费含凌晨 ~04:30 专车接送、船上早午餐及 2 次导潜船潜（外观+穿越二战摩托车与卡车货舱），请提前 72 小时提交护照首页办理海警许可。',
                     ],
                 ],
+                [
+                    'q' => [
+                        'en' => 'Are there sharks in Sharm El Sheikh, and can I dive the Million Hope and SS Dunraven wrecks?',
+                        'ru' => 'Есть ли акулы в Шарм-эль-Шейхе и можно ли нырнуть на затонувшие суда Million Hope и SS Dunraven?',
+                        'it' => 'Ci sono squali a Sharm El Sheikh e posso immergermi sui relitti Million Hope e SS Dunraven?',
+                        'pl' => 'Czy w Sharm El Sheikh są rekiny i czy mogę nurkować na wrakach Million Hope i SS Dunraven?',
+                        'de' => 'Gibt es Haie in Sharm El Sheikh und kann ich die Wracks Million Hope und SS Dunraven betauchen?',
+                        'fr' => 'Y a-t-il des requins à Sharm El Sheikh et peut-on plonger sur les épaves Million Hope et SS Dunraven ?',
+                        'ar' => 'هل توجد أسماك قرش في شرم الشيخ، وهل يمكنني الغوص على حطام Million Hope (منطقة الغرقانة) وحطام دانرافن SS Dunraven؟',
+                        'zh' => '沙姆沙伊赫有鲨鱼吗？可以潜 Million Hope 和 SS Dunraven 沉船吗？',
+                    ],
+                    'a' => [
+                        'en' => 'Shark sightings in Sharm are rare, brief and a highlight rather than a risk: reef sharks are shy and keep their distance, and our beginner and family sites are calm, shallow coral gardens. Experienced divers looking for big fish head to Shark & Yolanda Reef in Ras Mohammed or book the Early Zodiac Dive at Tiran (€70 supplement) for the best hammerhead chances in summer. Wreck lovers can add the Million Hope in Nabq (€30 supplement, 5–25 m, ideal first wreck), the SS Dunraven at Ras Mohammed (€30 supplement, upturned 19th-century steamship at 17–28 m), or the legendary SS Thistlegorm (€150, AOWD + 20 logged dives). Go deeper with the PADI Wreck Diver course.',
+                        'ru' => 'Встречи с акулами в Шарме редки, кратки и считаются удачей, а не опасностью: рифовые акулы пугливы и держатся на расстоянии, а наши площадки для новичков и семей — спокойные мелководные коралловые сады. Опытные дайверы за крупной рыбой едут на Shark & Yolanda Reef в Рас-Мохаммед или бронируют ранний дайв на зодиаке у Тирана (доплата €70) — лучший шанс увидеть молотоголовых акул летом. Любители затонувших судов могут добавить Million Hope в Набке (доплата €30, 5–25 м, идеальный первый рэк), SS Dunraven в Рас-Мохаммед (доплата €30, перевёрнутый пароход XIX века на 17–28 м) или легендарный SS Thistlegorm (€150, AOWD + 20 погружений). Углубиться поможет курс PADI Wreck Diver.',
+                        'it' => 'Gli avvistamenti di squali a Sharm sono rari, brevi e un momento speciale, non un rischio: gli squali di barriera sono timidi e mantengono le distanze, e i nostri siti per principianti e famiglie sono giardini di corallo calmi e poco profondi. I subacquei esperti in cerca di grandi pesci vanno a Shark & Yolanda Reef a Ras Mohammed o prenotano l’Early Zodiac Dive a Tiran (supplemento €70) per le migliori chance di squali martello in estate. Per i relitti (relitti Sharm): Million Hope a Nabq (supplemento €30, 5–25 m, ideale come primo relitto), SS Dunraven a Ras Mohammed (supplemento €30, piroscafo ottocentesco capovolto a 17–28 m) o il leggendario SS Thistlegorm (€150, AOWD + 20 immersioni). Approfondisci con il corso PADI Wreck Diver.',
+                        'pl' => 'Spotkania z rekinami w Sharm są rzadkie, krótkie i są atrakcją, a nie zagrożeniem: rekiny rafowe są płochliwe i trzymają dystans, a nasze miejsca dla początkujących i rodzin to spokojne, płytkie ogrody koralowe. Doświadczeni nurkowie szukający dużych ryb płyną na Shark & Yolanda Reef w Ras Mohammed lub rezerwują poranne nurkowanie z zodiaka na Tiranie (dopłata €70) — najlepsza szansa na młoty latem. Miłośnicy wraków mogą dodać Million Hope w Nabq (dopłata €30, 5–25 m, idealny pierwszy wrak), SS Dunraven w Ras Mohammed (dopłata €30, odwrócony XIX-wieczny parowiec na 17–28 m) lub legendarny SS Thistlegorm (€150, AOWD + 20 zalogowanych nurkowań). Więcej da kurs PADI Wreck Diver.',
+                        'de' => 'Haibegegnungen sind in Sharm selten, kurz und ein Highlight statt eines Risikos: Riffhaie sind scheu und halten Abstand, und unsere Plätze für Anfänger und Familien sind ruhige, flache Korallengärten. Erfahrene Taucher auf der Suche nach Großfisch fahren zum Shark & Yolanda Reef in Ras Mohammed oder buchen den frühen Zodiac-Tauchgang an Tiran (€70 Zuschlag) für die besten Hammerhai-Chancen im Sommer. Wrackfans ergänzen die Million Hope in Nabq (€30 Zuschlag, 5–25 m, ideales erstes Wrack), die SS Dunraven in Ras Mohammed (€30 Zuschlag, kieloben liegender Dampfer aus dem 19. Jh. auf 17–28 m) oder die legendäre SS Thistlegorm (€150, AOWD + 20 geloggte Tauchgänge). Vertiefen lässt sich das im PADI Wreck Diver Kurs.',
+                        'fr' => 'Les rencontres avec des requins à Sharm sont rares, brèves et un moment fort plutôt qu’un risque : les requins de récif sont craintifs et gardent leurs distances, et nos sites débutants et familles sont des jardins de corail calmes et peu profonds. Les plongeurs expérimentés en quête de gros poissons partent vers Shark & Yolanda Reef à Ras Mohammed ou réservent la plongée zodiac matinale à Tiran (supplément €70) pour les meilleures chances de requins-marteaux en été. Côté épaves : le Million Hope à Nabq (supplément €30, 5–25 m, idéal pour une première épave), le SS Dunraven à Ras Mohammed (supplément €30, vapeur du XIXe siècle retourné à 17–28 m) ou le mythique SS Thistlegorm (€150, AOWD + 20 plongées). Allez plus loin avec le cours PADI Wreck Diver.',
+                        'ar' => 'رؤية أسماك القرش في شرم الشيخ نادرة وقصيرة وتُعد لحظة مميزة لا خطرًا: قروش الشعاب خجولة وتبتعد عن الغواصين، ومواقعنا للمبتدئين والعائلات حدائق مرجانية هادئة وضحلة. يتجه الغواصون ذوو الخبرة إلى Shark & Yolanda Reef في رأس محمد أو يحجزون غطسة الزودياك الصباحية في تيران (رسوم إضافية 70€) لأفضل فرصة لرؤية القرش المطرقة صيفًا. ولعشاق الحطام: حطام Million Hope في منطقة الغرقانة بنبق (رسوم إضافية 30€، عمق 5–25 م، مثالي كأول حطام)، وحطام دانرافن SS Dunraven في رأس محمد (رسوم إضافية 30€، سفينة بخارية مقلوبة من القرن التاسع عشر على عمق 17–28 م)، أو حطام SS Thistlegorm الأسطوري (150€، يتطلب AOWD و20 غطسة مسجلة). ويمكنك التعمق أكثر مع دورة PADI Wreck Diver.',
+                        'zh' => '在沙姆沙伊赫遇到鲨鱼的机会很少且短暂，是惊喜而非危险：礁鲨生性胆小、会主动保持距离，我们为初学者和家庭安排的潜点都是平静的浅水珊瑚花园。想看大鱼的资深潜水员可前往拉斯穆罕默德的 Shark & Yolanda Reef，或预订蒂朗岛清晨橡皮艇潜水（附加费 €70），夏季遇见双髻鲨的机会最大。沉船爱好者可加选纳布克湾的 Million Hope（附加费 €30，5–25 米，最适合第一次沉船潜）、拉斯穆罕默德的 SS Dunraven（附加费 €30，19 世纪倒扣蒸汽船，17–28 米），或传奇的 SS Thistlegorm（€150，需 AOW + 20 潜记录）。想深入学习可报读 PADI 沉船潜水员课程。',
+                    ],
+                ],
             ],
         ],
 
@@ -630,7 +654,29 @@ return [
                         'zh' => '私人快艇按整船计费（最多可坐5人，含船长、浮潜三宝与冷饮）：€75（1小时近岸珊瑚礁，限3人内）、€150（2小时蒂朗岛泻湖，最多5人）、€225（3小时深度游，双人专享）。全天私人豪华游艇包船（Oceano、Nizar、Omar 4，含专属船员、现做午餐、软饮、浮潜装备及酒店接送）：1–5人 €550，6–10人 €650，11–15人 €900，16–20人 €1,100，还可同船加订私人教练带潜！',
                     ],
                 ],
+                [
+                    'q' => [
+                        'en' => 'How warm is the water for diving in Sharm El Sheikh in December–February (winter), and do you provide 5mm wetsuits?',
+                        'ru' => 'Какая температура воды для дайвинга в Шарм-эль-Шейхе зимой (декабрь–февраль) и выдаёте ли вы гидрокостюмы 5 мм?',
+                        'it' => 'Com’è fare immersioni a Sharm El Sheikh a dicembre e in inverno: temperatura dell’acqua e muta da 5mm?',
+                        'pl' => 'Jaka jest temperatura wody podczas nurkowania w Sharm El Sheikh zimą (grudzień–luty) i czy macie pianki 5mm?',
+                        'de' => 'Wie warm ist das Wasser beim Tauchen in Sharm El Sheikh im Dezember–Februar (Winter) und gibt es 5mm-Neoprenanzüge?',
+                        'fr' => 'Quelle est la température de l’eau pour plonger à Sharm El Sheikh en décembre–février (hiver) et fournissez-vous des combinaisons 5mm ?',
+                        'ar' => 'كم تبلغ حرارة المياه للغوص في شرم الشيخ شتاءً (ديسمبر–فبراير)، وهل توفرون بدلات غوص بسمك 5 مم (5mm)؟',
+                        'zh' => '沙姆沙伊赫冬季（12月至2月）潜水水温多少度？潜店提供 5mm 全身湿衣吗？',
+                    ],
+                    'a' => [
+                        'en' => 'Sharm El Sheikh is a sunny year-round Red Sea diving destination! In winter (December, January, and February), sea temperatures stay a comfortable 22–24°C (vs 27–29°C in summer) with crisp 20–30m+ underwater visibility and sunny 22–25°C boat decks. Sea College Dive Club provides full-length 5mm neoprene wetsuits (free in all Intro Dives, OWD & Course Bundles; included in the €25/day full gear set or €8/day standalone wetsuit for certified divers), plus hot buffet lunch, hot tea/coffee, and sheltered indoor yacht salons.',
+                        'ru' => 'В Шарм-эль-Шейхе солнечный сезон дайвинга длится круглый год! Зимой (декабрь, январь и февраль) температура воды в Красном море держится на комфортном уровне 22–24°C (летом 27–29°C) при кристальной видимости 20–30+ м и тёплом воздухе 22–25°C. В Sea College Dive Club выдаются длинные гидрокостюмы 5 мм (5mm — бесплатно на пробных погружениях, OWD и пакетах курсов; входят в полный прокат за €25/день), а на наших яхтах вас ждут закрытый тёплый салон, горячий обед и горячий чай/кофе между дайвами.',
+                        'it' => 'A Sharm El Sheikh si fa sub tutto l’anno col sole! A dicembre, gennaio e febbraio la temperatura dell’acqua nel Mar Rosso resta piacevole tra 22–24°C (contro i 27–29°C estivi), con visibilità limpida di 20–30m+ e 22–25°C fuori dall’acqua. Al Sea College Dive Club forniamo mute lunghe integrali da 5mm (5 mm incluse gratis in tutti i Battesimi del Mare, corso OWD e pacchetti corsi, o nel noleggio completo da €25/giorno), oltre a salone interno riparato sugli yacht, pranzo caldo a buffet e tè/caffè caldi.',
+                        'pl' => 'W Sharm El Sheikh sezon nurkowy trwa przez cały rok w pełnym słońcu! Zimą (grudzień, styczeń, luty) woda w Morzu Czerwonym utrzymuje przyjemne 22–24°C (latem 27–29°C) przy przejrzystości 20–30m+ i 22–25°C w powietrzu. W Sea College Dive Club zapewniamy długie pianki neoprenowe 5mm (5 mm gratis do intro, kursu OWD i pakietów kursów lub w pełnym zestawie za €25/dzień), a na naszych jachtach czeka osłonięty salon, gorący obiad oraz ciepła herbata i kawa.',
+                        'de' => 'Sharm El Sheikh bietet das ganze Jahr über sonniges Rotes-Meer-Tauchen! Im Winter (Dezember, Januar und Februar) liegt die Wassertemperatur angenehm bei 22–24°C (im Sommer 27–29°C) bei klarer 20–30m+ Sichtweite und sonnigen 22–25°C an Deck. Im Sea College Dive Club stellen wir lange 5mm-Neoprenanzüge bereit (5 mm inklusive bei Schnuppertauchen, OWD & Sparpaketen bzw. im €25/Tag Komplettset), dazu geschützte Innensalons auf unseren Yachten, warmes Mittagsbuffet sowie heißen Tee & Kaffee.',
+                        'fr' => 'On plonge toute l’année sous le soleil à Sharm El Sheikh ! En hiver (décembre, janvier et février), la mer Rouge reste agréable à 22–24°C (contre 27–29°C l’été) avec une visibilité cristalline de 20–30m+ et 22–25°C sur le pont. Sea College Dive Club fournit des combinaisons intégrales 5mm (5 mm incluses gratuitement pour les baptêmes, l’OWD et les packs cours, ou dans le pack location à €25/jour), avec salon intérieur abrité sur nos yachts, déjeuner chaud et thé/café chauds.',
+                        'ar' => 'الغوص في شرم الشيخ متاح ومشمس طوال أيام السنة! في فصل الشتاء (ديسمبر ويناير وفبراير) تظل درجة حرارة مياه البحر الأحمر مريحة بين 22–24°م (مقابل 27–29°م صيفًا) مع صفاء رؤية يتجاوز 20–30 مترًا وطقس دافئ مشمس على متن اليخت. نوفر في سي كوليدج دايف كلوب بدلات غوص كاملة طويلة بسمك 5 مم (5mm مشمولة مجانًا في الغطسات التجريبية ودورة OWD وباقات العروض، أو ضمن طقم الإيجار الكامل بـ25€/يوم)، مع صالون داخلي مريح وغداء ساخن ومشروبات ساخنة بين الغطسات.',
+                        'zh' => '沙姆沙伊赫全年阳光充足、365天每天发船出海！冬季（12月、1月、2月）红海水温依然保持在舒适的 22–24°C（夏季为 27–29°C），水下能见度高达 20–30米以上，甲板气温温暖宜人（22–25°C）。Sea College 潜店配备保暖的 5mm 全身长款湿衣（体验潜、OW考证及连报套餐均免费包含，持证潜员包含在 €25/天全套租赁内），双层大游艇设有防风室内沙龙，并全天供应现做热午餐与热茶咖啡。',
+                    ],
+                ],
             ],
         ],
     ],
-];
+]);

@@ -946,7 +946,7 @@
 
   /* ---------------- Shared Multilingual / Arabic Search Normalization ---------------- */
   function normSearch(s) {
-    return String(s || '')
+    var str = String(s || '')
       .trim()
       .toLowerCase()
       .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
@@ -955,6 +955,10 @@
       .replace(/\u0649/g, '\u064A')
       .replace(/\u0624/g, '\u0648')
       .replace(/\u0626/g, '\u064A');
+    if (typeof str.normalize === 'function') {
+      str = str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+    return str;
   }
 
   /* ---------------- Click-to-load & scroll-triggered Google Map + Tripadvisor ---------------- */
@@ -1025,6 +1029,9 @@
       $$('[data-filter-section]').forEach(function (sec) {
         var vis = $$('[data-filter-group]', sec).some(function (g) { return !g.hidden; });
         sec.hidden = !vis;
+      });
+      $$('[data-filter-section] [data-courses-journey]').forEach(function (jw) {
+        jw.hidden = q !== '';
       });
       if (emptyMsg) { emptyMsg.hidden = shown > 0; }
     }

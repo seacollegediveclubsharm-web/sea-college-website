@@ -26,6 +26,7 @@ function sc_ar_duration_map(): array
 }
 
 require_once __DIR__ . '/live_prices.php';
+require_once __DIR__ . '/cms_bridge.php';
 
 function sc_overlay_catalog(array $catalog): array
 {
@@ -43,83 +44,81 @@ function sc_overlay_catalog(array $catalog): array
             }
         }
         unset($cat, $g, $it);
-        return $catalog;
-    }
+    } elseif ($lang !== 'en') {
+        $file = (defined('ROOT_DIR') ? ROOT_DIR : dirname(__DIR__)) . '/data/i18n/' . $lang . '/catalog.php';
+        if (is_file($file)) {
+            $ov = require $file;
+            $durMap = $ov['durations'] ?? [];
 
-    $file = (defined('ROOT_DIR') ? ROOT_DIR : dirname(__DIR__)) . '/data/i18n/' . $lang . '/catalog.php';
-    if ($lang === 'en' || !is_file($file)) {
-        return $catalog;
-    }
-    $ov = require $file;
-    $durMap = $ov['durations'] ?? [];
-
-    foreach ($catalog as $catKey => &$cat) {
-        if (!empty($ov['categories'][$catKey]['label'])) {
-            $cat['label'][$lang] = $ov['categories'][$catKey]['label'];
-        }
-        if (!empty($ov['categories'][$catKey]['notes'])) {
-            $cat['notes'][$lang] = $ov['categories'][$catKey]['notes'];
-        }
-        foreach ($cat['groups'] as &$g) {
-            $gid = $g['id'];
-            if (!empty($ov['groups'][$gid])) {
-                $g['title'][$lang] = $ov['groups'][$gid];
-            }
-            foreach ($g['items'] as &$it) {
-                $iid = $it['id'];
-                if (!empty($ov['items'][$iid]['name'])) {
-                    $it['name_' . $lang] = $ov['items'][$iid]['name'];
+            foreach ($catalog as $catKey => &$cat) {
+                if (!empty($ov['categories'][$catKey]['label'])) {
+                    $cat['label'][$lang] = $ov['categories'][$catKey]['label'];
                 }
-                if (isset($ov['items'][$iid]['desc'])) {
-                    $it['desc_' . $lang] = $ov['items'][$iid]['desc'];
+                if (!empty($ov['categories'][$catKey]['notes'])) {
+                    $cat['notes'][$lang] = $ov['categories'][$catKey]['notes'];
                 }
-                if (!empty($ov['items'][$iid]['duration'])) {
-                    $it['duration_' . $lang] = $ov['items'][$iid]['duration'];
-                } elseif (!empty($it['duration']) && isset($durMap[$it['duration']])) {
-                    $it['duration_' . $lang] = $durMap[$it['duration']];
+                foreach ($cat['groups'] as &$g) {
+                    $gid = $g['id'];
+                    if (!empty($ov['groups'][$gid])) {
+                        $g['title'][$lang] = $ov['groups'][$gid];
+                    }
+                    foreach ($g['items'] as &$it) {
+                        $iid = $it['id'];
+                        if (!empty($ov['items'][$iid]['name'])) {
+                            $it['name_' . $lang] = $ov['items'][$iid]['name'];
+                        }
+                        if (isset($ov['items'][$iid]['desc'])) {
+                            $it['desc_' . $lang] = $ov['items'][$iid]['desc'];
+                        }
+                        if (!empty($ov['items'][$iid]['duration'])) {
+                            $it['duration_' . $lang] = $ov['items'][$iid]['duration'];
+                        } elseif (!empty($it['duration']) && isset($durMap[$it['duration']])) {
+                            $it['duration_' . $lang] = $durMap[$it['duration']];
+                        }
+                    }
                 }
             }
+            unset($cat, $g, $it);
         }
     }
-    unset($cat, $g, $it);
-    return $catalog;
+
+    return sc_cms_apply_catalog($catalog);
 }
 
 function sc_overlay_items_seo(array $seoAll): array
 {
     $lang = defined('LANG') ? LANG : 'en';
-    if ($lang === 'en' || $lang === 'ar') {
-        return $seoAll;
-    }
-    $baseDir = (defined('ROOT_DIR') ? ROOT_DIR : dirname(__DIR__)) . '/data/i18n/' . $lang;
-    $hubsFile = $baseDir . '/hubs.php';
-    if (is_file($hubsFile)) {
-        $hubsOv = require $hubsFile;
-        foreach ($hubsOv as $catKey => $hData) {
-            if (!isset($seoAll['hubs'][$catKey])) {
-                continue;
-            }
-            foreach (['h1', 'meta_title', 'meta_desc', 'sub', 'aeo_answer', 'highlights'] as $field) {
-                if (isset($hData[$field])) {
-                    $seoAll['hubs'][$catKey][$field][$lang] = $hData[$field];
+    if ($lang !== 'en' && $lang !== 'ar') {
+        $baseDir = (defined('ROOT_DIR') ? ROOT_DIR : dirname(__DIR__)) . '/data/i18n/' . $lang;
+        $hubsFile = $baseDir . '/hubs.php';
+        if (is_file($hubsFile)) {
+            $hubsOv = require $hubsFile;
+            foreach ($hubsOv as $catKey => $hData) {
+                if (!isset($seoAll['hubs'][$catKey])) {
+                    continue;
+                }
+                foreach (['h1', 'meta_title', 'meta_desc', 'sub', 'aeo_answer', 'highlights'] as $field) {
+                    if (isset($hData[$field])) {
+                        $seoAll['hubs'][$catKey][$field][$lang] = $hData[$field];
+                    }
+                }
+                if (!empty($hData['faqs'])) {
+                    $seoAll['hubs'][$catKey]['faqs_i18n'][$lang] = $hData['faqs'];
                 }
             }
-            if (!empty($hData['faqs'])) {
-                $seoAll['hubs'][$catKey]['faqs_i18n'][$lang] = $hData['faqs'];
+        }
+        $itemsFile = $baseDir . '/items_seo.php';
+        if (is_file($itemsFile)) {
+            $itemsOv = require $itemsFile;
+            foreach ($itemsOv as $itemId => $iData) {
+                if (!isset($seoAll['items'][$itemId])) {
+                    $seoAll['items'][$itemId] = [];
+                }
+                $seoAll['items'][$itemId]['i18n'][$lang] = $iData;
             }
         }
     }
-    $itemsFile = $baseDir . '/items_seo.php';
-    if (is_file($itemsFile)) {
-        $itemsOv = require $itemsFile;
-        foreach ($itemsOv as $itemId => $iData) {
-            if (!isset($seoAll['items'][$itemId])) {
-                $seoAll['items'][$itemId] = [];
-            }
-            $seoAll['items'][$itemId]['i18n'][$lang] = $iData;
-        }
-    }
-    return $seoAll;
+    return sc_cms_apply_items_seo($seoAll);
 }
 
 function sc_overlay_dive_sites(array $siteData): array
@@ -197,46 +196,45 @@ function sc_overlay_gallery_team(array $galData): array
         }
     }
     $file = $baseRoot . '/data/i18n/' . $lang . '/gallery_team.php';
-    if ($lang === 'en' || $lang === 'ar' || !is_file($file)) {
-        return $galData;
-    }
-    $ov = require $file;
-    foreach (($ov['filters'] ?? []) as $fKey => $fVal) {
-        if (isset($galData['filters'][$fKey]) && empty($galData['filters'][$fKey][$lang])) {
-            $galData['filters'][$fKey][$lang] = $fVal;
-        }
-    }
-    foreach ($galData['media'] as $idx => &$m) {
-        $hasExplicitId = isset($m['id']) && is_string($m['id']) && $m['id'] !== '';
-        $mo = ($hasExplicitId && isset($ov['media'][$m['id']])) ? $ov['media'][$m['id']] : ($ov['media'][$idx] ?? null);
-        if (is_array($mo)) {
-            if (!empty($mo['title'])) {
-                $m['title'][$lang] = $mo['title'];
-            }
-            if (!empty($mo['caption'])) {
-                $m['caption'][$lang] = $mo['caption'];
+    if ($lang !== 'en' && $lang !== 'ar' && is_file($file)) {
+        $ov = require $file;
+        foreach (($ov['filters'] ?? []) as $fKey => $fVal) {
+            if (isset($galData['filters'][$fKey]) && empty($galData['filters'][$fKey][$lang])) {
+                $galData['filters'][$fKey][$lang] = $fVal;
             }
         }
-    }
-    unset($m);
-    foreach ($galData['team'] as $idx => &$tm) {
-        $to = $ov['team'][$idx] ?? null;
-        if (is_array($to)) {
-            if (!empty($to['name'])) {
-                $tm['name_' . $lang] = $to['name'];
-            }
-            foreach (['role', 'focus', 'quote'] as $f) {
-                if (!empty($to[$f])) {
-                    $tm[$f][$lang] = $to[$f];
+        foreach ($galData['media'] as $idx => &$m) {
+            $hasExplicitId = isset($m['id']) && is_string($m['id']) && $m['id'] !== '';
+            $mo = ($hasExplicitId && isset($ov['media'][$m['id']])) ? $ov['media'][$m['id']] : ($ov['media'][$idx] ?? null);
+            if (is_array($mo)) {
+                if (!empty($mo['title'])) {
+                    $m['title'][$lang] = $mo['title'];
+                }
+                if (!empty($mo['caption'])) {
+                    $m['caption'][$lang] = $mo['caption'];
                 }
             }
-            if (!empty($to['reviewer'])) {
-                $tm['reviewer_' . $lang] = $to['reviewer'];
+        }
+        unset($m);
+        foreach ($galData['team'] as $idx => &$tm) {
+            $to = $ov['team'][$idx] ?? null;
+            if (is_array($to)) {
+                if (!empty($to['name'])) {
+                    $tm['name_' . $lang] = $to['name'];
+                }
+                foreach (['role', 'focus', 'quote'] as $f) {
+                    if (!empty($to[$f])) {
+                        $tm[$f][$lang] = $to[$f];
+                    }
+                }
+                if (!empty($to['reviewer'])) {
+                    $tm['reviewer_' . $lang] = $to['reviewer'];
+                }
             }
         }
+        unset($tm);
     }
-    unset($tm);
-    return $galData;
+    return sc_cms_apply_gallery_team($galData);
 }
 
 /**
@@ -245,20 +243,23 @@ function sc_overlay_gallery_team(array $galData): array
 function sc_resolve_faqs(array $faqs, ?array $i18nMap = null): array
 {
     $lang = defined('LANG') ? LANG : 'en';
-    if ($i18nMap !== null && !empty($i18nMap[$lang])) {
+    if ($i18nMap !== null && !empty($i18nMap[$lang]) && is_array($i18nMap[$lang])) {
         $faqs = $i18nMap[$lang];
     }
     $out = [];
     foreach ($faqs as $f) {
+        if (!is_array($f)) {
+            continue;
+        }
         if (isset($f['q'], $f['a'])) {
-            $q = is_array($f['q']) ? loc($f['q']) : (string) $f['q'];
-            $a = is_array($f['a']) ? loc($f['a']) : (string) $f['a'];
+            $q = is_array($f['q']) ? loc($f['q']) : sc_cms_str($f['q']);
+            $a = is_array($f['a']) ? loc($f['a']) : sc_cms_str($f['a']);
         } elseif (count($f) >= 4) {
-            $q = ($lang === 'ar' && !empty($f[2])) ? (string) $f[2] : (string) $f[0];
-            $a = ($lang === 'ar' && !empty($f[3])) ? (string) $f[3] : (string) $f[1];
+            $q = ($lang === 'ar' && !empty($f[2])) ? sc_cms_str($f[2]) : sc_cms_str($f[0] ?? '');
+            $a = ($lang === 'ar' && !empty($f[3])) ? sc_cms_str($f[3]) : sc_cms_str($f[1] ?? '');
         } else {
-            $q = (string) ($f[0] ?? '');
-            $a = (string) ($f[1] ?? '');
+            $q = sc_cms_str($f[0] ?? '');
+            $a = sc_cms_str($f[1] ?? '');
         }
         if ($q !== '' && $a !== '') {
             $out[] = [$q, $a];
@@ -275,17 +276,33 @@ require_once __DIR__ . '/item_seo_enhancer.php';
 function sc_resolve_item_seo(array $it, array $seo): array
 {
     $lang = defined('LANG') ? LANG : 'en';
-    $resolved = null;
+    $itemId = (string) ($it['id'] ?? '');
+    $isCustomItem = !empty($it['is_custom']);
+    $enriched = null;
 
     // 1) Native EN / AR from core data/seo_*.php
     if ($lang === 'en' || $lang === 'ar') {
         $specs = [];
         foreach (($seo['specs'] ?? []) as $r) {
-            $specs[] = [$lang === 'ar' ? ($r[1] ?? $r[0]) : $r[0], $lang === 'ar' ? ($r[3] ?? $r[2]) : $r[2]];
+            if (!is_array($r)) {
+                continue;
+            }
+            if (count($r) >= 4) {
+                $specs[] = [$lang === 'ar' ? ($r[1] ?? $r[0]) : $r[0], $lang === 'ar' ? ($r[3] ?? $r[2]) : $r[2]];
+            } else {
+                $specs[] = [(string) ($r[0] ?? ''), (string) ($r[1] ?? '')];
+            }
         }
         $steps = [];
         foreach (($seo['steps'] ?? []) as $st) {
-            $steps[] = [$lang === 'ar' ? ($st[1] ?? $st[0]) : $st[0], $lang === 'ar' ? ($st[3] ?? $st[2]) : $st[2]];
+            if (!is_array($st)) {
+                continue;
+            }
+            if (count($st) >= 4) {
+                $steps[] = [$lang === 'ar' ? ($st[1] ?? $st[0]) : $st[0], $lang === 'ar' ? ($st[3] ?? $st[2]) : $st[2]];
+            } else {
+                $steps[] = [(string) ($st[0] ?? ''), (string) ($st[1] ?? '')];
+            }
         }
         $resolved = [
             'h1'         => loc($seo['h1'] ?? null) ?: item_name($it),
@@ -300,7 +317,8 @@ function sc_resolve_item_seo(array $it, array $seo): array
             'ideal_for'  => $seo['ideal_for'][$lang] ?? $seo['ideal_for']['en'] ?? [],
             'faqs'       => sc_resolve_faqs($seo['faqs'] ?? []),
         ];
-        return sc_enrich_item_seo($it, $seo, $resolved);
+        $enriched = sc_enrich_item_seo($it, $seo, $resolved);
+        return sc_cms_overlay_resolved_item_seo($itemId, $lang, $enriched, $isCustomItem);
     }
 
     // 2) Bespoke per-item translation in data/i18n/{lang}/items_seo.php
@@ -319,7 +337,8 @@ function sc_resolve_item_seo(array $it, array $seo): array
             'ideal_for'  => (array) ($custom['ideal_for'] ?? []),
             'faqs'       => sc_resolve_faqs($custom['faqs'] ?? []),
         ];
-        return sc_enrich_item_seo($it, $seo, $resolved);
+        $enriched = sc_enrich_item_seo($it, $seo, $resolved);
+        return sc_cms_overlay_resolved_item_seo($itemId, $lang, $enriched, $isCustomItem);
     }
 
     // 3) Smart localized group-aware generator from data/i18n/{lang}/item_templates.php
@@ -329,7 +348,8 @@ function sc_resolve_item_seo(array $it, array $seo): array
         if (is_callable($builder)) {
             $built = $builder($it, $seo);
             $built['faqs'] = sc_resolve_faqs($built['faqs'] ?? []);
-            return sc_enrich_item_seo($it, $seo, $built);
+            $enriched = sc_enrich_item_seo($it, $seo, $built);
+            return sc_cms_overlay_resolved_item_seo($itemId, $lang, $enriched, $isCustomItem);
         }
     }
 
@@ -346,5 +366,6 @@ function sc_resolve_item_seo(array $it, array $seo): array
         'ideal_for'  => [],
         'faqs'       => [],
     ];
-    return sc_enrich_item_seo($it, $seo, $resolved);
+    $enriched = sc_enrich_item_seo($it, $seo, $resolved);
+    return sc_cms_overlay_resolved_item_seo($itemId, $lang, $enriched, $isCustomItem);
 }

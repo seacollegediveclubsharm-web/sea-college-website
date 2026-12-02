@@ -57,7 +57,7 @@ AddDefaultCharset UTF-8
   RewriteRule ^$ - [G,L]
 
   # WAF: Block SQLi, XSS, Directory Traversal, Null-Byte & Remote File Inclusion in query string
-  RewriteCond %{QUERY_STRING} (\.\./|\.\.\\|%2e%2e|%00|<script|%3cscript|union.*select|concat\(|benchmark\(|base64_encode|mosConfig|GLOBALS\[|_REQUEST\[|php://|data://|expect://) [NC]
+  RewriteCond %{QUERY_STRING} (\.\./|\.\.\\|\.\.%2f|\.\.%5c|%2e%2e|%00|<script|%3cscript|union.*select|concat\(|benchmark\(|base64_encode|mosConfig|GLOBALS\[|_REQUEST\[|php://|data://|expect://|php%3a|data%3a|expect%3a) [NC]
   RewriteRule ^ - [F,L]
 
   # Prevent unauthorized third-party image/video hotlinking (allow empty referer, our domain, Google, Meta, Bing, Yandex, Tripadvisor)
@@ -68,6 +68,9 @@ AddDefaultCharset UTF-8
 
   # Google Tag Gateway (First-Party Mode -> *.fps.goog via allowlisted stateless proxy)
   RewriteRule ^s-(tm|aw|ga)(/.*)?$ handlers/gtg_proxy.php [E=no-gzip:1,L,QSA]
+
+  # Never execute scripts inside static assets/ (including uploads/ and PATH_INFO suffixes)
+  RewriteRule ^assets/.*\.(php|php[0-9]|phtml|pht|phps|phar|pl|py|cgi|sh|bash)(/|$) - [F,L,NC]
 
   # Fast-path static assets so images/CSS/JS never evaluate page rewrite regexes
   RewriteRule ^assets/ - [L]
@@ -128,6 +131,11 @@ AddDefaultCharset UTF-8
   # Enforce trailing slash on localized homepages (/ru -> /ru/) to match sitemap.php & canonical_url()
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)$ /$1/ [R=301,L,QSA]
 
+  # Website Admin Backend CMS (/admin, /admin/, /admin/<tab>, /admin.php -> admin.php; before slash-stripper so POSTs & trailing slashes never 301)
+  RewriteRule ^admin/?$ admin.php [L,QSA]
+  RewriteRule ^admin/([a-z0-9-]+)/?$ admin.php?tab=$1 [L,QSA]
+  RewriteRule ^admin\.php$ - [L]
+
   # Strip trailing slash on non-root, non-lang-home paths (/prices/ -> /prices) while excluding /st_tour/ & /product/ legacy handlers
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteCond %{REQUEST_URI} !^/(ru|it|pl|de|fr|ar|zh)/$
@@ -172,8 +180,8 @@ AddDefaultCharset UTF-8
   RewriteRule ^(?:product|st_tour)/?$ /services [R=301,L,QSA]
 </IfModule>
 
-# Block source/data/backup/archive files (while allowing dynamic Google CSV ad feeds in /feeds/ and PWA manifest.json)
-<FilesMatch "^(?!manifest\.json$|google-(dsa-page-feed|ad-customizer)(-(en|ru|it|pl|de|fr|ar|zh))?\.csv$).*\.(md|csv|log|sh|py|ini|lock|json|dist|gs|ipynb|sql|bak|old|orig|swp|env|yml|yaml|tar|gz|zip)$">
+# Block source/data/backup/archive/database files (while allowing dynamic Google CSV ad feeds in /feeds/ and PWA manifest.json)
+<FilesMatch "^(?!manifest\.json$|google-(dsa-page-feed|ad-customizer)(-(en|ru|it|pl|de|fr|ar|zh))?\.csv$).*\.(md|csv|log|sh|py|ini|lock|json|jsonl|sqlite|sqlite3|sqlite-wal|sqlite-shm|sqlite3-wal|sqlite3-shm|db|db-wal|db-shm|dist|gs|ipynb|sql|bak|old|orig|swp|env|yml|yaml|tar|gz|zip)$">
   Require all denied
 </FilesMatch>
 <FilesMatch "^(composer\.(json|lock)|package(-lock)?\.json|README\.md)$">

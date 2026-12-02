@@ -17,6 +17,12 @@ require_once __DIR__ . '/includes/bootstrap.php';
 require_once ROOT_DIR . '/includes/catalog_helpers.php';
 require_once ROOT_DIR . '/includes/guides_helpers.php';
 
+$rawReqPath = sc_request_path((string) ($_SERVER['REQUEST_URI'] ?? '/llms.txt'));
+if (preg_match('#^/en/(?:\.well-known/)?(llms(?:-full)?\.txt)$#i', $rawReqPath, $mEnLlms)) {
+    header('Location: ' . SITE_URL . sc_with_campaign_query('/' . $mEnLlms[1]), true, 301);
+    exit;
+}
+
 $catalog    = require ROOT_DIR . '/data/catalog.php';
 $hotelZones = require ROOT_DIR . '/data/hotel_zones.php';
 $guidesList = sc_load_guides();
@@ -42,7 +48,8 @@ $fmtEur = static function (mixed $price): string {
     return '€' . (($f == (int) $f) ? number_format((int) $f, 0, '.', ',') : number_format($f, 2, '.', ','));
 };
 
-$flatItems   = catalog_all_items($catalog);
+$flatItems   = array_filter(catalog_all_items($catalog), static fn(array $x): bool => empty($x['hidden']));
+$itemCount   = count($flatItems);
 $guideCount  = count($guidesList);
 $langCount   = count(SUPPORTED_LANGS);
 $coreUrlCnt  = 11 + $guideCount + 4 + count(array_filter($flatItems, static fn(array $x): bool => !empty($x['slug'])));
@@ -158,6 +165,11 @@ if (!$isFull) {
         'bundle-stars', 'bundle-super', 'bundle-mega', 'bundle-heros',
         'snork-ras-adult', 'speed-1h', 'speed-2h', 'speed-3h', 'private-1-5', 'private-6-10', 'private-11-15', 'private-16-20',
     ];
+    foreach ($flatItems as $cid => $cIt) {
+        if (!empty($cIt['is_custom']) && !in_array($cid, $flagshipIds, true)) {
+            $flagshipIds[] = (string) $cid;
+        }
+    }
     foreach ($flagshipIds as $fid) {
         if (!isset($flatItems[$fid])) {
             continue;
@@ -179,10 +191,10 @@ if (!$isFull) {
     $lines[] = '- Full Scuba Equipment Rental Set (certified divers without own gear): ' . $fmtEur($flatItems['eq-full']['price'] ?? 25) . '/day (100% included free in Intro Dives, Kids Courses, OWD & Saver Bundles)';
     $lines[] = '- Enriched Air Nitrox 32% (12L tank fill for certified Nitrox divers): ' . $fmtEur($flatItems['eq-12nx']['price'] ?? 8) . '/tank';
     $lines[] = '- Check-Dive Skip Rule: Certified divers with a logged dive within the last 6 months SKIP the check dive (>6m = €25 Check Dive; >12m = €50 Scuba Review).';
-    $lines[] = '- Complete 80-Item Localized Catalog, Full FAQ Hub & Resort Pickup Directory: ' . SITE_URL . page_link('/llms-full.txt');
+    $lines[] = '- Complete ' . $itemCount . '-Item Localized Catalog, Full FAQ Hub & Resort Pickup Directory: ' . SITE_URL . page_link('/llms-full.txt');
     $lines[] = '';
 } else {
-    $lines[] = '## Complete 80-Item Official EUR Catalog (`' . strtoupper($lang) . '`)';
+    $lines[] = '## Complete ' . $itemCount . '-Item Official EUR Catalog (`' . strtoupper($lang) . '`)';
     foreach ($catalog as $catKey => $cat) {
         $catTitle = loc($cat['label']);
         $hubLink  = !empty($cat['hub_slug']) ? (SITE_URL . page_link('/' . $cat['hub_slug'])) : (SITE_URL . page_link('/services'));
@@ -194,6 +206,9 @@ if (!$isFull) {
             $grpTitle = loc($group['title']);
             $lines[]  = '#### ' . $grpTitle;
             foreach ($group['items'] as $it) {
+                if (!empty($it['hidden'])) {
+                    continue;
+                }
                 $unitNote  = !empty($it['unit']) ? (' per ' . $it['unit']) : '';
                 $childNote = isset($it['child_price']) ? (' | Child: ' . $fmtEur($it['child_price'])) : '';
                 $saveNote  = !empty($it['save']) ? (' | Save ' . $fmtEur($it['save'])) : '';
@@ -236,6 +251,9 @@ $lines[] = '';
 $lines[] = '## 6 Complimentary Sharm El Sheikh Hotel Pickup Zones';
 $hotelsByZone = [];
 foreach (($hotelZones['hotels'] ?? []) as $h) {
+    if (!empty($h['hidden'])) {
+        continue;
+    }
     $zk = (string) ($h['zone'] ?? '');
     if ($zk !== '') {
         $hotelsByZone[$zk][] = (string) $h['name'] . (!empty($h['onsite']) ? ' (On-Site Dive Resort Base)' : '');

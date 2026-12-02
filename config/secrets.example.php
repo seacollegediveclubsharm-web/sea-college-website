@@ -42,4 +42,9 @@ return [
     // 7. SEO & AEO Search Intelligence Sync (php docs/gsc_semrush_sync.php)
     'SEMRUSH_API_KEY'          => '', // Semrush API v3 key for Position Tracking & Domain Organic sync
     'GSC_SERVICE_ACCOUNT_JSON' => '', // Absolute path or raw JSON of Google Cloud Service Account granted Viewer on https://seacollegediveclub.com/
+
+    // 8. Website Admin Backend CMS (/admin) & Instant EUR Price Sync
+    'ADMIN_PASSWORD_HASH' => '', // Bcrypt hash; set via: php docs/admin_passwd.php --set '<strong-password>' (or /admin initial setup)
+    'PRICE_SYNC_SECRET'   => '', // Optional raw Bearer token for /handlers/price_sync_webhook.php & /admin first-time setup gate
 ];
+

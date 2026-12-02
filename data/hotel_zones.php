@@ -6,7 +6,9 @@
  */
 declare(strict_types=1);
 
-return [
+require_once dirname(__DIR__) . '/includes/cms_bridge.php';
+
+return sc_cms_apply_hotel_zones([
     'zones' => [
         'montazah' => [
             'pickup' => '07:55–08:10',
@@ -166,6 +168,7 @@ return [
         ['name' => 'Grand Rotana Resort & Spa', 'zone' => 'montazah', 'kw' => 'جراند روتانا شرم الشيخ'],
         ['name' => 'Pyramisa Beach Resort Sharm El Sheikh', 'zone' => 'montazah', 'kw' => 'بيراميزا شرم الشيخ شاركس باي'],
         ['name' => 'DoubleTree by Hilton Sharks Bay Resort', 'zone' => 'montazah', 'kw' => 'دبل تري هيلتون شاركس باي'],
+        ['name' => 'Sharks Bay Oasis Hotel', 'zone' => 'montazah', 'kw' => 'sharks bay oasis hotel شاركس باي اواسيس شرم الشيخ'],
 
         // Zone 2: SOHO Square & White Knight
         ['name' => 'Savoy Sharm El Sheikh', 'zone' => 'soho', 'kw' => 'سافوي شرم الشيخ سوهو سكوير'],
@@ -197,8 +200,10 @@ return [
         ['name' => 'Steigenberger Alcazar', 'zone' => 'nabq', 'kw' => 'شتايجنبرجر الكازار نبق'],
         ['name' => 'Cleopatra Luxury Resort Sharm El Sheikh', 'zone' => 'nabq', 'kw' => 'كليوباترا لوكشري نبق'],
         ['name' => 'Charmillion Club Resort', 'zone' => 'nabq', 'kw' => 'شارمليون تشارمليون كلوب نبق'],
+        ['name' => 'Charmillion Sea Club Resort', 'zone' => 'nabq', 'kw' => 'charmillion sea club nabq شارمليون سي كلوب نبق'],
         ['name' => 'Charmillion Gardens Aqua Park', 'zone' => 'nabq', 'kw' => 'شارمليون جاردنز نبق'],
         ['name' => 'Charmillion Sea Life Resort', 'zone' => 'nabq', 'kw' => 'شارمليون سي لايف نبق'],
+        ['name' => 'Sea Beach Aqua Park Resort (Edge by Rotana)', 'zone' => 'nabq', 'kw' => 'sea beach hotel edge by rotana sharm el sheikh سي بيتش اكوا بارك ايدج روتانا نبق'],
         ['name' => 'Jaz Mirabel Beach Resort', 'zone' => 'nabq', 'kw' => 'جاز ميرابيل نبق'],
         ['name' => 'Pickalbatros Royal Moderna Sharm', 'zone' => 'nabq', 'kw' => 'الباتروس رويال مودرنا نبق'],
         ['name' => 'Pickalbatros Laguna Vista Aqua Park', 'zone' => 'nabq', 'kw' => 'الباتروس لاجونا فيستا نبق'],
@@ -212,6 +217,9 @@ return [
         ['name' => 'Rehana Royal Beach Resort & Aqua Park', 'zone' => 'nabq', 'kw' => 'ريحانة رويال بيتش نبق'],
 
         // Zone 5: Naama Bay
+        ['name' => 'Swissôtel Sharm El Sheikh', 'zone' => 'naama', 'kw' => 'swissotel sharm el sheikh سويس اوتيل سويس أوتيل شرم الشيخ خليج نعمة'],
+        ['name' => 'Pickalbatros Luxury Suites Resort', 'zone' => 'naama', 'kw' => 'pickalbatros luxury suites sharm el sheikh الباتروس لوكشري سويتس خليج نعمة'],
+        ['name' => 'Eden Rock Hotel', 'zone' => 'naama', 'kw' => 'eden rock hotel naama bay sharm el sheikh فندق ايدن روك خليج نعمة'],
         ['name' => 'Mövenpick Resort Sharm El Sheikh Naama Bay', 'zone' => 'naama', 'kw' => 'موفنبيك خليج نعمة شرم'],
         ['name' => 'Maritim Jolie Ville Resort & Casino', 'zone' => 'naama', 'kw' => 'ماريتيم جولي فيل نعمة باي'],
         ['name' => 'Fayrouz Resort Naama Bay', 'zone' => 'naama', 'kw' => 'فيروز ريزورت خليج نعمة'],
@@ -223,7 +231,7 @@ return [
         ['name' => 'Ghazala Beach & Ghazala Gardens', 'zone' => 'naama', 'kw' => 'غزالة بيتش غزالة جاردنز نعمة'],
         ['name' => 'Swiss Inn / Xperience Kiroseiz Premier', 'zone' => 'naama', 'kw' => 'كيروسيز نعمة باي'],
         ['name' => 'Lido Sharm Hotel Naama Bay', 'zone' => 'naama', 'kw' => 'ليدو شرم خليج نعمة'],
-        ['name' => 'Diar El Rabwa Resort & Apartments (Naama Bay)', 'zone' => 'naama', 'kw' => 'ديار الربوة شرم'],
+        ['name' => 'Diar El Rabwa Resort & Apartments (Naama Bay)', 'zone' => 'naama', 'kw' => 'diar el rabwa sharm ديار الربوة شرم خليج نعمة'],
         ['name' => 'Sunny Lakes Resort Naama Bay', 'zone' => 'naama', 'kw' => 'صني ليكس نعمة'],
         ['name' => 'Delta Sharm Resort & Apartments', 'zone' => 'hadaba', 'kw' => 'دلتا شرم ريزورت الهضبة'],
 
@@ -240,7 +248,11 @@ return [
         ['name' => 'Pickalbatros Aqua Park Sharm', 'zone' => 'hadaba', 'kw' => 'الباتروس اكوا بارك الهضبة'],
         ['name' => 'Monte Carlo Sharm Resort & Spa', 'zone' => 'hadaba', 'kw' => 'مونت كارلو شرم الهضبة'],
         ['name' => 'Dreams Beach Resort Sharm El Sheikh', 'zone' => 'hadaba', 'kw' => 'دريمز بيتش الهضبة'],
+        ['name' => 'Dreams Vacation Resort Sharm El Sheikh', 'zone' => 'hadaba', 'kw' => 'dreams vacation resort sharm el sheikh دريمز فاكيشن الهضبة'],
+        ['name' => 'Aida Hotel Sharm El Sheikh', 'zone' => 'hadaba', 'kw' => 'aida hotel sharm el sheikh فندق عايدة الهضبة'],
+        ['name' => 'Falcon Hills Hotel', 'zone' => 'hadaba', 'kw' => 'falcon hills hotel sharm el sheikh فالكون هيلز الهضبة'],
+        ['name' => 'Dive Inn Resort', 'zone' => 'hadaba', 'kw' => 'dive inn resort sharm dive in resort sharm el sheikh دايف ان ريزورت الهضبة'],
         ['name' => 'Renaissance Sharm El Sheikh Golden View Beach', 'zone' => 'hadaba', 'kw' => 'رينيسانس جولدن فيو الهضبة'],
         ['name' => 'Il Mercato Hotel & Spa', 'zone' => 'hadaba', 'kw' => 'ال ميركاتو الهضبة'],
     ],
-];
+]);

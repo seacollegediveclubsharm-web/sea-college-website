@@ -141,5 +141,5 @@ foreach ($page['schema'] ?? [] as $node) {
 }
 
 echo '<script type="application/ld+json">'
-    . json_encode(['@context' => 'https://schema.org', '@graph' => $sc_graph], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP)
+    . json_encode(['@context' => 'https://schema.org', '@graph' => $sc_graph], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG)
     . '</script>' . "\n";

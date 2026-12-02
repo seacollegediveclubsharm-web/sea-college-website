@@ -20,8 +20,8 @@ $catalog       = require ROOT_DIR . '/data/catalog.php';
 $seoAll        = is_file(ROOT_DIR . '/data/items_seo.php') ? (require ROOT_DIR . '/data/items_seo.php') : [];
 $itemGalleries = is_file(ROOT_DIR . '/data/item_galleries.php') ? (require ROOT_DIR . '/data/item_galleries.php') : [];
 
-$mode = strtolower(trim((string) ($_GET['mode'] ?? 'primary')));
-$includeAddons = (($_GET['include_addons'] ?? '') === '1');
+$mode = strtolower(sc_get_str('mode', 'primary'));
+$includeAddons = (sc_get_str('include_addons') === '1');
 
 $xmlEsc = static fn(string $s): string => htmlspecialchars($s, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
@@ -58,8 +58,11 @@ function sc_meta_segment_label(string $catKey, array $it): string
  */
 function sc_meta_is_advertisable(array $it, bool $includeAddons): bool
 {
+    if (!empty($it['hidden'])) {
+        return false;
+    }
     if ($includeAddons) {
-        return isset($it['price']) && is_numeric($it['price']) && (float) $it['price'] > 0 && !empty($it['slug']);
+        return isset($it['price']) && is_numeric($it['price']) && is_finite((float) $it['price']) && round((float) $it['price'], 2) >= 0.01 && !empty($it['slug']);
     }
     return sc_is_catalog_item($it);
 }
@@ -101,16 +104,27 @@ function sc_meta_localize_item(array $it, array $seoItem, string $langCode): arr
                 }
             }
         }
+        $cmsLoc = is_array($seoItem['_cms_i18n'][$langCode] ?? null) ? $seoItem['_cms_i18n'][$langCode] : [];
         $tr = $i18nCache[$langCode][$it['id']] ?? [];
-        if ($name === (string) ($it['name'] ?? '') && !empty($tr['h1'])) {
+        if (!empty($cmsLoc['h1']) && is_string($cmsLoc['h1'])) {
+            $name = (string) $cmsLoc['h1'];
+        } elseif ($name === (string) ($it['name'] ?? '') && !empty($tr['h1'])) {
             $name = (string) $tr['h1'];
         }
-        if ($desc === (string) ($it['desc'] ?? '') && !empty($tr['meta_desc'])) {
+        if (!empty($cmsLoc['meta_desc']) && is_string($cmsLoc['meta_desc'])) {
+            $desc = (string) $cmsLoc['meta_desc'];
+        } elseif ($desc === (string) ($it['desc'] ?? '') && !empty($tr['meta_desc'])) {
             $desc = (string) $tr['meta_desc'];
         }
     } else {
-        if ($desc === '' && !empty($seoItem['meta_desc'])) {
-            $desc = (string) $seoItem['meta_desc'];
+        $cmsEn = is_array($seoItem['_cms_i18n']['en'] ?? null) ? $seoItem['_cms_i18n']['en'] : [];
+        if (!empty($cmsEn['h1']) && is_string($cmsEn['h1'])) {
+            $name = (string) $cmsEn['h1'];
+        }
+        if (!empty($cmsEn['meta_desc']) && is_string($cmsEn['meta_desc'])) {
+            $desc = (string) $cmsEn['meta_desc'];
+        } elseif ($desc === '' && !empty($seoItem['meta_desc'])) {
+            $desc = is_array($seoItem['meta_desc']) ? (string) ($seoItem['meta_desc']['en'] ?? '') : (string) $seoItem['meta_desc'];
         }
     }
 
@@ -239,7 +253,7 @@ foreach ($catalog as $catKey => $cat) {
                 ? $itemGalleries[$id]['photos']
                 : (is_array($itemGalleries[$id] ?? null) ? $itemGalleries[$id] : []);
             foreach ($galPhotos as $gEntry) {
-                $gSrc = is_array($gEntry) ? (string) ($gEntry['src'] ?? '') : (string) $gEntry;
+                $gSrc = is_array($gEntry) ? sc_cms_str($gEntry['src'] ?? '') : sc_cms_str($gEntry);
                 if ($gSrc === '' || str_ends_with(strtolower($gSrc), '.mp4')) {
                     continue;
                 }
