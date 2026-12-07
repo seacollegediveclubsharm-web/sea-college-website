@@ -744,6 +744,7 @@ $csrfToken = csrf_token();
                 <button type="button" class="btn btn-sm" id="admHzBtn_future" onclick="setAdminResHorizon('future')">🔵 القادمة (المستقبلية)</button>
                 <button type="button" class="btn btn-sm" id="admHzBtn_past" onclick="setAdminResHorizon('past')">⚪ السابقة (الأرشيف)</button>
                 <input type="date" class="inp" style="width:148px" id="resDateFilter" onchange="if(this.value)setAdminResHorizon('day_sheet', this.value)">
+                <button type="button" class="btn btn-sm" style="background:rgba(245,158,11,0.18);border:1px solid rgba(245,158,11,0.45);color:#fde68a" onclick="adminRunDeduplicate()">🧹 دمج الحجوزات المكررة</button>
                 <button type="button" class="btn btn-sm btn-gold" onclick="exportAdminSheetCsv()">⬇️ تصدير الشيت CSV</button>
               </div>
             </div>
@@ -752,10 +753,11 @@ $csrfToken = csrf_token();
               <select class="inp" style="width:140px" id="resMonthFilter" onchange="loadVouchersPage(1)">
                 <option value="ALL">📅 كل الشهور</option>
               </select>
-              <select class="inp" style="width:165px" id="resStateFilter" onchange="loadVouchersPage(1)">
+              <select class="inp" style="width:215px" id="resStateFilter" onchange="loadVouchersPage(1)">
                 <option value="ALL">كل الحالات (All)</option>
                 <option value="EXECUTED">✅ منفذ (EXECUTED)</option>
                 <option value="OPEN_REST">💵 عليه باقي (Open Rest)</option>
+                <option value="UNVERIFIED_DEPOSIT">⚠️ عربون بدون إيصال محاسب</option>
                 <option value="CANCELLED">❌ ملغي (CANCELLED)</option>
                 <option value="LIVE_ONLY">⚡ حجوزات التطبيق الحية</option>
               </select>
@@ -2028,12 +2030,14 @@ async function loadVouchersPage(page = 1) {
   const tl = data.timeline_summary || {};
   const sumBar = document.getElementById('vouchersSummaryBar');
   if (sumBar) {
+    const unverCnt = Number(s.unverified_count || 0);
+    const unverEgp = Number(s.unverified_deposit_egp || 0);
     sumBar.innerHTML = `
       <div class="kpi-card clickable" onclick="setAdminResHorizon('current')"><div class="kpi-lbl">🟢 رحلات اليوم (${esc(data.ref_today || '')})</div><div class="kpi-val">${Number(tl.cur_cnt || 0).toLocaleString()} <span style="font-size:12px;color:var(--muted)">(${Number(tl.cur_pax || 0)} PAX)</span></div></div>
       <div class="kpi-card clickable" onclick="setAdminResHorizon('future')"><div class="kpi-lbl">🔵 الرحلات القادمة (المستقبلية)</div><div class="kpi-val">${Number(tl.fut_cnt || 0).toLocaleString()} <span style="font-size:12px;color:var(--muted)">(${Number(tl.fut_pax || 0)} PAX)</span></div></div>
       <div class="kpi-card clickable" onclick="setAdminResHorizon('past')"><div class="kpi-lbl">⚪ الرحلات السابقة (${esc(tl.latest_past_date || '')})</div><div class="kpi-val">${Number(tl.past_cnt || 0).toLocaleString()} <span style="font-size:12px;color:var(--muted)">(${Number(tl.past_pax || 0).toLocaleString()} PAX)</span></div></div>
       <div class="kpi-card"><div class="kpi-lbl">PAX الفلتر (Adl/CH/Inf)</div><div class="kpi-val">${Number(s.adl||0)}+${Number(s.ch||0)}+${Number(s.inf||0)} = ${Number(s.total_pax || 0).toLocaleString()}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">الأنشطة (Snk/1-Int/2-Int/Div)</div><div class="kpi-val" style="font-size:16px">${Number(s.snk||0)} / ${Number(s.intro1||0)} / ${Number(s.intro2||0)} / ${Number(s.diver||0)}</div></div>
+      <div class="kpi-card clickable" style="${unverCnt > 0 ? 'border-color:rgba(245,158,11,0.6);background:rgba(245,158,11,0.1)' : ''}" onclick="document.getElementById('resStateFilter').value='UNVERIFIED_DEPOSIT';setAdminResHorizon('all')"><div class="kpi-lbl">🏦 مؤكد بالخزينة / ⚠️ بدون إيصال</div><div class="kpi-val" style="font-size:15px"><span style="color:#34d399">${Number(s.verified_paid_egp || 0).toLocaleString()}</span> / <span style="color:${unverCnt > 0 ? '#fbbf24' : 'var(--muted)'}">${unverEgp.toLocaleString()} (${unverCnt})</span></div></div>
       <div class="kpi-card"><div class="kpi-lbl">الإيراد / المتبقي (Rest EGP)</div><div class="kpi-val" style="font-size:16px">${Number(s.total_rev_egp || 0).toLocaleString()} / <span style="color:#fda4af">${Number(s.total_rest_egp || 0).toLocaleString()}</span></div></div>
     `;
   }
@@ -2058,12 +2062,13 @@ function renderVoucherRows(rows) {
   const numTd = (v) => Number(v || 0) > 0 ? `<td style="text-align:center;font-weight:800">${Number(v)}</td>` : `<td style="text-align:center;color:rgba(148,163,184,0.35)">·</td>`;
   document.getElementById('resTbody').innerHTML = (rows || []).map(r => {
     const isCancel = String(r.booking_state || '').startsWith('CANCEL');
+    const isUnver = Boolean(r.is_deposit_unverified);
     const restDisp = r.rest_sheet_display || (Number(r.rest_egp_equiv || 0) > 0.5 ? `${Number(r.rest_egp_equiv).toLocaleString()} LE` : 'PAID');
     const roomGuest = (r.divers_names && r.divers_names !== r.room_no)
       ? `${r.room_no ? '#' + r.room_no + ' · ' : ''}${r.divers_names}`
       : (r.room_no || r.divers_names || '—');
     return `
-      <tr style="${isCancel ? 'background:rgba(239,68,68,0.14)' : ''}">
+      <tr style="${isCancel ? 'background:rgba(239,68,68,0.14)' : (isUnver ? 'background:rgba(245,158,11,0.11)' : '')}">
         <td><code>${esc(r.voucher_no)}</code></td>
         <td style="white-space:nowrap">${esc(r.trip_date)}${r.weekday_ar ? `<div style="font-size:10px;color:var(--muted)">${esc(r.weekday_ar)}</div>` : ''}</td>
         ${numTd(r.adults)}
@@ -2078,15 +2083,107 @@ function renderVoucherRows(rows) {
         ${numTd(r.intro1_pax)}
         ${numTd(r.intro2_pax)}
         ${numTd(r.dives_pax)}
-        <td style="text-align:center;font-weight:800;white-space:nowrap;color:${restDisp === 'PAID' ? '#34d399' : '#fda4af'}">${esc(restDisp)}</td>
+        <td style="text-align:center;font-weight:800;white-space:nowrap;color:${isUnver ? '#fbbf24' : (restDisp === 'PAID' ? '#34d399' : '#fda4af')}">${esc(restDisp)}</td>
         <td style="text-align:center;font-weight:800;color:#7dd3fc">${esc(r.executor_display || r.executor || r.vessel_code || '—')}</td>
         <td style="text-align:center"><span class="pill">${esc(r.sales_display || r.sales_rep || r.seller_username || 'DIRECT')}</span></td>
-        <td style="font-size:11.5px;color:#fde68a">${esc(r.notes_sheet_display || '—')}</td>
+        <td style="font-size:11.5px;color:${isUnver ? '#fbbf24;font-weight:800' : '#fde68a'}">${esc(r.notes_sheet_display || '—')}</td>
         <td><span class="pill ${!isCancel?'pill-ok':'pill-off'}">${esc(r.booking_state)}</span></td>
-        <td><button class="btn btn-sm btn-primary" onclick='openResModal(${r.id})'>✏️ تعديل</button></td>
+        <td style="white-space:nowrap;display:flex;gap:4px">
+          ${isUnver ? `<button class="btn btn-sm btn-gold" onclick='openAdminVerifyDepositModal(${r.id})'>🏦 إيصال خزينة</button>` : ''}
+          <button class="btn btn-sm btn-primary" onclick='openResModal(${r.id})'>✏️ تعديل</button>
+        </td>
       </tr>
     `;
   }).join('');
+}
+
+function openAdminVerifyDepositModal(id) {
+  const pool = [...VOUCHERS_CACHE, ...(STATE?.recent_vouchers || []), ...(ONLINE_HUB_DATA?.confirmed_sales || [])];
+  const r = pool.find(x => Number(x.id) === Number(id));
+  if (!r) return;
+  const claimed = Math.round(Number(r.deposit_claimed_egp || r.desk_paid_egp || r.deposit_egp_equiv || 0));
+  openModal(`🏦 تأكيد استلام عربون الفوتشر بالخزينة: ${r.voucher_no}`, `
+    <div style="padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);margin-bottom:12px;font-size:12.5px">
+      <div><strong>العميل:</strong> ${esc(r.divers_names || '—')} • <strong>الرحلة:</strong> ${esc(r.trip_name || '—')} (${esc(r.trip_date)})</div>
+      <div><strong>البائع:</strong> ${esc(r.sales_display || r.sales_rep || '—')} • <strong>العربون المعلن بدون إيصال:</strong> <span style="color:#fde68a;font-weight:900">${claimed.toLocaleString()} ج.م</span></div>
+    </div>
+    <form onsubmit="submitAdminVerifyDeposit(event, ${r.id})" style="display:grid;gap:10px">
+      <div>
+        <label class="lbl">قرار الخزينة والمحاسبة *</label>
+        <select class="inp" id="adm_dep_dec" onchange="document.getElementById('adm_dep_safe_box').style.display=this.value==='VERIFY_SAFE'?'grid':'none'">
+          <option value="VERIFY_SAFE">✅ تأكيد استلام المبلغ فعلياً وإصدار إيصال خزينة (#TR-...)</option>
+          <option value="REJECT_TO_REST">❌ المبلغ لم يصل للخزينة — إلغاء العربون وتحويله إلى الباقي (Rest)</option>
+        </select>
+      </div>
+      <div id="adm_dep_safe_box" class="grid-2">
+        <div><label class="lbl">الخزينة / البنك المستلم *</label>
+          <select class="inp" id="adm_dep_safe">
+            <option value="SAFE_CYRENE">SAFE_CYRENE (خزينة سيرين)</option>
+            <option value="SAFE_JETTY">SAFE_JETTY (خزينة السقالة)</option>
+            <option value="BANK_CIB">BANK_CIB (بنك CIB / إنستا باي)</option>
+            <option value="BANK_QNB">BANK_QNB (بنك QNB / فيزا POS)</option>
+            <option value="SAFE_MAIN">SAFE_MAIN (الخزينة الرئيسية)</option>
+          </select>
+        </div>
+        <div><label class="lbl">طريقة الدفع *</label>
+          <select class="inp" id="adm_dep_mth">
+            <option value="CASH_SAFE">CASH_SAFE (نقدي)</option>
+            <option value="INSTAPAY">INSTAPAY (إنستا باي)</option>
+            <option value="BANK_TRANSFER">BANK_TRANSFER (تحويل بنكي)</option>
+            <option value="VISA_POS">VISA_POS (ماكينة فيزا)</option>
+            <option value="ONLINE_GATEWAY">ONLINE_GATEWAY (أونلاين)</option>
+          </select>
+        </div>
+        <div><label class="lbl">المبلغ المستلم فعلياً (EGP) *</label><input type="number" step="0.01" class="inp" id="adm_dep_amt" value="${claimed > 0 ? claimed : Number(r.estimated_revenue_egp || 0)}"></div>
+        <div><label class="lbl">رقم إيصال الاستلام / مرجع البنك * (إلزامي)</label><input class="inp" id="adm_dep_ref" value="${esc(r.deposit_evidence_ref || '')}" placeholder="مثال: إيصال #412 أو INSTA-8841"></div>
+      </div>
+      <div><label class="lbl">ملاحظات المحاسبة</label><input class="inp" id="adm_dep_notes" placeholder="تم مطابقة المبلغ وإيداعه بالخزينة"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+        <button type="submit" class="btn btn-gold">🏦 اعتماد قرار الخزينة وحفظ الدليل</button>
+      </div>
+    </form>
+  `);
+}
+
+async function submitAdminVerifyDeposit(ev, id) {
+  ev.preventDefault();
+  const decision = document.getElementById('adm_dep_dec').value;
+  const evidence_ref = document.getElementById('adm_dep_ref')?.value.trim() || '';
+  if (decision === 'VERIFY_SAFE' && !evidence_ref) {
+    toast('يرجى إدخال رقم إيصال الاستلام أو مرجع التحويل البنكي كدليل إلزامي', true);
+    return;
+  }
+  try {
+    const res = await apiPost('verify_reservation_deposit', {
+      id,
+      decision,
+      safe_code: document.getElementById('adm_dep_safe')?.value || 'SAFE_CYRENE',
+      payment_method: document.getElementById('adm_dep_mth')?.value || 'CASH_SAFE',
+      received_amount: parseFloat(document.getElementById('adm_dep_amt')?.value || '0'),
+      currency: 'EGP',
+      evidence_ref,
+      notes: document.getElementById('adm_dep_notes')?.value || ''
+    });
+    closeModal();
+    toast(decision === 'REJECT_TO_REST'
+      ? `⚠️ تم إلغاء العربون غير المستلم وتحويل ${Number(res.new_rest_egp||0).toLocaleString()} ج.م إلى الباقي`
+      : `✅ تم إصدار إيصال الخزينة ${res.receipt_no} بنجاح!`);
+    await loadVouchersPage(1);
+    await loadPortal();
+  } catch (err) {
+    toast(err.message || 'فشل اعتماد قرار الخزينة', true);
+  }
+}
+
+async function adminRunDeduplicate() {
+  try {
+    const res = await apiPost('deduplicate_reservations', {});
+    toast(`🧹 تم فحص الحجوزات: دمج ${res.merged_count || 0} حجز مكرر!`);
+    await loadVouchersPage(1);
+    await loadPortal();
+  } catch (err) {
+    toast(err.message || 'فشل دمج الحجوزات المكررة', true);
+  }
 }
 
 function openResModal(id) {

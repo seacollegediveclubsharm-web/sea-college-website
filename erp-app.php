@@ -849,11 +849,102 @@ $csrf = csrf_token();
           </select>
         </div>
       </div>
+      <div style="grid-column:1/-1;display:grid;grid-template-columns:1.1fr 1fr;gap:8px;padding:9px 11px;border-radius:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.32);">
+        <div>
+          <label style="color:#fde68a;font-size:11.5px;font-weight:800;">🏦 جهة استلام العربون • Where Was Deposit Paid?</label>
+          <select id="fbkDepMethod">
+            <option value="HELD_BY_SELLER">👤 مع المندوب (Held by Seller — Pending Handover)</option>
+            <option value="SAFE_CYRENE">🏦 خزينة فرع سيرين (Cyrene Safe)</option>
+            <option value="SAFE_JETTY">⚓ خزينة السقالة (Jetty Safe)</option>
+            <option value="INSTAPAY">📱 إنستا باي / تحويل بنكي (InstaPay / Bank)</option>
+            <option value="VISA_POS">💳 ماكينة فيزا (VISA POS Slip)</option>
+            <option value="ONLINE_GATEWAY">🌐 دفع أونلاين (Online Payment)</option>
+          </select>
+        </div>
+        <div>
+          <label style="color:#fde68a;font-size:11.5px;font-weight:800;">🧾 رقم إيصال / مرجع التحويل • Slip / Transfer Ref #</label>
+          <input type="text" id="fbkDepRef" placeholder="اختياري للمندوب • يلزم لتأكيد المحاسب">
+        </div>
+        <div style="grid-column:1/-1;font-size:11px;color:#fcd34d;">
+          ⚠️ <b>رقابة الخزينة:</b> أي عربون يظهر بالشيت كـ (عربون غير مؤكد بدون إيصال) حتى يؤكد المحاسب استلامه الفعلي بالخزينة أو البنك.
+        </div>
+      </div>
       <div id="fbkGuestSummary" style="grid-column:1/-1;padding:11px 13px;border-radius:11px;background:rgba(0,210,255,0.09);border:1px solid rgba(0,210,255,0.35);font-size:12.5px;line-height:1.55;"></div>
       <div id="fbkResultBox" style="display:none;grid-column:1/-1;padding:12px;border-radius:12px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.45);text-align:center;"></div>
       <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;">
         <button type="button" class="btn" onclick="document.getElementById('fastBookModal').style.display='none'">Close</button>
         <button type="submit" id="fbkSubmitBtn" class="btn btn-primary" style="padding:11px 18px;font-size:14px;font-weight:900;">🎫 تأكيد الحجز وإصدار الباركود • Confirm Booking</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Accountant / Treasury Official Deposit Receipt Verification Modal (ERP v3.10) -->
+<div id="depositVerifyModal" class="modal-backdrop">
+  <div class="card" style="width:100%;max-width:580px;max-height:92vh;overflow-y:auto;border-color:rgba(245,158,11,0.5);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="font-size:16px;color:#fde68a;" id="depVerTitle">🏦 تأكيد استلام العربون بالخزينة وإصدار إيصال محاسبي</h3>
+      <button type="button" class="btn" onclick="document.getElementById('depositVerifyModal').style.display='none'">✕</button>
+    </div>
+    <div id="depVerInfoBox" style="padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);font-size:12.5px;margin-bottom:12px;line-height:1.6;"></div>
+    <form onsubmit="submitVerifyDepositForm(event)" class="grid grid-2" style="gap:10px;">
+      <input type="hidden" id="depVerVid" value="">
+      <div style="grid-column:1/-1;">
+        <label style="font-weight:800;color:#fde68a;">⚖️ قرار المحاسب / أمين الخزينة • Treasury Decision *</label>
+        <select id="depVerDecision" onchange="toggleDepositVerifyFields()">
+          <option value="VERIFY_SAFE">✅ تأكيد استلام المبلغ فعلياً بالخزينة/البنك وإصدار إيصال رسمي (#TR-...)</option>
+          <option value="REJECT_TO_REST">❌ لم يتم استلام المبلغ بالخزينة — إلغاء العربون وتحويل كامل المبلغ إلى الباقي (Rest)</option>
+        </select>
+      </div>
+      <div id="depVerSafeFields" style="grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div>
+          <label>🏦 الخزينة أو الحساب البنكي المستلم • Target Safe / Bank *</label>
+          <select id="depVerSafeCode">
+            <option value="SAFE_CYRENE">🏦 خزينة فرع سيرين (SAFE_CYRENE)</option>
+            <option value="SAFE_JETTY">⚓ خزينة السقالة (SAFE_JETTY)</option>
+            <option value="BANK_CIB">🏛️ بنك CIB / إنستا باي (BANK_CIB)</option>
+            <option value="BANK_QNB">🏛️ بنك QNB / ماكينة POS (BANK_QNB)</option>
+            <option value="SAFE_MAIN">🔐 الخزينة الرئيسية للإدارة (SAFE_MAIN)</option>
+          </select>
+        </div>
+        <div>
+          <label>💳 طريقة الدفع الفعلية • Payment Method *</label>
+          <select id="depVerMethod">
+            <option value="CASH_SAFE">💵 نقدي بالخزينة (Cash in Safe)</option>
+            <option value="INSTAPAY">📱 إنستا باي (InstaPay Transfer)</option>
+            <option value="BANK_TRANSFER">🏛️ تحويل بنكي (Bank Transfer)</option>
+            <option value="VISA_POS">💳 ماكينة فيزا (VISA / MasterCard POS)</option>
+            <option value="ONLINE_GATEWAY">🌐 بوابة دفع أونلاين (Online Gateway)</option>
+          </select>
+        </div>
+        <div>
+          <label>💵 المبلغ المستلم فعلياً • Actual Received Amount *</label>
+          <div style="display:flex;gap:6px;">
+            <input type="number" step="0.01" min="0.01" id="depVerAmount" value="0">
+            <select id="depVerCurrency" style="width:94px;">
+              <option value="EGP">EGP</option>
+              <option value="EUR">EUR</option>
+              <option value="USD">USD</option>
+              <option value="GBP">GBP</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label style="color:#6ee7b7;font-weight:800;">🧾 رقم الدليل / إيصال الاستلام / مرجع البنك * (إلزامي)</label>
+          <input type="text" id="depVerEvidenceRef" placeholder="مثال: إيصال دفتر #412 أو INSTA-99281">
+        </div>
+        <div>
+          <label>👤 مستلم من (المندوب / الضيف) • Collected From</label>
+          <input type="text" id="depVerCollectedFrom" placeholder="e.g. FADY / WEBSITE / Guest Direct">
+        </div>
+        <div>
+          <label>📝 ملاحظات المحاسبة • Accounting Note</label>
+          <input type="text" id="depVerNotes" placeholder="تم مطابقة المبلغ وإيداعه بالخزينة">
+        </div>
+      </div>
+      <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
+        <button type="button" class="btn" onclick="document.getElementById('depositVerifyModal').style.display='none'">إلغاء / Cancel</button>
+        <button type="submit" class="btn btn-emerald" id="depVerSubmitBtn">🏦 اعتماد قرار الخزينة وحفظ الدليل المحاسبي</button>
       </div>
     </form>
   </div>
@@ -4093,7 +4184,11 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
 
 function renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust) {
   const wf = String(v.workflow_status || v.boarding_status || 'CONFIRMED');
+  const canVerifyDep = !isSalesRepUser() && hasPerm('gl.view_all_ledgers', 'safe.record_tx', 'bi.view_executive');
   const btns = [];
+  if (v.is_deposit_unverified && canVerifyDep) {
+    btns.push(`<button type="button" class="btn btn-amber" style="padding:3px 7px;font-size:10.5px;font-weight:900;" title="${ar ? 'تأكيد استلام العربون بالخزينة وإصدار إيصال محاسبي' : 'Verify Deposit Receipt in Treasury'}" onclick="openVerifyDepositModal(${Number(v.id)})">🏦 ${ar ? 'إيصال خزينة' : 'Verify Safe'}</button>`);
+  }
   if (wf === 'AWAITING_SELLER_CONFIRM') {
     btns.push(`<button type="button" class="btn btn-emerald" style="padding:3px 7px;font-size:10.5px;" onclick="sellerConfirmBooking(${Number(v.id)})">✅ ${ar ? 'تأكيد' : 'Confirm'}</button>`);
   }
@@ -4133,7 +4228,8 @@ function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust) {
         const restEgp = Number(v.rest_egp_equiv || 0);
         const isCancel = v.row_style === 'CANCELLED' || String(v.booking_state || '').startsWith('CANCEL');
         const needsMe = wf === 'AWAITING_SELLER_CONFIRM';
-        const isDone = !isCancel && (v.boarding_status === 'BOARDED' || v.boarding_status === 'EXECUTED' || v.time_bucket === 'PAST') && restEgp <= 0.5;
+        const isUnverDep = Boolean(v.is_deposit_unverified);
+        const isDone = !isCancel && !isUnverDep && (v.boarding_status === 'BOARDED' || v.boarding_status === 'EXECUTED' || v.time_bucket === 'PAST') && restEgp <= 0.5;
         const timePill = v.time_bucket === 'CURRENT'
           ? (ar ? '🟢 اليوم' : '🟢 Today')
           : (v.time_bucket === 'FUTURE' ? (ar ? '🔵 قادمة' : '🔵 Future') : (ar ? '⚪ سابقة' : '⚪ Past'));
@@ -4143,11 +4239,12 @@ function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust) {
         if (int2 > 0) actBits.push(`2-Intro: ${int2}`);
         if (divP > 0) actBits.push(`Diver: ${divP}`);
         return `
-          <div class="trip-mobile-card" style="border-color:${isCancel ? 'rgba(239,68,68,0.6)' : (needsMe ? '#f59e0b' : (isDone ? 'rgba(16,185,129,0.5)' : 'var(--border)'))};background:${isCancel ? 'rgba(127,29,29,0.22)' : (needsMe ? 'rgba(245,158,11,0.12)' : 'rgba(11,34,57,0.94)')};">
+          <div class="trip-mobile-card" style="border-color:${isCancel ? 'rgba(239,68,68,0.6)' : (isUnverDep ? '#f59e0b' : (needsMe ? '#f59e0b' : (isDone ? 'rgba(16,185,129,0.5)' : 'var(--border)')))};background:${isCancel ? 'rgba(127,29,29,0.22)' : (isUnverDep ? 'rgba(245,158,11,0.11)' : (needsMe ? 'rgba(245,158,11,0.12)' : 'rgba(11,34,57,0.94)'))};">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
               <span style="font-size:13.5px;font-weight:900;color:var(--cyan);">🎫 Vou: ${esc(v.voucher_no)}</span>
               <div style="display:flex;gap:4px;align-items:center;">
                 <span class="pill" style="font-size:10.5px;">${timePill} • ${esc(v.trip_date)}${v.weekday_ar ? ' ' + esc(v.weekday_ar) : ''}</span>
+                ${isUnverDep ? `<span class="pill" style="border-color:#f59e0b;color:#fde68a;">⚠️ ${ar ? 'عربون بدون إيصال' : 'Unverified Deposit'}</span>` : ''}
                 ${isCancel ? `<span class="pill" style="border-color:#ef4444;color:#fca5a5;">❌ CANCEL</span>` : ''}
               </div>
             </div>
@@ -4166,8 +4263,8 @@ function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust) {
               <span style="color:#cbd5e1;">🏷️ Sales: <b>${esc(v.sales_display || v.sales_rep || '—')}</b></span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid rgba(148,163,184,0.14);font-size:12.5px;">
-              <span>📝 NOTS: <b style="color:#fde68a;">${esc(v.notes_sheet_display || '—')}</b></span>
-              <span class="${restEgp > 0.5 && !String(v.rest_sheet_display || '').includes('PAID') ? 'neg' : 'pos'}" style="font-weight:900;font-size:13.5px;">Rest: ${esc(v.rest_sheet_display || 'PAID')}</span>
+              <span>📝 NOTS: <b style="color:${isUnverDep ? '#fbbf24' : '#fde68a'};">${esc(v.notes_sheet_display || '—')}</b></span>
+              <span class="${isUnverDep ? '' : (restEgp > 0.5 && !String(v.rest_sheet_display || '').includes('PAID') ? 'neg' : 'pos')}" style="font-weight:900;font-size:13.5px;${isUnverDep ? 'color:#fbbf24;' : ''}">Rest: ${esc(v.rest_sheet_display || 'PAID')}</span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
               <span style="font-size:11px;color:#93c5fd;">${v.guest_account_username ? `🔐 @${esc(v.guest_account_username)}` : ''}</span>
@@ -4205,12 +4302,13 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
         ? 'res-row-awaiting'
         : (v.row_style === 'OUTSIDE_B2B' ? 'res-row-b2b' : (v.row_style === 'ONLINE' ? 'res-row-online' : '')));
     const restStr = String(v.rest_sheet_display || 'PAID');
-    const isPaid = restStr === 'PAID';
+    const isUnver = Boolean(v.is_deposit_unverified);
+    const isPaid = restStr === 'PAID' && !isUnver;
     const roomTitle = v.guest_name && v.guest_name !== v.room_no
       ? `${v.room_no ? '#' + v.room_no + ' · ' : ''}${v.guest_name}`
       : (v.room_no || v.guest_name || '—');
     return `
-      <tr class="${rowCls}">
+      <tr class="${rowCls}" style="${isUnver ? 'background:rgba(245,158,11,0.11);' : ''}">
         <td style="font-weight:900;white-space:nowrap;color:${v.row_style === 'CANCELLED' ? '#fca5a5' : 'var(--cyan)'};">
           ${esc(v.voucher_no)}
           ${v.row_style === 'CANCELLED' ? `<span class="pill" style="padding:0 5px;font-size:9.5px;border-color:#ef4444;color:#fca5a5;">CANCEL</span>` : ''}
@@ -4228,10 +4326,10 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
         ${numCell(v.intro1_pax)}
         ${numCell(v.intro2_pax)}
         ${numCell(v.dives_pax)}
-        <td class="c-center" style="font-weight:900;white-space:nowrap;color:${isPaid ? '#34d399' : '#fda4af'};">${esc(restStr)}</td>
+        <td class="c-center" style="font-weight:900;white-space:nowrap;color:${isUnver ? '#fbbf24' : (isPaid ? '#34d399' : '#fda4af')};">${esc(restStr)}</td>
         <td class="c-center" style="font-weight:800;color:#7dd3fc;white-space:nowrap;">${esc(v.executor_display || '—')}</td>
         <td class="c-center" style="font-weight:800;white-space:nowrap;">${esc(v.sales_display || '—')}</td>
-        <td style="font-size:11px;color:#fde68a;max-width:170px;">${esc(v.notes_sheet_display || '—')}</td>
+        <td style="font-size:11px;color:${isUnver ? '#fbbf24;font-weight:800' : '#fde68a'};max-width:190px;">${esc(v.notes_sheet_display || '—')}</td>
         <td style="white-space:nowrap;"><div style="display:flex;gap:3px;flex-wrap:nowrap;">${renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust)}</div></td>
       </tr>
     `;
@@ -4302,7 +4400,7 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
             <td class="c-center" style="color:#6ee7b7;">${fmt(tot.intro2)}</td>
             <td class="c-center" style="color:#6ee7b7;">${fmt(tot.diver)}</td>
             <td class="c-center neg">${fmt(tot.rest_egp)} LE</td>
-            <td colspan="4" style="color:#a7f3d0;">💵 ${ar ? 'مدفوع مقدم:' : 'Desk/Deposit Paid:'} ${fmt(tot.paid_egp)} LE • ${ar ? 'إجمالي الإيراد:' : 'Est. Rev:'} ${fmt(tot.rev_egp)} LE</td>
+            <td colspan="4" style="color:#a7f3d0;">✅ ${ar ? 'مؤكد بالخزينة:' : 'Verified Safe:'} ${fmt(tot.verified_paid_egp ?? tot.paid_egp)} LE${Number(tot.unverified_deposit_egp || 0) > 0.5 ? ` • <span style="color:#fbbf24;">⚠️ ${ar ? 'عربون بدون إيصال:' : 'Unverified:'} ${fmt(tot.unverified_deposit_egp)} LE</span>` : ''} • ${ar ? 'إيراد:' : 'Rev:'} ${fmt(tot.rev_egp)} LE</td>
           </tr>
         </tfoot>
       </table>
@@ -4496,6 +4594,33 @@ function renderVouchersOps(ar) {
       </button>
     </div>
 
+    <!-- Unverified Deposit & Anti-Duplication Alert Bar (ERP v3.10) -->
+    ${((data.global_unverified_alert && Number(data.global_unverified_alert.count || 0) > 0) || !sellerOnlyView) ? `
+      <div class="card" style="margin-bottom:10px;padding:10px 13px;background:${(data.global_unverified_alert && Number(data.global_unverified_alert.count || 0) > 0) ? 'rgba(245,158,11,0.14)' : 'rgba(14,165,233,0.08)'};border-color:${(data.global_unverified_alert && Number(data.global_unverified_alert.count || 0) > 0) ? 'rgba(245,158,11,0.48)' : 'var(--border)'};display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="font-size:12.5px;line-height:1.5;">
+          ${(data.global_unverified_alert && Number(data.global_unverified_alert.count || 0) > 0)
+            ? `<b style="color:#fde68a;">⚠️ ${ar ? 'تنبيه رقابة الخزينة والمحاسبة:' : 'Treasury & Accounting Audit Alert:'}</b>
+               <span style="color:#fef3c7;">${ar
+                 ? `يوجد <b>${fmt(data.global_unverified_alert.count)}</b> حجز بمبالغ عربون/مدفوع معلنة (<b>${fmt(data.global_unverified_alert.amount_egp)} ج.م</b>) بدون إيصال استلام من المحاسب!`
+                 : `<b>${fmt(data.global_unverified_alert.count)}</b> reservation(s) claim <b>${fmt(data.global_unverified_alert.amount_egp)} EGP</b> paid deposit with NO Accountant Treasury Receipt!`}</span>`
+            : `<b style="color:#6ee7b7;">🛡️ ${ar ? 'رقابة الخزينة ومنع تكرار الحجوزات نشطة:' : 'Treasury Receipt Audit & Anti-Duplication Active:'}</b>
+               <span style="color:var(--muted);">${ar ? 'جميع مبالغ العربون مؤكدة بإيصالات، ومنع تكرار حجوزات نفس العميل مفعل.' : 'All claimed deposits verified & online client/activity deduplication active.'}</span>`}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${(data.global_unverified_alert && Number(data.global_unverified_alert.count || 0) > 0) ? `
+            <button type="button" class="btn btn-amber" style="padding:5px 10px;font-size:11.5px;font-weight:900;" onclick="STATE.resState='UNVERIFIED_DEPOSIT';reloadReservationsSheet({horizon:'all', date:'', state:'UNVERIFIED_DEPOSIT', page:1})">
+              🏦 ${ar ? 'مراجعة العربون بدون إيصال' : 'Review Unverified Deposits'} (${fmt(data.global_unverified_alert.count)})
+            </button>
+          ` : ''}
+          ${!sellerOnlyView && hasPerm('bi.view_executive', 'gl.view_all_ledgers', 'ops.view_manifests', 'crm.manage_leads_ads') ? `
+            <button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;" onclick="runDeduplicateReservations()">
+              🧹 ${ar ? 'دمج الحجوزات المكررة' : 'Merge Duplicate Bookings'}
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    ` : ''}
+
     <!-- Date Navigator, Recent Operating Dates Strip & Sheet Mode Toolbar -->
     <div class="card" style="margin-bottom:12px;padding:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
@@ -4545,6 +4670,7 @@ function renderVouchersOps(ar) {
           <option value="ALL" ${STATE.resState === 'ALL' ? 'selected' : ''}>${ar ? 'كل الحالات (شامل الملغي)' : 'All Statuses (incl. Cancel)'}</option>
           <option value="EXECUTED" ${STATE.resState === 'EXECUTED' ? 'selected' : ''}>✅ ${ar ? 'المنفذ والمؤكد فقط' : 'Active / Executed Only'}</option>
           <option value="OPEN_REST" ${STATE.resState === 'OPEN_REST' ? 'selected' : ''}>💵 ${ar ? 'عليه باقي للتحصيل (Rest)' : 'Has Open Rest Due'}</option>
+          <option value="UNVERIFIED_DEPOSIT" ${STATE.resState === 'UNVERIFIED_DEPOSIT' ? 'selected' : ''}>⚠️ ${ar ? 'عربون بدون إيصال محاسب' : 'Unverified Deposit (No Receipt)'}</option>
           <option value="CANCELLED" ${STATE.resState === 'CANCELLED' ? 'selected' : ''}>❌ ${ar ? 'الملغي فقط (CANCEL)' : 'Cancelled Only'}</option>
         </select>
         ${(hz === 'past' || hz === 'all' || hz === 'future') && (data.available_months || []).length ? `
@@ -4568,7 +4694,9 @@ function renderVouchersOps(ar) {
           🤿 Snk: <b>${fmt(tot.snk)}</b> | 1-Intro: <b>${fmt(tot.intro1)}</b> | 2-Intro: <b>${fmt(tot.intro2)}</b> | Diver: <b>${fmt(tot.diver)}</b>
         </div>
         <div>
-          💵 ${ar ? 'مدفوع:' : 'Paid:'} <b class="pos">${fmt(tot.paid_egp)} LE</b> • Rest: <b class="${Number(tot.rest_egp || 0) > 0.5 ? 'neg' : 'pos'}">${fmt(tot.rest_egp)} LE</b>
+          ✅ ${ar ? 'مؤكد بالخزينة:' : 'Verified Safe:'} <b class="pos">${fmt(tot.verified_paid_egp ?? tot.paid_egp)} LE</b>
+          ${Number(tot.unverified_deposit_egp || 0) > 0.5 ? ` • <span style="color:#fbbf24;font-weight:900;">⚠️ ${ar ? 'عربون بدون إيصال:' : 'Unverified:'} ${fmt(tot.unverified_deposit_egp)} LE</span>` : ''}
+          • Rest: <b class="${Number(tot.rest_egp || 0) > 0.5 ? 'neg' : 'pos'}">${fmt(tot.rest_egp)} LE</b>
         </div>
       </div>
     </div>
@@ -4589,6 +4717,90 @@ function renderVouchersOps(ar) {
       </div>
     ` : ''}
   `;
+}
+
+let CURRENT_VERIFY_DEP_VOUCHER = null;
+function openVerifyDepositModal(id) {
+  const sheetList = (STATE.resSheetData && STATE.resSheetData.rows) || [];
+  const wsList = (STATE.ws && STATE.ws.vouchers) || [];
+  const onlList = (STATE.onlineHub && STATE.onlineHub.confirmed_sales) || [];
+  const v = [...sheetList, ...wsList, ...onlList].find((x) => Number(x.id) === Number(id));
+  if (!v) return;
+  CURRENT_VERIFY_DEP_VOUCHER = v;
+  const claimedEgp = Math.round(Number(v.deposit_claimed_egp || v.paid_egp_equiv || v.deposit_egp_equiv || 0));
+  document.getElementById('depVerVid').value = String(v.id);
+  document.getElementById('depVerDecision').value = 'VERIFY_SAFE';
+  document.getElementById('depVerAmount').value = String(claimedEgp > 0 ? claimedEgp : Number(v.gross_amount_egp || 0));
+  document.getElementById('depVerCurrency').value = 'EGP';
+  document.getElementById('depVerEvidenceRef').value = v.deposit_evidence_ref || '';
+  document.getElementById('depVerCollectedFrom').value = v.sales_display || v.sales_rep || 'GUEST_DIRECT';
+  document.getElementById('depVerNotes').value = '';
+  const mth = String(v.deposit_payment_method || '').toUpperCase();
+  if (mth === 'SAFE_JETTY') document.getElementById('depVerSafeCode').value = 'SAFE_JETTY';
+  else if (mth === 'INSTAPAY' || mth === 'BANK_TRANSFER') document.getElementById('depVerSafeCode').value = 'BANK_CIB';
+  else if (mth === 'VISA_POS') document.getElementById('depVerSafeCode').value = 'BANK_QNB';
+  else document.getElementById('depVerSafeCode').value = 'SAFE_CYRENE';
+
+  document.getElementById('depVerInfoBox').innerHTML = `
+    <div>🎫 <b>Voucher:</b> <code>${esc(v.voucher_no)}</code> • <b>Trip:</b> ${esc(v.trip_name || '—')} (${esc(v.trip_date)})</div>
+    <div>👤 <b>Guest:</b> ${esc(v.guest_name || v.divers_names || '—')} • 🏨 <b>Hotel:</b> ${esc(v.hotel_name || '—')} ${v.room_no ? '#' + esc(v.room_no) : ''}</div>
+    <div>🏷️ <b>Seller / Channel:</b> ${esc(v.sales_display || v.sales_rep || '—')} ${v.deposit_payment_method ? `• <b>Declared Method:</b> ${esc(v.deposit_payment_method)}` : ''}</div>
+    <div style="margin-top:4px;color:#fde68a;font-weight:900;">⚠️ المبلغ المعلن كعربون/مدفوع بدون إيصال محاسب: ${fmt(claimedEgp)} EGP (من إجمالي ${fmt(v.gross_amount_egp || v.estimated_revenue_egp || claimedEgp)} EGP)</div>
+  `;
+  toggleDepositVerifyFields();
+  document.getElementById('depositVerifyModal').style.display = 'flex';
+}
+
+function toggleDepositVerifyFields() {
+  const dec = document.getElementById('depVerDecision').value;
+  const box = document.getElementById('depVerSafeFields');
+  if (box) box.style.display = dec === 'VERIFY_SAFE' ? 'grid' : 'none';
+}
+
+async function submitVerifyDepositForm(e) {
+  e.preventDefault();
+  const decision = document.getElementById('depVerDecision').value;
+  const evid = document.getElementById('depVerEvidenceRef').value.trim();
+  if (decision === 'VERIFY_SAFE' && !evid) {
+    alert(STATE.lang === 'ar' ? 'يرجى إدخال رقم إيصال الاستلام أو مرجع التحويل البنكي كدليل محاسبي إلزامي!' : 'Please enter the Treasury Receipt / Bank Transfer Reference # as mandatory accounting evidence!');
+    return;
+  }
+  const res = await apiPost({
+    action: 'verify_reservation_deposit',
+    id: Number(document.getElementById('depVerVid').value),
+    decision,
+    safe_code: document.getElementById('depVerSafeCode').value,
+    payment_method: document.getElementById('depVerMethod').value,
+    received_amount: Number(document.getElementById('depVerAmount').value || 0),
+    currency: document.getElementById('depVerCurrency').value,
+    evidence_ref: evid,
+    collected_from: document.getElementById('depVerCollectedFrom').value.trim(),
+    notes: document.getElementById('depVerNotes').value.trim()
+  });
+  if (!res || !res.ok) {
+    alert((res && res.error) || 'Failed to verify deposit');
+    return;
+  }
+  document.getElementById('depositVerifyModal').style.display = 'none';
+  if (res.decision === 'REJECT_TO_REST') {
+    showToast(`⚠️ Deposit on ${res.voucher_no} marked NOT received — ${fmt(res.new_rest_egp)} EGP moved back to Rest!`);
+  } else {
+    showToast(`✅ Treasury Receipt ${res.receipt_no} issued for ${res.voucher_no} (${fmt(res.verified_amount_egp)} EGP in ${res.safe_code})!`);
+  }
+  await loadUserData();
+}
+
+async function runDeduplicateReservations() {
+  const ar = STATE.lang === 'ar';
+  const res = await apiPost({ action: 'deduplicate_reservations' });
+  if (!res || !res.ok) {
+    alert((res && res.error) || 'Deduplication failed');
+    return;
+  }
+  showToast(ar
+    ? `🧹 تم فحص الحجوزات: دمج ${res.merged_count || 0} حجز مكرر وتحديث حالة العربون!`
+    : `🧹 Deduplication complete: merged ${res.merged_count || 0} duplicate reservation(s)!`);
+  await loadUserData();
 }
 
 async function promptAndSendGuestLoginEmail(voucherNo, guestUsername, currentEmail = '') {
@@ -4841,6 +5053,20 @@ function renderNewVoucherForm(ar) {
             <select id="nvRestCurr" style="max-width:92px;"><option value="EUR">EUR</option><option value="USD">USD</option><option value="GBP">GBP</option><option value="EGP">EGP</option></select>
           </div>
         </div>
+        <div>
+          <label>${ar ? '🏦 جهة استلام العربون • Deposit Where?' : 'Deposit Held / Paid Where?'}</label>
+          <select id="nvDepMethod">
+            <option value="HELD_BY_SELLER">${ar ? '👤 مع البائع (لم يسلم للخزينة بعد)' : 'Held by Seller (Pending Safe)'}</option>
+            <option value="SAFE_CYRENE">${ar ? '🏦 خزينة فرع سيرين' : 'Cyrene Safe'}</option>
+            <option value="SAFE_JETTY">${ar ? '⚓ خزينة السقالة' : 'Jetty Safe'}</option>
+            <option value="INSTAPAY">${ar ? '📱 إنستا باي / بنك' : 'InstaPay / Bank'}</option>
+            <option value="VISA_POS">${ar ? '💳 ماكينة فيزا POS' : 'VISA POS'}</option>
+          </select>
+        </div>
+        <div>
+          <label>${ar ? '🧾 رقم إيصال / مرجع العربون' : 'Deposit Receipt / Transfer Ref #'}</label>
+          <input type="text" id="nvDepRef" placeholder="${ar ? 'اختياري (يؤكده المحاسب)' : 'Optional slip/transfer ref'}">
+        </div>
         <div style="grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;padding:9px 11px;border-radius:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.32);">
           <div>
             <label style="color:#fde68a;">🎁 ${ar ? 'نوع الخصم' : 'Discount Type'}</label>
@@ -4872,6 +5098,7 @@ async function submitNewVoucher(e) {
   const tripDt = document.getElementById('nvDate').value;
   const payload = {
     action: 'create_voucher',
+    deduplicate_client_activity: 1,
     guest_name: document.getElementById('nvGuest').value,
     trip_date: tripDt,
     hotel_name: document.getElementById('nvHotel').value,
@@ -4884,6 +5111,8 @@ async function submitNewVoucher(e) {
     infants: document.getElementById('nvInf') ? document.getElementById('nvInf').value : 0,
     deposit_amount: document.getElementById('nvDepAmt') ? Number(document.getElementById('nvDepAmt').value || 0) : 0,
     deposit_currency: document.getElementById('nvDepCurr') ? document.getElementById('nvDepCurr').value : 'EGP',
+    deposit_payment_method: document.getElementById('nvDepMethod') ? document.getElementById('nvDepMethod').value : 'HELD_BY_SELLER',
+    deposit_evidence_ref: document.getElementById('nvDepRef') ? document.getElementById('nvDepRef').value.trim() : '',
     rest_amount: Number(document.getElementById('nvRest').value || 0),
     rest_currency: document.getElementById('nvRestCurr') ? document.getElementById('nvRestCurr').value : 'EUR',
     executor: document.getElementById('nvExecutor') ? document.getElementById('nvExecutor').value.trim() : '',
@@ -4904,7 +5133,9 @@ async function submitNewVoucher(e) {
   }
   const res = await apiPost(payload);
   if (res.ok) {
-    showToast(`Issued ${res.voucher_no} (${res.qr_token})!`);
+    showToast(res.deduplicated
+      ? `♻️ Reused existing reservation ${res.voucher_no} (prevented duplicate booking for same guest & trip)!`
+      : `Issued ${res.voucher_no} (${res.qr_token})!`);
     STATE.activeTab = 'vouchers_ops';
     STATE.resHorizon = 'day_sheet';
     STATE.resDate = tripDt;
@@ -6915,6 +7146,7 @@ async function submitFastBookForm(e) {
     const activeSaf = isSafariPitchItem(CURRENT_FBK_ITEM) ? getActiveSafariSpecFromState() : null;
     const payload = {
       action: 'create_voucher',
+      deduplicate_client_activity: 1,
       guest_name: guestName,
       guest_phone: guestPhone,
       guest_email: guestEmail,
@@ -6934,6 +7166,8 @@ async function submitFastBookForm(e) {
       discount_reason: document.getElementById('fbkDiscReason') ? document.getElementById('fbkDiscReason').value.trim() : '',
       deposit_amount: depNow,
       deposit_currency: cur,
+      deposit_payment_method: document.getElementById('fbkDepMethod') ? document.getElementById('fbkDepMethod').value : 'HELD_BY_SELLER',
+      deposit_evidence_ref: document.getElementById('fbkDepRef') ? document.getElementById('fbkDepRef').value.trim() : '',
       rest_amount: restLater,
       rest_currency: restCurr
     };

@@ -1521,7 +1521,12 @@ function sc_crm_issue_voucher_from_lead(PDO $pdo, string $eventIdOrId, array $ov
     $people   = max(1, (int) ($overrides['people'] ?? $lead['people'] ?? 1));
     $hotel    = trim((string) ($overrides['hotel'] ?? $lead['hotel'] ?? 'Online Direct'));
     $roomNo   = trim((string) ($overrides['room_no'] ?? $lead['room_no'] ?? ''));
-    $tripName = substr(trim((string) ($overrides['trip_name'] ?? $lead['interest_items'] ?? 'Website Booking')), 0, 120);
+    $rawTName = trim((string) ($overrides['trip_name'] ?? $lead['interest_items'] ?? 'Website Booking'));
+    if (function_exists('sc_erp_scrub_utf8')) {
+        $rawTName = sc_erp_scrub_utf8($rawTName);
+    }
+    $rawTName = trim((string) preg_replace('/^(?:(?:re|fwd?|aw)\s*:\s*)+/iu', '', $rawTName));
+    $tripName = mb_substr($rawTName !== '' ? $rawTName : 'Website Booking', 0, 120, 'UTF-8');
     $eur      = max(0.0, (float) ($overrides['estimated_eur'] ?? $lead['estimated_eur'] ?? 0.0));
     $effEur   = $eur > 0.0 ? $eur : round(55.0 * $people, 2);
 
@@ -1536,9 +1541,28 @@ function sc_crm_issue_voucher_from_lead(PDO $pdo, string $eventIdOrId, array $ov
     $profEgp = round($revEgp - $cogsEgp, 2);
     $qrTok   = 'QR-' . strtoupper(substr(hash('sha256', $voNo . ':' . $eventId), 0, 12));
 
-    $chkV = $pdo->prepare('SELECT id FROM reservations_fact WHERE voucher_no = ? LIMIT 1');
+    $chkV = $pdo->prepare('SELECT id, voucher_no, qr_token FROM reservations_fact WHERE voucher_no = ? LIMIT 1');
     $chkV->execute([$voNo]);
-    $existingVid = (int) ($chkV->fetchColumn() ?: 0);
+    $existingRow = $chkV->fetch();
+    $existingVid = (int) ($existingRow['id'] ?? 0);
+    if ($existingVid === 0 && function_exists('sc_erp_find_existing_client_activity_reservation')) {
+        $dupMatch = sc_erp_find_existing_client_activity_reservation($pdo, [
+            'trip_date'   => $tripDt,
+            'guest_name'  => (string) ($lead['guest_name'] ?? ''),
+            'guest_phone' => (string) ($lead['phone'] ?? ''),
+            'guest_email' => (string) ($lead['email'] ?? ''),
+            'trip_name'   => $tripName,
+            'notes'       => (string) ($lead['notes'] ?? ''),
+            'is_online'   => true,
+        ]);
+        if ($dupMatch) {
+            $existingVid = (int) $dupMatch['id'];
+            $voNo        = (string) $dupMatch['voucher_no'];
+            if (!empty($dupMatch['qr_token'])) {
+                $qrTok = (string) $dupMatch['qr_token'];
+            }
+        }
+    }
 
     $sellerUser = trim((string) ($lead['seller_username'] ?? ''));
     $seller     = ($sellerUser !== '' && function_exists('sc_erp_resolve_seller')) ? sc_erp_resolve_seller($pdo, $sellerUser) : null;
@@ -1576,13 +1600,13 @@ function sc_crm_issue_voucher_from_lead(PDO $pdo, string $eventIdOrId, array $ov
              (voucher_no, qr_token, trip_date, period_week, period_month, period_quarter, period_year,
               branch_code, channel, hotel_name, pickup_zone, room_no, nationality, pickup_time,
               trip_name, product_category, adults, children, infants, total_pax,
-              snork_pax, intro1_pax, intro2_pax, dives_pax, divers_names,
+              snork_pax, intro1_pax, intro2_pax, dives_pax, divers_names, guest_phone, guest_email,
               sales_rep, executor, client_agency, rest_egp, rest_usd, rest_eur, rest_gbp, rest_egp_equiv,
               estimated_revenue_egp, estimated_cogs_egp, estimated_profit_egp, vessel_code,
               boarding_status, payment_status, source_file,
               seller_type, seller_username, seller_commission_egp, commission_type, commission_status,
               booked_adults, booked_children, booked_infants, booked_total_egp, workflow_stage)
-             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?,?,?,?, 0,0,0,?,?, ?,?,?, 0,0,?,0,?, ?,?,?, ?,?,?,?, ?,?,?,?,?, ?,?,?,?,?)'
+             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?,?,?,?, 0,0,0,?,?,?,?, ?,?,?, 0,0,?,0,?, ?,?,?, ?,?,?,?, ?,?,?,?,?, ?,?,?,?,?)'
         );
         $vStmt->execute([
             $voNo, $qrTok, $tripDt, $wk, $mo, $qr, $yr,
@@ -1596,8 +1620,11 @@ function sc_crm_issue_voucher_from_lead(PDO $pdo, string $eventIdOrId, array $ov
             $tripName !== '' ? $tripName : 'Website Booking',
             'WEBSITE_DIRECT_BOOKING',
             $people, 0, 0, $people,
-            $people, (string) ($lead['guest_name'] ?? 'Guest'),
-            $seller ? (string) $seller['rep_scope'] : 'ONLINE_WEBSITE',
+            $people,
+            function_exists('sc_erp_scrub_utf8') ? sc_erp_scrub_utf8((string) ($lead['guest_name'] ?? 'Guest')) : (string) ($lead['guest_name'] ?? 'Guest'),
+            (string) ($lead['phone'] ?? ''),
+            (string) ($lead['email'] ?? ''),
+            $seller ? (string) $seller['rep_scope'] : 'WEBSITE',
             'SEA COLLEGE',
             'WEBSITE_DIRECT',
             $effEur, $revEgp,
@@ -1812,6 +1839,7 @@ function sc_crm_mark_lead_or_voucher_paid(PDO $pdo, array $spec, string $actor =
     }
 
     // If explicitly settling from CRM `mark_paid` and linked voucher is still `OPEN_REST`, settle it in reservations_fact
+    // while flagging `deposit_verification_status = 'PENDING_ACCOUNTANT'` until verified with a Treasury Receipt!
     if ($voNo !== '' && empty($spec['from_cashier_hook'])) {
         $vSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? LIMIT 1');
         $vSt->execute([$voNo]);
@@ -1823,12 +1851,16 @@ function sc_crm_mark_lead_or_voucher_paid(PDO $pdo, array $spec, string $actor =
             $pdo->prepare(
                 "UPDATE reservations_fact
                  SET rest_egp = 0, rest_usd = 0, rest_eur = 0, rest_gbp = 0, rest_egp_equiv = 0,
+                     deposit_egp_equiv = CASE WHEN deposit_egp_equiv > 0 THEN deposit_egp_equiv ELSE ? END,
+                     desk_paid_egp = CASE WHEN desk_paid_egp > 0 THEN desk_paid_egp ELSE ? END,
                      actual_paid_total_egp = CASE WHEN actual_paid_total_egp > 0 THEN actual_paid_total_egp ELSE ? END,
                      payment_status = 'SETTLED',
                      workflow_stage = 'COMPLETED_SETTLED',
+                     deposit_verification_status = CASE WHEN deposit_receipt_no != '' THEN 'VERIFIED_SAFE' ELSE 'PENDING_ACCOUNTANT' END,
+                     deposit_payment_method = CASE WHEN deposit_payment_method != '' THEN deposit_payment_method ELSE 'CRM_MARKED_PAID' END,
                      commission_status = CASE WHEN seller_username != '' AND commission_type != 'NONE' THEN 'EARNED_UNPAID' ELSE commission_status END
                  WHERE id = ?"
-            )->execute([$totEgp, (int) $vRow['id']]);
+            )->execute([$totEgp, $totEgp, $totEgp, (int) $vRow['id']]);
 
             $pdo->prepare(
                 "UPDATE seller_commissions_ledger

@@ -75,12 +75,19 @@ function sc_erp_ensure_v3_extensions(PDO $pdo): void
         'discount_currency'    => "TEXT NOT NULL DEFAULT 'EUR'",
         'discount_egp'           => 'REAL NOT NULL DEFAULT 0',
         'discount_reason'        => "TEXT NOT NULL DEFAULT ''",
-        'guest_phone'            => "TEXT NOT NULL DEFAULT ''",
-        'guest_email'            => "TEXT NOT NULL DEFAULT ''",
-        'guest_account_username' => "TEXT NOT NULL DEFAULT ''",
-        'safari_breakdown_json'  => "TEXT NOT NULL DEFAULT ''",
-        'online_hub_source'      => "TEXT NOT NULL DEFAULT ''",
-        'online_seller_account'  => "TEXT NOT NULL DEFAULT ''",
+        'guest_phone'                 => "TEXT NOT NULL DEFAULT ''",
+        'guest_email'                 => "TEXT NOT NULL DEFAULT ''",
+        'guest_account_username'      => "TEXT NOT NULL DEFAULT ''",
+        'safari_breakdown_json'       => "TEXT NOT NULL DEFAULT ''",
+        'online_hub_source'           => "TEXT NOT NULL DEFAULT ''",
+        'online_seller_account'       => "TEXT NOT NULL DEFAULT ''",
+        'deposit_verification_status' => "TEXT NOT NULL DEFAULT 'NONE'",
+        'deposit_receipt_no'          => "TEXT NOT NULL DEFAULT ''",
+        'deposit_safe_code'           => "TEXT NOT NULL DEFAULT ''",
+        'deposit_payment_method'      => "TEXT NOT NULL DEFAULT ''",
+        'deposit_evidence_ref'        => "TEXT NOT NULL DEFAULT ''",
+        'deposit_verified_by'         => "TEXT NOT NULL DEFAULT ''",
+        'deposit_verified_at'         => "TEXT NOT NULL DEFAULT ''",
     ];
     foreach ($resAddCols as $col => $ddl) {
         if (!isset($haveResCols[$col])) {
@@ -415,7 +422,27 @@ function sc_erp_ensure_v3_extensions(PDO $pdo): void
             recorded_by TEXT NOT NULL DEFAULT 'SYSTEM',
             created_at TEXT NOT NULL
         );
-        CREATE INDEX IF NOT EXISTS idx_fpt_entity_date ON financial_party_transactions(entity_type, entity_code, tx_date, id);"
+        CREATE INDEX IF NOT EXISTS idx_fpt_entity_date ON financial_party_transactions(entity_type, entity_code, tx_date, id);
+        CREATE TABLE IF NOT EXISTS reservation_deposit_receipts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            receipt_no TEXT NOT NULL UNIQUE,
+            reservation_id INTEGER NOT NULL,
+            voucher_no TEXT NOT NULL,
+            action_kind TEXT NOT NULL DEFAULT 'VERIFY_SAFE',
+            safe_code TEXT NOT NULL DEFAULT 'SAFE_CYRENE',
+            payment_method TEXT NOT NULL DEFAULT 'CASH_SAFE',
+            currency TEXT NOT NULL DEFAULT 'EGP',
+            orig_amount REAL NOT NULL DEFAULT 0,
+            fx_rate REAL NOT NULL DEFAULT 1.0,
+            amount_egp REAL NOT NULL DEFAULT 0,
+            evidence_ref TEXT NOT NULL DEFAULT '',
+            collected_from TEXT NOT NULL DEFAULT '',
+            verified_by_username TEXT NOT NULL DEFAULT '',
+            verified_by_name TEXT NOT NULL DEFAULT '',
+            verified_at TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_rdr_vo ON reservation_deposit_receipts(voucher_no, id DESC);"
     );
 
     sc_erp_seed_default_inbox_messages($pdo);
@@ -429,6 +456,7 @@ function sc_erp_ensure_v3_extensions(PDO $pdo): void
     sc_erp_seed_staff_bonuses_allowances($pdo);
     sc_erp_ensure_online_seller_v37($pdo);
     sc_erp_ensure_admin_portal_v38($pdo);
+    sc_erp_ensure_dedup_and_deposit_verification_v310($pdo);
 }
 
 /**
@@ -4540,9 +4568,11 @@ function sc_erp_build_online_sales_hub(PDO $pdo, string $monthFilter = 'ALL', st
                 nationality, trip_name, unified_trip_code, adults, children, infants, total_pax,
                 divers_names, guest_phone, guest_email, guest_account_username,
                 sales_rep, client_agency, source_file, seller_type, online_hub_source, online_seller_account,
-                deposit_egp_equiv, collected_rest_egp, rest_egp_equiv,
+                deposit_egp_equiv, desk_paid_egp, collected_rest_egp, rest_egp_equiv,
                 estimated_revenue_egp, actual_paid_total_egp, supplier_cost_egp, estimated_cogs_egp,
-                boarding_status, payment_status, booking_state, workflow_stage
+                boarding_status, payment_status, booking_state, workflow_stage,
+                deposit_verification_status, deposit_receipt_no, deposit_safe_code, deposit_payment_method,
+                deposit_evidence_ref, deposit_verified_by, deposit_verified_at
          FROM reservations_fact
          WHERE {$whereOnl} {$extraSql}
          ORDER BY CASE WHEN source_file IN ('LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB') THEN 0 ELSE 1 END,
@@ -4569,11 +4599,17 @@ function sc_erp_build_online_sales_hub(PDO $pdo, string $monthFilter = 'ALL', st
     $totPax       = 0;
     $totRevEgp    = 0.0;
     $totPaidEgp   = 0.0;
+    $totVerPaid   = 0.0;
+    $totUnverDep  = 0.0;
     $totRestEgp   = 0.0;
     $totCostEgp   = 0.0;
     $confirmedOut = [];
 
     foreach ($allOnlineRows as $r) {
+        $r['trip_name']    = sc_erp_scrub_utf8((string) ($r['trip_name'] ?? ''));
+        $r['divers_names'] = sc_erp_scrub_utf8((string) ($r['divers_names'] ?? ''));
+        $r['hotel_name']   = sc_erp_scrub_utf8((string) ($r['hotel_name'] ?? ''));
+
         $bState = strtoupper((string) ($r['booking_state'] ?? 'EXECUTED'));
         if (str_starts_with($bState, 'CANCEL')) {
             $cancelCount++;
@@ -4587,9 +4623,9 @@ function sc_erp_build_online_sales_hub(PDO $pdo, string $monthFilter = 'ALL', st
 
         $paid = round((float) ($r['deposit_egp_equiv'] ?? 0.0) + (float) ($r['collected_rest_egp'] ?? 0.0), 2);
         $rest = round((float) ($r['rest_egp_equiv'] ?? 0.0), 2);
-        $gross = round((float) (($r['actual_paid_total_egp'] ?? 0) > 0
-            ? $r['actual_paid_total_egp']
-            : (($r['estimated_revenue_egp'] ?? 0) > 0 ? $r['estimated_revenue_egp'] : ($paid + $rest))), 2);
+        $gross = round((float) (($r['estimated_revenue_egp'] ?? 0) > 0
+            ? $r['estimated_revenue_egp']
+            : (($r['actual_paid_total_egp'] ?? 0) > 0 ? $r['actual_paid_total_egp'] : ($paid + $rest))), 2);
 
         // Historical audited ONLINE rows with 0 open rest were settled in safe/VISA
         $isLive = in_array((string) ($r['source_file'] ?? ''), ['LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB', 'LIVE_MOBILE_APP', 'SELLER_SHARE_LINK'], true);
@@ -4598,6 +4634,14 @@ function sc_erp_build_online_sales_hub(PDO $pdo, string $monthFilter = 'ALL', st
         } elseif ($isLive && $paid <= 0.0 && strtoupper((string) ($r['payment_status'] ?? '')) === 'PAID') {
             $paid = $gross;
             $rest = 0.0;
+        }
+
+        $verSt = strtoupper((string) ($r['deposit_verification_status'] ?? 'NONE'));
+        $isUnver = $isLive && $paid > 0.5 && $verSt !== 'VERIFIED_SAFE' && empty($r['deposit_receipt_no']);
+        if ($isUnver) {
+            $totUnverDep = round($totUnverDep + $paid, 2);
+        } else {
+            $totVerPaid = round($totVerPaid + $paid, 2);
         }
 
         $cost = round((float) (($r['supplier_cost_egp'] ?? 0) > 0 ? $r['supplier_cost_egp'] : ($r['estimated_cogs_egp'] ?? 0.0)), 2);
@@ -4622,17 +4666,18 @@ function sc_erp_build_online_sales_hub(PDO $pdo, string $monthFilter = 'ALL', st
         $hubBuckets[$hCode]['open_rest_egp']      = round($hubBuckets[$hCode]['open_rest_egp'] + $rest, 2);
 
         if (count($confirmedOut) < 200) {
-            $r['online_hub_code']  = $hCode;
-            $r['online_hub_icon']  = $hMeta['icon'];
-            $r['online_hub_en']    = $hMeta['short_en'];
-            $r['online_hub_ar']    = $hMeta['short_ar'];
-            $r['guest_name']       = (string) ($r['divers_names'] ?? '');
-            $r['gross_egp']        = $gross;
-            $r['gross_eur_equiv']  = round($gross / $eurRate, 2);
-            $r['paid_egp']         = $paid;
-            $r['open_rest_egp']    = $rest;
-            $r['is_live_online']   = $isLive;
-            $confirmedOut[]        = $r;
+            $r['online_hub_code']       = $hCode;
+            $r['online_hub_icon']       = $hMeta['icon'];
+            $r['online_hub_en']         = $hMeta['short_en'];
+            $r['online_hub_ar']         = $hMeta['short_ar'];
+            $r['guest_name']            = (string) ($r['divers_names'] ?? '');
+            $r['gross_egp']             = $gross;
+            $r['gross_eur_equiv']       = round($gross / $eurRate, 2);
+            $r['paid_egp']              = $paid;
+            $r['open_rest_egp']         = $rest;
+            $r['is_live_online']        = $isLive;
+            $r['is_deposit_unverified'] = $isUnver;
+            $confirmedOut[]             = $r;
         }
     }
 
@@ -4759,7 +4804,7 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
     $infants  = max(0, (int) ($in['infants'] ?? 0));
     $totalPax = $adults + $children + $infants;
 
-    $prodCodeInput = trim((string) ($in['product_code'] ?? ''));
+    $prodCodeInput = trim((string) ($in['product_code'] ?? $in['trip_code'] ?? ''));
     $tripTextInput = trim((string) ($in['trip_name'] ?? ($existingLead['interest_items'] ?? '')));
     $masterTrip    = sc_erp_lookup_unified_trip($pdo, $prodCodeInput !== '' ? $prodCodeInput : $tripTextInput);
 
@@ -4845,29 +4890,59 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
         $pickupTime = '08:00';
     }
 
-    // Determine Voucher Number (reuse existing `WEB-*` / `ONL-*` if confirming an existing lead/voucher, else issue new)
+    // Determine Voucher Number (reuse existing `WEB-*` / `ONL-*` if confirming an existing lead/voucher OR matching same client + activity!)
     $voNo = trim((string) ($in['voucher_no'] ?? ($existingLead['linked_voucher_no'] ?? '')));
+    $existingResId = 0;
+    $existingVerSt = 'NONE';
+    $qrTok = '';
+
+    if ($voNo !== '') {
+        $chkVo = $pdo->prepare('SELECT id, qr_token, deposit_verification_status FROM reservations_fact WHERE voucher_no = ? LIMIT 1');
+        $chkVo->execute([$voNo]);
+        $exVoRow = $chkVo->fetch();
+        if ($exVoRow) {
+            $existingResId = (int) $exVoRow['id'];
+            $qrTok         = (string) ($exVoRow['qr_token'] ?? '');
+            $existingVerSt = (string) ($exVoRow['deposit_verification_status'] ?? 'NONE');
+        }
+    }
+
+    if ($existingResId === 0 && empty($in['allow_duplicate'])) {
+        $dupRow = sc_erp_find_existing_client_activity_reservation($pdo, [
+            'trip_date'   => $tripDate,
+            'guest_name'  => $guestName,
+            'guest_phone' => $guestPhone,
+            'guest_email' => $guestEmail,
+            'trip_name'   => $tripName,
+            'trip_code'   => $unifiedTripCode,
+            'is_online'   => true,
+        ]);
+        if ($dupRow) {
+            $existingResId = (int) $dupRow['id'];
+            $voNo          = (string) $dupRow['voucher_no'];
+            $qrTok         = (string) ($dupRow['qr_token'] ?? '');
+            $existingVerSt = (string) ($dupRow['deposit_verification_status'] ?? 'NONE');
+        }
+    }
+
     if ($voNo === '') {
         $prefix = $hubCode === 'WEBSITE_DIRECT' ? 'WEB' : 'ONL';
         $voNo   = $prefix . '-' . str_replace('-', '', $tripDate) . '-' . strtoupper(bin2hex(random_bytes(2)));
     }
-    $qrTok = 'QR-' . strtoupper(substr(hash('sha256', $voNo . ':' . $hubCode . ':' . microtime(true)), 0, 12));
-
-    $existingResId = 0;
-    $chkVo = $pdo->prepare('SELECT id, qr_token FROM reservations_fact WHERE voucher_no = ? LIMIT 1');
-    $chkVo->execute([$voNo]);
-    $exVoRow = $chkVo->fetch();
-    if ($exVoRow) {
-        $existingResId = (int) $exVoRow['id'];
-        if (!empty($exVoRow['qr_token'])) {
-            $qrTok = (string) $exVoRow['qr_token'];
-        }
+    if ($qrTok === '') {
+        $qrTok = 'QR-' . strtoupper(substr(hash('sha256', $voNo . ':' . $hubCode . ':' . microtime(true)), 0, 12));
     }
 
     $sourceFile = $hubCode === 'WEBSITE_DIRECT' ? 'LIVE_WEBSITE_FORM' : 'LIVE_ONLINE_HUB';
     $nowIso     = gmdate('Y-m-d\TH:i:s\Z');
     $actorUser  = (string) ($actor['username'] ?? 'website.online');
     $actorRole  = (string) ($actor['role_code'] ?? 'ONLINE_SELLER');
+
+    $depPayMethod = strtoupper(trim((string) ($in['payment_method'] ?? ($paidEgp > 0.5 ? 'ONLINE_UNVERIFIED' : ''))));
+    $depEvidRef   = trim((string) ($in['deposit_evidence_ref'] ?? $in['evidence_ref'] ?? ''));
+    $nextVerSt    = $existingVerSt === 'VERIFIED_SAFE'
+        ? 'VERIFIED_SAFE'
+        : ($paidEgp > 0.5 ? 'PENDING_ACCOUNTANT' : 'NONE');
 
     $sheetAct = sc_erp_infer_sheet_activity_and_section($unifiedTripCode, $tripName, $hotelName, 'WEBSITE', 'ONLINE_DIRECT', $adults, $children);
 
@@ -4891,7 +4966,10 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
                      seller_type = 'ONLINE_DIRECT', seller_username = '',
                      seller_commission_egp = 0, commission_type = 'NONE', commission_status = 'NONE',
                      online_hub_source = ?, online_seller_account = 'website.online',
-                     booked_adults = ?, booked_children = ?, booked_infants = ?, booked_total_egp = ?, list_total_egp = ?
+                     booked_adults = ?, booked_children = ?, booked_infants = ?, booked_total_egp = ?, list_total_egp = ?,
+                     deposit_verification_status = ?,
+                     deposit_payment_method = CASE WHEN ? != '' THEN ? ELSE deposit_payment_method END,
+                     deposit_evidence_ref = CASE WHEN ? != '' THEN ? ELSE deposit_evidence_ref END
                  WHERE id = ?"
             );
             $uRes->execute([
@@ -4904,11 +4982,14 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
                 $guestName, $guestPhone, $guestEmail,
                 $hubCode,
                 $paidEgp, $restEur, $restEgp,
-                $grossEgp, $grossEgp,
+                $grossEgp, $paidEgp,
                 $supplierCostEgp, $supplierCostEgp, $profitEgp, $apSupCode !== 'SEA_COLLEGE' ? $apSupCode : '',
                 $payStatus,
                 $hubCode,
                 $adults, $children, $infants, $grossEgp, $grossEgp,
+                $nextVerSt,
+                $depPayMethod, $depPayMethod,
+                $depEvidRef, $depEvidRef,
                 $existingResId,
             ]);
             $resId = $existingResId;
@@ -4926,8 +5007,9 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
                   vessel_code, boarding_status, payment_status, booking_state, workflow_stage, source_file,
                   seller_type, seller_username, seller_commission_egp, commission_type, commission_status,
                   online_hub_source, online_seller_account,
-                  booked_adults, booked_children, booked_infants, booked_total_egp, list_total_egp)
-                 VALUES (?,?,?,?,?,?,?, 'WEBSITE','WEBSITE_ONLINE',?,?,?,?,?,?, ?,?,?, ?,?,?,?,?,?,?,?, ?,?,?, 'WEBSITE','SEA COLLEGE',?, ?,0,0,?,0,?, ?,?,?,?,?,?, '', 'CONFIRMED',?,'EXECUTED','CONFIRMED_OPS',?, 'ONLINE_DIRECT','',0,'NONE','NONE', ?,'website.online', ?,?,?,?,?)"
+                  booked_adults, booked_children, booked_infants, booked_total_egp, list_total_egp,
+                  deposit_verification_status, deposit_payment_method, deposit_evidence_ref)
+                 VALUES (?,?,?,?,?,?,?, 'WEBSITE','WEBSITE_ONLINE',?,?,?,?,?,?, ?,?,?, ?,?,?,?,?,?,?,?, ?,?,?, 'WEBSITE','SEA COLLEGE',?, ?,0,0,?,0,?, ?,?,?,?,?,?, '', 'CONFIRMED',?,'EXECUTED','CONFIRMED_OPS',?, 'ONLINE_DIRECT','',0,'NONE','NONE', ?,'website.online', ?,?,?,?,?, ?,?,?)"
             );
             $iRes->execute([
                 $voNo, $qrTok, $tripDate, $wk, $mo, $qr, $yr,
@@ -4938,10 +5020,11 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
                 $guestName, $guestPhone, $guestEmail,
                 $hubCode,
                 $paidEgp, $restEur, $restEgp,
-                $grossEgp, $grossEgp, $supplierCostEgp, $supplierCostEgp, $profitEgp, $apSupCode !== 'SEA_COLLEGE' ? $apSupCode : '',
+                $grossEgp, $paidEgp, $supplierCostEgp, $supplierCostEgp, $profitEgp, $apSupCode !== 'SEA_COLLEGE' ? $apSupCode : '',
                 $payStatus, $sourceFile,
                 $hubCode,
                 $adults, $children, $infants, $grossEgp, $grossEgp,
+                $nextVerSt, $depPayMethod, $depEvidRef,
             ]);
             $resId = (int) $pdo->lastInsertId();
         }
@@ -5063,22 +5146,24 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
     }
 
     return [
-        'ok'                => true,
-        'reservation_id'    => $resId,
-        'voucher_no'        => $voNo,
-        'qr_token'          => $qrTok,
-        'event_id'          => $eventId,
-        'seller_account'    => 'website.online',
-        'sales_rep'         => 'WEBSITE',
-        'online_hub_source' => $hubCode,
-        'online_hub_label'  => $hubMeta['label_en'],
-        'gross_egp'         => $grossEgp,
-        'gross_eur'         => $grossEur,
-        'paid_egp'          => $paidEgp,
-        'rest_egp'          => $restEgp,
-        'supplier_cost_egp' => $supplierCostEgp,
-        'payment_status'    => $payStatus,
-        'guest_account'     => $guestAcc,
+        'ok'                          => true,
+        'reservation_id'              => $resId,
+        'voucher_no'                  => $voNo,
+        'qr_token'                    => $qrTok,
+        'event_id'                    => $eventId,
+        'seller_account'              => 'website.online',
+        'sales_rep'                   => 'WEBSITE',
+        'online_hub_source'           => $hubCode,
+        'online_hub_label'            => $hubMeta['label_en'],
+        'gross_egp'                   => $grossEgp,
+        'gross_eur'                   => $grossEur,
+        'paid_egp'                    => $paidEgp,
+        'rest_egp'                    => $restEgp,
+        'supplier_cost_egp'           => $supplierCostEgp,
+        'payment_status'              => $payStatus,
+        'deposit_verification_status' => $nextVerSt,
+        'deposit_payment_method'      => $depPayMethod,
+        'guest_account'               => $guestAcc,
     ];
 }
 
@@ -5375,12 +5460,20 @@ function sc_erp_admin_query_vouchers(PDO $pdo, array $q): array
         $where[]  = 'period_month = ?';
         $params[] = $month;
     }
+    $unverSqlCond = "(source_file IN ('LIVE_MOBILE_APP','LIVE_WEBSITE_FORM','LIVE_ONLINE_HUB','SELLER_SHARE_LINK') AND booking_state = 'EXECUTED' AND (deposit_egp_equiv > 0.5 OR desk_paid_egp > 0.5 OR (actual_paid_total_egp > 0.5 AND rest_egp_equiv <= 0.5)) AND deposit_verification_status != 'VERIFIED_SAFE' AND deposit_receipt_no = '')";
+
+    if ($search === '') {
+        $where[] = "NOT (booking_state = 'EXECUTED' AND total_pax = 0 AND adults = 0 AND children = 0 AND infants = 0 AND estimated_revenue_egp <= 0 AND rest_egp_equiv <= 0 AND desk_paid_egp <= 0 AND deposit_egp_equiv <= 0)";
+    }
+
     if ($state === 'EXECUTED') {
         $where[] = "booking_state = 'EXECUTED'";
     } elseif ($state === 'CANCELLED') {
         $where[] = "booking_state LIKE 'CANCEL%'";
     } elseif ($state === 'OPEN_REST') {
         $where[] = "booking_state = 'EXECUTED' AND rest_egp_equiv > 0.5 AND payment_status != 'PAID'";
+    } elseif ($state === 'UNVERIFIED_DEPOSIT') {
+        $where[] = $unverSqlCond;
     } elseif ($state === 'LIVE_ONLY') {
         $where[] = "(source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK')";
     }
@@ -5395,8 +5488,8 @@ function sc_erp_admin_query_vouchers(PDO $pdo, array $q): array
     }
     if ($search !== '') {
         $like = '%' . $search . '%';
-        $where[] = '(voucher_no LIKE ? OR divers_names LIKE ? OR hotel_name LIKE ? OR trip_name LIKE ? OR sales_rep LIKE ? OR guest_phone LIKE ? OR executor LIKE ? OR room_no LIKE ?)';
-        array_push($params, $like, $like, $like, $like, $like, $like, $like, $like);
+        $where[] = '(voucher_no LIKE ? OR divers_names LIKE ? OR hotel_name LIKE ? OR trip_name LIKE ? OR sales_rep LIKE ? OR guest_phone LIKE ? OR executor LIKE ? OR room_no LIKE ? OR deposit_receipt_no LIKE ?)';
+        array_push($params, $like, $like, $like, $like, $like, $like, $like, $like, $like);
     }
 
     $wSql = implode(' AND ', $where);
@@ -5404,6 +5497,8 @@ function sc_erp_admin_query_vouchers(PDO $pdo, array $q): array
         "SELECT COUNT(*) AS matched_count,
                 COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN 1 ELSE 0 END), 0) AS executed_count,
                 COALESCE(SUM(CASE WHEN booking_state LIKE 'CANCEL%' THEN 1 ELSE 0 END), 0) AS cancelled_count,
+                COALESCE(SUM(CASE WHEN {$unverSqlCond} THEN 1 ELSE 0 END), 0) AS unverified_count,
+                ROUND(COALESCE(SUM(CASE WHEN {$unverSqlCond} THEN (CASE WHEN desk_paid_egp > 0 THEN desk_paid_egp WHEN deposit_egp_equiv > 0 THEN deposit_egp_equiv ELSE actual_paid_total_egp END) ELSE 0 END), 0), 2) AS unverified_deposit_egp,
                 COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN adults ELSE 0 END), 0) AS adl,
                 COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN children ELSE 0 END), 0) AS ch,
                 COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN infants ELSE 0 END), 0) AS inf,
@@ -5420,6 +5515,7 @@ function sc_erp_admin_query_vouchers(PDO $pdo, array $q): array
     $sumSt->execute($params);
     $summary = $sumSt->fetch() ?: [
         'matched_count' => 0, 'executed_count' => 0, 'cancelled_count' => 0,
+        'unverified_count' => 0, 'unverified_deposit_egp' => 0.0,
         'adl' => 0, 'ch' => 0, 'inf' => 0, 'total_pax' => 0,
         'snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0,
         'total_rev_egp' => 0.0, 'total_rest_egp' => 0.0,
@@ -6193,6 +6289,12 @@ function sc_erp_resolve_sheet_section_meta(array $r): array
  */
 function sc_erp_format_sheet_row(array $r, string $refToday): array
 {
+    foreach (['trip_name', 'divers_names', 'hotel_name', 'room_no', 'nationality', 'modification_summary', 'executor', 'sales_rep'] as $strCol) {
+        if (isset($r[$strCol]) && is_string($r[$strCol])) {
+            $r[$strCol] = sc_erp_scrub_utf8($r[$strCol]);
+        }
+    }
+
     $natShortMap = [
         'RUSSIA' => 'RUS', 'UNITED KINGDOM' => 'ENG', 'UK' => 'ENG', 'ENGLAND' => 'ENG',
         'ITALY' => 'ITALY', 'GERMANY' => 'GER', 'SPAIN' => 'SPN', 'SWEDEN' => 'SWED',
@@ -6202,7 +6304,7 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
         'ALGERIA' => 'ALG',
     ];
     $rawNat = strtoupper(trim((string) ($r['nationality'] ?? '')));
-    $r['nat_short'] = $natShortMap[$rawNat] ?? ($rawNat !== '' ? substr($rawNat, 0, 7) : '—');
+    $r['nat_short'] = $natShortMap[$rawNat] ?? ($rawNat !== '' ? mb_substr($rawNat, 0, 7, 'UTF-8') : '—');
 
     // Reconstruct authentic Column N (`Rest`) string
     $rUsd  = round((float) ($r['rest_usd'] ?? 0.0), 2);
@@ -6252,13 +6354,67 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
     $sUser    = trim((string) ($r['seller_username'] ?? ''));
     $r['sales_display'] = $salesRep !== '' ? $salesRep : ($sUser !== '' ? strtoupper($sUser) : 'CENTER');
 
-    // Reconstruct authentic Column Q (`NOTS` — Deposit / Desk Paid / Notes)
-    $deskPaid = round((float) ($r['desk_paid_egp'] ?? 0.0), 2);
-    $depPaid  = round((float) ($r['deposit_egp_equiv'] ?? 0.0), 2);
-    $paidBase = $deskPaid > 0.01 ? $deskPaid : $depPaid;
+    // Evaluate Accountant Deposit Verification Status & Evidence
+    $srcFile   = (string) ($r['source_file'] ?? '');
+    $isLiveRow = str_starts_with($srcFile, 'LIVE_') || $srcFile === 'SELLER_SHARE_LINK';
+    $deskPaid  = round((float) ($r['desk_paid_egp'] ?? 0.0), 2);
+    $depPaid   = round((float) ($r['deposit_egp_equiv'] ?? 0.0), 2);
+    $actPaid   = round((float) ($r['actual_paid_total_egp'] ?? 0.0), 2);
+    $paidBase  = $deskPaid > 0.01 ? $deskPaid : ($depPaid > 0.01 ? $depPaid : ($isLiveRow && $rEq <= 0.5 && $actPaid > 0.01 ? $actPaid : 0.0));
+
+    $rawVerSt  = strtoupper(trim((string) ($r['deposit_verification_status'] ?? 'NONE')));
+    $rcpNo     = trim((string) ($r['deposit_receipt_no'] ?? ''));
+    $safeCd    = trim((string) ($r['deposit_safe_code'] ?? ''));
+    $evidRef   = trim((string) ($r['deposit_evidence_ref'] ?? ''));
+    $verBy     = trim((string) ($r['deposit_verified_by'] ?? ''));
+
+    if (!$isLiveRow) {
+        $verStatus = $paidBase > 0.01 ? 'AUDITED_SHEET' : 'NONE';
+        $isUnverified = false;
+    } elseif ($rcpNo !== '' || $rawVerSt === 'VERIFIED_SAFE') {
+        $verStatus = 'VERIFIED_SAFE';
+        $isUnverified = false;
+    } elseif ($rawVerSt === 'REJECTED_TO_REST') {
+        $verStatus = 'REJECTED_TO_REST';
+        $isUnverified = false;
+    } elseif ($paidBase > 0.5) {
+        $verStatus = 'PENDING_ACCOUNTANT';
+        $isUnverified = true;
+    } else {
+        $verStatus = 'NONE';
+        $isUnverified = false;
+    }
+
+    $r['deposit_verification_status'] = $verStatus;
+    $r['is_deposit_unverified']       = $isUnverified;
+    $r['deposit_claimed_egp']         = $paidBase;
+    $r['deposit_verified_egp']        = $isUnverified ? 0.0 : $paidBase;
+    if ($isUnverified) {
+        $r['deposit_badge_en'] = '⚠️ Unverified Deposit — No Accountant Receipt';
+        $r['deposit_badge_ar'] = '⚠️ عربون غير مؤكد بالخزينة (لا يوجد إيصال محاسب)';
+    } elseif ($verStatus === 'VERIFIED_SAFE') {
+        $rcpTag = $rcpNo !== '' ? "#{$rcpNo}" : 'SAFE';
+        $r['deposit_badge_en'] = "✅ Safe Verified ({$rcpTag}" . ($safeCd !== '' ? " · {$safeCd}" : '') . ")";
+        $r['deposit_badge_ar'] = "✅ مستلم ومؤكد بالخزينة ({$rcpTag}" . ($safeCd !== '' ? " · {$safeCd}" : '') . ")";
+    } elseif ($verStatus === 'REJECTED_TO_REST') {
+        $r['deposit_badge_en'] = '↩️ Not Received — Moved to Rest';
+        $r['deposit_badge_ar'] = '↩️ لم يُستلم بالخزينة — حُوّل للباقي';
+    } else {
+        $r['deposit_badge_en'] = '';
+        $r['deposit_badge_ar'] = '';
+    }
+
+    // Reconstruct authentic Column Q (`NOTS` — Deposit / Desk Paid / Treasury Receipt Evidence / Notes)
     $noteBits = [];
     if ($paidBase > 0.01) {
         $noteBits[] = number_format($paidBase, 0) . ' LE';
+        if ($isUnverified) {
+            $noteBits[] = '⚠️ بدون إيصال محاسب' . ($evidRef !== '' ? " (Ref: {$evidRef})" : '');
+        } elseif ($verStatus === 'VERIFIED_SAFE') {
+            $noteBits[] = '✅ ' . ($rcpNo !== '' ? "#{$rcpNo}" : 'Safe') . ($safeCd !== '' ? " ({$safeCd})" : '') . ($verBy !== '' ? " @{$verBy}" : '');
+        }
+    } elseif ($verStatus === 'REJECTED_TO_REST') {
+        $noteBits[] = '↩️ عربون لم يُستلم (حُوّل للباقي)';
     }
     if ((float) ($r['discount_egp'] ?? 0.0) > 0.5) {
         $dType = (string) ($r['discount_type'] ?? '');
@@ -6277,6 +6433,9 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
     $r['room_sheet_label'] = $room !== '' ? $room : ($gName !== '' ? $gName : '—');
 
     $paidTot = round($depPaid + (float) ($r['collected_rest_egp'] ?? 0.0) + ($deskPaid > 0 && $depPaid <= 0 ? $deskPaid : 0.0), 2);
+    if ($paidTot <= 0.0 && $paidBase > 0.0) {
+        $paidTot = $paidBase;
+    }
     $totRev  = round((float) (($r['estimated_revenue_egp'] ?? 0.0) > 0 ? $r['estimated_revenue_egp'] : ($paidTot + $rEq)), 2);
     $r['paid_egp_equiv']   = $paidTot;
     $r['actual_total_egp'] = $totRev;
@@ -6503,12 +6662,20 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
         $where[]  = 'period_month = ?';
         $params[] = $monthFilter;
     }
+    $unverCond = "(source_file IN ('LIVE_MOBILE_APP','LIVE_WEBSITE_FORM','LIVE_ONLINE_HUB','SELLER_SHARE_LINK') AND booking_state = 'EXECUTED' AND (deposit_egp_equiv > 0.5 OR desk_paid_egp > 0.5 OR (actual_paid_total_egp > 0.5 AND rest_egp_equiv <= 0.5)) AND deposit_verification_status != 'VERIFIED_SAFE' AND deposit_receipt_no = '')";
+
+    if ($searchQ === '') {
+        $where[] = "NOT (booking_state = 'EXECUTED' AND total_pax = 0 AND adults = 0 AND children = 0 AND infants = 0 AND estimated_revenue_egp <= 0 AND rest_egp_equiv <= 0 AND desk_paid_egp <= 0 AND deposit_egp_equiv <= 0)";
+    }
+
     if ($stateFilter === 'EXECUTED') {
         $where[] = "booking_state = 'EXECUTED'";
     } elseif ($stateFilter === 'CANCELLED') {
         $where[] = "booking_state LIKE 'CANCEL%'";
     } elseif ($stateFilter === 'OPEN_REST') {
         $where[] = "booking_state = 'EXECUTED' AND rest_egp_equiv > 0.5 AND payment_status != 'PAID'";
+    } elseif ($stateFilter === 'UNVERIFIED_DEPOSIT') {
+        $where[] = $unverCond;
     }
     if ($executorFilter !== '' && strtoupper($executorFilter) !== 'ALL') {
         $where[]  = '(UPPER(executor) = UPPER(?) OR UPPER(vessel_code) = UPPER(?))';
@@ -6526,8 +6693,8 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
     }
     if ($searchQ !== '') {
         $lk = '%' . $searchQ . '%';
-        $where[] = '(voucher_no LIKE ? OR hotel_name LIKE ? OR trip_name LIKE ? OR room_no LIKE ? OR divers_names LIKE ? OR sales_rep LIKE ? OR executor LIKE ? OR nationality LIKE ?)';
-        array_push($params, $lk, $lk, $lk, $lk, $lk, $lk, $lk, $lk);
+        $where[] = '(voucher_no LIKE ? OR hotel_name LIKE ? OR trip_name LIKE ? OR room_no LIKE ? OR divers_names LIKE ? OR sales_rep LIKE ? OR executor LIKE ? OR nationality LIKE ? OR deposit_receipt_no LIKE ?)';
+        array_push($params, $lk, $lk, $lk, $lk, $lk, $lk, $lk, $lk, $lk);
     }
 
     $wSql = implode(' AND ', $where);
@@ -6535,11 +6702,12 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
     $perPage = ($horizon === 'day_sheet' || $horizon === 'current') ? 250 : max(30, min(150, (int) ($q['per_page'] ?? 80)));
     $offset  = ($page - 1) * $perPage;
 
-    // Totals across ALL matching rows in this filter/horizon
+    // Totals across ALL matching rows in this filter/horizon (separating Verified Safe Paid vs Unverified Claimed Deposits!)
     $totSt = $pdo->prepare(
         "SELECT COUNT(*) AS total_rows,
                 COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN 1 ELSE 0 END), 0) AS active_vouchers,
                 COALESCE(SUM(CASE WHEN booking_state LIKE 'CANCEL%' THEN 1 ELSE 0 END), 0) AS cancelled_vouchers,
+                COALESCE(SUM(CASE WHEN {$unverCond} THEN 1 ELSE 0 END), 0) AS unverified_vouchers,
                 COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN adults ELSE 0 END), 0) AS adl,
                 COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN children ELSE 0 END), 0) AS ch,
                 COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN infants ELSE 0 END), 0) AS inf,
@@ -6550,17 +6718,29 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
                 COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN dives_pax ELSE 0 END), 0) AS diver,
                 ROUND(COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN estimated_revenue_egp ELSE 0 END), 0), 2) AS rev_egp,
                 ROUND(COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN (CASE WHEN desk_paid_egp > 0 THEN desk_paid_egp ELSE deposit_egp_equiv END) ELSE 0 END), 0), 2) AS paid_egp,
+                ROUND(COALESCE(SUM(CASE WHEN {$unverCond} THEN (CASE WHEN desk_paid_egp > 0 THEN desk_paid_egp WHEN deposit_egp_equiv > 0 THEN deposit_egp_equiv ELSE actual_paid_total_egp END) ELSE 0 END), 0), 2) AS unverified_deposit_egp,
+                ROUND(COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' AND NOT {$unverCond} THEN (CASE WHEN desk_paid_egp > 0 THEN desk_paid_egp ELSE deposit_egp_equiv END) ELSE 0 END), 0), 2) AS verified_paid_egp,
                 ROUND(COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN rest_egp_equiv ELSE 0 END), 0), 2) AS rest_egp
          FROM reservations_fact
          WHERE {$wSql}"
     );
     $totSt->execute($params);
     $sheetTotals = $totSt->fetch() ?: [
-        'total_rows' => 0, 'active_vouchers' => 0, 'cancelled_vouchers' => 0,
+        'total_rows' => 0, 'active_vouchers' => 0, 'cancelled_vouchers' => 0, 'unverified_vouchers' => 0,
         'adl' => 0, 'ch' => 0, 'inf' => 0, 'total_pax' => 0,
         'snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0,
-        'rev_egp' => 0.0, 'paid_egp' => 0.0, 'rest_egp' => 0.0,
+        'rev_egp' => 0.0, 'paid_egp' => 0.0, 'unverified_deposit_egp' => 0.0, 'verified_paid_egp' => 0.0, 'rest_egp' => 0.0,
     ];
+
+    // Global unverified deposits alert across all horizons in user's scope so Accountant/Owner never misses one!
+    $gUnvSt = $pdo->prepare(
+        "SELECT COUNT(*) AS cnt,
+                ROUND(COALESCE(SUM(CASE WHEN desk_paid_egp > 0 THEN desk_paid_egp WHEN deposit_egp_equiv > 0 THEN deposit_egp_equiv ELSE actual_paid_total_egp END), 0), 2) AS egp
+         FROM reservations_fact
+         WHERE {$scopeSql} AND {$unverCond}"
+    );
+    $gUnvSt->execute($scopeParams);
+    $globalUnver = $gUnvSt->fetch() ?: ['cnt' => 0, 'egp' => 0.0];
 
     $orderBy = match ($horizon) {
         'future' => 'trip_date ASC, pickup_time ASC, id ASC',
@@ -6671,22 +6851,39 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
     // Distinct executors list for filter dropdown
     $exDirSt = $pdo->prepare("SELECT DISTINCT executor FROM reservations_fact WHERE {$scopeSql} AND executor != '' ORDER BY executor ASC LIMIT 50");
     $exDirSt->execute($scopeParams);
-    $availExecutors = array_column($exDirSt->fetchAll(), 'executor');
+    $availExecutors = array_map('sc_erp_scrub_utf8', array_column($exDirSt->fetchAll(), 'executor'));
+
+    $canVerifyDeposit = in_array('gl.view_all_ledgers', $perms, true)
+        || in_array('safe.record_tx', $perms, true)
+        || in_array('bi.view_executive', $perms, true);
+
+    $safesList = [];
+    if ($canVerifyDeposit) {
+        try {
+            $safesList = $pdo->query('SELECT code, name_en, name_ar, safe_type FROM safes_wallets ORDER BY safe_type ASC, code ASC')->fetchAll();
+        } catch (Throwable $e) {}
+    }
 
     $totalMatched = (int) ($sheetTotals['total_rows'] ?? 0);
 
     return [
-        'ok'                  => true,
-        'ref_today'           => $refToday,
-        'horizon'             => $horizon,
-        'active_date'         => $reqDate,
-        'active_weekday_ar'   => $reqDate !== '' ? sc_erp_arabic_weekday($reqDate) : '',
-        'prev_active_date'    => $prevActiveDate,
-        'next_active_date'    => $nextActiveDate,
-        'page'                => $page,
-        'per_page'            => $perPage,
-        'total_pages'         => max(1, (int) ceil($totalMatched / $perPage)),
-        'timeline_summary'    => [
+        'ok'                       => true,
+        'ref_today'                => $refToday,
+        'horizon'                  => $horizon,
+        'active_date'              => $reqDate,
+        'active_weekday_ar'        => $reqDate !== '' ? sc_erp_arabic_weekday($reqDate) : '',
+        'prev_active_date'         => $prevActiveDate,
+        'next_active_date'         => $nextActiveDate,
+        'page'                     => $page,
+        'per_page'                 => $perPage,
+        'total_pages'              => max(1, (int) ceil($totalMatched / $perPage)),
+        'can_verify_deposit'       => $canVerifyDeposit,
+        'safes_list'               => $safesList,
+        'global_unverified_alert'  => [
+            'count'      => (int) ($globalUnver['cnt'] ?? 0),
+            'amount_egp' => (float) ($globalUnver['egp'] ?? 0.0),
+        ],
+        'timeline_summary'         => [
             'current_today'   => [
                 'date'           => $refToday,
                 'weekday_ar'     => sc_erp_arabic_weekday($refToday),
@@ -6713,14 +6910,815 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
                 'latest_date'    => $lastPastDate,
             ],
         ],
-        'sheet_totals'        => $sheetTotals,
-        'recent_dates'        => $recentDates,
-        'available_months'    => $availMonths,
-        'available_executors' => $availExecutors,
-        'rows'                => $formattedRows,
-        'sections_grouped'    => $sectionsGrouped,
-        'executors_manifest'  => $executorsList,
-        'transfers_manifest'  => $transfersList,
+        'sheet_totals'             => $sheetTotals,
+        'recent_dates'             => $recentDates,
+        'available_months'         => $availMonths,
+        'available_executors'      => $availExecutors,
+        'rows'                     => $formattedRows,
+        'sections_grouped'         => $sectionsGrouped,
+        'executors_manifest'       => $executorsList,
+        'transfers_manifest'       => $transfersList,
     ];
 }
+
+/* ==========================================================================================
+ * ERP v3.10 — ANTI-DUPLICATION ENGINE FOR SAME CLIENT & SAME ACTIVITY (ONLINE + APP)
+ * & ACCOUNTANT DEPOSIT TREASURY VERIFICATION (`reservation_deposit_receipts`)
+ * ========================================================================================== */
+
+/**
+ * Safely scrub any malformed/truncated UTF-8 byte sequence so `json_encode` never fails.
+ */
+function sc_erp_scrub_utf8(string $s): string
+{
+    if ($s === '') {
+        return '';
+    }
+    if (function_exists('mb_scrub')) {
+        return mb_scrub($s, 'UTF-8');
+    }
+    return (string) @iconv('UTF-8', 'UTF-8//IGNORE', $s);
+}
+
+/**
+ * Normalize client identity keys (`email_key`, `phone_key`, `name_key`, `surname_prefix_key`)
+ * so repeated/reply online bookings from the same guest match reliably.
+ *
+ * @return array{email_key:string, phone_key:string, name_key:string, surname_prefix_key:string}
+ */
+function sc_erp_normalize_guest_identity(string $name, string $phone = '', string $email = ''): array
+{
+    $nameClean  = sc_erp_scrub_utf8(trim($name));
+    $phoneClean = trim($phone);
+    $emailClean = strtolower(trim($email));
+
+    if ($phoneClean === '' && preg_match('/\(\+?([0-9 \-]{8,20})\)/', $nameClean, $pm)) {
+        $phoneClean = $pm[1];
+    }
+    // Strip trailing phone/notes in parentheses e.g. `Andre Danilenko (+393881459847)`
+    $nameNoParen = trim((string) preg_replace('/\([^)]*\)/u', ' ', $nameClean));
+    $nameLower   = mb_strtolower($nameNoParen, 'UTF-8');
+    $words       = preg_split('/[^\p{L}\p{N}]+/u', $nameLower, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+    $genericNames = ['guest', 'online', 'website', 'client', 'diver', 'tourist'];
+    $words = array_values(array_filter($words, static fn(string $w): bool => !in_array($w, $genericNames, true)));
+    $nameKey = implode(' ', $words);
+
+    $surnamePrefixKey = '';
+    if (count($words) >= 2) {
+        $firstPref = mb_substr($words[0], 0, 4, 'UTF-8');
+        $lastWord  = $words[count($words) - 1];
+        if (mb_strlen($firstPref, 'UTF-8') >= 3 && mb_strlen($lastWord, 'UTF-8') >= 4) {
+            $surnamePrefixKey = $firstPref . ':' . $lastWord;
+        }
+    }
+
+    $digits = preg_replace('/\D+/', '', $phoneClean) ?? '';
+    $phoneKey = strlen($digits) >= 8 ? substr($digits, -9) : '';
+    $emailKey = ($emailClean !== '' && filter_var($emailClean, FILTER_VALIDATE_EMAIL)) ? $emailClean : '';
+
+    return [
+        'email_key'          => $emailKey,
+        'phone_key'          => $phoneKey,
+        'name_key'           => mb_strlen($nameKey, 'UTF-8') >= 2 ? $nameKey : '',
+        'surname_prefix_key' => $surnamePrefixKey,
+    ];
+}
+
+/**
+ * Normalize trip/activity signature & extract any referenced voucher code (`WEB-*`, `ONL-*`, `VIP-*`, `SLB-*`).
+ *
+ * @return array{referenced_voucher:string, canonical_code:string, clean_title:string, activity_key:string}
+ */
+function sc_erp_normalize_activity_key(?PDO $pdo, string $tripName, string $tripCode = ''): array
+{
+    $raw = sc_erp_scrub_utf8(trim($tripName));
+    $refVo = '';
+    if (preg_match('/\b((?:WEB|ONL|VIP|SLB)-[A-Z0-9-]{4,22})\b/i', $raw, $vm)) {
+        $refVo = strtoupper($vm[1]);
+    }
+
+    // Strip repeated email reply prefixes (`Re:`, `Fwd:`, `FW:`, `AW:`) and embedded voucher refs
+    $clean = (string) preg_replace('/^(?:(?:re|fwd?|aw|r)\s*:\s*)+/iu', '', $raw);
+    $clean = (string) preg_replace('/^(?:WEB|ONL|VIP|SLB)-[A-Z0-9-]{4,22}\s*[—–\-:]?\s*/iu', '', $clean);
+    $clean = trim($clean);
+
+    $canCode = strtolower(trim($tripCode));
+    if ($pdo && ($canCode !== '' || $clean !== '')) {
+        $mt = sc_erp_lookup_unified_trip($pdo, $canCode !== '' ? $canCode : $clean);
+        if ($mt && !empty($mt['trip_code'])) {
+            $canCode = strtolower((string) $mt['trip_code']);
+        }
+    }
+
+    // Build normalized stem (strip `— By Boat` / `— House Reef` / `— Adult` suffixes for family stem)
+    $lower = mb_strtolower($clean, 'UTF-8');
+    $lower = (string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', $lower);
+    $lower = trim((string) preg_replace('/\s+/u', ' ', $lower));
+
+    $actKey = $canCode !== '' ? ('code:' . $canCode) : ('txt:' . mb_substr($lower, 0, 80, 'UTF-8'));
+
+    return [
+        'referenced_voucher' => $refVo,
+        'canonical_code'     => $canCode,
+        'clean_title'        => $clean !== '' ? $clean : $raw,
+        'activity_key'       => $actKey,
+        'norm_text'          => $lower,
+    ];
+}
+
+/**
+ * Determine whether two normalized guest identities belong to the same real client.
+ */
+function sc_erp_identities_match(array $a, array $b, bool $sameDate = false): bool
+{
+    if ($a['email_key'] !== '' && $b['email_key'] !== '' && $a['email_key'] === $b['email_key']) {
+        return true;
+    }
+    if ($a['phone_key'] !== '' && $b['phone_key'] !== '' && $a['phone_key'] === $b['phone_key']) {
+        return true;
+    }
+    if ($a['name_key'] !== '' && $b['name_key'] !== '' && $a['name_key'] === $b['name_key']) {
+        return true;
+    }
+    if ($sameDate && $a['surname_prefix_key'] !== '' && $b['surname_prefix_key'] !== '' && $a['surname_prefix_key'] === $b['surname_prefix_key']) {
+        return true;
+    }
+    return false;
+}
+
+/**
+ * Determine whether two normalized activity keys represent the same trip/activity (or reply thread).
+ */
+function sc_erp_activities_match(array $a, array $b, bool $sameDate = false): bool
+{
+    if ($a['canonical_code'] !== '' && $b['canonical_code'] !== '') {
+        if ($a['canonical_code'] === $b['canonical_code']) {
+            return true;
+        }
+        // e.g. `dsd-2-boat` vs `dsd-2-shore` on the exact same date for the same diver (`Discover Scuba Diving 2 Intro Dives`)
+        if ($sameDate) {
+            $stemA = preg_replace('/-(boat|shore|beach|adult|child)$/i', '', $a['canonical_code']);
+            $stemB = preg_replace('/-(boat|shore|beach|adult|child)$/i', '', $b['canonical_code']);
+            if ($stemA !== '' && $stemA === $stemB) {
+                return true;
+            }
+        }
+    }
+    $ta = $a['norm_text'];
+    $tb = $b['norm_text'];
+    if ($ta !== '' && $tb !== '') {
+        if ($ta === $tb) {
+            return true;
+        }
+        if (mb_strlen($ta, 'UTF-8') >= 12 && mb_strlen($tb, 'UTF-8') >= 12 && (str_contains($ta, $tb) || str_contains($tb, $ta))) {
+            return true;
+        }
+        if ($sameDate && str_contains($ta, 'discover scuba') && str_contains($tb, 'discover scuba')) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Search active `LIVE_*` / `SELLER_SHARE_LINK` reservations for an existing booking of the
+ * SAME client + SAME activity (preventing duplicate online/app bookings & email-reply duplicates).
+ *
+ * @param array<string,mixed> $criteria
+ * @return array<string,mixed>|null
+ */
+function sc_erp_find_existing_client_activity_reservation(PDO $pdo, array $criteria): ?array
+{
+    $tripDate   = trim((string) ($criteria['trip_date'] ?? ''));
+    $guestName  = (string) ($criteria['guest_name'] ?? '');
+    $guestPhone = (string) ($criteria['guest_phone'] ?? '');
+    $guestEmail = (string) ($criteria['guest_email'] ?? '');
+    $tripName   = (string) ($criteria['trip_name'] ?? '');
+    $tripCode   = (string) ($criteria['trip_code'] ?? '');
+    $notes      = (string) ($criteria['notes'] ?? '');
+    $isOnline   = !empty($criteria['is_online']);
+
+    $actInfo = sc_erp_normalize_activity_key($pdo, $tripName . ($notes !== '' ? ' ' . $notes : ''), $tripCode);
+    if ($actInfo['referenced_voucher'] !== '') {
+        $refSt = $pdo->prepare("SELECT * FROM reservations_fact WHERE UPPER(voucher_no) = ? AND booking_state = 'EXECUTED' LIMIT 1");
+        $refSt->execute([$actInfo['referenced_voucher']]);
+        $refRow = $refSt->fetch();
+        if ($refRow) {
+            return $refRow;
+        }
+    }
+
+    $idA = sc_erp_normalize_guest_identity($guestName, $guestPhone, $guestEmail);
+    if ($idA['email_key'] === '' && $idA['phone_key'] === '' && $idA['name_key'] === '') {
+        return null;
+    }
+
+    $actClean = sc_erp_normalize_activity_key($pdo, $tripName, $tripCode);
+
+    // Fetch active live reservations (small bounded set of live app/online rows)
+    $candSt = $pdo->query(
+        "SELECT * FROM reservations_fact
+         WHERE source_file IN ('LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB', 'LIVE_MOBILE_APP', 'SELLER_SHARE_LINK')
+           AND booking_state = 'EXECUTED'
+         ORDER BY id ASC"
+    );
+    $candidates = $candSt ? $candSt->fetchAll() : [];
+
+    foreach ($candidates as $cand) {
+        $cDate = (string) ($cand['trip_date'] ?? '');
+        $sameDate = ($tripDate !== '' && $cDate === $tripDate);
+
+        // For non-online manual staff bookings, only deduplicate on the exact same trip_date
+        if (!$sameDate) {
+            if (!$isOnline) {
+                continue;
+            }
+            // For online bookings / email threads where date shifted across replies, allow matching within 35 days if subject text is identical >= 14 chars
+            $dDiff = ($tripDate !== '' && $cDate !== '') ? abs((strtotime($tripDate) ?: 0) - (strtotime($cDate) ?: 0)) / 86400 : 999;
+            if ($dDiff > 35) {
+                continue;
+            }
+        }
+
+        $idB = sc_erp_normalize_guest_identity(
+            (string) ($cand['divers_names'] ?? ''),
+            (string) ($cand['guest_phone'] ?? ''),
+            (string) ($cand['guest_email'] ?? '')
+        );
+        if (!sc_erp_identities_match($idA, $idB, $sameDate)) {
+            continue;
+        }
+
+        $actB = sc_erp_normalize_activity_key($pdo, (string) ($cand['trip_name'] ?? ''), (string) ($cand['unified_trip_code'] ?? ''));
+        if ($sameDate && sc_erp_activities_match($actClean, $actB, true)) {
+            return $cand;
+        }
+        if (!$sameDate && $isOnline && mb_strlen($actClean['norm_text'], 'UTF-8') >= 14 && $actClean['norm_text'] === $actB['norm_text']) {
+            return $cand;
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Clean up existing duplicate `LIVE_*` / `SELLER_SHARE_LINK` reservations for the same client & activity,
+ * scrub truncated UTF-8 strings, strip `Re:` email prefixes from `trip_name`, and backfill `PENDING_ACCOUNTANT`
+ * on unverified live deposit claims.
+ * Never touches historical audited Excel rows (`source_file NOT IN ('LIVE_*', 'SELLER_SHARE_LINK')`).
+ *
+ * @return array<string,mixed>
+ */
+function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo): array
+{
+    $st = $pdo->query(
+        "SELECT * FROM reservations_fact
+         WHERE source_file IN ('LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB', 'LIVE_MOBILE_APP', 'SELLER_SHARE_LINK')
+           AND booking_state = 'EXECUTED'
+         ORDER BY id ASC"
+    );
+    $liveRows = $st ? $st->fetchAll() : [];
+
+    $utf8FixedCount = 0;
+    foreach ($liveRows as &$lr) {
+        $origTrip  = (string) ($lr['trip_name'] ?? '');
+        $origGuest = (string) ($lr['divers_names'] ?? '');
+        $origHotel = (string) ($lr['hotel_name'] ?? '');
+        $cleanTrip = sc_erp_scrub_utf8($origTrip);
+        $cleanTrip = trim((string) preg_replace('/^(?:(?:re|fwd?|aw)\s*:\s*)+/iu', '', $cleanTrip));
+        $cleanGuest = sc_erp_scrub_utf8($origGuest);
+        $cleanHotel = sc_erp_scrub_utf8($origHotel);
+
+        if ($cleanTrip !== $origTrip || $cleanGuest !== $origGuest || $cleanHotel !== $origHotel) {
+            $pdo->prepare('UPDATE reservations_fact SET trip_name = ?, divers_names = ?, hotel_name = ? WHERE id = ?')
+                ->execute([$cleanTrip, $cleanGuest, $cleanHotel, (int) $lr['id']]);
+            $lr['trip_name']    = $cleanTrip;
+            $lr['divers_names'] = $cleanGuest;
+            $lr['hotel_name']   = $cleanHotel;
+            $utf8FixedCount++;
+        }
+    }
+    unset($lr);
+
+    // Build connected duplicate clusters among LIVE_* rows
+    $byVo = [];
+    foreach ($liveRows as $idx => $r) {
+        $byVo[strtoupper((string) $r['voucher_no'])] = $idx;
+    }
+
+    $n = count($liveRows);
+    $parent = range(0, max(0, $n - 1));
+    $find = static function (int $x) use (&$parent, &$find): int {
+        return $parent[$x] === $x ? $x : ($parent[$x] = $find($parent[$x]));
+    };
+    $union = static function (int $a, int $b) use (&$parent, $find): void {
+        $ra = $find($a);
+        $rb = $find($b);
+        if ($ra !== $rb) {
+            $parent[$rb] = $ra;
+        }
+    };
+
+    $identities = [];
+    $activities = [];
+    for ($i = 0; $i < $n; $i++) {
+        $r = $liveRows[$i];
+        $identities[$i] = sc_erp_normalize_guest_identity(
+            (string) ($r['divers_names'] ?? ''),
+            (string) ($r['guest_phone'] ?? ''),
+            (string) ($r['guest_email'] ?? '')
+        );
+        $activities[$i] = sc_erp_normalize_activity_key($pdo, (string) ($r['trip_name'] ?? ''), (string) ($r['unified_trip_code'] ?? ''));
+        $refVo = $activities[$i]['referenced_voucher'];
+        if ($refVo !== '' && isset($byVo[$refVo])) {
+            $union($byVo[$refVo], $i);
+        }
+    }
+
+    for ($i = 0; $i < $n; $i++) {
+        for ($j = $i + 1; $j < $n; $j++) {
+            $ri = $liveRows[$i];
+            $rj = $liveRows[$j];
+            $di = (string) ($ri['trip_date'] ?? '');
+            $dj = (string) ($rj['trip_date'] ?? '');
+            $sameDate = ($di !== '' && $di === $dj);
+            $bothOnline = in_array((string) $ri['source_file'], ['LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB'], true)
+                && in_array((string) $rj['source_file'], ['LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB'], true);
+
+            if (!$sameDate && !$bothOnline) {
+                continue;
+            }
+            if (!$sameDate) {
+                $dDiff = ($di !== '' && $dj !== '') ? abs((strtotime($di) ?: 0) - (strtotime($dj) ?: 0)) / 86400 : 999;
+                if ($dDiff > 35) {
+                    continue;
+                }
+            }
+            if (!sc_erp_identities_match($identities[$i], $identities[$j], $sameDate)) {
+                continue;
+            }
+            if ($sameDate && sc_erp_activities_match($activities[$i], $activities[$j], true)) {
+                $union($i, $j);
+            } elseif (!$sameDate && $bothOnline && mb_strlen($activities[$i]['norm_text'], 'UTF-8') >= 14 && $activities[$i]['norm_text'] === $activities[$j]['norm_text']) {
+                $union($i, $j);
+            }
+        }
+    }
+
+    $clusters = [];
+    for ($i = 0; $i < $n; $i++) {
+        $clusters[$find($i)][] = $liveRows[$i];
+    }
+
+    $mergedDuplicates = [];
+    foreach ($clusters as $grp) {
+        if (count($grp) <= 1) {
+            continue;
+        }
+        // Score each row in cluster to pick the best authoritative reservation to keep
+        usort($grp, static function (array $a, array $b): int {
+            $score = static function (array $x): int {
+                $s = 0;
+                if (!empty($x['deposit_receipt_no']) || ($x['deposit_verification_status'] ?? '') === 'VERIFIED_SAFE') {
+                    $s += 1000;
+                }
+                if ((string) ($x['hotel_name'] ?? '') !== '' && strtoupper((string) $x['hotel_name']) !== 'ONLINE DIRECT') {
+                    $s += 40;
+                }
+                if ((string) ($x['guest_phone'] ?? '') !== '') {
+                    $s += 25;
+                }
+                if ((string) ($x['unified_trip_code'] ?? '') !== '') {
+                    $s += 30;
+                }
+                if (!preg_match('/switch to|enquiry/i', (string) ($x['trip_name'] ?? ''))) {
+                    $s += 20;
+                }
+                if ((float) ($x['deposit_egp_equiv'] ?? 0) > 0) {
+                    $s += 15;
+                }
+                return $s;
+            };
+            $sa = $score($a);
+            $sb = $score($b);
+            return $sb !== $sa ? ($sb <=> $sa) : ((int) $b['id'] <=> (int) $a['id']);
+        });
+
+        $keep = $grp[0];
+        $keepId = (int) $keep['id'];
+        $keepVo = (string) $keep['voucher_no'];
+
+        $bestPhone = (string) ($keep['guest_phone'] ?? '');
+        $bestEmail = (string) ($keep['guest_email'] ?? '');
+        $bestHotel = (string) ($keep['hotel_name'] ?? '');
+        $bestRoom  = (string) ($keep['room_no'] ?? '');
+        $bestAcct  = (string) ($keep['guest_account_username'] ?? '');
+
+        for ($k = 1, $m = count($grp); $k < $m; $k++) {
+            $dup   = $grp[$k];
+            $dupId = (int) $dup['id'];
+            $dupVo = (string) $dup['voucher_no'];
+
+            if ($bestPhone === '' && !empty($dup['guest_phone'])) {
+                $bestPhone = (string) $dup['guest_phone'];
+            }
+            if ($bestEmail === '' && !empty($dup['guest_email'])) {
+                $bestEmail = (string) $dup['guest_email'];
+            }
+            if (($bestHotel === '' || strtoupper($bestHotel) === 'ONLINE DIRECT') && !empty($dup['hotel_name']) && strtoupper((string) $dup['hotel_name']) !== 'ONLINE DIRECT') {
+                $bestHotel = (string) $dup['hotel_name'];
+            }
+            if ($bestRoom === '' && !empty($dup['room_no'])) {
+                $bestRoom = (string) $dup['room_no'];
+            }
+            if ($bestAcct === '' && !empty($dup['guest_account_username'])) {
+                $bestAcct = (string) $dup['guest_account_username'];
+            }
+
+            $pdo->prepare('UPDATE website_leads_crm SET linked_voucher_no = ? WHERE linked_voucher_no = ?')->execute([$keepVo, $dupVo]);
+            try {
+                $pdo->prepare('UPDATE omnichannel_crm_threads SET linked_voucher_no = ? WHERE linked_voucher_no = ?')->execute([$keepVo, $dupVo]);
+            } catch (Throwable $e) {}
+            $pdo->prepare('DELETE FROM seller_commissions_ledger WHERE voucher_no = ?')->execute([$dupVo]);
+            $pdo->prepare('DELETE FROM reservations_fact WHERE id = ?')->execute([$dupId]);
+
+            $mergedDuplicates[] = [
+                'removed_voucher_no' => $dupVo,
+                'kept_voucher_no'    => $keepVo,
+                'guest_name'         => (string) ($keep['divers_names'] ?? ''),
+                'trip_date'          => (string) ($keep['trip_date'] ?? ''),
+                'trip_name'          => (string) ($keep['trip_name'] ?? ''),
+            ];
+        }
+
+        $pdo->prepare(
+            "UPDATE reservations_fact
+             SET guest_phone = ?, guest_email = ?, hotel_name = ?, room_no = ?, guest_account_username = ?,
+                 sales_rep = CASE WHEN sales_rep = 'ONLINE_WEBSITE' THEN 'WEBSITE' ELSE sales_rep END
+             WHERE id = ?"
+        )->execute([$bestPhone, $bestEmail, $bestHotel, $bestRoom, $bestAcct, $keepId]);
+    }
+
+    // Normalize `ONLINE_WEBSITE` -> `WEBSITE` on remaining live rows
+    $pdo->exec("UPDATE reservations_fact SET sales_rep = 'WEBSITE' WHERE source_file = 'LIVE_WEBSITE_FORM' AND sales_rep = 'ONLINE_WEBSITE'");
+
+    // Backfill `deposit_verification_status = 'PENDING_ACCOUNTANT'` on live bookings claiming deposits without a Treasury Receipt
+    $unverBackfilled = $pdo->exec(
+        "UPDATE reservations_fact
+         SET deposit_verification_status = 'PENDING_ACCOUNTANT'
+         WHERE source_file IN ('LIVE_MOBILE_APP', 'LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB', 'SELLER_SHARE_LINK')
+           AND booking_state = 'EXECUTED'
+           AND (deposit_egp_equiv > 0.5 OR desk_paid_egp > 0.5 OR (actual_paid_total_egp > 0.5 AND rest_egp_equiv <= 0.5))
+           AND deposit_verification_status IN ('', 'NONE')
+           AND deposit_receipt_no = ''"
+    );
+
+    return [
+        'merged_count'             => count($mergedDuplicates),
+        'merged_duplicates'        => $mergedDuplicates,
+        'utf8_fixed_count'         => $utf8FixedCount,
+        'unverified_flagged_count' => (int) $unverBackfilled,
+    ];
+}
+
+/**
+ * Automatic idempotent startup check for ERP v3.10:
+ * ONLY runs when `LIVE_*` / `SELLER_SHARE_LINK` rows exist in the DB (so canonical Oct/Nov baseline DB is never touched!).
+ */
+function sc_erp_ensure_dedup_and_deposit_verification_v310(PDO $pdo): void
+{
+    try {
+        $liveCnt = (int) $pdo->query(
+            "SELECT COUNT(*) FROM reservations_fact WHERE source_file IN ('LIVE_MOBILE_APP', 'LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB', 'SELLER_SHARE_LINK')"
+        )->fetchColumn();
+        if ($liveCnt <= 0) {
+            return;
+        }
+        $chkSt = $pdo->prepare("SELECT setting_value FROM system_settings_kv WHERE setting_key = 'v310_live_dedup_done' LIMIT 1");
+        $chkSt->execute();
+        if ((string) $chkSt->fetchColumn() === '1') {
+            return;
+        }
+        sc_erp_cleanup_duplicate_online_reservations($pdo);
+        $pdo->prepare("INSERT OR REPLACE INTO system_settings_kv (setting_key, setting_value, updated_by, updated_at) VALUES ('v310_live_dedup_done', '1', 'SYSTEM', ?)")
+            ->execute([gmdate('Y-m-d\TH:i:s\Z')]);
+    } catch (Throwable $e) {
+        error_log('SC_ERP v3.10 startup dedup notice: ' . $e->getMessage());
+    }
+}
+
+/**
+ * Accountant / Cashier / Owner Treasury Receipt Verification or Rejection for claimed reservation deposits.
+ *
+ * @param array<string,mixed> $in
+ * @param array<string,mixed> $actor
+ * @param list<string> $perms
+ * @return array<string,mixed>
+ */
+function sc_erp_verify_or_reject_reservation_deposit(PDO $pdo, array $in, array $actor, array $perms): array
+{
+    $canVerify = in_array('gl.view_all_ledgers', $perms, true)
+        || in_array('safe.record_tx', $perms, true)
+        || in_array('bi.view_executive', $perms, true);
+    if (!$canVerify || strtoupper((string) ($actor['role_code'] ?? '')) === 'SALES_REP') {
+        throw new RuntimeException('FORBIDDEN: Only Chief Accountant, Treasury Cashier, or Owners can verify treasury deposit receipts');
+    }
+
+    $id   = (int) ($in['id'] ?? 0);
+    $voNo = trim((string) ($in['voucher_no'] ?? ''));
+    $st   = $id > 0
+        ? $pdo->prepare('SELECT * FROM reservations_fact WHERE id = ? LIMIT 1')
+        : $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? LIMIT 1');
+    $st->execute([$id > 0 ? $id : $voNo]);
+    $row = $st->fetch();
+    if (!$row) {
+        throw new InvalidArgumentException('Reservation voucher not found');
+    }
+
+    $resId     = (int) $row['id'];
+    $vCode     = (string) $row['voucher_no'];
+    $decision  = strtoupper(trim((string) ($in['decision'] ?? 'VERIFY_SAFE')));
+    $actorUser = (string) ($actor['username'] ?? 'nadia.acc');
+    $actorName = (string) ($actor['display_name_en'] ?? $actorUser);
+    $actorRole = (string) ($actor['role_code'] ?? 'CHIEF_ACCOUNTANT');
+    $nowIso    = gmdate('Y-m-d\TH:i:s\Z');
+    $fx        = sc_erp_fx_rates($pdo);
+    $eurFx     = max(1.0, (float) ($fx['EUR'] ?? 57.0));
+
+    $grossRevEgp = round((float) (($row['estimated_revenue_egp'] ?? 0) > 0
+        ? $row['estimated_revenue_egp']
+        : ((float) ($row['deposit_egp_equiv'] ?? 0) + (float) ($row['rest_egp_equiv'] ?? 0))), 2);
+
+    if ($decision === 'REJECT_TO_REST') {
+        $notes = trim((string) ($in['notes'] ?? 'Accountant confirmed deposit was NOT received in Safe/Bank — moved full balance to Rest'));
+        $newRestEur = round($grossRevEgp / $eurFx, 2);
+        $rejRef = 'REJ-' . gmdate('Ym') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 5));
+
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare(
+                "UPDATE reservations_fact
+                 SET deposit_egp_equiv = 0,
+                     desk_paid_egp = 0,
+                     actual_paid_total_egp = ROUND(collected_rest_egp, 2),
+                     rest_egp = 0, rest_usd = 0, rest_gbp = 0,
+                     rest_eur = ?,
+                     rest_egp_equiv = ?,
+                     payment_status = 'OPEN_REST',
+                     deposit_verification_status = 'REJECTED_TO_REST',
+                     deposit_receipt_no = '',
+                     deposit_safe_code = '',
+                     deposit_verified_by = ?,
+                     deposit_verified_at = ?
+                 WHERE id = ?"
+            )->execute([$newRestEur, $grossRevEgp, $actorUser, $nowIso, $resId]);
+
+            $pdo->prepare(
+                "INSERT INTO reservation_deposit_receipts
+                 (receipt_no, reservation_id, voucher_no, action_kind, safe_code, payment_method, currency, orig_amount, fx_rate, amount_egp, evidence_ref, collected_from, verified_by_username, verified_by_name, verified_at, notes)
+                 VALUES (?,?,?,'REJECT_TO_REST','NONE','NONE','EGP',0,1,0,'',?,?,?,?,?)"
+            )->execute([$rejRef, $resId, $vCode, (string) ($row['sales_rep'] ?? ''), $actorUser, $actorName, $nowIso, $notes]);
+
+            $pdo->prepare("UPDATE website_leads_crm SET paid_deposit_egp = 0, rest_due_egp = ? WHERE linked_voucher_no = ?")
+                ->execute([$grossRevEgp, $vCode]);
+
+            sc_erp_audit($pdo, $actorUser, $actorRole, 'REJECT_UNRECEIVED_DEPOSIT', 'reservations_fact', $vCode, [
+                'moved_to_rest_egp' => $grossRevEgp,
+                'notes'             => $notes,
+            ]);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+
+        if (!empty($row['seller_username'])) {
+            sc_erp_push_notification(
+                $pdo,
+                (string) $row['seller_username'],
+                'DEPOSIT_NOT_RECEIVED',
+                $vCode,
+                "⚠️ Deposit Not Received in Safe ({$vCode})",
+                "⚠️ لم يتم استلام عربون الفوتشر ({$vCode}) بالخزينة",
+                "Accountant @{$actorUser} marked deposit as NOT received and moved " . number_format($grossRevEgp) . " EGP to Rest due.",
+                "أكد المحاسب @{$actorUser} عدم وصول العربون للخزينة وتم تحويل المبلغ (" . number_format($grossRevEgp) . " ج.م) إلى الباقي للتحصيل."
+            );
+        }
+
+        return [
+            'id'                          => $resId,
+            'voucher_no'                  => $vCode,
+            'decision'                    => 'REJECT_TO_REST',
+            'deposit_verification_status' => 'REJECTED_TO_REST',
+            'verified_amount_egp'         => 0.0,
+            'new_rest_egp'                => $grossRevEgp,
+            'verified_by'                 => $actorUser,
+        ];
+    }
+
+    // `VERIFY_SAFE` — Official Treasury Receipt Issuance
+    $safeCode    = strtoupper(trim((string) ($in['safe_code'] ?? 'SAFE_CYRENE')));
+    if ($safeCode === '') {
+        $safeCode = 'SAFE_CYRENE';
+    }
+    $payMethod   = strtoupper(trim((string) ($in['payment_method'] ?? 'CASH_SAFE')));
+    $currency    = strtoupper(trim((string) ($in['currency'] ?? 'EGP')));
+    if (!isset($fx[$currency])) {
+        $currency = 'EGP';
+    }
+    $rate        = (float) $fx[$currency];
+    $claimedEgp  = round(max(
+        (float) ($row['desk_paid_egp'] ?? 0.0),
+        (float) ($row['deposit_egp_equiv'] ?? 0.0),
+        ((float) ($row['rest_egp_equiv'] ?? 0.0) <= 0.5 ? (float) ($row['actual_paid_total_egp'] ?? 0.0) : 0.0)
+    ), 2);
+
+    $origAmt = isset($in['received_amount']) && (float) $in['received_amount'] > 0
+        ? round((float) $in['received_amount'], 2)
+        : round($claimedEgp / $rate, 2);
+    if ($origAmt <= 0.0) {
+        throw new InvalidArgumentException('Received deposit amount must be greater than zero');
+    }
+    $verifiedEgp = round($origAmt * $rate, 2);
+
+    $evidenceRef = trim((string) ($in['evidence_ref'] ?? ''));
+    if ($evidenceRef === '') {
+        throw new InvalidArgumentException('Treasury Receipt / Bank / POS Reference # is required as accounting evidence');
+    }
+    $collFrom    = trim((string) ($in['collected_from'] ?? ($row['sales_rep'] ?: 'GUEST_DIRECT')));
+    $notes       = trim((string) ($in['notes'] ?? 'Verified & received by Accountant into Treasury'));
+
+    $seqNext = ((int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM reservation_deposit_receipts')->fetchColumn()) + 1;
+    $receiptNo = 'TR-' . gmdate('Ym') . '-' . str_pad((string) $seqNext, 4, '0', STR_PAD_LEFT);
+
+    $alreadyCollectedRest = round((float) ($row['collected_rest_egp'] ?? 0.0), 2);
+    $newRestEgp = round(max(0.0, $grossRevEgp - $verifiedEgp - $alreadyCollectedRest), 2);
+    $newRestEur = round($newRestEgp / $eurFx, 2);
+    $newPayStat = $newRestEgp <= 0.5 ? 'PAID' : 'OPEN_REST';
+
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare(
+            "INSERT INTO reservation_deposit_receipts
+             (receipt_no, reservation_id, voucher_no, action_kind, safe_code, payment_method, currency, orig_amount, fx_rate, amount_egp, evidence_ref, collected_from, verified_by_username, verified_by_name, verified_at, notes)
+             VALUES (?,?,?,'VERIFY_SAFE',?,?,?,?,?,?,?,?,?,?,?,?)"
+        )->execute([
+            $receiptNo, $resId, $vCode,
+            $safeCode, $payMethod, $currency, $origAmt, $rate, $verifiedEgp,
+            $evidenceRef, $collFrom, $actorUser, $actorName, $nowIso, $notes,
+        ]);
+
+        // Credit the target Treasury Safe / Bank wallet if it exists in `safes_wallets`
+        $colMap = ['EGP' => 'bal_egp', 'USD' => 'bal_usd', 'EUR' => 'bal_eur', 'GBP' => 'bal_gbp'];
+        $balCol = $colMap[$currency] ?? 'bal_egp';
+        $balAdd = isset($colMap[$currency]) ? $origAmt : $verifiedEgp;
+        $pdo->prepare("UPDATE safes_wallets SET {$balCol} = ROUND({$balCol} + ?, 2), updated_at = ? WHERE code = ?")
+            ->execute([$balAdd, $nowIso, $safeCode]);
+
+        // Record official verified payment leg
+        [$wk, $mo] = sc_erp_period_parts((string) ($row['trip_date'] ?: gmdate('Y-m-d')));
+        $pdo->prepare(
+            "INSERT INTO reservation_payment_legs
+             (voucher_no, trip_date, period_month, leg_source, payment_method, currency, orig_amount, fx_rate, egp_equiv, collector_party, raw_token)
+             VALUES (?,?,?,'ACCOUNTANT_VERIFIED_RECEIPT',?,?,?,?,?,?,?)"
+        )->execute([
+            $vCode, (string) ($row['trip_date'] ?: gmdate('Y-m-d')), $mo,
+            $payMethod, $currency, $origAmt, $rate, $verifiedEgp, $safeCode,
+            $receiptNo . ' | Ref: ' . $evidenceRef . ' | By: @' . $actorUser,
+        ]);
+
+        $pdo->prepare(
+            "UPDATE reservations_fact
+             SET deposit_egp_equiv = ?,
+                 desk_paid_egp = ?,
+                 actual_paid_total_egp = ?,
+                 rest_egp = CASE WHEN ? <= 0.5 THEN 0 ELSE rest_egp END,
+                 rest_usd = CASE WHEN ? <= 0.5 THEN 0 ELSE rest_usd END,
+                 rest_gbp = CASE WHEN ? <= 0.5 THEN 0 ELSE rest_gbp END,
+                 rest_eur = ?,
+                 rest_egp_equiv = ?,
+                 payment_status = ?,
+                 deposit_verification_status = 'VERIFIED_SAFE',
+                 deposit_receipt_no = ?,
+                 deposit_safe_code = ?,
+                 deposit_payment_method = ?,
+                 deposit_evidence_ref = ?,
+                 deposit_verified_by = ?,
+                 deposit_verified_at = ?
+             WHERE id = ?"
+        )->execute([
+            $verifiedEgp,
+            $verifiedEgp,
+            round($verifiedEgp + $alreadyCollectedRest, 2),
+            $newRestEgp, $newRestEgp, $newRestEgp,
+            $newRestEur,
+            $newRestEgp,
+            $newPayStat,
+            $receiptNo,
+            $safeCode,
+            $payMethod,
+            $evidenceRef,
+            $actorUser,
+            $nowIso,
+            $resId,
+        ]);
+
+        $pdo->prepare("UPDATE website_leads_crm SET paid_deposit_egp = ?, rest_due_egp = ? WHERE linked_voucher_no = ?")
+            ->execute([$verifiedEgp, $newRestEgp, $vCode]);
+
+        sc_erp_audit($pdo, $actorUser, $actorRole, 'VERIFY_DEPOSIT_RECEIPT', 'reservations_fact', $vCode, [
+            'receipt_no'   => $receiptNo,
+            'safe_code'    => $safeCode,
+            'method'       => $payMethod,
+            'evidence_ref' => $evidenceRef,
+            'amount_egp'   => $verifiedEgp,
+            'new_rest_egp' => $newRestEgp,
+        ]);
+
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+
+    if (!empty($row['seller_username'])) {
+        sc_erp_push_notification(
+            $pdo,
+            (string) $row['seller_username'],
+            'DEPOSIT_VERIFIED_SAFE',
+            $vCode,
+            "✅ Deposit Receipt #{$receiptNo} Verified ({$vCode})",
+            "✅ تم تأكيد استلام عربون الفوتشر ({$vCode}) بإيصال #{$receiptNo}",
+            "Accountant @{$actorUser} verified " . number_format($verifiedEgp) . " EGP into {$safeCode} (Ref: {$evidenceRef}).",
+            "أكد المحاسب @{$actorUser} استلام مبلغ " . number_format($verifiedEgp) . " ج.م في {$safeCode} (مرجع: {$evidenceRef})."
+        );
+    }
+
+    return [
+        'id'                          => $resId,
+        'voucher_no'                  => $vCode,
+        'decision'                    => 'VERIFY_SAFE',
+        'receipt_no'                  => $receiptNo,
+        'safe_code'                   => $safeCode,
+        'payment_method'              => $payMethod,
+        'evidence_ref'                => $evidenceRef,
+        'deposit_verification_status' => 'VERIFIED_SAFE',
+        'verified_amount_egp'         => $verifiedEgp,
+        'new_rest_egp'                => $newRestEgp,
+        'verified_by'                 => $actorUser,
+        'verified_at'                 => $nowIso,
+    ];
+}
+
+/**
+ * Fetch the Accountant's Pending Deposit Verification Queue & Recent Verified Treasury Receipts.
+ *
+ * @return array<string,mixed>
+ */
+function sc_erp_build_unverified_deposits_queue(PDO $pdo): array
+{
+    $refToday = gmdate('Y-m-d');
+    $unverSt = $pdo->query(
+        "SELECT * FROM reservations_fact
+         WHERE source_file IN ('LIVE_MOBILE_APP', 'LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB', 'SELLER_SHARE_LINK')
+           AND booking_state = 'EXECUTED'
+           AND (deposit_egp_equiv > 0.5 OR desk_paid_egp > 0.5 OR (actual_paid_total_egp > 0.5 AND rest_egp_equiv <= 0.5))
+           AND deposit_verification_status != 'VERIFIED_SAFE'
+           AND deposit_receipt_no = ''
+         ORDER BY trip_date ASC, id DESC"
+    );
+    $pendingRows = array_map(
+        static fn(array $r): array => sc_erp_format_sheet_row($r, $refToday),
+        $unverSt ? $unverSt->fetchAll() : []
+    );
+
+    $totPendingEgp = 0.0;
+    foreach ($pendingRows as $pr) {
+        $totPendingEgp = round($totPendingEgp + (float) ($pr['deposit_claimed_egp'] ?? 0.0), 2);
+    }
+
+    $rcpSt = $pdo->query('SELECT * FROM reservation_deposit_receipts ORDER BY id DESC LIMIT 60');
+    $receipts = $rcpSt ? $rcpSt->fetchAll() : [];
+
+    $safes = [];
+    try {
+        $safes = $pdo->query('SELECT code, name_en, name_ar, safe_type, bal_egp, bal_eur, bal_usd, bal_gbp FROM safes_wallets ORDER BY safe_type ASC, code ASC')->fetchAll();
+    } catch (Throwable $e) {}
+
+    return [
+        'ok'                  => true,
+        'pending_count'       => count($pendingRows),
+        'pending_total_egp'   => $totPendingEgp,
+        'pending_rows'        => $pendingRows,
+        'recent_receipts'     => $receipts,
+        'safes'               => $safes,
+        'fx_rates'            => sc_erp_fx_rates($pdo),
+    ];
+}
+
 

@@ -646,9 +646,44 @@ function sc_erp_ingest_website_lead(array $lead): void
         }
         $eur    = max(0.0, (float) ($lead['estimated_total_eur'] ?? $lead['estimated_eur'] ?? 0.0));
         $people = max(1, (int) ($lead['people'] ?? 1));
-        $voNo   = ($eur > 0 || ($lead['form'] ?? '') === 'booking')
-            ? ('WEB-' . strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $eventId), -8)))
-            : '';
+
+        $formType = strtolower(trim((string) ($lead['form'] ?? '')));
+        $isBookingForm = ($formType === 'booking');
+
+        $cartArr   = is_array($lead['cart'] ?? null) ? $lead['cart'] : [];
+        $firstSku  = isset($cartArr[0]['id']) ? (string) $cartArr[0]['id'] : '';
+        $lookupKey = $firstSku !== '' ? $firstSku : (string) ($lead['interest'] ?? '');
+        $mTrip     = function_exists('sc_erp_lookup_unified_trip') ? sc_erp_lookup_unified_trip($pdo, $lookupKey) : null;
+        $rawTitle  = (string) (($lead['interest'] ?? '') !== '' ? $lead['interest'] : ($mTrip['unified_name_en'] ?? 'Website Booking'));
+        if (function_exists('sc_erp_scrub_utf8')) {
+            $rawTitle = sc_erp_scrub_utf8($rawTitle);
+        }
+        $rawTitle  = trim((string) preg_replace('/^(?:(?:re|fwd?|aw)\s*:\s*)+/iu', '', $rawTitle));
+        $tripTitle = mb_substr($rawTitle !== '' ? $rawTitle : 'Website Booking', 0, 120, 'UTF-8');
+        $uniCode   = $mTrip ? (string) $mTrip['trip_code'] : $firstSku;
+
+        $existingRes = function_exists('sc_erp_find_existing_client_activity_reservation')
+            ? sc_erp_find_existing_client_activity_reservation($pdo, [
+                'trip_date'   => $tripDt,
+                'guest_name'  => (string) ($lead['name'] ?? ''),
+                'guest_phone' => (string) ($lead['phone'] ?? ''),
+                'guest_email' => (string) ($lead['email'] ?? ''),
+                'trip_name'   => (string) ($lead['interest'] ?? $tripTitle),
+                'trip_code'   => $uniCode,
+                'notes'       => (string) ($lead['message'] ?? ''),
+                'is_online'   => true,
+            ])
+            : null;
+
+        if ($isBookingForm) {
+            $voNo = $existingRes
+                ? (string) $existingRes['voucher_no']
+                : ('WEB-' . strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $eventId), -8)));
+        } else {
+            // Email quotes/replies (`direct_email`) and `contact` inquiries NEVER spawn a new `reservations_fact` row,
+            // though if the client already has an active reservation for that activity we link it in CRM.
+            $voNo = $existingRes ? (string) $existingRes['voucher_no'] : '';
+        }
 
         $rawSeller  = (string) ($lead['seller_username'] ?? $lead['seller'] ?? $lead['rep'] ?? '');
         $seller     = sc_erp_resolve_seller($pdo, $rawSeller);
@@ -656,10 +691,10 @@ function sc_erp_ingest_website_lead(array $lead): void
         $sellerRep  = $seller ? (string) $seller['rep_scope'] : 'WEBSITE';
         $onlineHub  = function_exists('sc_erp_detect_online_hub') ? sc_erp_detect_online_hub($lead) : 'WEBSITE_DIRECT';
         $onlineAcc  = $seller ? '' : 'website.online';
-        $leadStatus = ($voNo !== '' && !$seller) ? 'CONFIRMED_WEBSITE_BOOKING' : 'NEW';
-        $leadStage  = ($voNo !== '' && !$seller) ? 'Confirmed' : 'New';
-        $confAt     = ($voNo !== '' && !$seller) ? $now : '';
-        $confBy     = ($voNo !== '' && !$seller) ? 'WEBSITE_AUTO' : '';
+        $leadStatus = ($isBookingForm && !$seller) ? 'CONFIRMED_WEBSITE_BOOKING' : 'NEW';
+        $leadStage  = ($isBookingForm && !$seller) ? 'Confirmed' : 'New';
+        $confAt     = ($isBookingForm && !$seller) ? $now : '';
+        $confBy     = ($isBookingForm && !$seller) ? 'WEBSITE_AUTO' : '';
         $channel    = function_exists('sc_crm_infer_omnichannel') ? sc_crm_infer_omnichannel($lead) : 'WEBSITE_FORM';
         $ownerAgent = $sellerUser !== '' ? $sellerUser : 'lara';
 
@@ -678,17 +713,17 @@ function sc_erp_ingest_website_lead(array $lead): void
             $now,
             strtoupper((string) ($lead['form'] ?? 'BOOKING')) . '_LEAD',
             (string) ($lead['lang'] ?? 'en'),
-            (string) ($lead['name'] ?? ''),
+            function_exists('sc_erp_scrub_utf8') ? sc_erp_scrub_utf8((string) ($lead['name'] ?? '')) : (string) ($lead['name'] ?? ''),
             (string) ($lead['phone'] ?? ''),
             (string) ($lead['email'] ?? ''),
-            (string) ($lead['interest'] ?? ''),
+            function_exists('sc_erp_scrub_utf8') ? sc_erp_scrub_utf8((string) ($lead['interest'] ?? '')) : (string) ($lead['interest'] ?? ''),
             $people,
             $people,
             $tripDt,
-            (string) ($lead['hotel'] ?? ''),
+            function_exists('sc_erp_scrub_utf8') ? sc_erp_scrub_utf8((string) ($lead['hotel'] ?? '')) : (string) ($lead['hotel'] ?? ''),
             '',
             (string) ($lead['level'] ?? ''),
-            json_encode($lead['cart'] ?? [], JSON_UNESCAPED_UNICODE) ?: '[]',
+            json_encode($lead['cart'] ?? [], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]',
             $eur,
             $leadStatus,
             (string) ($lead['gclid'] ?? ''),
@@ -717,7 +752,7 @@ function sc_erp_ingest_website_lead(array $lead): void
             $ownerAgent,
             $slaDue,
             $now,
-            trim((string) ($lead['message'] ?? '')),
+            function_exists('sc_erp_scrub_utf8') ? sc_erp_scrub_utf8(trim((string) ($lead['message'] ?? ''))) : trim((string) ($lead['message'] ?? '')),
         ]);
 
         if (function_exists('sc_crm_record_lead_thread_and_event')) {
@@ -729,27 +764,27 @@ function sc_erp_ingest_website_lead(array $lead): void
             );
         }
 
-        if ($voNo !== '') {
+        if ($isBookingForm && $voNo !== '') {
             $fx      = sc_erp_fx_rates($pdo);
             $eurRate = $fx['EUR'] ?? 57.0;
             [$wk, $mo, $qr, $yr] = sc_erp_period_parts($tripDt);
-
-            $cartArr   = is_array($lead['cart'] ?? null) ? $lead['cart'] : [];
-            $firstSku  = isset($cartArr[0]['id']) ? (string) $cartArr[0]['id'] : '';
-            $lookupKey = $firstSku !== '' ? $firstSku : (string) ($lead['interest'] ?? '');
-            $mTrip     = function_exists('sc_erp_lookup_unified_trip') ? sc_erp_lookup_unified_trip($pdo, $lookupKey) : null;
 
             $effectiveEur = $eur > 0 ? $eur : ($mTrip ? max(25.0, (float) $mTrip['adult_sell_eur'] * $people) : (55.0 * $people));
             $revEgp       = round($effectiveEur * $eurRate, 2);
             $autoCost     = $mTrip ? round((float) $mTrip['adult_cost_egp'] * $people, 2) : 0.0;
             $cogsEgp      = $autoCost > 0.0 ? $autoCost : round($revEgp * 0.36, 2);
             $profEgp      = round($revEgp - $cogsEgp, 2);
-            $qrTok        = 'QR-' . strtoupper(substr(hash('sha256', $voNo . ':' . $eventId), 0, 12));
+            $qrTok        = $existingRes && !empty($existingRes['qr_token'])
+                ? (string) $existingRes['qr_token']
+                : ('QR-' . strtoupper(substr(hash('sha256', $voNo . ':' . $eventId), 0, 12)));
 
             $hotelRaw   = trim((string) ($lead['hotel'] ?? ''));
+            if ($hotelRaw === '' && $existingRes && !empty($existingRes['hotel_name']) && strtoupper((string) $existingRes['hotel_name']) !== 'ONLINE DIRECT') {
+                $hotelRaw = (string) $existingRes['hotel_name'];
+            }
             $hotelName  = $hotelRaw !== '' ? $hotelRaw : 'Online Direct';
-            $pickupZone = '';
-            $pickupTime = '07:45';
+            $pickupZone = $existingRes ? (string) ($existingRes['pickup_zone'] ?? '') : '';
+            $pickupTime = $existingRes && !empty($existingRes['pickup_time']) ? (string) $existingRes['pickup_time'] : '07:45';
             if ($hotelRaw !== '') {
                 $hSt = $pdo->prepare('SELECT zone_label_en, pickup_window FROM hotels_directory WHERE LOWER(name_en) LIKE LOWER(?) LIMIT 1');
                 $hSt->execute(['%' . $hotelRaw . '%']);
@@ -773,78 +808,115 @@ function sc_erp_ingest_website_lead(array $lead): void
             $sellerType = 'ONLINE_DIRECT';
             if ($seller) {
                 $sellerType = 'HOTEL_SELLER';
-                $commInfo   = sc_erp_record_seller_commission($pdo, [
-                    'seller_token'     => $sellerUser,
-                    'sale_mode'        => 'WEBSITE_QR_10',
-                    'tx_date'          => $tripDt,
-                    'voucher_no'       => $voNo,
-                    'lead_event_id'    => $eventId,
-                    'guest_name'       => (string) ($lead['name'] ?? 'Website Guest'),
-                    'product_name'     => substr((string) ($lead['interest'] ?? 'Website QR Booking'), 0, 120),
-                    'pax'              => $people,
-                    'gross_amount_egp' => $revEgp,
-                    'supplier_cost_egp'=> 0.0,
-                    'status'           => 'PENDING_EXECUTION',
-                    'source_channel'   => 'LIVE_WEBSITE_QR',
-                    'branch_code'      => (string) ($seller['branch_scope'] ?: 'CYRENE'),
-                    'notes'            => 'Website QR Referral Booking (' . (string) ($lead['lang'] ?? 'en') . ')',
-                ]);
+                if (!$existingRes) {
+                    $commInfo = sc_erp_record_seller_commission($pdo, [
+                        'seller_token'     => $sellerUser,
+                        'sale_mode'        => 'WEBSITE_QR_10',
+                        'tx_date'          => $tripDt,
+                        'voucher_no'       => $voNo,
+                        'lead_event_id'    => $eventId,
+                        'guest_name'       => (string) ($lead['name'] ?? 'Website Guest'),
+                        'product_name'     => mb_substr((string) ($lead['interest'] ?? 'Website QR Booking'), 0, 120, 'UTF-8'),
+                        'pax'              => $people,
+                        'gross_amount_egp' => $revEgp,
+                        'supplier_cost_egp'=> 0.0,
+                        'status'           => 'PENDING_EXECUTION',
+                        'source_channel'   => 'LIVE_WEBSITE_QR',
+                        'branch_code'      => (string) ($seller['branch_scope'] ?: 'CYRENE'),
+                        'notes'            => 'Website QR Referral Booking (' . (string) ($lead['lang'] ?? 'en') . ')',
+                    ]);
+                } else {
+                    $commInfo['seller_username']   = (string) ($existingRes['seller_username'] ?? $sellerUser);
+                    $commInfo['commission_type']   = (string) ($existingRes['commission_type'] ?? 'WEBSITE_QR_10');
+                    $commInfo['commission_egp']    = (float) ($existingRes['seller_commission_egp'] ?? 0.0);
+                    $commInfo['commission_status'] = (string) ($existingRes['commission_status'] ?? 'PENDING_EXECUTION');
+                }
             }
 
-            $tripTitle = substr((string) (($lead['interest'] ?? '') !== '' ? $lead['interest'] : ($mTrip['unified_name_en'] ?? 'Website Booking')), 0, 120);
-            $uniCode   = $mTrip ? (string) $mTrip['trip_code'] : $firstSku;
             $prodCat   = $mTrip ? (string) $mTrip['category_code'] : 'WEBSITE_DIRECT_BOOKING';
             $wfStage   = $seller ? 'AWAITING_SELLER_CONFIRM' : 'CONFIRMED_OPS';
             $boardStat = $seller ? 'BOOKED' : 'CONFIRMED';
 
-            $vStmt = $pdo->prepare(
-                'INSERT OR REPLACE INTO reservations_fact
-                 (voucher_no, qr_token, trip_date, period_week, period_month, period_quarter, period_year,
-                  branch_code, channel, hotel_name, pickup_zone, room_no, nationality, pickup_time,
-                  trip_name, unified_trip_code, product_category, adults, children, infants, total_pax,
-                  snork_pax, intro1_pax, intro2_pax, dives_pax, divers_names, guest_phone, guest_email,
-                  sales_rep, executor, client_agency, rest_egp, rest_usd, rest_eur, rest_gbp, rest_egp_equiv,
-                  estimated_revenue_egp, supplier_cost_egp, estimated_cogs_egp, estimated_profit_egp, vessel_code,
-                  boarding_status, payment_status, source_file,
-                  seller_type, seller_username, seller_commission_egp, commission_type, commission_status,
-                  online_hub_source, online_seller_account,
-                  booked_adults, booked_children, booked_infants, booked_total_egp, list_total_egp, workflow_stage)
-                 VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?,?,?,?,?, 0,0,0,?,?,?,?, ?,?,?, 0,0,?,0,?, ?,?,?,?,?, ?,?,?, ?,?,?,?,?, ?,?, ?,?,?,?,?,?)'
-            );
-            $vStmt->execute([
-                $voNo, $qrTok, $tripDt, $wk, $mo, $qr, $yr,
-                $seller ? (string) ($seller['branch_scope'] ?: 'WEBSITE') : 'WEBSITE',
-                'WEBSITE_ONLINE',
-                $hotelName,
-                $pickupZone,
-                '',
-                strtoupper((string) ($lead['lang'] ?? 'EN')),
-                $pickupTime,
-                $tripTitle,
-                $uniCode,
-                $prodCat,
-                $people, 0, 0, $people,
-                $people,
-                (string) ($lead['name'] ?? ''),
-                (string) ($lead['phone'] ?? ''),
-                (string) ($lead['email'] ?? ''),
-                $seller ? (string) $seller['rep_scope'] : 'WEBSITE',
-                'SEA COLLEGE',
-                $seller ? 'WEBSITE_QR_REFERRAL' : $onlineHub,
-                $effectiveEur, $revEgp,
-                $revEgp, $cogsEgp, $cogsEgp, $profEgp, '',
-                $boardStat, 'OPEN_REST', 'LIVE_WEBSITE_FORM',
-                $sellerType,
-                $commInfo['seller_username'],
-                $commInfo['commission_egp'],
-                $commInfo['commission_type'],
-                $commInfo['commission_status'],
-                $onlineHub,
-                $onlineAcc,
-                $people, 0, 0, $revEgp, $revEgp, $wfStage,
-            ]);
+            if ($existingRes) {
+                // Reuse & enrich existing reservation without duplicating or wiping out verified deposits
+                $prevDep   = (float) ($existingRes['deposit_egp_equiv'] ?? 0.0);
+                $newRest   = round(max(0.0, $revEgp - $prevDep), 2);
+                $newRestEu = round($newRest / $eurRate, 2);
+                $pdo->prepare(
+                    'UPDATE reservations_fact
+                     SET trip_date = ?, period_week = ?, period_month = ?, period_quarter = ?, period_year = ?,
+                         hotel_name = ?, pickup_zone = ?, pickup_time = ?,
+                         trip_name = ?, unified_trip_code = CASE WHEN ? != "" THEN ? ELSE unified_trip_code END,
+                         adults = ?, total_pax = ?, dives_pax = ?,
+                         guest_phone = CASE WHEN ? != "" THEN ? ELSE guest_phone END,
+                         guest_email = CASE WHEN ? != "" THEN ? ELSE guest_email END,
+                         rest_eur = ?, rest_egp_equiv = ?,
+                         estimated_revenue_egp = ?, supplier_cost_egp = ?, estimated_cogs_egp = ?, estimated_profit_egp = ?,
+                         booked_adults = ?, booked_total_egp = ?, list_total_egp = ?
+                     WHERE id = ?'
+                )->execute([
+                    $tripDt, $wk, $mo, $qr, $yr,
+                    $hotelName, $pickupZone, $pickupTime,
+                    $tripTitle, $uniCode, $uniCode,
+                    $people, $people, $people,
+                    (string) ($lead['phone'] ?? ''), (string) ($lead['phone'] ?? ''),
+                    (string) ($lead['email'] ?? ''), (string) ($lead['email'] ?? ''),
+                    $newRestEu, $newRest,
+                    $revEgp, $cogsEgp, $cogsEgp, $profEgp,
+                    $people, $revEgp, $revEgp,
+                    (int) $existingRes['id'],
+                ]);
+                $pdo->prepare('UPDATE website_leads_crm SET rest_due_egp = ? WHERE event_id = ?')->execute([$newRest, $eventId]);
+            } else {
+                $vStmt = $pdo->prepare(
+                    'INSERT INTO reservations_fact
+                     (voucher_no, qr_token, trip_date, period_week, period_month, period_quarter, period_year,
+                      branch_code, channel, hotel_name, pickup_zone, room_no, nationality, pickup_time,
+                      trip_name, unified_trip_code, product_category, adults, children, infants, total_pax,
+                      snork_pax, intro1_pax, intro2_pax, dives_pax, divers_names, guest_phone, guest_email,
+                      sales_rep, executor, client_agency, rest_egp, rest_usd, rest_eur, rest_gbp, rest_egp_equiv,
+                      estimated_revenue_egp, supplier_cost_egp, estimated_cogs_egp, estimated_profit_egp, vessel_code,
+                      boarding_status, payment_status, source_file,
+                      seller_type, seller_username, seller_commission_egp, commission_type, commission_status,
+                      online_hub_source, online_seller_account,
+                      booked_adults, booked_children, booked_infants, booked_total_egp, list_total_egp, workflow_stage)
+                     VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?,?,?,?,?, 0,0,0,?,?,?,?, ?,?,?, 0,0,?,0,?, ?,?,?,?,?, ?,?,?, ?,?,?,?,?, ?,?, ?,?,?,?,?,?)'
+                );
+                $vStmt->execute([
+                    $voNo, $qrTok, $tripDt, $wk, $mo, $qr, $yr,
+                    $seller ? (string) ($seller['branch_scope'] ?: 'WEBSITE') : 'WEBSITE',
+                    'WEBSITE_ONLINE',
+                    $hotelName,
+                    $pickupZone,
+                    '',
+                    strtoupper((string) ($lead['lang'] ?? 'EN')),
+                    $pickupTime,
+                    $tripTitle,
+                    $uniCode,
+                    $prodCat,
+                    $people, 0, 0, $people,
+                    $people,
+                    function_exists('sc_erp_scrub_utf8') ? sc_erp_scrub_utf8((string) ($lead['name'] ?? '')) : (string) ($lead['name'] ?? ''),
+                    (string) ($lead['phone'] ?? ''),
+                    (string) ($lead['email'] ?? ''),
+                    $seller ? (string) $seller['rep_scope'] : 'WEBSITE',
+                    'SEA COLLEGE',
+                    $seller ? 'WEBSITE_QR_REFERRAL' : $onlineHub,
+                    $effectiveEur, $revEgp,
+                    $revEgp, $cogsEgp, $cogsEgp, $profEgp, '',
+                    $boardStat, 'OPEN_REST', 'LIVE_WEBSITE_FORM',
+                    $sellerType,
+                    $commInfo['seller_username'],
+                    $commInfo['commission_egp'],
+                    $commInfo['commission_type'],
+                    $commInfo['commission_status'],
+                    $onlineHub,
+                    $onlineAcc,
+                    $people, 0, 0, $revEgp, $revEgp, $wfStage,
+                ]);
 
-            $pdo->prepare('UPDATE website_leads_crm SET rest_due_egp = ? WHERE event_id = ?')->execute([$revEgp, $eventId]);
+                $pdo->prepare('UPDATE website_leads_crm SET rest_due_egp = ? WHERE event_id = ?')->execute([$revEgp, $eventId]);
+            }
 
             // Auto-provision Verified Real-Customer Account for confirmed website bookings!
             if (!$seller && function_exists('sc_erp_provision_verified_guest_account')) {
@@ -869,9 +941,9 @@ function sc_erp_ingest_website_lead(array $lead): void
                 }
             }
 
-            if (function_exists('sc_erp_push_notification')) {
+            if (!$existingRes && function_exists('sc_erp_push_notification')) {
                 $gName = (string) ($lead['name'] ?? 'Guest');
-                $tItem = substr($tripTitle, 0, 80);
+                $tItem = mb_substr($tripTitle, 0, 80, 'UTF-8');
                 if ($seller) {
                     sc_erp_push_notification(
                         $pdo,

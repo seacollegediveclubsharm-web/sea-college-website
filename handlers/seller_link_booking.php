@@ -143,6 +143,57 @@ $remEur    = round(max(0.0, $totalEur - $paidEur), 2);
 $depEgp    = round($paidEur * $fx['EUR'], 2);
 $restEgp   = round(max(0.0, $grossEgp - $depEgp), 2);
 $payStatus = $restEgp <= 0.01 ? 'PAID' : 'OPEN_REST';
+$depVerSt  = $depEgp > 0.5 ? 'PENDING_ACCOUNTANT' : 'NONE';
+$depPayMth = $depEgp > 0.5 ? clean_line($in['deposit_payment_method'] ?? 'SELLER_LINK_CLAIM', 32) : '';
+$depEvid   = $depEgp > 0.5 ? clean_line($in['deposit_evidence_ref'] ?? '', 80) : '';
+
+$pickupWindow = clean_line($in['pickup_time'] ?? '08:00', 24);
+
+// Anti-Duplication Guard: if guest double-submits the exact same trip on the same date, return existing voucher
+$existingSlb = function_exists('sc_erp_find_existing_client_activity_reservation')
+    ? sc_erp_find_existing_client_activity_reservation($pdo, [
+        'trip_date'   => $tripDate,
+        'guest_name'  => $guestName,
+        'guest_phone' => $phone,
+        'guest_email' => $guestEmail,
+        'trip_name'   => $tripName,
+        'trip_code'   => $resolvedCode,
+        'is_online'   => false,
+    ])
+    : null;
+
+if ($existingSlb && empty($in['allow_duplicate'])) {
+    echo json_encode([
+        'ok'                => true,
+        'deduplicated'      => true,
+        'voucher_id'        => (int) $existingSlb['id'],
+        'voucher_no'        => (string) $existingSlb['voucher_no'],
+        'qr_token'          => (string) ($existingSlb['qr_token'] ?? $qrTok),
+        'trip_name'         => $tripName,
+        'trip_date'         => $tripDate,
+        'adults'            => $adults,
+        'children'          => $children,
+        'infants'           => $infants,
+        'guest_email'       => $guestEmail,
+        'list_total_eur'    => $listTotalEur,
+        'list_total_egp'    => $listGrossEgp,
+        'promo_applied'     => $promoApplied,
+        'discount_type'     => $discTypeOut,
+        'discount_value'    => $discValOut,
+        'discount_currency' => $discCurrOut,
+        'discount_eur'      => $discEurOut,
+        'discount_egp'      => $discEgpOut,
+        'total_eur'         => $totalEur,
+        'net_total_egp'     => $grossEgp,
+        'deposit_eur'       => $paidEur,
+        'remaining_eur'     => $remEur,
+        'commission_egp'    => (float) ($existingSlb['seller_commission_egp'] ?? 0.0),
+        'pickup_time'       => (string) ($existingSlb['pickup_time'] ?: $pickupWindow),
+        'seller_name'       => $seller ? (string) $seller['display_name_en'] : 'Sea College Concierge',
+        'whatsapp_phone'    => WHATSAPP_NUMBER,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
 
 $commNote = 'Guest booked via shareable seller link (' . $lang . ')'
     . ($promoApplied ? (' | Promo ' . ($discTypeOut === 'PERCENT' ? "-{$discValOut}%" : "-{$discValOut} {$discCurrOut}")) : '');
@@ -163,7 +214,6 @@ $commRes = sc_erp_record_seller_commission($pdo, [
     'notes'            => $commNote,
 ]);
 
-$pickupWindow = clean_line($in['pickup_time'] ?? '08:00', 24);
 $ins = $pdo->prepare(
     'INSERT INTO reservations_fact
      (voucher_no, qr_token, trip_date, period_week, period_month, period_quarter, period_year,
@@ -178,8 +228,9 @@ $ins = $pdo->prepare(
       desk_paid_egp, deposit_egp_equiv, actual_paid_total_egp, supplier_cost_egp,
       estimated_revenue_egp, estimated_cogs_egp, estimated_profit_egp, vessel_code,
       boarding_status, payment_status, booking_state, workflow_stage, source_file,
-      seller_type, seller_username, seller_commission_egp, commission_type, commission_status)
-     VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?,?,?, 0,0,0,0,?,?,?, ?,?,?,?, 0,0,?,0,?, ?,?,?,?, ?,?,?, ?,?,?,?,?, ?, ?,?,?,?,?)'
+      seller_type, seller_username, seller_commission_egp, commission_type, commission_status,
+      deposit_verification_status, deposit_payment_method, deposit_evidence_ref)
+     VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?,?,?, 0,0,0,0,?,?,?, ?,?,?,?, 0,0,?,0,?, ?,?,?,?, ?,?,?, ?,?,?,?,?, ?, ?,?,?,?,?, ?,?,?)'
 );
 $ins->execute([
     $voNo, $qrTok, $tripDate, $wk, $mo, $qr, $yr,
@@ -197,6 +248,7 @@ $ins->execute([
     '', 'BOOKED', $payStatus, 'EXECUTED', 'AWAITING_SELLER_CONFIRM', 'SELLER_SHARE_LINK',
     'HOTEL_SELLER', $sUser,
     $commRes['commission_egp'], $commRes['commission_type'], $commRes['commission_status'],
+    $depVerSt, $depPayMth, $depEvid,
 ]);
 $newVid = (int) $pdo->lastInsertId();
 

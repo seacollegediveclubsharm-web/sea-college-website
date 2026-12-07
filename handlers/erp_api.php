@@ -397,7 +397,7 @@ if ($action === 'login') {
     $_SESSION['sc_erp_user'] = $u['username'];
     sc_erp_audit($pdo, (string) $u['username'], (string) $u['role_code'], 'USER_LOGIN', 'AUTH', (string) $u['username']);
     $ctx = erp_auth_context($pdo);
-    echo json_encode(['ok' => true, 'user' => $ctx['user'], 'permissions' => $ctx['perms'], 'csrf_token' => csrf_token()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode(['ok' => true, 'user' => $ctx['user'], 'permissions' => $ctx['perms'], 'csrf_token' => csrf_token()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -436,7 +436,7 @@ if ($action === 'directory_roles') {
     $rows = $pdo->query("SELECT u.username, u.display_name_en, u.display_name_ar, u.job_title_en, u.job_title_ar, u.avatar_url, u.role_code, u.branch_scope, u.vessel_scope, r.name_en AS role_en, r.name_ar AS role_ar, r.department
                          FROM users u JOIN roles r ON r.role_code = u.role_code
                          WHERE u.is_active = 1 AND u.role_code != 'GUEST_CUSTOMER' ORDER BY r.hierarchy_level DESC, u.id ASC")->fetchAll();
-    echo json_encode(['ok' => true, 'accounts' => $rows, 'csrf_token' => csrf_token()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode(['ok' => true, 'accounts' => $rows, 'csrf_token' => csrf_token()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -471,7 +471,7 @@ if ($action === 'me') {
         'can_send_inbox'     => in_array('bi.view_executive', $ctx['perms'], true),
         'system_settings'    => sc_erp_get_system_settings($pdo),
         'csrf_token'         => csrf_token(),
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -870,7 +870,7 @@ if ($action === 'seller_catalog') {
         'safari_variants'  => $safariVariants,
         'zones'            => array_values($zonesOut),
         'hotels'           => $hotelsOut,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -1281,7 +1281,7 @@ if ($action === 'seller_wallet') {
         'ledger_rows'                => $ledgerRows,
         'attributed_leads'           => $attributedLeads,
         'all_sellers'                => $allSellers,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -1318,7 +1318,7 @@ if ($action === 'notifications') {
         'unread_count'       => $unread,
         'unread_inbox_count' => $inbQuick['unread_count'],
         'notifications'      => $rows,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -1357,7 +1357,7 @@ if ($action === 'inbox_messages') {
         'allowed_reactions'    => sc_erp_allowed_inbox_reactions(),
         'recipients_directory' => $recipientsDir,
         'messages'             => $feed['messages'],
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -1633,7 +1633,7 @@ if ($action === 'seller_performance_bi') {
         'voucher_modifications_audit' => $modAudit,
         'commission_allowances'       => $pendAllow,
         'live_confirmation_pipeline'  => $pipelineRows,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -2110,7 +2110,7 @@ if ($action === 'monthly_report_pack') {
                 'summary'  => $raRow,
             ],
         ],
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -2363,7 +2363,7 @@ if ($action === 'executive_bi') {
         'fleet_assets'          => $fleetAssets,
         'safes'                 => $safes,
         'warehouse_counts'      => $whCounts,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -2569,7 +2569,7 @@ if ($action === 'role_workspace') {
         $out['all_roles'] = $pdo->query("SELECT role_code, name_en, name_ar, department FROM roles WHERE role_code != 'GUEST_CUSTOMER' ORDER BY hierarchy_level DESC")->fetchAll();
     }
 
-    echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -2695,7 +2695,7 @@ if ($action === 'guest_catalog') {
         'fx_rates'  => $fx,
         'trips'     => $trips,
         'hotels'    => $hotelsSimple,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -2791,7 +2791,7 @@ if ($action === 'guest_portal_data') {
         'whatsapp_phone'   => WHATSAPP_NUMBER,
         'fx_rates'         => $fx,
         'bookings'         => $myBookings,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -2892,7 +2892,7 @@ if ($action === 'marketing_guest_accounts') {
         'kpis'             => $kpis,
         'guests'           => $filtered,
         'email_dispatches' => $dispatches,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -3101,7 +3101,7 @@ if ($action === 'suppliers_hub') {
         'cost_items'     => $filteredCosts,
         'master_trips'   => $masterTripsList,
         'audit_logs'     => $auditLogs,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -3268,7 +3268,7 @@ if ($action === 'staff_bonuses_allowances') {
         'items'           => $rows,
         'staff_directory' => $staffDir,
         'fx_rates'        => sc_erp_fx_rates($pdo),
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -3287,7 +3287,7 @@ if ($action === 'accounts_directory') {
     $filterType = trim((string) ($_GET['filter_type'] ?? 'ALL'));
     $searchQ    = trim((string) ($_GET['q'] ?? ''));
     $summary    = sc_erp_build_all_financial_entities_summary($pdo, $ctx['user'], $ctx['perms'], $filterType, $searchQ);
-    echo json_encode(array_merge(['ok' => true, 'fx_rates' => sc_erp_fx_rates($pdo)], $summary), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode(array_merge(['ok' => true, 'fx_rates' => sc_erp_fx_rates($pdo)], $summary), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -3322,7 +3322,7 @@ if ($action === 'entity_financial_dossier') {
         'can_record_payment' => sc_erp_can_record_party_tx($ctx['user'], $ctx['perms'], $eType),
         'fx_rates'           => sc_erp_fx_rates($pdo),
         'dossier'            => $dossier,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -3405,7 +3405,7 @@ if ($action === 'reservations_sheet_hub') {
         exit;
     }
     $payload = sc_erp_build_reservations_sheet_hub($pdo, $ctx['user'], $ctx['perms'], $_GET);
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -3493,7 +3493,22 @@ if ($action === 'online_sales_hub') {
         || in_array('gl.view_all_ledgers', $ctx['perms'], true)
         || in_array('ops.assign_boat_driver', $ctx['perms'], true)
         || strtoupper((string) ($ctx['user']['role_code'] ?? '')) === 'ONLINE_SELLER';
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+if ($action === 'unverified_deposits_queue') {
+    erp_require_perm($ctx, 'gl.view_all_ledgers', 'safe.view_balances', 'safe.record_tx', 'bi.view_executive', 'ops.view_manifests');
+    if (in_array(strtoupper((string) ($ctx['user']['role_code'] ?? '')), ['SALES_REP', 'GUEST_CUSTOMER', 'FLEET_PARTNER'], true)) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Accountant, Treasury, Operations, or Owner authority required']);
+        exit;
+    }
+    $queue = sc_erp_build_unverified_deposits_queue($pdo);
+    $queue['can_verify_deposit'] = in_array('gl.view_all_ledgers', $ctx['perms'], true)
+        || in_array('safe.record_tx', $ctx['perms'], true)
+        || in_array('bi.view_executive', $ctx['perms'], true);
+    echo json_encode($queue, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -3508,7 +3523,7 @@ if ($action === 'admin_control_portal') {
     $overview = sc_erp_build_admin_control_overview($pdo);
     $overview['csrf_token'] = csrf_token();
     $overview['current_user'] = $ctx['user'];
-    echo json_encode($overview, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode($overview, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -3519,7 +3534,7 @@ if ($action === 'admin_vouchers_list') {
         echo json_encode(['ok' => false, 'error' => 'Owner / Super-Admin authority required']);
         exit;
     }
-    echo json_encode(sc_erp_admin_query_vouchers($pdo, $_GET), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode(sc_erp_admin_query_vouchers($pdo, $_GET), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -3566,7 +3581,7 @@ if ($action === 'omnichannel_crm_workspace') {
         'owner_agent' => (string) ($_GET['owner_agent'] ?? 'all'),
         'q'           => (string) ($_GET['q'] ?? ''),
     ]);
-    echo json_encode($wsPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    echo json_encode($wsPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -3582,7 +3597,7 @@ if ($action === 'omnichannel_crm_thread') {
     ];
     try {
         $detail = sc_crm_query_threads($pdo, ['thread_id' => (int) ($_GET['thread_id'] ?? 0)], $scope);
-        echo json_encode(array_merge(['ok' => true], $detail), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(array_merge(['ok' => true], $detail), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     } catch (Throwable $thErr) {
         http_response_code(str_contains($thErr->getMessage(), 'Forbidden') ? 403 : 404);
         echo json_encode(['ok' => false, 'error' => $thErr->getMessage()]);
@@ -3788,7 +3803,7 @@ if ($method === 'POST') {
         }
 
         $freshCtx = erp_auth_context($pdo);
-        echo json_encode(['ok' => true, 'mode' => $mode, 'username' => $targetUsername, 'me' => $freshCtx ? $freshCtx['user'] : null], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(['ok' => true, 'mode' => $mode, 'username' => $targetUsername, 'me' => $freshCtx ? $freshCtx['user'] : null], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -4263,6 +4278,53 @@ if ($method === 'POST') {
             ? strtoupper((string) preg_replace('/[^a-zA-Z0-9_]/', '_', trim((string) $rawIn['vessel_code'])))
             : '';
 
+        $depVerStatus = $depositEgp > 0.5 ? 'PENDING_ACCOUNTANT' : 'NONE';
+        $depPayMethod = $depositEgp > 0.5 ? strtoupper(clean_line($rawIn['deposit_payment_method'] ?? 'HELD_BY_SELLER', 32)) : '';
+        $depEvidRef   = $depositEgp > 0.5 ? clean_line($rawIn['deposit_evidence_ref'] ?? '', 80) : '';
+
+        if (empty($rawIn['allow_duplicate']) && ($isOnlineDirectVoucher || !empty($rawIn['deduplicate_client_activity']))) {
+            $dupRes = sc_erp_find_existing_client_activity_reservation($pdo, [
+                'trip_date'   => $tripDt,
+                'guest_name'  => $guest,
+                'guest_phone' => $guestPh,
+                'guest_email' => $guestEm,
+                'trip_name'   => $tripName,
+                'trip_code'   => $masterTrip ? (string) $masterTrip['trip_code'] : $prodCode,
+                'is_online'   => $isOnlineDirectVoucher,
+            ]);
+            if ($dupRes) {
+                echo json_encode([
+                    'ok'                          => true,
+                    'deduplicated'                => true,
+                    'id'                          => (int) $dupRes['id'],
+                    'voucher_id'                  => (int) $dupRes['id'],
+                    'voucher_no'                  => (string) $dupRes['voucher_no'],
+                    'qr_token'                    => (string) ($dupRes['qr_token'] ?? $qrTok),
+                    'adults'                      => (int) ($dupRes['adults'] ?? $adults),
+                    'children'                    => (int) ($dupRes['children'] ?? $children),
+                    'infants'                     => (int) ($dupRes['infants'] ?? $infants),
+                    'list_total_egp'              => (float) ($dupRes['list_total_egp'] ?? $listTotalEgp),
+                    'discount_type'               => (string) ($dupRes['discount_type'] ?? 'NONE'),
+                    'discount_value'              => (float) ($dupRes['discount_value'] ?? 0.0),
+                    'discount_currency'           => (string) ($dupRes['discount_currency'] ?? 'EUR'),
+                    'discount_egp'                => (float) ($dupRes['discount_egp'] ?? 0.0),
+                    'was_discount_clamped'        => false,
+                    'net_total_egp'               => (float) ($dupRes['estimated_revenue_egp'] ?? $grossEgp),
+                    'estimated_revenue_egp'       => (float) ($dupRes['estimated_revenue_egp'] ?? $grossEgp),
+                    'gross_amount_egp'            => (float) ($dupRes['estimated_revenue_egp'] ?? $grossEgp),
+                    'deposit_egp'                 => (float) ($dupRes['deposit_egp_equiv'] ?? 0.0),
+                    'rest_egp'                    => (float) ($dupRes['rest_egp_equiv'] ?? $restEq),
+                    'deposit_verification_status' => (string) ($dupRes['deposit_verification_status'] ?? 'NONE'),
+                    'commission_egp'              => (float) ($dupRes['seller_commission_egp'] ?? 0.0),
+                    'commission_type'             => (string) ($dupRes['commission_type'] ?? 'NONE'),
+                    'commission_status'           => (string) ($dupRes['commission_status'] ?? 'NONE'),
+                    'supplier_code'               => (string) ($dupRes['ap_supplier_code'] ?: $supCode),
+                    'supplier_cost_egp'           => (float) ($dupRes['supplier_cost_egp'] ?? $supplierCostEgp),
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+                exit;
+            }
+        }
+
         $ins = $pdo->prepare(
             'INSERT INTO reservations_fact
              (voucher_no, qr_token, trip_date, period_week, period_month, period_quarter, period_year,
@@ -4278,8 +4340,9 @@ if ($method === 'POST') {
               estimated_revenue_egp, estimated_cogs_egp, estimated_profit_egp, vessel_code,
               boarding_status, payment_status, booking_state, workflow_stage, source_file,
               seller_type, seller_username, seller_commission_egp, commission_type, commission_status,
-              online_hub_source, online_seller_account, modification_summary)
-             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?, ?,?,?,?,?, ?,?,?,?, ?,?,?, ?,?,?,?,?,?, ?,?,?,?,?, ?,?,?)'
+              online_hub_source, online_seller_account, modification_summary,
+              deposit_verification_status, deposit_payment_method, deposit_evidence_ref)
+             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?, ?,?,?,?,?, ?,?,?,?, ?,?,?, ?,?,?,?,?,?, ?,?,?,?,?, ?,?,?, ?,?,?)'
         );
         $ins->execute([
             $voNo, $qrTok, $tripDt, $wk, $mo, $qr, $yr,
@@ -4302,8 +4365,24 @@ if ($method === 'POST') {
             $onlineHubSrc,
             $onlineSellerAcc,
             $notes,
+            $depVerStatus,
+            $depPayMethod,
+            $depEvidRef,
         ]);
         $createdVid = (int) $pdo->lastInsertId();
+
+        if ($depositEgp > 0.5) {
+            sc_erp_push_notification(
+                $pdo,
+                'nadia.acc',
+                'UNVERIFIED_DEPOSIT_CLAIM',
+                $voNo,
+                "🏦 Deposit Claim Awaiting Treasury Receipt ({$voNo})",
+                "🏦 عربون معلن بانتظار إيصال استلام المحاسب ({$voNo})",
+                "{$repName} recorded " . number_format($depositEgp) . " EGP deposit ({$depPayMethod}" . ($depEvidRef !== '' ? " · Ref: {$depEvidRef}" : '') . ") on {$voNo} ({$guest}). Verify receipt in Safe/Bank!",
+                "سجل {$repName} عربون بقيمة " . number_format($depositEgp) . " ج.م ({$depPayMethod}" . ($depEvidRef !== '' ? " · مرجع: {$depEvidRef}" : '') . ") على فوتشر {$voNo} ({$guest}). يرجى تأكيد الاستلام بالخزينة!"
+            );
+        }
 
         // Automatically provision Verified Real-Customer Account (even if deposit_amount = 0 / OPEN_REST) & send login email if optional email provided!
         $guestAcctRes = sc_erp_provision_verified_guest_account($pdo, [
@@ -4348,33 +4427,36 @@ if ($method === 'POST') {
         ]);
 
         echo json_encode([
-            'ok'                    => true,
-            'id'                    => $createdVid,
-            'voucher_id'            => $createdVid,
-            'voucher_no'            => $voNo,
-            'qr_token'              => $qrTok,
-            'adults'                => $adults,
-            'children'              => $children,
-            'infants'               => $infants,
-            'list_total_egp'        => $listTotalEgp,
-            'discount_type'         => $discTypeOut,
-            'discount_value'        => $discValOut,
-            'discount_currency'     => $discCurrOut,
-            'discount_egp'          => $discEgpOut,
-            'was_discount_clamped'  => $discClamped,
-            'net_total_egp'         => $grossEgp,
-            'estimated_revenue_egp' => $grossEgp,
-            'gross_amount_egp'      => $grossEgp,
-            'deposit_egp'           => $depositEgp,
-            'rest_egp'              => $restEq,
-            'commission_egp'        => $commRes['commission_egp'],
-            'commission_type'       => $commRes['commission_type'],
-            'commission_status'     => $commRes['commission_status'],
-            'supplier_code'         => $supCode,
-            'supplier_cost_egp'     => $supplierCostEgp,
-            'safari_breakdown'      => !empty($safariCalc['has_items']) ? $safariCalc : null,
-            'guest_account'         => $guestAcctRes,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            'ok'                          => true,
+            'id'                          => $createdVid,
+            'voucher_id'                  => $createdVid,
+            'voucher_no'                  => $voNo,
+            'qr_token'                    => $qrTok,
+            'adults'                      => $adults,
+            'children'                    => $children,
+            'infants'                     => $infants,
+            'list_total_egp'              => $listTotalEgp,
+            'discount_type'               => $discTypeOut,
+            'discount_value'              => $discValOut,
+            'discount_currency'           => $discCurrOut,
+            'discount_egp'                => $discEgpOut,
+            'was_discount_clamped'        => $discClamped,
+            'net_total_egp'               => $grossEgp,
+            'estimated_revenue_egp'       => $grossEgp,
+            'gross_amount_egp'            => $grossEgp,
+            'deposit_egp'                 => $depositEgp,
+            'rest_egp'                    => $restEq,
+            'deposit_verification_status' => $depVerStatus,
+            'deposit_payment_method'      => $depPayMethod,
+            'deposit_evidence_ref'        => $depEvidRef,
+            'commission_egp'              => $commRes['commission_egp'],
+            'commission_type'             => $commRes['commission_type'],
+            'commission_status'           => $commRes['commission_status'],
+            'supplier_code'               => $supCode,
+            'supplier_cost_egp'           => $supplierCostEgp,
+            'safari_breakdown'            => !empty($safariCalc['has_items']) ? $safariCalc : null,
+            'guest_account'               => $guestAcctRes,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -4452,7 +4534,7 @@ if ($method === 'POST') {
             'workflow_stage'  => 'SELLER_CONFIRMED_PENDING_OPS',
             'workflow_status' => 'SELLER_CONFIRMED_PENDING_OPS',
             'guest_account'   => $guestAcctRes,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -4518,7 +4600,7 @@ if ($method === 'POST') {
             'workflow_stage'  => 'OPS_CONFIRMED',
             'workflow_status' => 'OPS_CONFIRMED',
             'guest_account'   => $guestAcctRes,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -4918,7 +5000,7 @@ if ($method === 'POST') {
             'commission_status'     => $newCommStatus,
             'workflow_stage'        => $newWfStage,
             'workflow_status'       => $newWfStage,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -5114,7 +5196,7 @@ if ($method === 'POST') {
                 'discount_value'    => 0.0,
                 'discount_currency' => $discCurr,
                 'was_clamped'       => false,
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
             exit;
         }
 
@@ -5156,7 +5238,7 @@ if ($method === 'POST') {
             'discount_value'    => $discVal,
             'discount_currency' => $discCurr,
             'was_clamped'       => $wasClamped,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -5423,7 +5505,7 @@ if ($method === 'POST') {
             'ok'         => true,
             'message_id' => $newMsgId,
             'created_at' => $nowIso,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -5541,7 +5623,7 @@ if ($method === 'POST') {
             'my_reaction'       => $nextEmoji,
             'reactions_summary' => $summary,
             'reactions_total'   => $totReact,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -5645,6 +5727,41 @@ if ($method === 'POST') {
         $sRep         = $refSeller ? (string) $refSeller['rep_scope'] : 'VIP_APP';
         $branch       = $refSeller ? (string) ($refSeller['branch_scope'] ?: 'CYRENE') : 'CYRENE';
         $sellerType   = $refSeller ? 'HOTEL_SELLER' : 'WEBSITE_DIRECT';
+
+        if (empty($rawIn['allow_duplicate'])) {
+            $dupVip = sc_erp_find_existing_client_activity_reservation($pdo, [
+                'trip_date'   => $tripDt,
+                'guest_name'  => $guestName,
+                'guest_phone' => $guestPh,
+                'guest_email' => $guestEm,
+                'trip_name'   => $tripName,
+                'trip_code'   => $resCode,
+                'is_online'   => true,
+            ]);
+            if ($dupVip) {
+                if (empty($dupVip['guest_account_username']) && $gUser !== '') {
+                    $pdo->prepare('UPDATE reservations_fact SET guest_account_username = ? WHERE id = ?')
+                        ->execute([$gUser, (int) $dupVip['id']]);
+                }
+                echo json_encode([
+                    'ok'             => true,
+                    'deduplicated'   => true,
+                    'voucher_id'     => (int) $dupVip['id'],
+                    'voucher_no'     => (string) $dupVip['voucher_no'],
+                    'qr_token'       => (string) ($dupVip['qr_token'] ?? $qrTok),
+                    'trip_name'      => $tripName,
+                    'trip_date'      => $tripDt,
+                    'pickup_time'    => (string) ($dupVip['pickup_time'] ?: $pickup),
+                    'adults'         => (int) ($dupVip['adults'] ?? $adults),
+                    'children'       => (int) ($dupVip['children'] ?? $children),
+                    'infants'        => (int) ($dupVip['infants'] ?? $infants),
+                    'total_eur'      => $totalEur,
+                    'total_egp'      => (float) ($dupVip['estimated_revenue_egp'] ?? $grossEgp),
+                    'whatsapp_phone' => WHATSAPP_NUMBER,
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+                exit;
+            }
+        }
 
         $commRes = sc_erp_record_seller_commission($pdo, [
             'seller_token'     => $sUser,
@@ -5756,7 +5873,7 @@ if ($method === 'POST') {
             'total_eur'      => $totalEur,
             'total_egp'      => $grossEgp,
             'whatsapp_phone' => WHATSAPP_NUMBER,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -5858,7 +5975,7 @@ if ($method === 'POST') {
             'guest_email'    => $rawEmail,
             'email_sent'     => !empty($res['email_sent']),
             'guest_account'  => $res,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -5936,7 +6053,7 @@ if ($method === 'POST') {
 
         $freshSt = $pdo->prepare('SELECT * FROM suppliers_directory WHERE supplier_code = ?');
         $freshSt->execute([$rawCode]);
-        echo json_encode(['ok' => true, 'supplier' => $freshSt->fetch()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(['ok' => true, 'supplier' => $freshSt->fetch()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -5959,7 +6076,7 @@ if ($method === 'POST') {
             'infant_cost_egp' => $savedItem['infant_cost_egp'] ?? 0,
             'unit_cost_egp'   => $savedItem['unit_cost_egp'] ?? 0,
         ]);
-        echo json_encode(['ok' => true, 'item' => $savedItem], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(['ok' => true, 'item' => $savedItem], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -6162,7 +6279,7 @@ if ($method === 'POST') {
             'entry_type' => $entryType,
             'status'     => $status,
             'amount_egp' => $amtEgp,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -6265,7 +6382,7 @@ if ($method === 'POST') {
             'final_balance_egp' => $res['final_balance_egp'],
         ]);
 
-        echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -6294,7 +6411,7 @@ if ($method === 'POST') {
                     'registered_sales' => $results,
                     'seller_account'   => 'website.online',
                     'sales_rep'        => 'WEBSITE',
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
@@ -6316,7 +6433,7 @@ if ($method === 'POST') {
                     error_log('Online sale CRM sync warning: ' . $onlCrmErr->getMessage());
                 }
             }
-            echo json_encode($res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            echo json_encode($res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
             exit;
         } catch (Throwable $e) {
             http_response_code(422);
@@ -6341,28 +6458,28 @@ if ($method === 'POST') {
             if ($action === 'admin_save_settings') {
                 $settings = sc_erp_save_system_settings($pdo, is_array($rawIn['settings'] ?? null) ? $rawIn['settings'] : $rawIn, $actorUser);
                 sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_SETTINGS', 'SYSTEM_SETTINGS', 'GLOBAL', $settings);
-                echo json_encode(['ok' => true, 'settings' => $settings], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(['ok' => true, 'settings' => $settings], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
             if ($action === 'admin_save_fx_rates') {
                 $fx = sc_erp_admin_save_fx_rates($pdo, $rawIn, $actorUser);
                 sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_FX_RATES', 'CURRENCIES_FX', 'EGP_RATES', $fx);
-                echo json_encode(['ok' => true, 'fx_rates' => $fx], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(['ok' => true, 'fx_rates' => $fx], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
             if ($action === 'admin_save_master_trip') {
                 $trip = sc_erp_admin_save_master_trip($pdo, $rawIn, $actorUser);
                 sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_MASTER_TRIP', 'MASTER_TRIPS', (string) ($trip['trip_code'] ?? ''), $trip);
-                echo json_encode(['ok' => true, 'trip' => $trip], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(['ok' => true, 'trip' => $trip], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
             if ($action === 'admin_save_hotel') {
                 $hotel = sc_erp_admin_save_hotel($pdo, $rawIn);
                 sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_HOTEL', 'HOTELS_DIRECTORY', (string) ($hotel['code'] ?? ''), $hotel);
-                echo json_encode(['ok' => true, 'hotel' => $hotel], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(['ok' => true, 'hotel' => $hotel], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
@@ -6370,28 +6487,28 @@ if ($method === 'POST') {
                 $hCode = trim((string) ($rawIn['code'] ?? ''));
                 sc_erp_admin_delete_hotel($pdo, $hCode);
                 sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_DELETE_HOTEL', 'HOTELS_DIRECTORY', $hCode);
-                echo json_encode(['ok' => true, 'deleted_code' => $hCode], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(['ok' => true, 'deleted_code' => $hCode], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
             if ($action === 'admin_save_vessel') {
                 $vessel = sc_erp_admin_save_vessel($pdo, $rawIn);
                 sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_VESSEL', 'VESSELS', (string) ($vessel['code'] ?? ''), $vessel);
-                echo json_encode(['ok' => true, 'vessel' => $vessel], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(['ok' => true, 'vessel' => $vessel], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
             if ($action === 'admin_save_branch') {
                 $branch = sc_erp_admin_save_branch($pdo, $rawIn);
                 sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_BRANCH', 'BRANCHES', (string) ($branch['code'] ?? ''), $branch);
-                echo json_encode(['ok' => true, 'branch' => $branch], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(['ok' => true, 'branch' => $branch], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
             if ($action === 'admin_manage_user') {
                 $uRes = sc_erp_admin_manage_user($pdo, $rawIn, $me);
                 sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_MANAGE_USER', 'USERS', (string) ($uRes['username'] ?? ''), $uRes);
-                echo json_encode(['ok' => true, 'user_result' => $uRes], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(['ok' => true, 'user_result' => $uRes], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
@@ -6400,14 +6517,14 @@ if ($method === 'POST') {
                 $perms = is_array($rawIn['perm_codes'] ?? null) ? $rawIn['perm_codes'] : [];
                 $rpRes = sc_erp_admin_save_role_permissions($pdo, $rCode, $perms);
                 sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_ROLE_PERMS', 'ROLE_PERMISSIONS', $rCode, ['count' => count($rpRes['permissions'])]);
-                echo json_encode(['ok' => true, 'role_permissions' => $rpRes], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(['ok' => true, 'role_permissions' => $rpRes], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
             if ($action === 'admin_override_reservation') {
                 $ovRes = sc_erp_admin_override_reservation($pdo, $rawIn, $me);
                 sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_OVERRIDE_RESERVATION', 'VOUCHER', (string) ($ovRes['voucher_no'] ?? ''), $ovRes);
-                echo json_encode(['ok' => true, 'reservation' => $ovRes], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(['ok' => true, 'reservation' => $ovRes], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
         } catch (Throwable $e) {
@@ -6415,6 +6532,49 @@ if ($method === 'POST') {
             echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
             exit;
         }
+    }
+
+    /* ---------------- v3.10 ACCOUNTANT DEPOSIT TREASURY VERIFICATION & DEDUPLICATION ---------------- */
+    if ($action === 'verify_reservation_deposit') {
+        erp_require_perm($ctx, 'gl.view_all_ledgers', 'safe.record_tx', 'bi.view_executive');
+        if (in_array(strtoupper((string) ($ctx['user']['role_code'] ?? '')), ['SALES_REP', 'GUEST_CUSTOMER', 'FLEET_PARTNER'], true)) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Only Chief Accountant, Treasury Cashier, or Owners can verify treasury deposit receipts']);
+            exit;
+        }
+        try {
+            $res = sc_erp_verify_or_reject_reservation_deposit($pdo, $rawIn, $ctx['user'], $ctx['perms']);
+            echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+            exit;
+        } catch (InvalidArgumentException $invEx) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $invEx->getMessage()]);
+            exit;
+        } catch (RuntimeException $rtEx) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => $rtEx->getMessage()]);
+            exit;
+        } catch (Throwable $ex) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $ex->getMessage()]);
+            exit;
+        }
+    }
+
+    if ($action === 'deduplicate_reservations') {
+        erp_require_perm($ctx, 'bi.view_executive', 'gl.view_all_ledgers', 'ops.view_manifests', 'crm.manage_leads_ads');
+        if (in_array(strtoupper((string) ($ctx['user']['role_code'] ?? '')), ['SALES_REP', 'GUEST_CUSTOMER', 'FLEET_PARTNER'], true)) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Management, Accounting, or Operations authority required']);
+            exit;
+        }
+        $dedupRes = sc_erp_cleanup_duplicate_online_reservations($pdo);
+        sc_erp_audit($pdo, (string) $ctx['user']['username'], (string) $ctx['user']['role_code'], 'DEDUPLICATE_RESERVATIONS', 'RESERVATIONS_FACT', 'LIVE_ONLINE', [
+            'merged_count' => $dedupRes['merged_count'] ?? 0,
+            'utf8_fixed'   => $dedupRes['utf8_fixed_count'] ?? 0,
+        ]);
+        echo json_encode(array_merge(['ok' => true], $dedupRes), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
     }
 
     /* ---------------- UNIFIED OMNICHANNEL CRM v3.7 MUTATING ACTIONS ---------------- */
@@ -6450,7 +6610,7 @@ if ($method === 'POST') {
                 }
                 $res = sc_crm_ingest_lead_unified($pdo, $payload, $actor, 'sales_team');
                 sc_erp_audit($pdo, $actor, $roleCode, 'CRM_INGEST_LEAD', 'CRM_LEAD', (string) $res['event_id']);
-                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
@@ -6459,7 +6619,7 @@ if ($method === 'POST') {
                 $assertLeadScope($evKey);
                 $res = sc_crm_update_lead_stage($pdo, $evKey, (string) ($rawIn['stage'] ?? 'Contacted'), $rawIn, $actor, 'sales_team');
                 sc_erp_audit($pdo, $actor, $roleCode, 'CRM_UPDATE_STAGE', 'CRM_LEAD', $evKey, ['new_stage' => $res['new_stage'] ?? '']);
-                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
@@ -6479,7 +6639,7 @@ if ($method === 'POST') {
                     'sales_team'
                 );
                 sc_erp_audit($pdo, $actor, $roleCode, 'CRM_ASSIGN_LEAD', 'CRM_LEAD', $evKey);
-                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
@@ -6490,7 +6650,7 @@ if ($method === 'POST') {
                 }
                 $res = sc_crm_append_message($pdo, $rawIn, $actor, 'sales_team');
                 sc_erp_audit($pdo, $actor, $roleCode, 'CRM_APPEND_MESSAGE', 'CRM_THREAD', (string) ($res['thread_id'] ?? 0));
-                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
@@ -6499,7 +6659,7 @@ if ($method === 'POST') {
                 $assertLeadScope($evKey);
                 $res = sc_crm_issue_voucher_from_lead($pdo, $evKey, $rawIn, $actor, 'sales_team');
                 sc_erp_audit($pdo, $actor, $roleCode, 'CRM_ISSUE_VOUCHER', 'VOUCHER', (string) $res['voucher_no'], ['event_id' => $evKey]);
-                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
