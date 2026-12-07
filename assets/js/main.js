@@ -543,6 +543,7 @@
     }
   });
 
+  setTimeout(function () {
   /* ---------------- Interactive PADI Courses Journey Depth-Stage Filter ---------------- */
   $$('[data-courses-journey]').forEach(function (wrap) {
     var btns = $$('[data-journey-filter]', wrap);
@@ -2123,4 +2124,5 @@
       });
     }).catch(function () {});
   }
+  }, 0);
 })();

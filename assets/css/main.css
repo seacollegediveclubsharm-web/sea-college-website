@@ -153,7 +153,7 @@ bdi { unicode-bidi: isolate; }
 .group-title { margin: 2rem 0 1rem; padding-inline-start: .75rem; border-inline-start: 4px solid var(--ocean); }
 .big-emoji { font-size: 3.5rem; margin: 0; }
 @media (max-width: 899px) {
-  .page-home main > .section ~ .section,
+  .page-home main > .section,
   .site-footer {
     content-visibility: auto;
     contain-intrinsic-size: auto 1300px;
