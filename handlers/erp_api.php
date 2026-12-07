@@ -2348,18 +2348,21 @@ if ($action === 'executive_bi') {
 
     $availMonths = array_column($pdo->query('SELECT DISTINCT period_month FROM pnl_monthly_lines ORDER BY period_month DESC')->fetchAll(), 'period_month');
 
+    $execTimeline = sc_erp_build_reservations_sheet_hub($pdo, $ctx['user'], $ctx['perms'], ['horizon' => 'auto', 'per_page' => 30])['timeline_summary'] ?? null;
+
     echo json_encode([
-        'ok'                => true,
-        'horizon'           => $horizon,
-        'available_months'  => $availMonths,
-        'kpis'              => $kpis + $resKpis,
-        'trend_series'      => $trendSeries,
-        'profitable_trips'  => $profitableTrips,
-        'best_sellers'      => $bestSellers,
-        'top_nationalities' => $topNationalities,
-        'fleet_assets'      => $fleetAssets,
-        'safes'             => $safes,
-        'warehouse_counts'  => $whCounts,
+        'ok'                    => true,
+        'horizon'               => $horizon,
+        'available_months'      => $availMonths,
+        'kpis'                  => $kpis + $resKpis,
+        'reservations_timeline' => $execTimeline,
+        'trend_series'          => $trendSeries,
+        'profitable_trips'      => $profitableTrips,
+        'best_sellers'          => $bestSellers,
+        'top_nationalities'     => $topNationalities,
+        'fleet_assets'          => $fleetAssets,
+        'safes'                 => $safes,
+        'warehouse_counts'      => $whCounts,
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
@@ -2452,14 +2455,13 @@ if ($action === 'role_workspace') {
     $out['inbox_pinned_banner'] = $wsInbox['pinned_banner'];
     $out['inbox_preview']       = $wsInbox['messages'];
 
-    $enrichVoucherRow = static function (array $r): array {
-        $paid = round((float) ($r['deposit_egp_equiv'] ?? 0.0) + (float) ($r['collected_rest_egp'] ?? 0.0), 2);
-        $rest = round((float) ($r['rest_egp_equiv'] ?? 0.0), 2);
-        $tot  = round((float) (($r['estimated_revenue_egp'] ?? 0.0) > 0 ? $r['estimated_revenue_egp'] : ($paid + $rest)), 2);
-        $r['guest_name']        = (string) ($r['divers_names'] ?? '');
-        $r['paid_egp_equiv']    = $paid;
-        $r['actual_total_egp']  = $tot;
-        $r['workflow_status']   = (string) (($r['workflow_stage'] ?? '') !== '' ? $r['workflow_stage'] : ($r['boarding_status'] ?? 'CONFIRMED'));
+    $refTodayIso = gmdate('Y-m-d');
+    if (strtoupper((string) ($user['role_code'] ?? '')) !== 'GUEST_CUSTOMER') {
+        $out['reservations_timeline'] = sc_erp_build_reservations_sheet_hub($pdo, $user, $perms, ['horizon' => 'auto', 'per_page' => 30])['timeline_summary'] ?? null;
+    }
+
+    $enrichVoucherRow = static function (array $r) use ($refTodayIso): array {
+        $r = sc_erp_format_sheet_row($r, $refTodayIso);
         $r['modification_note'] = (string) ($r['modification_summary'] ?? '');
         return $r;
     };
@@ -3390,6 +3392,91 @@ if ($action === 'export_entity_statement_csv') {
     exit;
 }
 
+/* ---------------- v3.9 OFFICIAL DAILY RESERVATION SHEET (`RESERVATION` / `OPERATION` / `TRANSFER`) & PAST/CURRENT/FUTURE TIMELINE ---------------- */
+if ($action === 'reservations_sheet_hub') {
+    if (!$ctx) {
+        http_response_code(401);
+        echo json_encode(['ok' => false, 'error' => 'Authentication required']);
+        exit;
+    }
+    if (strtoupper((string) ($ctx['user']['role_code'] ?? '')) === 'GUEST_CUSTOMER') {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Club guest accounts use guest_portal_home']);
+        exit;
+    }
+    $payload = sc_erp_build_reservations_sheet_hub($pdo, $ctx['user'], $ctx['perms'], $_GET);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+if ($action === 'export_reservations_sheet_csv') {
+    if (!$ctx) {
+        http_response_code(401);
+        echo json_encode(['ok' => false, 'error' => 'Authentication required']);
+        exit;
+    }
+    if (strtoupper((string) ($ctx['user']['role_code'] ?? '')) === 'GUEST_CUSTOMER') {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Access denied']);
+        exit;
+    }
+    $qExport = $_GET;
+    $qExport['per_page'] = 500;
+    $qExport['page']     = 1;
+    $payload = sc_erp_build_reservations_sheet_hub($pdo, $ctx['user'], $ctx['perms'], $qExport);
+    $csvSafe = static function ($val): string {
+        $s = trim((string) ($val ?? ''));
+        if ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $s;
+        }
+        return $s;
+    };
+    $fileTag = ($payload['active_date'] ?? '') !== '' ? $payload['active_date'] : ($payload['horizon'] ?? gmdate('Ymd'));
+    $fileTag = (string) preg_replace('/[^a-zA-Z0-9_-]/', '_', (string) $fileTag);
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="RESERVATION_SHEET_' . $fileTag . '.csv"');
+    $fp = fopen('php://output', 'wb');
+    fwrite($fp, "\xEF\xBB\xBF");
+    fputcsv($fp, [
+        'Date', 'Day', 'Section',
+        'Vou', 'Adl', 'CH', 'Inf',
+        'Hotel', 'Trip', 'Room / Guest', 'Nat', 'Pick Up',
+        'Snk', '1 Intro', '2 Intro', 'Diver',
+        'Rest', 'EXCUTER', 'Sales', 'NOTS', 'Status',
+    ]);
+    foreach (($payload['rows'] ?? []) as $rw) {
+        $roomGuest = trim((string) ($rw['room_no'] ?? ''));
+        if (!empty($rw['divers_names']) && $rw['divers_names'] !== $roomGuest) {
+            $roomGuest = $roomGuest !== '' ? ($roomGuest . ' - ' . $rw['divers_names']) : (string) $rw['divers_names'];
+        }
+        fputcsv($fp, [
+            $csvSafe($rw['trip_date'] ?? ''),
+            $csvSafe($rw['weekday_ar'] ?? ''),
+            $csvSafe($rw['sheet_section_en'] ?? ''),
+            $csvSafe($rw['voucher_no'] ?? ''),
+            (int) ($rw['adults'] ?? 0),
+            (int) ($rw['children'] ?? 0),
+            (int) ($rw['infants'] ?? 0),
+            $csvSafe($rw['hotel_name'] ?? ''),
+            $csvSafe($rw['trip_name'] ?? ''),
+            $csvSafe($roomGuest),
+            $csvSafe($rw['nat_short'] ?? ''),
+            $csvSafe($rw['pickup_time'] ?? ''),
+            (int) ($rw['snork_pax'] ?? 0),
+            (int) ($rw['intro1_pax'] ?? 0),
+            (int) ($rw['intro2_pax'] ?? 0),
+            (int) ($rw['dives_pax'] ?? 0),
+            $csvSafe($rw['rest_sheet_display'] ?? ''),
+            $csvSafe($rw['executor_display'] ?? ''),
+            $csvSafe($rw['sales_display'] ?? ''),
+            $csvSafe($rw['notes_sheet_display'] ?? ''),
+            $csvSafe($rw['booking_state'] ?? 'EXECUTED'),
+        ]);
+    }
+    fclose($fp);
+    exit;
+}
+
 /* ---------------- v3.7 UNIFIED WEBSITE & ALL ONLINE HUBS COMMAND CENTER (`online_sales_hub`) ---------------- */
 if ($action === 'online_sales_hub') {
     erp_require_perm($ctx, 'crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers', 'ops.view_manifests');
@@ -4158,10 +4245,28 @@ if ($method === 'POST') {
             'notes'            => $commNote,
         ]);
 
+        $inferredSheet = sc_erp_infer_sheet_activity_and_section($prodCode, $tripName, $hotel, $branch, $sellerType, $adults, $children);
+        $hasExplicitAct = array_key_exists('snork_pax', $rawIn) || array_key_exists('intro1_pax', $rawIn)
+            || array_key_exists('intro2_pax', $rawIn) || array_key_exists('dives_pax', $rawIn);
+        $snkPaxVal  = $hasExplicitAct ? max(0, min(99, (int) ($rawIn['snork_pax'] ?? 0))) : $inferredSheet['snork_pax'];
+        $int1PaxVal = $hasExplicitAct ? max(0, min(99, (int) ($rawIn['intro1_pax'] ?? 0))) : $inferredSheet['intro1_pax'];
+        $int2PaxVal = $hasExplicitAct ? max(0, min(99, (int) ($rawIn['intro2_pax'] ?? 0))) : $inferredSheet['intro2_pax'];
+        $divPaxVal  = $hasExplicitAct ? max(0, min(99, (int) ($rawIn['dives_pax'] ?? 0))) : $inferredSheet['dives_pax'];
+
+        $secBannerVal = trim((string) ($rawIn['section_banner'] ?? '')) !== ''
+            ? clean_line($rawIn['section_banner'], 60)
+            : $inferredSheet['section_banner'];
+        $executorVal  = trim((string) ($rawIn['executor'] ?? '')) !== ''
+            ? strtoupper(clean_line($rawIn['executor'], 40))
+            : $supName;
+        $vesselInVal  = trim((string) ($rawIn['vessel_code'] ?? '')) !== ''
+            ? strtoupper((string) preg_replace('/[^a-zA-Z0-9_]/', '_', trim((string) $rawIn['vessel_code'])))
+            : '';
+
         $ins = $pdo->prepare(
             'INSERT INTO reservations_fact
              (voucher_no, qr_token, trip_date, period_week, period_month, period_quarter, period_year,
-              branch_code, channel, hotel_name, pickup_zone, room_no, nationality, pickup_time,
+              branch_code, channel, section_banner, hotel_name, pickup_zone, room_no, nationality, pickup_time,
               trip_name, unified_trip_code, product_category, adults, children, infants, total_pax,
               adult_unit_eur, child_unit_eur, infant_unit_eur,
               booked_adults, booked_children, booked_infants, booked_total_egp,
@@ -4173,22 +4278,22 @@ if ($method === 'POST') {
               estimated_revenue_egp, estimated_cogs_egp, estimated_profit_egp, vessel_code,
               boarding_status, payment_status, booking_state, workflow_stage, source_file,
               seller_type, seller_username, seller_commission_egp, commission_type, commission_status,
-              online_hub_source, online_seller_account)
-             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?,?,?, 0,0,0,0,?,?,?,?, ?,?,?,?, ?,?,?,?,?, ?,?,?,?, ?,?,?, ?,?,?,?,?, ?, ?,?,?,?,?, ?,?)'
+              online_hub_source, online_seller_account, modification_summary)
+             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?, ?,?,?,?,?, ?,?,?,?, ?,?,?, ?,?,?,?,?,?, ?,?,?,?,?, ?,?,?)'
         );
         $ins->execute([
             $voNo, $qrTok, $tripDt, $wk, $mo, $qr, $yr,
-            $branch, $isOnlineDirectVoucher ? 'WEBSITE_ONLINE' : 'MOBILE_APP', $hotel, '', $room, $nat, $pickup,
+            $branch, $isOnlineDirectVoucher ? 'WEBSITE_ONLINE' : 'MOBILE_APP', $secBannerVal, $hotel, '', $room, $nat, $pickup,
             $tripName, $masterTrip ? (string) $masterTrip['trip_code'] : $prodCode, $isOnlineDirectVoucher ? 'WEBSITE_ONLINE_BOOKING' : 'MOBILE_VOUCHER', $adults, $children, $infants, $pax,
             $adlEur, $chdEur, $infEur,
             $adults, $children, $infants, $grossEgp,
             $listTotalEgp, $discTypeOut, $discValOut, $discCurrOut, $discEgpOut, $reqDiscReason,
-            $guest, $guestPh, $guestEm, $safariBreakdownJson,
-            $repName, $supName, $supCode !== 'SEA_COLLEGE' ? $supCode : '', $isOnlineDirectVoucher ? $onlineHubSrc : 'DIRECT',
+            $snkPaxVal, $int1PaxVal, $int2PaxVal, $divPaxVal, $guest, $guestPh, $guestEm, $safariBreakdownJson,
+            $repName, $executorVal, $supCode !== 'SEA_COLLEGE' ? $supCode : '', $isOnlineDirectVoucher ? $onlineHubSrc : 'DIRECT',
             $rEgp, $rUsd, $rEur, $rGbp, $restEq,
             $depositEgp, $depositEgp, $depositEgp, $supplierCostEgp,
             $grossEgp, $cogsEgp, $profEgp,
-            '', $isOnlineDirectVoucher ? 'CONFIRMED' : 'BOOKED', $restEq > 0 ? 'OPEN_REST' : 'PAID', 'EXECUTED', $isOnlineDirectVoucher ? 'CONFIRMED_OPS' : 'SELLER_CONFIRMED_PENDING_OPS', $isOnlineDirectVoucher ? 'LIVE_ONLINE_HUB' : 'LIVE_MOBILE_APP',
+            $vesselInVal, $isOnlineDirectVoucher ? 'CONFIRMED' : 'BOOKED', $restEq > 0 ? 'OPEN_REST' : 'PAID', 'EXECUTED', $isOnlineDirectVoucher ? 'CONFIRMED_OPS' : 'SELLER_CONFIRMED_PENDING_OPS', $isOnlineDirectVoucher ? 'LIVE_ONLINE_HUB' : 'LIVE_MOBILE_APP',
             $sellerType,
             $commRes['seller_username'],
             $commRes['commission_egp'],
@@ -4196,6 +4301,7 @@ if ($method === 'POST') {
             $commRes['commission_status'],
             $onlineHubSrc,
             $onlineSellerAcc,
+            $notes,
         ]);
         $createdVid = (int) $pdo->lastInsertId();
 

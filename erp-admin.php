@@ -737,37 +737,58 @@ $csrfToken = csrf_token();
         <section id="sec-reservations" class="adm-sec hidden">
           <div class="panel" id="vouchersExplorerPanel">
             <div class="panel-head">
-              <div class="panel-title">🧾 سجل الفوتشرات والحجوزات الشامل (Full Vouchers Explorer & Super-Admin Override)</div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-                <input class="inp" style="width:210px" id="resSearch" placeholder="🔍 فوتشر، عميل، فندق، رحلة..." oninput="debouncedLoadVouchers()">
-                <select class="inp" style="width:140px" id="resMonthFilter" onchange="loadVouchersPage(1)">
-                  <option value="ALL">📅 كل الشهور</option>
-                </select>
-                <select class="inp" style="width:155px" id="resStateFilter" onchange="loadVouchersPage(1)">
-                  <option value="ALL">كل الحالات (All)</option>
-                  <option value="EXECUTED">✅ منفذ (EXECUTED)</option>
-                  <option value="CANCELLED">❌ ملغي (CANCELLED)</option>
-                  <option value="LIVE_ONLY">⚡ حجوزات التطبيق الحية</option>
-                </select>
-                <select class="inp" style="width:165px" id="resSellerFilter" onchange="loadVouchersPage(1)">
-                  <option value="ALL">👤 كل البائعين</option>
-                  <option value="ONLINE_ALL">🌐 مبيعات الأونلاين الموحدة</option>
-                </select>
+              <div class="panel-title">🧾 شيت الحجوزات اليومي وسجل الرحلات (الحالية • القادمة • السابقة — Full Reservation Sheet & Override)</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                <button type="button" class="btn btn-sm" id="admHzBtn_all" onclick="setAdminResHorizon('all')">🗂️ الكل</button>
+                <button type="button" class="btn btn-sm" id="admHzBtn_current" onclick="setAdminResHorizon('current')">🟢 الحالية (اليوم)</button>
+                <button type="button" class="btn btn-sm" id="admHzBtn_future" onclick="setAdminResHorizon('future')">🔵 القادمة (المستقبلية)</button>
+                <button type="button" class="btn btn-sm" id="admHzBtn_past" onclick="setAdminResHorizon('past')">⚪ السابقة (الأرشيف)</button>
+                <input type="date" class="inp" style="width:148px" id="resDateFilter" onchange="if(this.value)setAdminResHorizon('day_sheet', this.value)">
+                <button type="button" class="btn btn-sm btn-gold" onclick="exportAdminSheetCsv()">⬇️ تصدير الشيت CSV</button>
               </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+              <input class="inp" style="width:220px" id="resSearch" placeholder="🔍 فوتشر، عميل، فندق، رحلة، مركب، غرفة..." oninput="debouncedLoadVouchers()">
+              <select class="inp" style="width:140px" id="resMonthFilter" onchange="loadVouchersPage(1)">
+                <option value="ALL">📅 كل الشهور</option>
+              </select>
+              <select class="inp" style="width:165px" id="resStateFilter" onchange="loadVouchersPage(1)">
+                <option value="ALL">كل الحالات (All)</option>
+                <option value="EXECUTED">✅ منفذ (EXECUTED)</option>
+                <option value="OPEN_REST">💵 عليه باقي (Open Rest)</option>
+                <option value="CANCELLED">❌ ملغي (CANCELLED)</option>
+                <option value="LIVE_ONLY">⚡ حجوزات التطبيق الحية</option>
+              </select>
+              <select class="inp" style="width:165px" id="resSellerFilter" onchange="loadVouchersPage(1)">
+                <option value="ALL">👤 كل البائعين</option>
+                <option value="ONLINE_ALL">🌐 مبيعات الأونلاين الموحدة</option>
+              </select>
             </div>
             <div class="kpi-grid" id="vouchersSummaryBar" style="margin-bottom:14px"></div>
             <div class="tbl-wrap">
-              <table class="tbl">
+              <table class="tbl" style="font-size:12px">
                 <thead>
                   <tr>
-                    <th>الفوتشر</th>
+                    <th>Vou</th>
                     <th>التاريخ</th>
-                    <th>العميل / الفندق</th>
-                    <th>الرحلة (Pax)</th>
-                    <th>البائع / المنصة</th>
-                    <th>الإيراد / المتبقي (EGP)</th>
+                    <th>Adl</th>
+                    <th>CH</th>
+                    <th>Inf</th>
+                    <th>Hotel (الفندق)</th>
+                    <th>Trip (الرحلة)</th>
+                    <th>Room / الضيف</th>
+                    <th>Nat</th>
+                    <th>Pick Up</th>
+                    <th>Snk</th>
+                    <th>1 Intro</th>
+                    <th>2 Intro</th>
+                    <th>Diver</th>
+                    <th>Rest (الباقي)</th>
+                    <th>EXCUTER</th>
+                    <th>Sales</th>
+                    <th>NOTS (مدفوع/ملاحظات)</th>
                     <th>الحالة</th>
-                    <th>التفاصيل / تعديل</th>
+                    <th>تعديل</th>
                   </tr>
                 </thead>
                 <tbody id="resTbody"></tbody>
@@ -1945,6 +1966,35 @@ function populateVoucherSellerDropdown() {
   if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
 }
 
+let ADMIN_RES_HORIZON = 'all';
+let ADMIN_RES_DATE = '';
+
+function setAdminResHorizon(hz, dateStr = '') {
+  ADMIN_RES_HORIZON = hz || 'all';
+  ADMIN_RES_DATE = dateStr || (hz === 'day_sheet' ? (document.getElementById('resDateFilter')?.value || '') : '');
+  const dtInp = document.getElementById('resDateFilter');
+  if (dtInp && hz !== 'day_sheet') dtInp.value = '';
+  ['all', 'current', 'future', 'past'].forEach(k => {
+    const b = document.getElementById('admHzBtn_' + k);
+    if (b) b.classList.toggle('btn-primary', ADMIN_RES_HORIZON === k);
+  });
+  loadVouchersPage(1);
+}
+
+function exportAdminSheetCsv() {
+  const q = (document.getElementById('resSearch')?.value || '').trim();
+  const month = document.getElementById('resMonthFilter')?.value || 'ALL';
+  const state = document.getElementById('resStateFilter')?.value || 'ALL';
+  const seller = document.getElementById('resSellerFilter')?.value || 'ALL';
+  const qs = new URLSearchParams({
+    action: 'export_reservations_sheet_csv',
+    horizon: ADMIN_RES_HORIZON,
+    date: ADMIN_RES_DATE,
+    q, month, state, seller
+  }).toString();
+  window.open('/handlers/erp_api.php?' + qs, '_blank', 'noopener');
+}
+
 function debouncedLoadVouchers() {
   clearTimeout(_voucherTimer);
   _voucherTimer = setTimeout(() => loadVouchersPage(1), 240);
@@ -1956,7 +2006,15 @@ async function loadVouchersPage(page = 1) {
   const month = document.getElementById('resMonthFilter')?.value || 'ALL';
   const state = document.getElementById('resStateFilter')?.value || 'ALL';
   const seller = document.getElementById('resSellerFilter')?.value || 'ALL';
-  const { status, data } = await apiGet('admin_vouchers_list', { q, month, state, seller, page, per_page: 50 });
+  ['all', 'current', 'future', 'past'].forEach(k => {
+    const b = document.getElementById('admHzBtn_' + k);
+    if (b) b.classList.toggle('btn-primary', ADMIN_RES_HORIZON === k);
+  });
+  const { status, data } = await apiGet('admin_vouchers_list', {
+    horizon: ADMIN_RES_HORIZON,
+    date: ADMIN_RES_DATE,
+    q, month, state, seller, page, per_page: ADMIN_RES_HORIZON === 'day_sheet' ? 150 : 60
+  });
   if (status !== 200 || !data.ok) return;
 
   VOUCHERS_CACHE = data.rows || [];
@@ -1967,14 +2025,16 @@ async function loadVouchersPage(page = 1) {
   }
 
   const s = data.summary || {};
+  const tl = data.timeline_summary || {};
   const sumBar = document.getElementById('vouchersSummaryBar');
   if (sumBar) {
     sumBar.innerHTML = `
-      <div class="kpi-card"><div class="kpi-lbl">إجمالي النتائج المطابقة</div><div class="kpi-val">${Number(s.matched_count || 0).toLocaleString()}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">منفذ / ملغي</div><div class="kpi-val">${Number(s.executed_count || 0).toLocaleString()} / ${Number(s.cancelled_count || 0).toLocaleString()}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">إجمالي الأفراد (PAX)</div><div class="kpi-val">${Number(s.total_pax || 0).toLocaleString()}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">إجمالي الإيراد (EGP)</div><div class="kpi-val">${Number(s.total_rev_egp || 0).toLocaleString()}</div></div>
-      <div class="kpi-card"><div class="kpi-lbl">إجمالي المتبقي (Rest EGP)</div><div class="kpi-val">${Number(s.total_rest_egp || 0).toLocaleString()}</div></div>
+      <div class="kpi-card clickable" onclick="setAdminResHorizon('current')"><div class="kpi-lbl">🟢 رحلات اليوم (${esc(data.ref_today || '')})</div><div class="kpi-val">${Number(tl.cur_cnt || 0).toLocaleString()} <span style="font-size:12px;color:var(--muted)">(${Number(tl.cur_pax || 0)} PAX)</span></div></div>
+      <div class="kpi-card clickable" onclick="setAdminResHorizon('future')"><div class="kpi-lbl">🔵 الرحلات القادمة (المستقبلية)</div><div class="kpi-val">${Number(tl.fut_cnt || 0).toLocaleString()} <span style="font-size:12px;color:var(--muted)">(${Number(tl.fut_pax || 0)} PAX)</span></div></div>
+      <div class="kpi-card clickable" onclick="setAdminResHorizon('past')"><div class="kpi-lbl">⚪ الرحلات السابقة (${esc(tl.latest_past_date || '')})</div><div class="kpi-val">${Number(tl.past_cnt || 0).toLocaleString()} <span style="font-size:12px;color:var(--muted)">(${Number(tl.past_pax || 0).toLocaleString()} PAX)</span></div></div>
+      <div class="kpi-card"><div class="kpi-lbl">PAX الفلتر (Adl/CH/Inf)</div><div class="kpi-val">${Number(s.adl||0)}+${Number(s.ch||0)}+${Number(s.inf||0)} = ${Number(s.total_pax || 0).toLocaleString()}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">الأنشطة (Snk/1-Int/2-Int/Div)</div><div class="kpi-val" style="font-size:16px">${Number(s.snk||0)} / ${Number(s.intro1||0)} / ${Number(s.intro2||0)} / ${Number(s.diver||0)}</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">الإيراد / المتبقي (Rest EGP)</div><div class="kpi-val" style="font-size:16px">${Number(s.total_rev_egp || 0).toLocaleString()} / <span style="color:#fda4af">${Number(s.total_rest_egp || 0).toLocaleString()}</span></div></div>
     `;
   }
 
@@ -1985,7 +2045,7 @@ async function loadVouchersPage(page = 1) {
     const pg = Number(data.page || 1);
     const totPg = Number(data.total_pages || 1);
     pager.innerHTML = `
-      <div style="font-size:12.5px;color:var(--muted)">صفحة <strong>${pg}</strong> من <strong>${totPg}</strong> (إجمالي ${Number(s.matched_count || 0).toLocaleString()} فوتشر)</div>
+      <div style="font-size:12.5px;color:var(--muted)">صفحة <strong>${pg}</strong> من <strong>${totPg}</strong> (إجمالي ${Number(s.matched_count || 0).toLocaleString()} فوتشر — منفذ ${Number(s.executed_count || 0).toLocaleString()} / ملغي ${Number(s.cancelled_count || 0).toLocaleString()})</div>
       <div style="display:flex;gap:6px">
         <button type="button" class="btn btn-sm" ${pg <= 1 ? 'disabled' : ''} onclick="loadVouchersPage(${pg - 1})">◀ السابق</button>
         <button type="button" class="btn btn-sm" ${pg >= totPg ? 'disabled' : ''} onclick="loadVouchersPage(${pg + 1})">التالي ▶</button>
@@ -1995,18 +2055,38 @@ async function loadVouchersPage(page = 1) {
 }
 
 function renderVoucherRows(rows) {
-  document.getElementById('resTbody').innerHTML = (rows || []).map(r => `
-    <tr>
-      <td><code>${esc(r.voucher_no)}</code></td>
-      <td>${esc(r.trip_date)}</td>
-      <td><strong>${esc(r.divers_names || '—')}</strong><div style="font-size:11px;color:var(--muted)">${esc(r.hotel_name)} ${r.room_no ? `#${esc(r.room_no)}` : ''}</div></td>
-      <td>${esc(r.trip_name)} (${r.total_pax} Pax)</td>
-      <td><span class="pill">${esc(r.sales_rep || r.seller_username || 'DIRECT')}</span></td>
-      <td><strong>${Number(r.estimated_revenue_egp||0).toLocaleString()}</strong> / متبقي ${Number(r.rest_egp_equiv||0).toLocaleString()}</td>
-      <td><span class="pill ${r.booking_state==='EXECUTED'?'pill-ok':'pill-off'}">${esc(r.booking_state)}</span></td>
-      <td><button class="btn btn-sm btn-primary" onclick='openResModal(${r.id})'>🔍 التفاصيل / تعديل</button></td>
-    </tr>
-  `).join('');
+  const numTd = (v) => Number(v || 0) > 0 ? `<td style="text-align:center;font-weight:800">${Number(v)}</td>` : `<td style="text-align:center;color:rgba(148,163,184,0.35)">·</td>`;
+  document.getElementById('resTbody').innerHTML = (rows || []).map(r => {
+    const isCancel = String(r.booking_state || '').startsWith('CANCEL');
+    const restDisp = r.rest_sheet_display || (Number(r.rest_egp_equiv || 0) > 0.5 ? `${Number(r.rest_egp_equiv).toLocaleString()} LE` : 'PAID');
+    const roomGuest = (r.divers_names && r.divers_names !== r.room_no)
+      ? `${r.room_no ? '#' + r.room_no + ' · ' : ''}${r.divers_names}`
+      : (r.room_no || r.divers_names || '—');
+    return `
+      <tr style="${isCancel ? 'background:rgba(239,68,68,0.14)' : ''}">
+        <td><code>${esc(r.voucher_no)}</code></td>
+        <td style="white-space:nowrap">${esc(r.trip_date)}${r.weekday_ar ? `<div style="font-size:10px;color:var(--muted)">${esc(r.weekday_ar)}</div>` : ''}</td>
+        ${numTd(r.adults)}
+        ${numTd(r.children)}
+        ${numTd(r.infants)}
+        <td><strong>${esc(r.hotel_name || '—')}</strong></td>
+        <td><strong>${esc(r.trip_name || '—')}</strong></td>
+        <td>${esc(roomGuest)}</td>
+        <td style="text-align:center;font-weight:700">${esc(r.nat_short || r.nationality || '—')}</td>
+        <td style="text-align:center;font-weight:800;color:#fde68a;white-space:nowrap">${esc(r.pickup_time || '—')}</td>
+        ${numTd(r.snork_pax)}
+        ${numTd(r.intro1_pax)}
+        ${numTd(r.intro2_pax)}
+        ${numTd(r.dives_pax)}
+        <td style="text-align:center;font-weight:800;white-space:nowrap;color:${restDisp === 'PAID' ? '#34d399' : '#fda4af'}">${esc(restDisp)}</td>
+        <td style="text-align:center;font-weight:800;color:#7dd3fc">${esc(r.executor_display || r.executor || r.vessel_code || '—')}</td>
+        <td style="text-align:center"><span class="pill">${esc(r.sales_display || r.sales_rep || r.seller_username || 'DIRECT')}</span></td>
+        <td style="font-size:11.5px;color:#fde68a">${esc(r.notes_sheet_display || '—')}</td>
+        <td><span class="pill ${!isCancel?'pill-ok':'pill-off'}">${esc(r.booking_state)}</span></td>
+        <td><button class="btn btn-sm btn-primary" onclick='openResModal(${r.id})'>✏️ تعديل</button></td>
+      </tr>
+    `;
+  }).join('');
 }
 
 function openResModal(id) {
@@ -2014,29 +2094,45 @@ function openResModal(id) {
   const r = pool.find(x => Number(x.id) === Number(id));
   if (!r) return;
   const isLive = String(r.source_file || '').startsWith('LIVE_') || r.source_file === 'SELLER_SHARE_LINK';
-  openModal(`🧾 التفاصيل الكاملة وتعديل الفوتشر: ${r.voucher_no}`, `
+  openModal(`🧾 تفاصيل وتعديل الفوتشر بالشيت: ${r.voucher_no}`, `
     <div style="padding:10px 12px;border-radius:10px;background:rgba(14,165,233,0.1);border:1px solid var(--border);margin-bottom:12px;font-size:12.5px;display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px">
-      <div><strong>البائع:</strong> ${esc(r.sales_rep || r.seller_username || 'DIRECT')}</div>
-      <div><strong>المنفذ:</strong> ${esc(r.executor || 'Sea College')}</div>
+      <div><strong>البائع (Sales):</strong> ${esc(r.sales_display || r.sales_rep || r.seller_username || 'DIRECT')}</div>
+      <div><strong>المنفذ (EXCUTER):</strong> ${esc(r.executor_display || r.executor || 'Sea College')}</div>
       <div><strong>الهاتف:</strong> ${esc(r.guest_phone || '—')}</div>
-      <div><strong>الجنسية:</strong> ${esc(r.nationality || '—')}</div>
+      <div><strong>الباقي بالشيت:</strong> ${esc(r.rest_sheet_display || '—')}</div>
       <div><strong>عمولة البائع:</strong> ${Number(r.seller_commission_egp || 0).toLocaleString()} ج.م</div>
       <div><strong>المصدر:</strong> <code>${esc(r.source_file || '')}</code></div>
     </div>
     <form onsubmit="submitResModal(event, ${r.id})" style="display:grid;gap:12px">
       <div class="grid-2">
         <div><label class="lbl">تاريخ الرحلة</label><input type="date" class="inp" id="mr_date" value="${esc(r.trip_date)}"></div>
-        <div><label class="lbl">اسم العميل</label><input class="inp" id="mr_guest" value="${esc(r.divers_names || '')}"></div>
-        <div><label class="lbl">اسم الرحلة</label><input class="inp" id="mr_trip" value="${esc(r.trip_name || '')}"></div>
-        <div><label class="lbl">الفندق</label><input class="inp" id="mr_hotel" value="${esc(r.hotel_name || '')}"></div>
-        <div><label class="lbl">رقم الغرفة</label><input class="inp" id="mr_room" value="${esc(r.room_no || '')}"></div>
-        <div><label class="lbl">اليخت / اللنش</label><input class="inp" id="mr_vessel" value="${esc(r.vessel_code || '')}" placeholder="Vessel Code"></div>
-        <div><label class="lbl">عدد البالغين (Adults)</label><input type="number" class="inp" id="mr_adl" value="${r.adults}"></div>
-        <div><label class="lbl">عدد الأطفال (Children)</label><input type="number" class="inp" id="mr_chd" value="${r.children}"></div>
-        <div><label class="lbl">إجمالي الإيراد (EGP)</label><input type="number" step="1" class="inp" id="mr_rev" value="${r.estimated_revenue_egp}"></div>
+        <div><label class="lbl">اسم العميل / الغواصين</label><input class="inp" id="mr_guest" value="${esc(r.divers_names || '')}"></div>
+        <div><label class="lbl">اسم الرحلة (Trip)</label><input class="inp" id="mr_trip" value="${esc(r.trip_name || '')}"></div>
+        <div><label class="lbl">الفندق (Hotel)</label><input class="inp" id="mr_hotel" value="${esc(r.hotel_name || '')}"></div>
+        <div><label class="lbl">الغرفة (Room)</label><input class="inp" id="mr_room" value="${esc(r.room_no || '')}"></div>
+        <div><label class="lbl">موعد التحرك (Pick Up)</label><input class="inp" id="mr_pickup" value="${esc(r.pickup_time || '')}" placeholder="07:30"></div>
+        <div><label class="lbl">الجنسية (Nat)</label><input class="inp" id="mr_nat" value="${esc(r.nationality || '')}" placeholder="ITALY / RUS / ENG"></div>
+        <div><label class="lbl">المركب / المنفذ (EXCUTER)</label><input class="inp" id="mr_executor" value="${esc(r.executor || r.vessel_code || '')}" placeholder="OMAR 4 / OCEANO / NIZAR"></div>
+        <div><label class="lbl">البالغين / الأطفال / الرضع (Adl / CH / Inf)</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+            <input type="number" class="inp" id="mr_adl" value="${Number(r.adults||0)}" title="Adults">
+            <input type="number" class="inp" id="mr_chd" value="${Number(r.children||0)}" title="Children">
+            <input type="number" class="inp" id="mr_inf" value="${Number(r.infants||0)}" title="Infants">
+          </div>
+        </div>
+        <div><label class="lbl">توزيع الأنشطة (Snk / 1-Intro / 2-Intro / Diver)</label>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+            <input type="number" class="inp" id="mr_snk" value="${Number(r.snork_pax||0)}" title="Snk" placeholder="Snk">
+            <input type="number" class="inp" id="mr_int1" value="${Number(r.intro1_pax||0)}" title="1 Intro" placeholder="1-Int">
+            <input type="number" class="inp" id="mr_int2" value="${Number(r.intro2_pax||0)}" title="2 Intro" placeholder="2-Int">
+            <input type="number" class="inp" id="mr_div" value="${Number(r.dives_pax||0)}" title="Diver" placeholder="Div">
+          </div>
+        </div>
+        <div><label class="lbl">إجمالي الإيراد (Revenue EGP)</label><input type="number" step="1" class="inp" id="mr_rev" value="${r.estimated_revenue_egp}"></div>
+        <div><label class="lbl">المدفوع مقدم بالشيت (NOTS / Paid EGP)</label><input type="number" step="1" class="inp" id="mr_desk" value="${Number(r.desk_paid_egp || r.deposit_egp_equiv || 0)}"></div>
         <div><label class="lbl">المتبقي للتحصيل (Rest EGP)</label><input type="number" step="1" class="inp" id="mr_rest" value="${r.rest_egp_equiv}"></div>
         <div><label class="lbl">تكلفة المورد (Cost EGP)</label><input type="number" step="1" class="inp" id="mr_cost" value="${r.supplier_cost_egp}"></div>
-        <div><label class="lbl">حالة الحجز (Booking State)</label>
+        <div style="grid-column:1/-1"><label class="lbl">حالة الحجز (Booking State)</label>
           <select class="inp" id="mr_state">
             <option value="EXECUTED" ${r.booking_state==='EXECUTED'?'selected':''}>EXECUTED (منفذ / مؤكد)</option>
             <option value="CANCELLED" ${String(r.booking_state).startsWith('CANCEL')?'selected':''}>CANCELLED (ملغي)</option>
@@ -2045,7 +2141,7 @@ function openResModal(id) {
       </div>
       <div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px">
         ${isLive ? `<button type="button" class="btn btn-danger" onclick="deleteLiveRes(${r.id})">🗑️ حذف الحجز التجريبي نهائياً</button>` : '<span></span>'}
-        <button type="submit" class="btn btn-primary">💾 حفظ تعديلات الفوتشر</button>
+        <button type="submit" class="btn btn-primary">💾 حفظ تعديلات الفوتشر والشيت</button>
       </div>
     </form>
   `);
@@ -2061,16 +2157,24 @@ async function submitResModal(ev, id) {
       trip_name: document.getElementById('mr_trip').value,
       hotel_name: document.getElementById('mr_hotel').value,
       room_no: document.getElementById('mr_room').value,
-      vessel_code: document.getElementById('mr_vessel').value,
-      adults: parseInt(document.getElementById('mr_adl').value, 10),
-      children: parseInt(document.getElementById('mr_chd').value, 10),
+      pickup_time: document.getElementById('mr_pickup').value,
+      nationality: document.getElementById('mr_nat').value,
+      executor: document.getElementById('mr_executor').value,
+      adults: parseInt(document.getElementById('mr_adl').value || '0', 10),
+      children: parseInt(document.getElementById('mr_chd').value || '0', 10),
+      infants: parseInt(document.getElementById('mr_inf').value || '0', 10),
+      snork_pax: parseInt(document.getElementById('mr_snk').value || '0', 10),
+      intro1_pax: parseInt(document.getElementById('mr_int1').value || '0', 10),
+      intro2_pax: parseInt(document.getElementById('mr_int2').value || '0', 10),
+      dives_pax: parseInt(document.getElementById('mr_div').value || '0', 10),
       estimated_revenue_egp: parseFloat(document.getElementById('mr_rev').value || 0),
+      desk_paid_egp: parseFloat(document.getElementById('mr_desk').value || 0),
       rest_egp_equiv: parseFloat(document.getElementById('mr_rest').value || 0),
       supplier_cost_egp: parseFloat(document.getElementById('mr_cost').value || 0),
       booking_state: document.getElementById('mr_state').value
     });
     closeModal();
-    toast('🧾 تم تعديل الفوتشر وتحديث السجلات بنجاح');
+    toast('🧾 تم تعديل الفوتشر وتحديث شيت الحجوزات بنجاح');
     await loadPortalData(false);
     await loadVouchersPage(1);
   } catch (e) { toast(e.message, true); }

@@ -4869,16 +4869,19 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
     $actorUser  = (string) ($actor['username'] ?? 'website.online');
     $actorRole  = (string) ($actor['role_code'] ?? 'ONLINE_SELLER');
 
+    $sheetAct = sc_erp_infer_sheet_activity_and_section($unifiedTripCode, $tripName, $hotelName, 'WEBSITE', 'ONLINE_DIRECT', $adults, $children);
+
     $pdo->beginTransaction();
     try {
         if ($existingResId > 0) {
             $uRes = $pdo->prepare(
                 "UPDATE reservations_fact
                  SET trip_date = ?, period_week = ?, period_month = ?, period_quarter = ?, period_year = ?,
-                     branch_code = 'WEBSITE', channel = 'WEBSITE_ONLINE',
+                     branch_code = 'WEBSITE', channel = 'WEBSITE_ONLINE', section_banner = ?,
                      hotel_name = ?, pickup_zone = ?, room_no = ?, nationality = ?, pickup_time = ?,
                      trip_name = ?, unified_trip_code = ?, product_category = ?,
-                     adults = ?, children = ?, infants = ?, total_pax = ?, dives_pax = ?,
+                     adults = ?, children = ?, infants = ?, total_pax = ?,
+                     snork_pax = ?, intro1_pax = ?, intro2_pax = ?, dives_pax = ?,
                      divers_names = ?, guest_phone = ?, guest_email = ?,
                      sales_rep = 'WEBSITE', client_agency = ?,
                      deposit_egp_equiv = ?, rest_eur = ?, rest_egp_equiv = ?,
@@ -4893,9 +4896,11 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
             );
             $uRes->execute([
                 $tripDate, $wk, $mo, $qr, $yr,
+                $sheetAct['section_banner'],
                 $hotelName, $pickupZone, $roomNo, $nationality, $pickupTime,
                 $tripName, $unifiedTripCode, $prodCat,
-                $adults, $children, $infants, $totalPax, $adults,
+                $adults, $children, $infants, $totalPax,
+                $sheetAct['snork_pax'], $sheetAct['intro1_pax'], $sheetAct['intro2_pax'], $sheetAct['dives_pax'],
                 $guestName, $guestPhone, $guestEmail,
                 $hubCode,
                 $paidEgp, $restEur, $restEgp,
@@ -4911,7 +4916,7 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
             $iRes = $pdo->prepare(
                 "INSERT INTO reservations_fact
                  (voucher_no, qr_token, trip_date, period_week, period_month, period_quarter, period_year,
-                  branch_code, channel, hotel_name, pickup_zone, room_no, nationality, pickup_time,
+                  branch_code, channel, section_banner, hotel_name, pickup_zone, room_no, nationality, pickup_time,
                   trip_name, unified_trip_code, product_category,
                   adults, children, infants, total_pax, snork_pax, intro1_pax, intro2_pax, dives_pax,
                   divers_names, guest_phone, guest_email,
@@ -4922,13 +4927,14 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
                   seller_type, seller_username, seller_commission_egp, commission_type, commission_status,
                   online_hub_source, online_seller_account,
                   booked_adults, booked_children, booked_infants, booked_total_egp, list_total_egp)
-                 VALUES (?,?,?,?,?,?,?, 'WEBSITE','WEBSITE_ONLINE',?,?,?,?,?, ?,?,?, ?,?,?,?,0,0,0,?, ?,?,?, 'WEBSITE','SEA COLLEGE',?, ?,0,0,?,0,?, ?,?,?,?,?,?, '', 'CONFIRMED',?,'EXECUTED','CONFIRMED_OPS',?, 'ONLINE_DIRECT','',0,'NONE','NONE', ?,'website.online', ?,?,?,?,?)"
+                 VALUES (?,?,?,?,?,?,?, 'WEBSITE','WEBSITE_ONLINE',?,?,?,?,?,?, ?,?,?, ?,?,?,?,?,?,?,?, ?,?,?, 'WEBSITE','SEA COLLEGE',?, ?,0,0,?,0,?, ?,?,?,?,?,?, '', 'CONFIRMED',?,'EXECUTED','CONFIRMED_OPS',?, 'ONLINE_DIRECT','',0,'NONE','NONE', ?,'website.online', ?,?,?,?,?)"
             );
             $iRes->execute([
                 $voNo, $qrTok, $tripDate, $wk, $mo, $qr, $yr,
-                $hotelName, $pickupZone, $roomNo, $nationality, $pickupTime,
+                $sheetAct['section_banner'], $hotelName, $pickupZone, $roomNo, $nationality, $pickupTime,
                 $tripName, $unifiedTripCode, $prodCat,
-                $adults, $children, $infants, $totalPax, $adults,
+                $adults, $children, $infants, $totalPax,
+                $sheetAct['snork_pax'], $sheetAct['intro1_pax'], $sheetAct['intro2_pax'], $sheetAct['dives_pax'],
                 $guestName, $guestPhone, $guestEmail,
                 $hubCode,
                 $paidEgp, $restEur, $restEgp,
@@ -5317,16 +5323,14 @@ function sc_erp_build_admin_control_overview(PDO $pdo): array
         'seller_targets'       => $pdo->query('SELECT * FROM seller_targets_config ORDER BY CASE WHEN seller_username = "__GLOBAL__" THEN 0 ELSE 1 END, seller_username ASC')->fetchAll(),
         'warehouse_tables'     => $warehouseTables,
         'etl_workbooks'        => $etlWorkbooks,
-        'recent_vouchers'      => $pdo->query(
-            "SELECT id, voucher_no, trip_date, period_month, branch_code, hotel_name, room_no, pickup_time,
-                    trip_name, adults, children, infants, total_pax, divers_names, guest_phone, guest_email, nationality,
-                    sales_rep, seller_username, online_hub_source, vessel_code, executor,
-                    estimated_revenue_egp, deposit_egp_equiv, rest_egp_equiv, supplier_cost_egp, seller_commission_egp,
-                    payment_status, boarding_status, booking_state, source_file
-             FROM reservations_fact
-             ORDER BY CASE WHEN source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK' THEN 0 ELSE 1 END, trip_date DESC, id DESC
-             LIMIT 100"
-        )->fetchAll(),
+        'recent_vouchers'      => array_map(
+            static fn(array $vr): array => sc_erp_format_sheet_row($vr, gmdate('Y-m-d')),
+            $pdo->query(
+                "SELECT * FROM reservations_fact
+                 ORDER BY CASE WHEN source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK' THEN 0 ELSE 1 END, trip_date DESC, id DESC
+                 LIMIT 100"
+            )->fetchAll()
+        ),
         'recent_audits'        => $pdo->query('SELECT * FROM audit_logs ORDER BY id DESC LIMIT 300')->fetchAll(),
     ];
 }
@@ -5339,18 +5343,35 @@ function sc_erp_build_admin_control_overview(PDO $pdo): array
  */
 function sc_erp_admin_query_vouchers(PDO $pdo, array $q): array
 {
-    $search = trim((string) ($q['q'] ?? ''));
-    $month  = strtoupper(trim((string) ($q['month'] ?? 'ALL')));
-    $state  = strtoupper(trim((string) ($q['state'] ?? 'ALL')));
-    $seller = trim((string) ($q['seller'] ?? 'ALL'));
-    $page   = max(1, (int) ($q['page'] ?? 1));
-    $perPg  = max(20, min(100, (int) ($q['per_page'] ?? 50)));
-    $offset = ($page - 1) * $perPg;
+    $refToday = gmdate('Y-m-d');
+    $horizon  = strtolower(trim((string) ($q['horizon'] ?? 'all')));
+    $reqDate  = trim((string) ($q['date'] ?? ''));
+    $search   = trim((string) ($q['q'] ?? ''));
+    $month    = strtoupper(trim((string) ($q['month'] ?? 'ALL')));
+    $state    = strtoupper(trim((string) ($q['state'] ?? 'ALL')));
+    $seller   = trim((string) ($q['seller'] ?? 'ALL'));
+    $page     = max(1, (int) ($q['page'] ?? 1));
+    $perPg    = max(20, min(200, (int) ($q['per_page'] ?? (($horizon === 'day_sheet' || $horizon === 'current') ? 150 : 50))));
+    $offset   = ($page - 1) * $perPg;
 
     $where  = ['1=1'];
     $params = [];
 
-    if ($month !== '' && $month !== 'ALL' && preg_match('/^\d{4}-\d{2}$/', $month)) {
+    if ($horizon === 'current') {
+        $where[]  = 'trip_date = ?';
+        $params[] = $refToday;
+    } elseif ($horizon === 'future') {
+        $where[]  = 'trip_date > ?';
+        $params[] = $refToday;
+    } elseif ($horizon === 'past') {
+        $where[]  = 'trip_date < ?';
+        $params[] = $refToday;
+    } elseif ($horizon === 'day_sheet' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $reqDate)) {
+        $where[]  = 'trip_date = ?';
+        $params[] = $reqDate;
+    }
+
+    if ($horizon !== 'current' && $horizon !== 'day_sheet' && $month !== '' && $month !== 'ALL' && preg_match('/^\d{4}-\d{2}$/', $month)) {
         $where[]  = 'period_month = ?';
         $params[] = $month;
     }
@@ -5358,6 +5379,8 @@ function sc_erp_admin_query_vouchers(PDO $pdo, array $q): array
         $where[] = "booking_state = 'EXECUTED'";
     } elseif ($state === 'CANCELLED') {
         $where[] = "booking_state LIKE 'CANCEL%'";
+    } elseif ($state === 'OPEN_REST') {
+        $where[] = "booking_state = 'EXECUTED' AND rest_egp_equiv > 0.5 AND payment_status != 'PAID'";
     } elseif ($state === 'LIVE_ONLY') {
         $where[] = "(source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK')";
     }
@@ -5372,8 +5395,8 @@ function sc_erp_admin_query_vouchers(PDO $pdo, array $q): array
     }
     if ($search !== '') {
         $like = '%' . $search . '%';
-        $where[] = '(voucher_no LIKE ? OR divers_names LIKE ? OR hotel_name LIKE ? OR trip_name LIKE ? OR sales_rep LIKE ? OR guest_phone LIKE ?)';
-        array_push($params, $like, $like, $like, $like, $like, $like);
+        $where[] = '(voucher_no LIKE ? OR divers_names LIKE ? OR hotel_name LIKE ? OR trip_name LIKE ? OR sales_rep LIKE ? OR guest_phone LIKE ? OR executor LIKE ? OR room_no LIKE ?)';
+        array_push($params, $like, $like, $like, $like, $like, $like, $like, $like);
     }
 
     $wSql = implode(' AND ', $where);
@@ -5381,7 +5404,14 @@ function sc_erp_admin_query_vouchers(PDO $pdo, array $q): array
         "SELECT COUNT(*) AS matched_count,
                 COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN 1 ELSE 0 END), 0) AS executed_count,
                 COALESCE(SUM(CASE WHEN booking_state LIKE 'CANCEL%' THEN 1 ELSE 0 END), 0) AS cancelled_count,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN adults ELSE 0 END), 0) AS adl,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN children ELSE 0 END), 0) AS ch,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN infants ELSE 0 END), 0) AS inf,
                 COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN total_pax ELSE 0 END), 0) AS total_pax,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN snork_pax ELSE 0 END), 0) AS snk,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN intro1_pax ELSE 0 END), 0) AS intro1,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN intro2_pax ELSE 0 END), 0) AS intro2,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN dives_pax ELSE 0 END), 0) AS diver,
                 ROUND(COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN estimated_revenue_egp ELSE 0 END), 0), 2) AS total_rev_egp,
                 ROUND(COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN rest_egp_equiv ELSE 0 END), 0), 2) AS total_rest_egp
          FROM reservations_fact
@@ -5390,22 +5420,39 @@ function sc_erp_admin_query_vouchers(PDO $pdo, array $q): array
     $sumSt->execute($params);
     $summary = $sumSt->fetch() ?: [
         'matched_count' => 0, 'executed_count' => 0, 'cancelled_count' => 0,
-        'total_pax' => 0, 'total_rev_egp' => 0.0, 'total_rest_egp' => 0.0,
+        'adl' => 0, 'ch' => 0, 'inf' => 0, 'total_pax' => 0,
+        'snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0,
+        'total_rev_egp' => 0.0, 'total_rest_egp' => 0.0,
     ];
 
+    $tlSt = $pdo->prepare(
+        "SELECT
+            COALESCE(SUM(CASE WHEN trip_date = ? AND booking_state = 'EXECUTED' THEN 1 ELSE 0 END), 0) AS cur_cnt,
+            COALESCE(SUM(CASE WHEN trip_date = ? AND booking_state = 'EXECUTED' THEN total_pax ELSE 0 END), 0) AS cur_pax,
+            COALESCE(SUM(CASE WHEN trip_date > ? AND booking_state = 'EXECUTED' THEN 1 ELSE 0 END), 0) AS fut_cnt,
+            COALESCE(SUM(CASE WHEN trip_date > ? AND booking_state = 'EXECUTED' THEN total_pax ELSE 0 END), 0) AS fut_pax,
+            COALESCE(SUM(CASE WHEN trip_date < ? AND booking_state = 'EXECUTED' THEN 1 ELSE 0 END), 0) AS past_cnt,
+            COALESCE(SUM(CASE WHEN trip_date < ? AND booking_state = 'EXECUTED' THEN total_pax ELSE 0 END), 0) AS past_pax,
+            MAX(CASE WHEN trip_date < ? THEN trip_date ELSE NULL END) AS latest_past_date
+         FROM reservations_fact"
+    );
+    $tlSt->execute([$refToday, $refToday, $refToday, $refToday, $refToday, $refToday, $refToday]);
+    $tl = $tlSt->fetch() ?: [];
+
+    $orderBy = ($horizon === 'day_sheet' || $horizon === 'current')
+        ? 'id ASC'
+        : ($horizon === 'future'
+            ? 'trip_date ASC, pickup_time ASC, id ASC'
+            : "CASE WHEN source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK' THEN 0 ELSE 1 END, trip_date DESC, id DESC");
+
     $rowsSt = $pdo->prepare(
-        "SELECT id, voucher_no, trip_date, period_month, branch_code, hotel_name, room_no, pickup_time,
-                trip_name, adults, children, infants, total_pax, divers_names, guest_phone, guest_email, nationality,
-                sales_rep, seller_username, online_hub_source, vessel_code, executor,
-                estimated_revenue_egp, deposit_egp_equiv, rest_egp_equiv, supplier_cost_egp, seller_commission_egp,
-                payment_status, boarding_status, booking_state, source_file
-         FROM reservations_fact
+        "SELECT * FROM reservations_fact
          WHERE {$wSql}
-         ORDER BY CASE WHEN source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK' THEN 0 ELSE 1 END, trip_date DESC, id DESC
+         ORDER BY {$orderBy}
          LIMIT {$perPg} OFFSET {$offset}"
     );
     $rowsSt->execute($params);
-    $rows = $rowsSt->fetchAll();
+    $rows = array_map(static fn(array $vr): array => sc_erp_format_sheet_row($vr, $refToday), $rowsSt->fetchAll());
 
     $months = array_column(
         $pdo->query("SELECT DISTINCT period_month FROM reservations_fact WHERE period_month != '' ORDER BY period_month DESC")->fetchAll(),
@@ -5415,10 +5462,14 @@ function sc_erp_admin_query_vouchers(PDO $pdo, array $q): array
     $totalMatched = (int) ($summary['matched_count'] ?? 0);
     return [
         'ok'               => true,
+        'ref_today'        => $refToday,
+        'horizon'          => $horizon,
+        'active_date'      => $reqDate,
         'page'             => $page,
         'per_page'         => $perPg,
         'total_pages'      => max(1, (int) ceil($totalMatched / $perPg)),
         'summary'          => $summary,
+        'timeline_summary' => $tl,
         'available_months' => $months,
         'rows'             => $rows,
     ];
@@ -5931,15 +5982,24 @@ function sc_erp_admin_override_reservation(PDO $pdo, array $in, array $actor): a
     $tripName  = array_key_exists('trip_name', $in) ? trim((string) $in['trip_name']) : (string) $row['trip_name'];
     $hotel     = array_key_exists('hotel_name', $in) ? trim((string) $in['hotel_name']) : (string) $row['hotel_name'];
     $room      = array_key_exists('room_no', $in) ? trim((string) $in['room_no']) : (string) $row['room_no'];
+    $nat       = array_key_exists('nationality', $in) ? strtoupper(trim((string) $in['nationality'])) : (string) ($row['nationality'] ?? '');
     $pickup    = array_key_exists('pickup_time', $in) ? trim((string) $in['pickup_time']) : (string) $row['pickup_time'];
     $vessel    = array_key_exists('vessel_code', $in) ? strtoupper(trim((string) $in['vessel_code'])) : (string) $row['vessel_code'];
+    $executor  = array_key_exists('executor', $in) ? trim((string) $in['executor']) : (string) ($row['executor'] ?? '');
+    $secBanner = array_key_exists('section_banner', $in) ? trim((string) $in['section_banner']) : (string) ($row['section_banner'] ?? '');
     $adults    = array_key_exists('adults', $in) ? max(0, (int) $in['adults']) : (int) $row['adults'];
     $children  = array_key_exists('children', $in) ? max(0, (int) $in['children']) : (int) $row['children'];
     $infants   = array_key_exists('infants', $in) ? max(0, (int) $in['infants']) : (int) $row['infants'];
     $totPax    = max(0, $adults + $children + $infants);
 
+    $snkPax    = array_key_exists('snork_pax', $in) ? max(0, (int) $in['snork_pax']) : (int) ($row['snork_pax'] ?? 0);
+    $int1Pax   = array_key_exists('intro1_pax', $in) ? max(0, (int) $in['intro1_pax']) : (int) ($row['intro1_pax'] ?? 0);
+    $int2Pax   = array_key_exists('intro2_pax', $in) ? max(0, (int) $in['intro2_pax']) : (int) ($row['intro2_pax'] ?? 0);
+    $divPax    = array_key_exists('dives_pax', $in) ? max(0, (int) $in['dives_pax']) : (int) ($row['dives_pax'] ?? 0);
+
     $revEgp    = array_key_exists('estimated_revenue_egp', $in) ? max(0.0, round((float) $in['estimated_revenue_egp'], 2)) : (float) $row['estimated_revenue_egp'];
     $depEgp    = array_key_exists('deposit_egp_equiv', $in) ? max(0.0, round((float) $in['deposit_egp_equiv'], 2)) : (float) $row['deposit_egp_equiv'];
+    $deskEgp   = array_key_exists('desk_paid_egp', $in) ? max(0.0, round((float) $in['desk_paid_egp'], 2)) : (float) ($row['desk_paid_egp'] ?? 0.0);
     $restEgp   = array_key_exists('rest_egp_equiv', $in) ? max(0.0, round((float) $in['rest_egp_equiv'], 2)) : (float) $row['rest_egp_equiv'];
     $costEgp   = array_key_exists('supplier_cost_egp', $in) ? max(0.0, round((float) $in['supplier_cost_egp'], 2)) : (float) $row['supplier_cost_egp'];
     $payStat   = !empty($in['payment_status']) ? strtoupper(trim((string) $in['payment_status'])) : ($restEgp <= 0.5 ? 'PAID' : 'OPEN_REST');
@@ -5949,18 +6009,22 @@ function sc_erp_admin_override_reservation(PDO $pdo, array $in, array $actor): a
     $pdo->prepare(
         'UPDATE reservations_fact
          SET trip_date = ?, period_week = ?, period_month = ?, period_quarter = ?, period_year = ?,
-             divers_names = ?, trip_name = ?, hotel_name = ?, room_no = ?, pickup_time = ?, vessel_code = ?,
+             divers_names = ?, trip_name = ?, hotel_name = ?, room_no = ?, nationality = ?, pickup_time = ?,
+             vessel_code = ?, executor = ?, section_banner = ?,
              adults = ?, children = ?, infants = ?, total_pax = ?,
-             estimated_revenue_egp = ?, actual_paid_total_egp = ?, deposit_egp_equiv = ?, rest_egp_equiv = ?,
+             snork_pax = ?, intro1_pax = ?, intro2_pax = ?, dives_pax = ?,
+             estimated_revenue_egp = ?, actual_paid_total_egp = ?, deposit_egp_equiv = ?, desk_paid_egp = ?, rest_egp_equiv = ?,
              supplier_cost_egp = ?, estimated_cogs_egp = ?, estimated_profit_egp = ?,
              payment_status = ?, boarding_status = ?, booking_state = ?,
              has_modification = 1, modification_summary = ?
          WHERE id = ?'
     )->execute([
         $tripDate, $wk, $mo, $qr, $yr,
-        $guestName, $tripName, $hotel, $room, $pickup, $vessel,
+        $guestName, $tripName, $hotel, $room, $nat, $pickup,
+        $vessel, $executor, $secBanner,
         $adults, $children, $infants, $totPax,
-        $revEgp, $revEgp, $depEgp, $restEgp,
+        $snkPax, $int1Pax, $int2Pax, $divPax,
+        $revEgp, $revEgp, $depEgp, $deskEgp, $restEgp,
         $costEgp, $costEgp, round($revEgp - $costEgp, 2),
         $payStat, $boardStat, $bookState,
         'Admin Portal Override by ' . (string) ($actor['username'] ?? 'admin'),
@@ -5978,3 +6042,685 @@ function sc_erp_admin_override_reservation(PDO $pdo, array $in, array $actor): a
         'revenue_egp'   => $revEgp,
     ];
 }
+
+/* ==========================================================================================
+ * ERP v3.9 — OFFICIAL DAILY RESERVATION SHEET (`RESERVATION` / `OPERATION` / `TRANSFER`)
+ * & OWNER PAST / CURRENT / FUTURE TRIPS COMMAND CENTER
+ * Mirrors the exact 17-column Sea College Reservation Sheet (`RESERVATION__NOV_-_11___-_2026.xlsx`):
+ * Vou | PAX (Adl / CH / Inf) | Hotel | Trip | Room | Nat | Pick Up |
+ * Activity (Snk / 1 Intro / 2 Intro / Diver) | Rest | EXCUTER | Sales | NOTS
+ * ========================================================================================== */
+
+/**
+ * Arabic weekday name for a `YYYY-MM-DD` date string (matching cell `F2` in the Excel sheet).
+ */
+function sc_erp_arabic_weekday(string $isoDate): string
+{
+    $ts = strtotime($isoDate . ' 00:00:00 UTC');
+    if ($ts === false) {
+        return '';
+    }
+    $dow = (int) gmdate('w', $ts);
+    return match ($dow) {
+        0 => 'الأحد',
+        1 => 'الإثنين',
+        2 => 'الثلاثاء',
+        3 => 'الأربعاء',
+        4 => 'الخميس',
+        5 => 'الجمعة',
+        6 => 'السبت',
+        default => '',
+    };
+}
+
+/**
+ * Infer default water/trip Activity counts (`Snk`, `1 Intro`, `2 Intro`, `Diver`) & official Sheet Section Banner
+ * for newly created app/online reservations when not manually specified.
+ *
+ * @return array{snork_pax:int, intro1_pax:int, intro2_pax:int, dives_pax:int, section_banner:string}
+ */
+function sc_erp_infer_sheet_activity_and_section(
+    string $prodCode,
+    string $tripName,
+    string $hotelName,
+    string $branchCode,
+    string $sellerType,
+    int $adults,
+    int $children
+): array {
+    $blob = strtoupper($prodCode . ' ' . $tripName);
+    $activePax = max(0, $adults + $children);
+
+    $snk  = 0;
+    $int1 = 0;
+    $int2 = 0;
+    $div  = 0;
+
+    $isSafari = str_contains($blob, 'SAFARI') || str_contains($blob, 'QUAD') || str_contains($blob, 'MOTO')
+        || str_contains($blob, 'BUGGY') || str_contains($blob, 'CAMEL') || str_contains($blob, 'BEDOUIN') || str_contains($blob, 'STAR GAZ');
+    $isWaterSports = str_contains($blob, 'SPEED') || str_contains($blob, 'ZODIAC') || str_contains($blob, 'ZODIC')
+        || str_contains($blob, 'PARASAIL') || str_contains($blob, 'PARASIL') || str_contains($blob, 'BANANA')
+        || str_contains($blob, 'TUBE') || str_contains($blob, 'ROUND') || str_contains($blob, 'GLASS BOAT') || str_contains($blob, 'WATERSPORT');
+    $isOutCity = str_contains($blob, 'CAIRO') || str_contains($blob, 'LUXOR') || str_contains($blob, 'PETRA')
+        || str_contains($blob, 'CATHERINE') || str_contains($blob, 'MOSES') || str_contains($blob, 'DAHAB')
+        || str_contains($blob, 'BY BUS') || str_contains($blob, 'SUBMARINE') || str_contains($blob, 'SUB MARINE')
+        || str_contains($blob, 'DOLPHIN') || str_contains($blob, 'DINNER CRUISE') || str_contains($blob, 'HORSE');
+    $isBeachDive = str_contains($blob, 'SHORE') || str_contains($blob, 'BEACH') || str_contains($blob, 'HOUSE REEF') || str_contains($blob, 'FANAR');
+    $isPrivateBoat = str_contains($blob, 'PRIVATE YACHT') || str_contains($blob, 'PRIVET') || str_contains($blob, 'CHARTER');
+
+    if (!$isSafari && !$isWaterSports && !$isOutCity) {
+        if (str_contains($blob, 'DSD-2') || str_contains($blob, '2 INTRO') || str_contains($blob, '2-INTRO') || str_contains($blob, 'TWO INTRO')) {
+            $int2 = $activePax;
+        } elseif (str_contains($blob, 'DSD') || str_contains($blob, 'INTRO')) {
+            $int1 = $activePax;
+        } elseif (str_contains($blob, 'DIVE') || str_contains($blob, 'OWD') || str_contains($blob, 'AOWD') || str_contains($blob, 'PADI') || str_contains($blob, 'THISTLEGORM')) {
+            $div = $activePax;
+        } elseif (str_contains($blob, 'SNK') || str_contains($blob, 'SNORK') || str_contains($blob, 'WHITE ISLAND') || str_contains($blob, 'TIRAN') || str_contains($blob, 'RAS MOHAMMED')) {
+            $snk = $activePax;
+        }
+    }
+
+    $hotelUp = strtoupper($hotelName);
+    if ($isSafari) {
+        $sec = 'SAFARI';
+    } elseif ($isWaterSports) {
+        $sec = 'WATER SPORTS';
+    } elseif ($isOutCity) {
+        $sec = 'OUT CITY TRIPS';
+    } elseif ($isBeachDive) {
+        $sec = 'DIVING BEACH';
+    } elseif ($isPrivateBoat) {
+        $sec = 'PRIVET BOAT';
+    } elseif ($sellerType === 'B2B_AGENCY') {
+        $sec = 'OUT SIDE';
+    } elseif ($branchCode === 'DREAMS_FAYROUZ' || str_contains($hotelUp, 'DREAMS') || str_contains($hotelUp, 'FAYROUZ')) {
+        $sec = 'DREAMS&ELFAYROUZ';
+    } else {
+        $sec = 'CYREEN & ISLAND';
+    }
+
+    return [
+        'snork_pax'      => $snk,
+        'intro1_pax'     => $int1,
+        'intro2_pax'     => $int2,
+        'dives_pax'      => $div,
+        'section_banner' => $sec,
+    ];
+}
+
+/**
+ * Normalize any row's section into one of the official Sea College Daily Sheet sections in display order.
+ *
+ * @return array{key:string, order:int, label_en:string, label_ar:string, icon:string}
+ */
+function sc_erp_resolve_sheet_section_meta(array $r): array
+{
+    $rawSec  = strtoupper(trim((string) ($r['section_banner'] ?? '')));
+    $tripUp  = strtoupper(trim((string) ($r['trip_name'] ?? '')));
+    $hotelUp = strtoupper(trim((string) ($r['hotel_name'] ?? '')));
+    $voUp    = strtoupper(trim((string) ($r['voucher_no'] ?? '')));
+    $execUp  = strtoupper(trim((string) ($r['executor'] ?? '')));
+
+    if (str_contains($rawSec, 'SAFARI') || str_contains($tripUp, 'MOTO') || str_contains($tripUp, 'SAFARI') || str_contains($tripUp, 'BUGGY') || str_contains($tripUp, 'CAMEL') || in_array($execUp, ['BAKAR', 'BAKKAR', 'A.SAAD', 'SHARMINA'], true)) {
+        return ['key' => 'SAFARI', 'order' => 70, 'icon' => '🏜️', 'label_en' => 'SAFARI (Quad / Buggy / Camel / Dinner)', 'label_ar' => 'رحلات السفاري (بيتش باجي / جمل / عشاء بدوي)'];
+    }
+    if (str_contains($rawSec, 'WATER') || str_contains($tripUp, 'SPEED') || str_contains($tripUp, 'ROUND') || str_contains($tripUp, 'PARASIL') || str_contains($tripUp, 'PARASAIL') || str_contains($tripUp, 'ZODIC') || str_contains($tripUp, 'ZODIAC') || str_contains($tripUp, 'BANANA')) {
+        return ['key' => 'WATER_SPORTS', 'order' => 80, 'icon' => '🚤', 'label_en' => 'WATER SPORTS & SPEEDBOAT', 'label_ar' => 'الألعاب المائية واللنشات السريعة (Water Sports)'];
+    }
+    if (str_contains($rawSec, 'OUT CITY') || str_contains($tripUp, 'BY BUS') || str_contains($tripUp, 'SUB MARINE') || str_contains($tripUp, 'SUBMARINE') || str_contains($tripUp, 'DOLPHIN') || str_contains($tripUp, 'CAIRO') || str_contains($tripUp, 'DAHAB') || str_contains($tripUp, 'CATHERINE') || str_contains($tripUp, 'DINNER CRUISE')) {
+        return ['key' => 'OUT_CITY_TRIPS', 'order' => 60, 'icon' => '🚌', 'label_en' => 'OUT CITY & EXCURSIONS (Bus / Submarine / Cairo / Dolphin)', 'label_ar' => 'الرحلات الخارجية والغواصة والدولفين والقاهرة (Out City)'];
+    }
+    if (str_contains($rawSec, 'BEACH') || $execUp === 'FANAR' || str_contains($tripUp, 'SHORT')) {
+        return ['key' => 'DIVING_BEACH', 'order' => 50, 'icon' => '🏖️', 'label_en' => 'DIVING BEACH & HOUSE REEF', 'label_ar' => 'غطس الشاطئ والفنار (Diving Beach)'];
+    }
+    if (str_contains($rawSec, 'PRIVET') || str_contains($rawSec, 'PRIVATE') || str_contains($rawSec, 'SHARING') || in_array($execUp, ['C.PLEASURE', 'REEMA 1'], true)) {
+        return ['key' => 'PRIVATE_SHARING_BOAT', 'order' => 40, 'icon' => '🛥️', 'label_en' => 'PRIVATE & SHARING BOATS', 'label_ar' => 'اليخوت الخاصة والمشتركة (Private & Sharing)'];
+    }
+    if (str_contains($rawSec, 'OUT SIDE') || str_contains($rawSec, 'DISCOVERY') || str_contains($rawSec, 'SHARM GATE') || str_starts_with($voUp, 'OS-') || str_starts_with($voUp, 'O-S')) {
+        return ['key' => 'OUT_SIDE_B2B', 'order' => 30, 'icon' => '🤝', 'label_en' => 'OUT SIDE & B2B AGENCIES', 'label_ar' => 'شركات السياحة والخارجي (Out Side & B2B)'];
+    }
+    if (str_contains($rawSec, 'DREAMS') || str_contains($rawSec, 'FAYROUZ') || str_contains($hotelUp, 'DREAMS') || str_contains($hotelUp, 'FAYROUZ')) {
+        return ['key' => 'DREAMS_FAYROUZ', 'order' => 20, 'icon' => '🌴', 'label_en' => 'DREAMS & EL FAYROUZ BOAT TRIPS', 'label_ar' => 'رحلات البحر — دريمز والفيروز والفنادق'];
+    }
+    return ['key' => 'CYRENE_ISLAND', 'order' => 10, 'icon' => '⚓', 'label_en' => 'CYRENE & ISLAND BOAT TRIPS', 'label_ar' => 'رحلات البحر — سيرين وآيلاند والمركز'];
+}
+
+/**
+ * Enrich a `reservations_fact` row with authentic 17-column Sea College Reservation Sheet fields.
+ *
+ * @param array<string,mixed> $r
+ * @return array<string,mixed>
+ */
+function sc_erp_format_sheet_row(array $r, string $refToday): array
+{
+    $natShortMap = [
+        'RUSSIA' => 'RUS', 'UNITED KINGDOM' => 'ENG', 'UK' => 'ENG', 'ENGLAND' => 'ENG',
+        'ITALY' => 'ITALY', 'GERMANY' => 'GER', 'SPAIN' => 'SPN', 'SWEDEN' => 'SWED',
+        'ROMANIA' => 'ROM', 'UKRAINE' => 'UKR', 'BELGIUM' => 'BEL', 'POLAND' => 'POL',
+        'FRANCE' => 'FRA', 'JORDAN' => 'JORDEN', 'TURKEY' => 'TUR', 'EGYPT' => 'EGY',
+        'BULGARIA' => 'BOLGH', 'MOLDOVA' => 'MOLD', 'ESTONIA' => 'ESTON', 'MOROCCO' => 'MOROCO',
+        'ALGERIA' => 'ALG',
+    ];
+    $rawNat = strtoupper(trim((string) ($r['nationality'] ?? '')));
+    $r['nat_short'] = $natShortMap[$rawNat] ?? ($rawNat !== '' ? substr($rawNat, 0, 7) : '—');
+
+    // Reconstruct authentic Column N (`Rest`) string
+    $rUsd  = round((float) ($r['rest_usd'] ?? 0.0), 2);
+    $rEur  = round((float) ($r['rest_eur'] ?? 0.0), 2);
+    $rGbp  = round((float) ($r['rest_gbp'] ?? 0.0), 2);
+    $rEgp  = round((float) ($r['rest_egp'] ?? 0.0), 2);
+    $rVisa = round((float) ($r['rest_visa_egp'] ?? 0.0), 2);
+    $rEq   = round((float) ($r['rest_egp_equiv'] ?? 0.0), 2);
+
+    $restParts = [];
+    if ($rUsd > 0.01) {
+        $restParts[] = (floor($rUsd) == $rUsd ? (int) $rUsd : $rUsd) . '$';
+    }
+    if ($rEur > 0.01) {
+        $restParts[] = (floor($rEur) == $rEur ? (int) $rEur : $rEur) . '€';
+    }
+    if ($rGbp > 0.01) {
+        $restParts[] = (floor($rGbp) == $rGbp ? (int) $rGbp : $rGbp) . '£';
+    }
+    if ($rEgp > 0.01) {
+        $restParts[] = number_format($rEgp, 0) . ' LE';
+    }
+    if ($rVisa > 0.01) {
+        $restParts[] = number_format($rVisa, 0) . ' VISA';
+    }
+
+    $payStat = strtoupper((string) ($r['payment_status'] ?? ''));
+    if ($restParts) {
+        $restDisplay = implode(' + ', $restParts);
+    } elseif ($payStat === 'ALL_AGENCY' || str_starts_with(strtoupper((string) ($r['voucher_no'] ?? '')), 'OS-')) {
+        $restDisplay = $rEq > 0.5 ? (number_format($rEq, 0) . ' LE') : 'ALL';
+    } elseif ($rEq > 0.5) {
+        $restDisplay = number_format($rEq, 0) . ' LE';
+    } else {
+        $restDisplay = 'PAID';
+    }
+    $r['rest_sheet_display'] = $restDisplay;
+    $r['has_open_rest']      = ($rEq > 0.5 && $rVisa < $rEq - 0.5 && $payStat !== 'PAID');
+
+    // Reconstruct authentic Column O (`EXCUTER`)
+    $exec = trim((string) ($r['executor'] ?? ''));
+    $ves  = trim((string) ($r['vessel_code'] ?? ''));
+    $r['executor_display'] = $exec !== '' ? $exec : ($ves !== '' ? str_replace('_', ' ', $ves) : 'SEA COLLEGE');
+
+    // Reconstruct authentic Column P (`Sales`)
+    $salesRep = trim((string) ($r['sales_rep'] ?? ''));
+    $sUser    = trim((string) ($r['seller_username'] ?? ''));
+    $r['sales_display'] = $salesRep !== '' ? $salesRep : ($sUser !== '' ? strtoupper($sUser) : 'CENTER');
+
+    // Reconstruct authentic Column Q (`NOTS` — Deposit / Desk Paid / Notes)
+    $deskPaid = round((float) ($r['desk_paid_egp'] ?? 0.0), 2);
+    $depPaid  = round((float) ($r['deposit_egp_equiv'] ?? 0.0), 2);
+    $paidBase = $deskPaid > 0.01 ? $deskPaid : $depPaid;
+    $noteBits = [];
+    if ($paidBase > 0.01) {
+        $noteBits[] = number_format($paidBase, 0) . ' LE';
+    }
+    if ((float) ($r['discount_egp'] ?? 0.0) > 0.5) {
+        $dType = (string) ($r['discount_type'] ?? '');
+        $dVal  = (float) ($r['discount_value'] ?? 0.0);
+        $noteBits[] = '🎁 ' . ($dType === 'PERCENT' ? "-{$dVal}%" : "-{$dVal} " . ($r['discount_currency'] ?? 'EUR'));
+    }
+    if (!empty($r['modification_summary'])) {
+        $noteBits[] = (string) $r['modification_summary'];
+    }
+    $r['notes_sheet_display'] = $noteBits ? implode(' · ', $noteBits) : '—';
+
+    // Guest / Room display (Col G)
+    $gName = trim((string) ($r['divers_names'] ?? ''));
+    $room  = trim((string) ($r['room_no'] ?? ''));
+    $r['guest_name']       = $gName;
+    $r['room_sheet_label'] = $room !== '' ? $room : ($gName !== '' ? $gName : '—');
+
+    $paidTot = round($depPaid + (float) ($r['collected_rest_egp'] ?? 0.0) + ($deskPaid > 0 && $depPaid <= 0 ? $deskPaid : 0.0), 2);
+    $totRev  = round((float) (($r['estimated_revenue_egp'] ?? 0.0) > 0 ? $r['estimated_revenue_egp'] : ($paidTot + $rEq)), 2);
+    $r['paid_egp_equiv']   = $paidTot;
+    $r['actual_total_egp'] = $totRev;
+    $r['workflow_status']  = (string) (($r['workflow_stage'] ?? '') !== '' ? $r['workflow_stage'] : ($r['boarding_status'] ?? 'CONFIRMED'));
+
+    $secMeta = sc_erp_resolve_sheet_section_meta($r);
+    $r['sheet_section_key']   = $secMeta['key'];
+    $r['sheet_section_order'] = $secMeta['order'];
+    $r['sheet_section_icon']  = $secMeta['icon'];
+    $r['sheet_section_en']    = $secMeta['label_en'];
+    $r['sheet_section_ar']    = $secMeta['label_ar'];
+
+    $bState = strtoupper((string) ($r['booking_state'] ?? 'EXECUTED'));
+    $voNoUp = strtoupper((string) ($r['voucher_no'] ?? ''));
+    if (str_starts_with($bState, 'CANCEL')) {
+        $r['row_style'] = 'CANCELLED';
+    } elseif ($r['workflow_status'] === 'AWAITING_SELLER_CONFIRM') {
+        $r['row_style'] = 'AWAITING_CONFIRM';
+    } elseif (str_starts_with($voNoUp, 'OS-') || str_starts_with($voNoUp, 'O-S') || ($r['seller_type'] ?? '') === 'B2B_AGENCY') {
+        $r['row_style'] = 'OUTSIDE_B2B';
+    } elseif (sc_erp_is_online_unified_seller_token($r['sales_display']) || ($r['seller_username'] ?? '') === 'website.online') {
+        $r['row_style'] = 'ONLINE';
+    } else {
+        $r['row_style'] = 'NORMAL';
+    }
+
+    $tDate = (string) ($r['trip_date'] ?? '');
+    $r['time_bucket'] = $tDate < $refToday ? 'PAST' : ($tDate > $refToday ? 'FUTURE' : 'CURRENT');
+    $r['weekday_ar']  = sc_erp_arabic_weekday($tDate);
+
+    return $r;
+}
+
+/**
+ * Build role-scoped SQL WHERE clause for `reservations_fact` so every role sees only permitted reservations.
+ *
+ * @param array<string,mixed> $user
+ * @param list<string> $perms
+ * @return array{0:string, 1:list<mixed>}
+ */
+function sc_erp_reservations_role_scope_sql(array $user, array $perms): array
+{
+    $role = strtoupper((string) ($user['role_code'] ?? ''));
+    if ($role === 'ONLINE_SELLER') {
+        return ['(' . sc_erp_online_seller_sql_where() . ')', []];
+    }
+    if (
+        in_array('bi.view_executive', $perms, true)
+        || in_array('gl.view_all_ledgers', $perms, true)
+        || in_array('ops.view_manifests', $perms, true)
+        || in_array('jetty.scan_boarding_collect_rest', $perms, true)
+        || in_array('safe.view_balances', $perms, true)
+    ) {
+        return ['1=1', []];
+    }
+    if ($role === 'FLEET_PARTNER' || in_array('bi.view_partner_fleet', $perms, true)) {
+        $vScope = trim((string) ($user['vessel_scope'] ?? ''));
+        if ($vScope !== '' && strtoupper($vScope) !== 'ALL') {
+            $codes = array_values(array_filter(array_map('trim', explode(',', $vScope))));
+            if ($codes) {
+                $ph = implode(',', array_fill(0, count($codes), '?'));
+                return ["vessel_code IN ({$ph})", $codes];
+            }
+        }
+        return ['1=1', []];
+    }
+    if (in_array('sales.view_own_sales', $perms, true)) {
+        $uLower = strtolower((string) ($user['username'] ?? ''));
+        $repUp  = strtoupper(trim((string) (($user['rep_scope'] ?? '') ?: ($user['username'] ?? ''))));
+        return ['(LOWER(seller_username) = ? OR (seller_username = "" AND UPPER(sales_rep) = ?))', [$uLower, $repUp]];
+    }
+    if (in_array('crew.view_own_manifest', $perms, true)) {
+        return ['(dives_pax > 0 OR intro1_pax > 0 OR intro2_pax > 0 OR snork_pax > 0)', []];
+    }
+    return ['1=0', []];
+}
+
+/**
+ * Build the complete Live Reservations Sheet (`RESERVATION` / `OPERATION` / `TRANSFER`)
+ * & Past / Current / Future Trips Command Center payload.
+ *
+ * @param array<string,mixed> $user
+ * @param list<string> $perms
+ * @param array<string,mixed> $q
+ * @return array<string,mixed>
+ */
+function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms, array $q): array
+{
+    [$scopeSql, $scopeParams] = sc_erp_reservations_role_scope_sql($user, $perms);
+    $refToday = isset($q['ref_today']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $q['ref_today'])
+        ? (string) $q['ref_today']
+        : gmdate('Y-m-d');
+
+    // 1) Past / Current (Today) / Future Timeline Summary for Owners & Team
+    $tlSt = $pdo->prepare(
+        "SELECT
+            SUM(CASE WHEN trip_date = ? AND booking_state = 'EXECUTED' THEN 1 ELSE 0 END) AS cur_vouchers,
+            SUM(CASE WHEN trip_date = ? AND booking_state LIKE 'CANCEL%' THEN 1 ELSE 0 END) AS cur_cancelled,
+            SUM(CASE WHEN trip_date = ? AND booking_state = 'EXECUTED' THEN total_pax ELSE 0 END) AS cur_pax,
+            ROUND(SUM(CASE WHEN trip_date = ? AND booking_state = 'EXECUTED' THEN estimated_revenue_egp ELSE 0 END), 2) AS cur_rev_egp,
+            ROUND(SUM(CASE WHEN trip_date = ? AND booking_state = 'EXECUTED' THEN rest_egp_equiv ELSE 0 END), 2) AS cur_rest_egp,
+
+            SUM(CASE WHEN trip_date > ? AND booking_state = 'EXECUTED' THEN 1 ELSE 0 END) AS fut_vouchers,
+            SUM(CASE WHEN trip_date > ? AND booking_state LIKE 'CANCEL%' THEN 1 ELSE 0 END) AS fut_cancelled,
+            SUM(CASE WHEN trip_date > ? AND booking_state = 'EXECUTED' THEN total_pax ELSE 0 END) AS fut_pax,
+            ROUND(SUM(CASE WHEN trip_date > ? AND booking_state = 'EXECUTED' THEN estimated_revenue_egp ELSE 0 END), 2) AS fut_rev_egp,
+            ROUND(SUM(CASE WHEN trip_date > ? AND booking_state = 'EXECUTED' THEN rest_egp_equiv ELSE 0 END), 2) AS fut_rest_egp,
+            MIN(CASE WHEN trip_date > ? THEN trip_date ELSE NULL END) AS next_future_date,
+
+            SUM(CASE WHEN trip_date < ? AND booking_state = 'EXECUTED' THEN 1 ELSE 0 END) AS past_vouchers,
+            SUM(CASE WHEN trip_date < ? AND booking_state LIKE 'CANCEL%' THEN 1 ELSE 0 END) AS past_cancelled,
+            SUM(CASE WHEN trip_date < ? AND booking_state = 'EXECUTED' THEN total_pax ELSE 0 END) AS past_pax,
+            ROUND(SUM(CASE WHEN trip_date < ? AND booking_state = 'EXECUTED' THEN estimated_revenue_egp ELSE 0 END), 2) AS past_rev_egp,
+            ROUND(SUM(CASE WHEN trip_date < ? AND booking_state = 'EXECUTED' THEN rest_egp_equiv ELSE 0 END), 2) AS past_rest_egp,
+            MAX(CASE WHEN trip_date < ? THEN trip_date ELSE NULL END) AS latest_past_date
+         FROM reservations_fact
+         WHERE {$scopeSql}"
+    );
+    $tlArgs = array_merge(
+        [$refToday, $refToday, $refToday, $refToday, $refToday],
+        [$refToday, $refToday, $refToday, $refToday, $refToday, $refToday],
+        [$refToday, $refToday, $refToday, $refToday, $refToday, $refToday],
+        $scopeParams
+    );
+    $tlSt->execute($tlArgs);
+    $tlRaw = $tlSt->fetch() ?: [];
+
+    $curVouchers  = (int) ($tlRaw['cur_vouchers'] ?? 0);
+    $futVouchers  = (int) ($tlRaw['fut_vouchers'] ?? 0);
+    $pastVouchers = (int) ($tlRaw['past_vouchers'] ?? 0);
+    $nextFutDate  = (string) ($tlRaw['next_future_date'] ?? '');
+    $lastPastDate = (string) ($tlRaw['latest_past_date'] ?? '');
+
+    // Quick strip of recent/upcoming operating dates with voucher & PAX counts
+    $dtStripSt = $pdo->prepare(
+        "SELECT trip_date,
+                COUNT(*) AS rows_cnt,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN total_pax ELSE 0 END), 0) AS pax_cnt
+         FROM reservations_fact
+         WHERE {$scopeSql} AND trip_date != ''
+         GROUP BY trip_date
+         ORDER BY trip_date DESC
+         LIMIT 24"
+    );
+    $dtStripSt->execute($scopeParams);
+    $recentDates = [];
+    foreach ($dtStripSt->fetchAll() as $dr) {
+        $dIso = (string) $dr['trip_date'];
+        $recentDates[] = [
+            'date'        => $dIso,
+            'weekday_ar'  => sc_erp_arabic_weekday($dIso),
+            'rows_count'  => (int) $dr['rows_cnt'],
+            'pax_count'   => (int) $dr['pax_cnt'],
+            'time_bucket' => $dIso < $refToday ? 'PAST' : ($dIso > $refToday ? 'FUTURE' : 'CURRENT'),
+        ];
+    }
+
+    // Available months
+    $moSt = $pdo->prepare("SELECT DISTINCT period_month FROM reservations_fact WHERE {$scopeSql} AND period_month != '' ORDER BY period_month DESC");
+    $moSt->execute($scopeParams);
+    $availMonths = array_column($moSt->fetchAll(), 'period_month');
+
+    // Determine requested horizon (`day_sheet` | `current` | `future` | `past` | `all`)
+    $reqHorizon = strtolower(trim((string) ($q['horizon'] ?? 'auto')));
+    $reqDate    = trim((string) ($q['date'] ?? ''));
+    if ($reqHorizon === 'auto' || $reqHorizon === '') {
+        if ($reqDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $reqDate)) {
+            $horizon = 'day_sheet';
+        } elseif ($curVouchers > 0) {
+            $horizon = 'current';
+            $reqDate = $refToday;
+        } elseif ($futVouchers > 0) {
+            $horizon = 'future';
+        } else {
+            $horizon = 'day_sheet';
+            $reqDate = $lastPastDate !== '' ? $lastPastDate : $refToday;
+        }
+    } else {
+        $horizon = in_array($reqHorizon, ['day_sheet', 'current', 'future', 'past', 'all'], true) ? $reqHorizon : 'day_sheet';
+    }
+
+    if ($horizon === 'day_sheet' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $reqDate))) {
+        $reqDate = $curVouchers > 0 ? $refToday : ($lastPastDate !== '' ? $lastPastDate : ($nextFutDate !== '' ? $nextFutDate : $refToday));
+    }
+    if ($horizon === 'current') {
+        $reqDate = $refToday;
+    }
+
+    // Prev / Next active date navigation for Daily Sheet mode
+    $prevActiveDate = '';
+    $nextActiveDate = '';
+    if ($reqDate !== '') {
+        $pvSt = $pdo->prepare("SELECT MAX(trip_date) FROM reservations_fact WHERE {$scopeSql} AND trip_date < ?");
+        $pvSt->execute(array_merge($scopeParams, [$reqDate]));
+        $prevActiveDate = (string) ($pvSt->fetchColumn() ?: '');
+
+        $nxSt = $pdo->prepare("SELECT MIN(trip_date) FROM reservations_fact WHERE {$scopeSql} AND trip_date > ?");
+        $nxSt->execute(array_merge($scopeParams, [$reqDate]));
+        $nextActiveDate = (string) ($nxSt->fetchColumn() ?: '');
+    }
+
+    // Build filtered query
+    $where  = [$scopeSql];
+    $params = $scopeParams;
+
+    $monthFilter    = strtoupper(trim((string) ($q['month'] ?? 'ALL')));
+    $stateFilter    = strtoupper(trim((string) ($q['state'] ?? 'ALL')));
+    $executorFilter = trim((string) ($q['executor'] ?? 'ALL'));
+    $sellerFilter   = trim((string) ($q['seller'] ?? 'ALL'));
+    $searchQ        = trim((string) ($q['q'] ?? ''));
+
+    if ($horizon === 'day_sheet' || $horizon === 'current') {
+        $where[]  = 'trip_date = ?';
+        $params[] = $reqDate;
+    } elseif ($horizon === 'future') {
+        $where[]  = 'trip_date > ?';
+        $params[] = $refToday;
+    } elseif ($horizon === 'past') {
+        $where[]  = 'trip_date < ?';
+        $params[] = $refToday;
+    }
+
+    if ($horizon !== 'day_sheet' && $horizon !== 'current' && $monthFilter !== '' && $monthFilter !== 'ALL' && preg_match('/^\d{4}-\d{2}$/', $monthFilter)) {
+        $where[]  = 'period_month = ?';
+        $params[] = $monthFilter;
+    }
+    if ($stateFilter === 'EXECUTED') {
+        $where[] = "booking_state = 'EXECUTED'";
+    } elseif ($stateFilter === 'CANCELLED') {
+        $where[] = "booking_state LIKE 'CANCEL%'";
+    } elseif ($stateFilter === 'OPEN_REST') {
+        $where[] = "booking_state = 'EXECUTED' AND rest_egp_equiv > 0.5 AND payment_status != 'PAID'";
+    }
+    if ($executorFilter !== '' && strtoupper($executorFilter) !== 'ALL') {
+        $where[]  = '(UPPER(executor) = UPPER(?) OR UPPER(vessel_code) = UPPER(?))';
+        $params[] = $executorFilter;
+        $params[] = str_replace(' ', '_', $executorFilter);
+    }
+    if ($sellerFilter !== '' && strtoupper($sellerFilter) !== 'ALL') {
+        if (strtoupper($sellerFilter) === 'ONLINE_ALL') {
+            $where[] = '(' . sc_erp_online_seller_sql_where() . ')';
+        } else {
+            $where[]  = '(LOWER(seller_username) = LOWER(?) OR UPPER(sales_rep) = UPPER(?))';
+            $params[] = $sellerFilter;
+            $params[] = $sellerFilter;
+        }
+    }
+    if ($searchQ !== '') {
+        $lk = '%' . $searchQ . '%';
+        $where[] = '(voucher_no LIKE ? OR hotel_name LIKE ? OR trip_name LIKE ? OR room_no LIKE ? OR divers_names LIKE ? OR sales_rep LIKE ? OR executor LIKE ? OR nationality LIKE ?)';
+        array_push($params, $lk, $lk, $lk, $lk, $lk, $lk, $lk, $lk);
+    }
+
+    $wSql = implode(' AND ', $where);
+    $page = max(1, (int) ($q['page'] ?? 1));
+    $perPage = ($horizon === 'day_sheet' || $horizon === 'current') ? 250 : max(30, min(150, (int) ($q['per_page'] ?? 80)));
+    $offset  = ($page - 1) * $perPage;
+
+    // Totals across ALL matching rows in this filter/horizon
+    $totSt = $pdo->prepare(
+        "SELECT COUNT(*) AS total_rows,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN 1 ELSE 0 END), 0) AS active_vouchers,
+                COALESCE(SUM(CASE WHEN booking_state LIKE 'CANCEL%' THEN 1 ELSE 0 END), 0) AS cancelled_vouchers,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN adults ELSE 0 END), 0) AS adl,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN children ELSE 0 END), 0) AS ch,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN infants ELSE 0 END), 0) AS inf,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN total_pax ELSE 0 END), 0) AS total_pax,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN snork_pax ELSE 0 END), 0) AS snk,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN intro1_pax ELSE 0 END), 0) AS intro1,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN intro2_pax ELSE 0 END), 0) AS intro2,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN dives_pax ELSE 0 END), 0) AS diver,
+                ROUND(COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN estimated_revenue_egp ELSE 0 END), 0), 2) AS rev_egp,
+                ROUND(COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN (CASE WHEN desk_paid_egp > 0 THEN desk_paid_egp ELSE deposit_egp_equiv END) ELSE 0 END), 0), 2) AS paid_egp,
+                ROUND(COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN rest_egp_equiv ELSE 0 END), 0), 2) AS rest_egp
+         FROM reservations_fact
+         WHERE {$wSql}"
+    );
+    $totSt->execute($params);
+    $sheetTotals = $totSt->fetch() ?: [
+        'total_rows' => 0, 'active_vouchers' => 0, 'cancelled_vouchers' => 0,
+        'adl' => 0, 'ch' => 0, 'inf' => 0, 'total_pax' => 0,
+        'snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0,
+        'rev_egp' => 0.0, 'paid_egp' => 0.0, 'rest_egp' => 0.0,
+    ];
+
+    $orderBy = match ($horizon) {
+        'future' => 'trip_date ASC, pickup_time ASC, id ASC',
+        'day_sheet', 'current' => 'id ASC',
+        default => "CASE WHEN source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK' THEN 0 ELSE 1 END, trip_date DESC, id DESC",
+    };
+
+    $rowsSt = $pdo->prepare("SELECT * FROM reservations_fact WHERE {$wSql} ORDER BY {$orderBy} LIMIT {$perPage} OFFSET {$offset}");
+    $rowsSt->execute($params);
+    $rawRows = $rowsSt->fetchAll();
+
+    $formattedRows = [];
+    $sectionsMap   = [];
+    $executorsMap  = [];
+    $sectionFilter = strtoupper(trim((string) ($q['section'] ?? 'ALL')));
+
+    foreach ($rawRows as $rr) {
+        $fr = sc_erp_format_sheet_row($rr, $refToday);
+        if ($sectionFilter !== '' && $sectionFilter !== 'ALL' && $fr['sheet_section_key'] !== $sectionFilter) {
+            continue;
+        }
+        $formattedRows[] = $fr;
+
+        $sKey = $fr['sheet_section_key'];
+        if (!isset($sectionsMap[$sKey])) {
+            $sectionsMap[$sKey] = [
+                'section_key'   => $sKey,
+                'order'         => $fr['sheet_section_order'],
+                'icon'          => $fr['sheet_section_icon'],
+                'label_en'      => $fr['sheet_section_en'],
+                'label_ar'      => $fr['sheet_section_ar'],
+                'active_count'  => 0,
+                'cancel_count'  => 0,
+                'adl'           => 0,
+                'ch'            => 0,
+                'inf'           => 0,
+                'total_pax'     => 0,
+                'snk'           => 0,
+                'intro1'        => 0,
+                'intro2'        => 0,
+                'diver'         => 0,
+                'rest_egp'      => 0.0,
+                'rows'          => [],
+            ];
+        }
+        $sectionsMap[$sKey]['rows'][] = $fr;
+        if ($fr['row_style'] === 'CANCELLED') {
+            $sectionsMap[$sKey]['cancel_count']++;
+        } else {
+            $sectionsMap[$sKey]['active_count']++;
+            $sectionsMap[$sKey]['adl']       += (int) $fr['adults'];
+            $sectionsMap[$sKey]['ch']        += (int) $fr['children'];
+            $sectionsMap[$sKey]['inf']       += (int) $fr['infants'];
+            $sectionsMap[$sKey]['total_pax'] += (int) $fr['total_pax'];
+            $sectionsMap[$sKey]['snk']       += (int) $fr['snork_pax'];
+            $sectionsMap[$sKey]['intro1']    += (int) $fr['intro1_pax'];
+            $sectionsMap[$sKey]['intro2']    += (int) $fr['intro2_pax'];
+            $sectionsMap[$sKey]['diver']     += (int) $fr['dives_pax'];
+            $sectionsMap[$sKey]['rest_egp']  = round($sectionsMap[$sKey]['rest_egp'] + (float) $fr['rest_egp_equiv'], 2);
+
+            // Aggregate Boat / Executor Manifest (`OPERTION` tab equivalent!)
+            $exName = $fr['executor_display'];
+            if (!isset($executorsMap[$exName])) {
+                $executorsMap[$exName] = [
+                    'executor'       => $exName,
+                    'vouchers_count' => 0,
+                    'adl'            => 0,
+                    'ch'             => 0,
+                    'inf'            => 0,
+                    'total_pax'      => 0,
+                    'snk'            => 0,
+                    'intro1'         => 0,
+                    'intro2'         => 0,
+                    'diver'          => 0,
+                    'rest_egp'       => 0.0,
+                    'rows'           => [],
+                ];
+            }
+            $executorsMap[$exName]['vouchers_count']++;
+            $executorsMap[$exName]['adl']       += (int) $fr['adults'];
+            $executorsMap[$exName]['ch']        += (int) $fr['children'];
+            $executorsMap[$exName]['inf']       += (int) $fr['infants'];
+            $executorsMap[$exName]['total_pax'] += (int) $fr['total_pax'];
+            $executorsMap[$exName]['snk']       += (int) $fr['snork_pax'];
+            $executorsMap[$exName]['intro1']    += (int) $fr['intro1_pax'];
+            $executorsMap[$exName]['intro2']    += (int) $fr['intro2_pax'];
+            $executorsMap[$exName]['diver']     += (int) $fr['dives_pax'];
+            $executorsMap[$exName]['rest_egp']  = round($executorsMap[$exName]['rest_egp'] + (float) $fr['rest_egp_equiv'], 2);
+            $executorsMap[$exName]['rows'][]    = $fr;
+        }
+    }
+
+    $sectionsGrouped = array_values($sectionsMap);
+    usort($sectionsGrouped, static fn(array $a, array $b): int => $a['order'] <=> $b['order']);
+
+    $executorsList = array_values($executorsMap);
+    usort($executorsList, static fn(array $a, array $b): int => $b['total_pax'] <=> $a['total_pax']);
+
+    // Build chronological Pickup / Transfer sheet (`TRANSFIR` tab equivalent!)
+    $transfersList = array_values(array_filter($formattedRows, static fn(array $r): bool => $r['row_style'] !== 'CANCELLED'));
+    usort($transfersList, static function (array $a, array $b): int {
+        $pa = trim((string) ($a['pickup_time'] ?? '')) ?: '99:99';
+        $pb = trim((string) ($b['pickup_time'] ?? '')) ?: '99:99';
+        $cmp = strcmp($pa, $pb);
+        return $cmp !== 0 ? $cmp : strcmp((string) ($a['hotel_name'] ?? ''), (string) ($b['hotel_name'] ?? ''));
+    });
+
+    // Distinct executors list for filter dropdown
+    $exDirSt = $pdo->prepare("SELECT DISTINCT executor FROM reservations_fact WHERE {$scopeSql} AND executor != '' ORDER BY executor ASC LIMIT 50");
+    $exDirSt->execute($scopeParams);
+    $availExecutors = array_column($exDirSt->fetchAll(), 'executor');
+
+    $totalMatched = (int) ($sheetTotals['total_rows'] ?? 0);
+
+    return [
+        'ok'                  => true,
+        'ref_today'           => $refToday,
+        'horizon'             => $horizon,
+        'active_date'         => $reqDate,
+        'active_weekday_ar'   => $reqDate !== '' ? sc_erp_arabic_weekday($reqDate) : '',
+        'prev_active_date'    => $prevActiveDate,
+        'next_active_date'    => $nextActiveDate,
+        'page'                => $page,
+        'per_page'            => $perPage,
+        'total_pages'         => max(1, (int) ceil($totalMatched / $perPage)),
+        'timeline_summary'    => [
+            'current_today'   => [
+                'date'           => $refToday,
+                'weekday_ar'     => sc_erp_arabic_weekday($refToday),
+                'vouchers_count' => $curVouchers,
+                'cancelled_count'=> (int) ($tlRaw['cur_cancelled'] ?? 0),
+                'total_pax'      => (int) ($tlRaw['cur_pax'] ?? 0),
+                'rev_egp'        => (float) ($tlRaw['cur_rev_egp'] ?? 0.0),
+                'rest_egp'       => (float) ($tlRaw['cur_rest_egp'] ?? 0.0),
+            ],
+            'future_upcoming' => [
+                'vouchers_count' => $futVouchers,
+                'cancelled_count'=> (int) ($tlRaw['fut_cancelled'] ?? 0),
+                'total_pax'      => (int) ($tlRaw['fut_pax'] ?? 0),
+                'rev_egp'        => (float) ($tlRaw['fut_rev_egp'] ?? 0.0),
+                'rest_egp'       => (float) ($tlRaw['fut_rest_egp'] ?? 0.0),
+                'next_date'      => $nextFutDate,
+            ],
+            'past_completed'  => [
+                'vouchers_count' => $pastVouchers,
+                'cancelled_count'=> (int) ($tlRaw['past_cancelled'] ?? 0),
+                'total_pax'      => (int) ($tlRaw['past_pax'] ?? 0),
+                'rev_egp'        => (float) ($tlRaw['past_rev_egp'] ?? 0.0),
+                'rest_egp'       => (float) ($tlRaw['past_rest_egp'] ?? 0.0),
+                'latest_date'    => $lastPastDate,
+            ],
+        ],
+        'sheet_totals'        => $sheetTotals,
+        'recent_dates'        => $recentDates,
+        'available_months'    => $availMonths,
+        'available_executors' => $availExecutors,
+        'rows'                => $formattedRows,
+        'sections_grouped'    => $sectionsGrouped,
+        'executors_manifest'  => $executorsList,
+        'transfers_manifest'  => $transfersList,
+    ];
+}
+

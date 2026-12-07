@@ -306,6 +306,62 @@ $csrf = csrf_token();
       background: rgba(11,34,57,0.94); border: 1px solid var(--border); border-radius: 14px;
       padding: 13px; display: grid; gap: 9px;
     }
+    /* ERP v3.9 — Official 17-Column Sea College Daily Reservation Sheet & Timeline Styles */
+    .res-horizon-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 10px; margin-bottom: 12px;
+    }
+    .res-horizon-card {
+      text-align: start; cursor: pointer; border-radius: 14px; padding: 12px 14px;
+      background: rgba(11,34,57,0.9); border: 1px solid var(--border); color: var(--text);
+      transition: 0.16s ease; display: flex; flex-direction: column; gap: 4px; position: relative;
+    }
+    .res-horizon-card:hover { transform: translateY(-2px); border-color: rgba(0,210,255,0.6); }
+    .res-horizon-card.active {
+      border-width: 2px; border-color: var(--cyan);
+      background: linear-gradient(135deg, rgba(0,210,255,0.18), rgba(11,34,57,0.96));
+      box-shadow: 0 8px 22px rgba(0,210,255,0.18);
+    }
+    .res-date-strip {
+      display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: thin;
+    }
+    .res-date-chip {
+      flex-shrink: 0; cursor: pointer; padding: 6px 10px; border-radius: 10px;
+      background: rgba(6,21,38,0.86); border: 1px solid var(--border); color: var(--text);
+      font-size: 11.5px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .res-date-chip:hover { border-color: var(--cyan); }
+    .res-date-chip.active {
+      background: linear-gradient(135deg, #00d2ff, #0284c7); color: #041322; border-color: transparent;
+    }
+    .res-sheet-wrap {
+      overflow-x: auto; border: 1px solid rgba(125,211,252,0.24); border-radius: 12px;
+      background: rgba(4,16,30,0.94);
+    }
+    .res-sheet-table {
+      width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1080px;
+    }
+    .res-sheet-table th {
+      background: #082038; color: #bae6fd; font-weight: 900; font-size: 11px;
+      padding: 7px 6px; border: 1px solid rgba(125,211,252,0.18); text-align: center; white-space: nowrap;
+    }
+    .res-sheet-table th.grp-pax { background: rgba(14,165,233,0.22); color: #7dd3fc; }
+    .res-sheet-table th.grp-act { background: rgba(16,185,129,0.20); color: #6ee7b7; }
+    .res-sheet-table td {
+      padding: 6px 6px; border: 1px solid rgba(148,163,184,0.13); vertical-align: middle;
+    }
+    .res-sheet-table tr.res-sec-banner td {
+      background: linear-gradient(90deg, rgba(245,158,11,0.22), rgba(0,210,255,0.14));
+      color: #fde68a; font-weight: 900; font-size: 12px; padding: 7px 10px;
+      border-top: 2px solid rgba(251,191,36,0.45); border-bottom: 1px solid rgba(251,191,36,0.35);
+    }
+    .res-sheet-table tr.res-row-cancelled td {
+      background: rgba(239,68,68,0.15) !important; color: #fecaca;
+    }
+    .res-sheet-table tr.res-row-b2b td:first-child { border-inline-start: 3px solid #38bdf8; }
+    .res-sheet-table tr.res-row-online td:first-child { border-inline-start: 3px solid #10b981; }
+    .res-sheet-table tr.res-row-awaiting td { background: rgba(245,158,11,0.14); }
+    .res-sheet-table td.c-center { text-align: center; font-variant-numeric: tabular-nums; }
+    .res-sheet-table td.c-zero { color: rgba(148,163,184,0.35); text-align: center; }
     body.role-seller #appSub,
     body.role-seller #permPills,
     body.role-seller #roleBannerExtraBtns,
@@ -334,7 +390,7 @@ $csrf = csrf_token();
     <div>
       <div class="brand-overline">
         <span>⚓ PADI 5★ DIVE RESORT • CDWS SHARM EL SHEIKH</span>
-        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">🚀 v3.8 • CRM v3.7 LIVE</span>
+        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">🚀 v3.9 • CRM v3.7 LIVE</span>
       </div>
       <h1 id="appTitle">SEA COLLEGE DIVE CLUB — Ecosystem &amp; Concierge</h1>
       <p id="appSub">Cyrene • Travco Jetty • Luxury Fleet • Suppliers &amp; Staff Rewards</p>
@@ -1612,6 +1668,17 @@ let STATE = {
   omniSearch: '',
   omniSubView: 'pipeline',
   omniActiveThread: null,
+  resSheetData: null,
+  resHorizon: 'auto',
+  resDate: '',
+  resMonth: 'ALL',
+  resSection: 'ALL',
+  resExecutor: 'ALL',
+  resState: 'ALL',
+  resSearch: '',
+  resPage: 1,
+  resSubView: 'sheet',
+  resDisplayMode: 'auto',
   directory: []
 };
 
@@ -1774,6 +1841,9 @@ async function doLogin(e) {
   STATE.sellerWallet = null;
   STATE.monthlyPack = null;
   STATE.inboxData = null;
+  STATE.resSheetData = null;
+  STATE.resHorizon = 'auto';
+  STATE.resDate = '';
   await loadUserData();
 }
 
@@ -1788,6 +1858,7 @@ async function doLogout() {
   STATE.sellerWallet = null;
   STATE.monthlyPack = null;
   STATE.inboxData = null;
+  STATE.resSheetData = null;
   STATE.suppliersHub = null;
   STATE.staffRewards = null;
   STATE.accountsDir = null;
@@ -1969,6 +2040,13 @@ async function loadUserData() {
     jobs.push(apiGet({ action: 'online_sales_hub', month: STATE.onlineHubMonth || 'ALL', hub: STATE.onlineHubFilter || 'ALL' }).then((r) => { if (r && r.ok) STATE.onlineSalesHub = r; }));
     jobs.push(apiGet({ action: 'omnichannel_crm_workspace' }).then((r) => { if (r && r.ok) STATE.omniCrm = r; }));
   }
+  jobs.push(apiGet(buildResSheetQueryParams()).then((r) => {
+    if (r && r.ok) {
+      STATE.resSheetData = r;
+      if (r.horizon) STATE.resHorizon = r.horizon;
+      if (r.active_date) STATE.resDate = r.active_date;
+    }
+  }));
   await Promise.all(jobs);
   syncNotifBadge();
   await renderApp();
@@ -3115,11 +3193,57 @@ function renderOwnerSellerCommandCenter(ar) {
   `;
 }
 
+function renderOwnerTripsTimelineWidget(ar) {
+  const tl = (STATE.resSheetData && STATE.resSheetData.timeline_summary)
+    || (STATE.bi && STATE.bi.reservations_timeline)
+    || (STATE.ws && STATE.ws.reservations_timeline)
+    || null;
+  if (!tl) return '';
+  const cur = tl.current_today || {};
+  const fut = tl.future_upcoming || {};
+  const past = tl.past_completed || {};
+  const lastSheetDt = past.latest_date || cur.date || '';
+  return `
+    <div class="card" style="margin-bottom:14px;background:linear-gradient(135deg,rgba(0,210,255,0.11),rgba(16,185,129,0.08));border-color:rgba(0,210,255,0.38);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <div style="font-size:14.5px;font-weight:900;color:var(--cyan);">📋 ${ar ? 'متابعة الرحلات للملاك (الحالية • القادمة • السابقة) وشيت الحجوزات اليومي' : 'Owner Trips Timeline (Current • Future • Past) & Official Daily Reservation Sheet'}</div>
+          <div style="font-size:11.5px;color:var(--muted);">${ar ? 'اضغط على أي بطاقة لفتح شيت الحجوزات الكامل (Vou • PAX • Hotel • Trip • Room • Nat • Pick Up • Activity • Rest • EXCUTER • Sales • NOTS)' : 'Tap any card to open the exact 17-column Sea College Reservation, Boat Operation & Bus Transfer Sheet'}</div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="jumpToReservationsHorizon('day_sheet', '${esc(lastSheetDt)}')">📋 ${ar ? 'افتح شيت الحجوزات اليومي' : 'Open Daily Reservation Sheet'}</button>
+      </div>
+      <div class="res-horizon-grid" style="margin-bottom:0;">
+        <button type="button" class="res-horizon-card" onclick="jumpToReservationsHorizon('current', '${esc(cur.date || '')}')">
+          <div style="font-size:11.5px;font-weight:900;color:#34d399;">🟢 ${ar ? 'رحلات اليوم (الحالية)' : 'Current / Today Trips'} ${cur.date ? `(${esc(cur.date)})` : ''}</div>
+          <div style="font-size:21px;font-weight:900;">${fmt(cur.vouchers_count)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(cur.total_pax)} PAX</span></div>
+          <div style="font-size:11px;color:#a7f3d0;">${ar ? 'الباقي للتحصيل:' : 'Rest Due:'} <b>${fmt(cur.rest_egp)} EGP</b></div>
+        </button>
+        <button type="button" class="res-horizon-card" onclick="jumpToReservationsHorizon('future', '')">
+          <div style="font-size:11.5px;font-weight:900;color:#38bdf8;">🔵 ${ar ? 'الرحلات القادمة والمستقبلية' : 'Future & Upcoming Trips'}</div>
+          <div style="font-size:21px;font-weight:900;">${fmt(fut.vouchers_count)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(fut.total_pax)} PAX</span></div>
+          <div style="font-size:11px;color:#bae6fd;">${fut.next_date ? `${ar ? 'أقرب رحلة:' : 'Next Trip:'} <b>${esc(fut.next_date)}</b>` : (ar ? 'جاهز لاستقبال حجوزات المستقبل' : 'Ready for upcoming bookings')}</div>
+        </button>
+        <button type="button" class="res-horizon-card" onclick="jumpToReservationsHorizon('past', '')">
+          <div style="font-size:11.5px;font-weight:900;color:#fcd34d;">⚪ ${ar ? 'الرحلات السابقة والأرشيف' : 'Past & Completed Archive'}</div>
+          <div style="font-size:21px;font-weight:900;">${fmt(past.vouchers_count)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(past.total_pax)} PAX</span></div>
+          <div style="font-size:11px;color:#fde68a;">${ar ? 'إجمالي الإيراد:' : 'Executed Rev:'} <b>${fmt(past.rev_egp)} EGP</b></div>
+        </button>
+        <button type="button" class="res-horizon-card" onclick="jumpToReservationsHorizon('day_sheet', '${esc(lastSheetDt)}')">
+          <div style="font-size:11.5px;font-weight:900;color:#f472b6;">📅 ${ar ? 'آخر شيت يومي معتمد' : 'Latest Daily Sheet'}</div>
+          <div style="font-size:19px;font-weight:900;">${esc(lastSheetDt || '—')}</div>
+          <div style="font-size:11px;color:#fbcfe8;">${ar ? 'عرض الشيت + المراكب + الباصات' : 'RESERVATION • OPERATION • TRANSFER'}</div>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 function renderExecBi(ar) {
   const k = STATE.bi.kpis || {};
   const wh = STATE.bi.warehouse_counts || {};
   const marginPct = k.total_revenue_egp > 0 ? ((k.net_profit_egp / k.total_revenue_egp) * 100).toFixed(1) : '0.0';
   return `
+    ${renderOwnerTripsTimelineWidget(ar)}
     ${renderOwnerSellerCommandCenter(ar)}
     ${renderHorizonBar(ar)}
     <div class="grid grid-kpi" style="margin-bottom:14px;">
@@ -3202,7 +3326,8 @@ function drawTrendChart() {
   const h = 230;
   c.width = w * dpr;
   c.height = h * dpr;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext && c.getContext('2d');
+  if (!ctx || typeof ctx.scale !== 'function') return;
   ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, w, h);
   if (!data.length) return;
@@ -3792,132 +3917,677 @@ async function submitSafeTx(e) {
   }
 }
 
+function buildResSheetQueryParams(overrides = {}) {
+  const q = {
+    action: 'reservations_sheet_hub',
+    horizon: STATE.resHorizon || 'auto',
+    date: STATE.resDate || '',
+    month: STATE.resMonth || 'ALL',
+    section: STATE.resSection || 'ALL',
+    executor: STATE.resExecutor || 'ALL',
+    state: STATE.resState || 'ALL',
+    q: STATE.resSearch || '',
+    page: STATE.resPage || 1,
+    ...overrides
+  };
+  return q;
+}
+
+let RES_SHEET_FETCH_SEQ = 0;
+async function reloadReservationsSheet(overrides = {}) {
+  if (overrides.horizon !== undefined) STATE.resHorizon = overrides.horizon;
+  if (overrides.date !== undefined) STATE.resDate = overrides.date;
+  if (overrides.month !== undefined) STATE.resMonth = overrides.month;
+  if (overrides.section !== undefined) STATE.resSection = overrides.section;
+  if (overrides.executor !== undefined) STATE.resExecutor = overrides.executor;
+  if (overrides.state !== undefined) STATE.resState = overrides.state;
+  if (overrides.q !== undefined) STATE.resSearch = overrides.q;
+  if (overrides.page !== undefined) STATE.resPage = overrides.page;
+  const seq = ++RES_SHEET_FETCH_SEQ;
+  const res = await apiGet(buildResSheetQueryParams());
+  if (seq !== RES_SHEET_FETCH_SEQ) return;
+  if (res && res.ok) {
+    STATE.resSheetData = res;
+    if (res.horizon) STATE.resHorizon = res.horizon;
+    if (res.active_date !== undefined) STATE.resDate = res.active_date || '';
+  }
+  renderApp();
+}
+
+function jumpToReservationsHorizon(horizon, dateStr = '') {
+  STATE.activeTab = 'vouchers_ops';
+  STATE.resPage = 1;
+  STATE.resSubView = 'sheet';
+  return reloadReservationsSheet({ horizon, date: dateStr, page: 1 });
+}
+
+function exportCurrentResSheetCsv() {
+  const qp = buildResSheetQueryParams({ action: 'export_reservations_sheet_csv' });
+  const qs = new URLSearchParams(qp).toString();
+  window.open('/handlers/erp_api.php?' + qs, '_blank', 'noopener');
+}
+
+function synthesizeSheetFallbackFromWs(ws, ar) {
+  const rawList = (ws && ws.vouchers) || [];
+  const todayIso = '<?= gmdate('Y-m-d') ?>';
+  const rows = rawList.map((v) => {
+    const adl = Number(v.adults ?? v.total_pax ?? 1);
+    const ch = Number(v.children ?? 0);
+    const inf = Number(v.infants ?? 0);
+    const restEgp = Number(v.rest_egp_equiv || 0);
+    const paidEgp = Number(v.paid_egp_equiv || v.desk_paid_egp || v.deposit_egp_equiv || 0);
+    const bState = String(v.booking_state || 'EXECUTED').toUpperCase();
+    const isCancel = bState.startsWith('CANCEL');
+    const tDate = String(v.trip_date || todayIso);
+    return {
+      ...v,
+      adults: adl,
+      children: ch,
+      infants: inf,
+      total_pax: Number(v.total_pax ?? (adl + ch + inf)),
+      snork_pax: Number(v.snork_pax || 0),
+      intro1_pax: Number(v.intro1_pax || 0),
+      intro2_pax: Number(v.intro2_pax || 0),
+      dives_pax: Number(v.dives_pax || 0),
+      nat_short: v.nat_short || (v.nationality ? String(v.nationality).slice(0, 7).toUpperCase() : '—'),
+      rest_sheet_display: v.rest_sheet_display || (restEgp > 0.5 ? `${fmt(restEgp)} LE` : 'PAID'),
+      executor_display: v.executor_display || v.executor || v.vessel_code || 'SEA COLLEGE',
+      sales_display: v.sales_display || v.sales_rep || 'CENTER',
+      notes_sheet_display: v.notes_sheet_display || (paidEgp > 0.5 ? `${fmt(paidEgp)} LE` : (v.modification_note || '—')),
+      sheet_section_key: v.sheet_section_key || 'CYRENE_ISLAND',
+      sheet_section_icon: v.sheet_section_icon || '⚓',
+      sheet_section_en: v.sheet_section_en || 'RESERVATIONS SHEET',
+      sheet_section_ar: v.sheet_section_ar || 'شيت الحجوزات والتشغيل',
+      row_style: v.row_style || (isCancel ? 'CANCELLED' : (String(v.workflow_status || '') === 'AWAITING_SELLER_CONFIRM' ? 'AWAITING_CONFIRM' : 'NORMAL')),
+      time_bucket: v.time_bucket || (tDate < todayIso ? 'PAST' : (tDate > todayIso ? 'FUTURE' : 'CURRENT'))
+    };
+  });
+
+  const activeRows = rows.filter((r) => r.row_style !== 'CANCELLED');
+  const curRows = activeRows.filter((r) => r.time_bucket === 'CURRENT');
+  const futRows = activeRows.filter((r) => r.time_bucket === 'FUTURE');
+  const pastRows = activeRows.filter((r) => r.time_bucket === 'PAST');
+  const sumPax = (arr) => arr.reduce((acc, x) => acc + Number(x.total_pax || 0), 0);
+  const sumRest = (arr) => arr.reduce((acc, x) => acc + Number(x.rest_egp_equiv || 0), 0);
+  const sumRev = (arr) => arr.reduce((acc, x) => acc + Number(x.actual_total_egp || x.estimated_revenue_egp || 0), 0);
+
+  const tl = (ws && ws.reservations_timeline) || {
+    current_today: { date: todayIso, vouchers_count: curRows.length, total_pax: sumPax(curRows), rest_egp: sumRest(curRows), rev_egp: sumRev(curRows) },
+    future_upcoming: { vouchers_count: futRows.length, total_pax: sumPax(futRows), rest_egp: sumRest(futRows), rev_egp: sumRev(futRows), next_date: futRows[0] ? futRows[0].trip_date : '' },
+    past_completed: { vouchers_count: pastRows.length, total_pax: sumPax(pastRows), rest_egp: sumRest(pastRows), rev_egp: sumRev(pastRows), latest_date: pastRows[0] ? pastRows[0].trip_date : '' }
+  };
+
+  const exMap = {};
+  activeRows.forEach((r) => {
+    const ex = r.executor_display || 'SEA COLLEGE';
+    if (!exMap[ex]) {
+      exMap[ex] = { executor: ex, vouchers_count: 0, adl: 0, ch: 0, inf: 0, total_pax: 0, snk: 0, intro1: 0, intro2: 0, diver: 0, rest_egp: 0, rows: [] };
+    }
+    exMap[ex].vouchers_count += 1;
+    exMap[ex].adl += Number(r.adults || 0);
+    exMap[ex].ch += Number(r.children || 0);
+    exMap[ex].inf += Number(r.infants || 0);
+    exMap[ex].total_pax += Number(r.total_pax || 0);
+    exMap[ex].snk += Number(r.snork_pax || 0);
+    exMap[ex].intro1 += Number(r.intro1_pax || 0);
+    exMap[ex].intro2 += Number(r.intro2_pax || 0);
+    exMap[ex].diver += Number(r.dives_pax || 0);
+    exMap[ex].rest_egp += Number(r.rest_egp_equiv || 0);
+    exMap[ex].rows.push(r);
+  });
+
+  const transfers = [...activeRows].sort((a, b) => String(a.pickup_time || '99:99').localeCompare(String(b.pickup_time || '99:99')));
+
+  return {
+    ref_today: todayIso,
+    horizon: STATE.resHorizon === 'auto' ? 'all' : STATE.resHorizon,
+    active_date: STATE.resDate || todayIso,
+    active_weekday_ar: '',
+    prev_active_date: '',
+    next_active_date: '',
+    page: 1,
+    total_pages: 1,
+    timeline_summary: tl,
+    sheet_totals: {
+      total_rows: rows.length,
+      active_vouchers: activeRows.length,
+      cancelled_vouchers: rows.length - activeRows.length,
+      adl: activeRows.reduce((s, r) => s + Number(r.adults || 0), 0),
+      ch: activeRows.reduce((s, r) => s + Number(r.children || 0), 0),
+      inf: activeRows.reduce((s, r) => s + Number(r.infants || 0), 0),
+      total_pax: sumPax(activeRows),
+      snk: activeRows.reduce((s, r) => s + Number(r.snork_pax || 0), 0),
+      intro1: activeRows.reduce((s, r) => s + Number(r.intro1_pax || 0), 0),
+      intro2: activeRows.reduce((s, r) => s + Number(r.intro2_pax || 0), 0),
+      diver: activeRows.reduce((s, r) => s + Number(r.dives_pax || 0), 0),
+      rev_egp: sumRev(activeRows),
+      paid_egp: activeRows.reduce((s, r) => s + Number(r.paid_egp_equiv || 0), 0),
+      rest_egp: sumRest(activeRows)
+    },
+    recent_dates: [],
+    available_months: [],
+    available_executors: Object.keys(exMap),
+    rows,
+    sections_grouped: rows.length ? [{
+      section_key: 'CYRENE_ISLAND',
+      icon: '⚓',
+      label_en: 'ALL RESERVATIONS',
+      label_ar: 'شيت الحجوزات',
+      active_count: activeRows.length,
+      cancel_count: rows.length - activeRows.length,
+      adl: activeRows.reduce((s, r) => s + Number(r.adults || 0), 0),
+      ch: activeRows.reduce((s, r) => s + Number(r.children || 0), 0),
+      inf: activeRows.reduce((s, r) => s + Number(r.infants || 0), 0),
+      total_pax: sumPax(activeRows),
+      snk: activeRows.reduce((s, r) => s + Number(r.snork_pax || 0), 0),
+      intro1: activeRows.reduce((s, r) => s + Number(r.intro1_pax || 0), 0),
+      intro2: activeRows.reduce((s, r) => s + Number(r.intro2_pax || 0), 0),
+      diver: activeRows.reduce((s, r) => s + Number(r.dives_pax || 0), 0),
+      rest_egp: sumRest(activeRows),
+      rows
+    }] : [],
+    executors_manifest: Object.values(exMap),
+    transfers_manifest: transfers
+  };
+}
+
+function renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust) {
+  const wf = String(v.workflow_status || v.boarding_status || 'CONFIRMED');
+  const btns = [];
+  if (wf === 'AWAITING_SELLER_CONFIRM') {
+    btns.push(`<button type="button" class="btn btn-emerald" style="padding:3px 7px;font-size:10.5px;" onclick="sellerConfirmBooking(${Number(v.id)})">✅ ${ar ? 'تأكيد' : 'Confirm'}</button>`);
+  }
+  if (canOpsConfirm && (wf === 'SELLER_CONFIRMED_PENDING_OPS' || wf === 'AWAITING_SELLER_CONFIRM')) {
+    btns.push(`<button type="button" class="btn btn-primary" style="padding:3px 7px;font-size:10.5px;" onclick="opsConfirmReservation(${Number(v.id)})">📋 Ops</button>`);
+  }
+  if (hasPerm('ops.assign_boat_driver')) {
+    btns.push(`<button type="button" class="btn" style="padding:3px 7px;font-size:10.5px;" onclick="assignBoat(${Number(v.id)})">🛥️</button>`);
+  }
+  if (hasPerm('jetty.scan_boarding_collect_rest') && v.boarding_status !== 'BOARDED' && v.row_style !== 'CANCELLED') {
+    btns.push(`<button type="button" class="btn btn-emerald" style="padding:3px 7px;font-size:10.5px;" onclick="boardGuest(${Number(v.id)})">💵 Board</button>`);
+  }
+  if (canAdjust) {
+    btns.push(`<button type="button" class="btn btn-amber" style="padding:3px 7px;font-size:10.5px;" onclick="openAdjustVoucherModalById(${Number(v.id)})">✏️</button>`);
+  }
+  if (hasPerm('sales.create_voucher', 'crm.manage_leads_ads', 'bi.view_executive')) {
+    btns.push(`<button type="button" class="btn" style="padding:3px 7px;font-size:10.5px;border-color:rgba(56,189,248,0.45);color:#7dd3fc;" title="Send VIP Guest App Login" onclick="promptAndSendGuestLoginEmail('${esc(v.voucher_no)}', '${esc(v.guest_account_username || '')}', '${esc(v.guest_email || '')}')">📧</button>`);
+  }
+  return btns.join('');
+}
+
+function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust) {
+  if (!rows.length) {
+    return `<div class="card" style="text-align:center;padding:24px;color:var(--muted);">🎫 ${ar ? 'لا توجد حجوزات مطابقة لهذا الفلتر أو اليوم — غيّر الفلتر أو أضف حجزاً جديداً.' : 'No reservations match this date/filter — switch horizon or create a new booking.'}</div>`;
+  }
+  return `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;">
+      ${rows.map((v) => {
+        const wf = String(v.workflow_status || v.boarding_status || 'CONFIRMED');
+        const adl = Number(v.adults ?? 0);
+        const ch = Number(v.children ?? 0);
+        const inf = Number(v.infants ?? 0);
+        const snk = Number(v.snork_pax || 0);
+        const int1 = Number(v.intro1_pax || 0);
+        const int2 = Number(v.intro2_pax || 0);
+        const divP = Number(v.dives_pax || 0);
+        const restEgp = Number(v.rest_egp_equiv || 0);
+        const isCancel = v.row_style === 'CANCELLED' || String(v.booking_state || '').startsWith('CANCEL');
+        const needsMe = wf === 'AWAITING_SELLER_CONFIRM';
+        const isDone = !isCancel && (v.boarding_status === 'BOARDED' || v.boarding_status === 'EXECUTED' || v.time_bucket === 'PAST') && restEgp <= 0.5;
+        const timePill = v.time_bucket === 'CURRENT'
+          ? (ar ? '🟢 اليوم' : '🟢 Today')
+          : (v.time_bucket === 'FUTURE' ? (ar ? '🔵 قادمة' : '🔵 Future') : (ar ? '⚪ سابقة' : '⚪ Past'));
+        const actBits = [];
+        if (snk > 0) actBits.push(`Snk: ${snk}`);
+        if (int1 > 0) actBits.push(`1-Intro: ${int1}`);
+        if (int2 > 0) actBits.push(`2-Intro: ${int2}`);
+        if (divP > 0) actBits.push(`Diver: ${divP}`);
+        return `
+          <div class="trip-mobile-card" style="border-color:${isCancel ? 'rgba(239,68,68,0.6)' : (needsMe ? '#f59e0b' : (isDone ? 'rgba(16,185,129,0.5)' : 'var(--border)'))};background:${isCancel ? 'rgba(127,29,29,0.22)' : (needsMe ? 'rgba(245,158,11,0.12)' : 'rgba(11,34,57,0.94)')};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:13.5px;font-weight:900;color:var(--cyan);">🎫 Vou: ${esc(v.voucher_no)}</span>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <span class="pill" style="font-size:10.5px;">${timePill} • ${esc(v.trip_date)}${v.weekday_ar ? ' ' + esc(v.weekday_ar) : ''}</span>
+                ${isCancel ? `<span class="pill" style="border-color:#ef4444;color:#fca5a5;">❌ CANCEL</span>` : ''}
+              </div>
+            </div>
+            <div style="font-size:15px;font-weight:900;color:#fff;">${esc(v.trip_name || '—')}</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;color:#e2e8f0;background:rgba(4,16,30,0.55);padding:8px;border-radius:10px;">
+              <div>🏨 <b>${esc(v.hotel_name || '—')}</b></div>
+              <div>🚪 ${ar ? 'غرفة:' : 'Room:'} <b>${esc(v.room_no || '—')}</b></div>
+              <div>🚌 Pick Up: <b style="color:#fde68a;">${esc(v.pickup_time || '—')}</b></div>
+              <div>🌍 Nat: <b>${esc(v.nat_short || v.nationality || '—')}</b></div>
+              <div>👨‍👩‍👧 PAX: <b>${adl} Adl${ch > 0 ? ` + ${ch} CH` : ''}${inf > 0 ? ` + ${inf} Inf` : ''}</b></div>
+              <div>🛥️ EXCUTER: <b style="color:#7dd3fc;">${esc(v.executor_display || v.executor || '—')}</b></div>
+            </div>
+            ${v.guest_name ? `<div style="font-size:12px;color:#cbd5e1;">👤 ${esc(v.guest_name)} ${v.guest_phone ? '• 📞 ' + esc(v.guest_phone) : ''}</div>` : ''}
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;">
+              <span style="color:#6ee7b7;font-weight:800;">🤿 ${actBits.length ? esc(actBits.join(' | ')) : (ar ? 'نشاط بري / رحلة' : 'Excursion / Boat')}</span>
+              <span style="color:#cbd5e1;">🏷️ Sales: <b>${esc(v.sales_display || v.sales_rep || '—')}</b></span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid rgba(148,163,184,0.14);font-size:12.5px;">
+              <span>📝 NOTS: <b style="color:#fde68a;">${esc(v.notes_sheet_display || '—')}</b></span>
+              <span class="${restEgp > 0.5 && !String(v.rest_sheet_display || '').includes('PAID') ? 'neg' : 'pos'}" style="font-weight:900;font-size:13.5px;">Rest: ${esc(v.rest_sheet_display || 'PAID')}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:11px;color:#93c5fd;">${v.guest_account_username ? `🔐 @${esc(v.guest_account_username)}` : ''}</span>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">${renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust)}</div>
+            </div>
+            ${needsMe ? `
+              <button type="button" class="btn btn-emerald" style="width:100%;justify-content:center;padding:11px;font-size:13.5px;font-weight:900;" onclick="sellerConfirmBooking(${Number(v.id)})">
+                ✅ ${ar ? 'تأكيد الحجز وتفعيل حساب الضيف الآن' : 'Confirm Booking & Activate Guest Account'}
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
+  const rows = data.rows || [];
+  if (!rows.length) {
+    return `<div class="card" style="text-align:center;padding:24px;color:var(--muted);">📋 ${ar ? 'لا توجد حجوزات في هذا الشيت / الفلتر — اختر يوماً آخر من الأعلى أو أضف حجزاً جديداً.' : 'No reservations found for this sheet/filter — pick another date above or add a new voucher.'}</div>`;
+  }
+  const showDateCol = !(data.horizon === 'day_sheet' || data.horizon === 'current');
+  const useSectionBanners = (data.horizon === 'day_sheet' || data.horizon === 'current') && (data.sections_grouped || []).length > 0;
+  const colSpanTotal = showDateCol ? 19 : 18;
+  const numCell = (val, cls = '') => {
+    const n = Number(val || 0);
+    return n > 0 ? `<td class="c-center ${cls}"><b>${n}</b></td>` : `<td class="c-zero">·</td>`;
+  };
+
+  const renderTr = (v) => {
+    const rowCls = v.row_style === 'CANCELLED'
+      ? 'res-row-cancelled'
+      : (v.row_style === 'AWAITING_CONFIRM'
+        ? 'res-row-awaiting'
+        : (v.row_style === 'OUTSIDE_B2B' ? 'res-row-b2b' : (v.row_style === 'ONLINE' ? 'res-row-online' : '')));
+    const restStr = String(v.rest_sheet_display || 'PAID');
+    const isPaid = restStr === 'PAID';
+    const roomTitle = v.guest_name && v.guest_name !== v.room_no
+      ? `${v.room_no ? '#' + v.room_no + ' · ' : ''}${v.guest_name}`
+      : (v.room_no || v.guest_name || '—');
+    return `
+      <tr class="${rowCls}">
+        <td style="font-weight:900;white-space:nowrap;color:${v.row_style === 'CANCELLED' ? '#fca5a5' : 'var(--cyan)'};">
+          ${esc(v.voucher_no)}
+          ${v.row_style === 'CANCELLED' ? `<span class="pill" style="padding:0 5px;font-size:9.5px;border-color:#ef4444;color:#fca5a5;">CANCEL</span>` : ''}
+        </td>
+        ${showDateCol ? `<td style="white-space:nowrap;font-size:11px;"><b>${esc(v.trip_date)}</b>${v.weekday_ar ? `<div style="font-size:9.5px;color:var(--muted);">${esc(v.weekday_ar)}</div>` : ''}</td>` : ''}
+        ${numCell(v.adults)}
+        ${numCell(v.children)}
+        ${numCell(v.infants)}
+        <td style="font-weight:700;max-width:165px;">${esc(v.hotel_name || '—')}</td>
+        <td style="font-weight:800;color:#fff;max-width:180px;">${esc(v.trip_name || '—')}</td>
+        <td style="max-width:140px;font-size:11.5px;">${esc(roomTitle)}</td>
+        <td class="c-center" style="font-weight:800;font-size:11px;">${esc(v.nat_short || '—')}</td>
+        <td class="c-center" style="font-weight:900;color:#fde68a;white-space:nowrap;">${esc(v.pickup_time || '—')}</td>
+        ${numCell(v.snork_pax)}
+        ${numCell(v.intro1_pax)}
+        ${numCell(v.intro2_pax)}
+        ${numCell(v.dives_pax)}
+        <td class="c-center" style="font-weight:900;white-space:nowrap;color:${isPaid ? '#34d399' : '#fda4af'};">${esc(restStr)}</td>
+        <td class="c-center" style="font-weight:800;color:#7dd3fc;white-space:nowrap;">${esc(v.executor_display || '—')}</td>
+        <td class="c-center" style="font-weight:800;white-space:nowrap;">${esc(v.sales_display || '—')}</td>
+        <td style="font-size:11px;color:#fde68a;max-width:170px;">${esc(v.notes_sheet_display || '—')}</td>
+        <td style="white-space:nowrap;"><div style="display:flex;gap:3px;flex-wrap:nowrap;">${renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust)}</div></td>
+      </tr>
+    `;
+  };
+
+  let tbodyHtml = '';
+  if (useSectionBanners) {
+    tbodyHtml = (data.sections_grouped || []).map((sec) => `
+      <tr class="res-sec-banner">
+        <td colspan="${colSpanTotal}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span>${esc(sec.icon)} ${esc(ar ? sec.label_ar : sec.label_en)}</span>
+            <span style="font-size:11px;color:#e0f2fe;">
+              ${fmt(sec.active_count)} ${ar ? 'حجز نشط' : 'Active'}${sec.cancel_count > 0 ? ` (${sec.cancel_count} ${ar ? 'ملغي' : 'Cancel'})` : ''}
+              • PAX: <b>${sec.adl} Adl + ${sec.ch} CH + ${sec.inf} Inf = ${sec.total_pax}</b>
+              ${(sec.snk + sec.intro1 + sec.intro2 + sec.diver) > 0 ? ` • 🤿 Snk:${sec.snk} | 1-Int:${sec.intro1} | 2-Int:${sec.intro2} | Div:${sec.diver}` : ''}
+            </span>
+          </div>
+        </td>
+      </tr>
+      ${(sec.rows || []).map(renderTr).join('')}
+    `).join('');
+  } else {
+    tbodyHtml = rows.map(renderTr).join('');
+  }
+
+  const tot = data.sheet_totals || {};
+  return `
+    <div class="res-sheet-wrap">
+      <table class="res-sheet-table">
+        <thead>
+          <tr>
+            <th rowspan="2">Vou</th>
+            ${showDateCol ? `<th rowspan="2">${ar ? 'التاريخ' : 'Date'}</th>` : ''}
+            <th colspan="3" class="grp-pax">PAX (${ar ? 'الأفراد' : 'Guests'})</th>
+            <th rowspan="2">Hotel (${ar ? 'الفندق' : 'Resort'})</th>
+            <th rowspan="2">Trip (${ar ? 'الرحلة' : 'Program'})</th>
+            <th rowspan="2">Room (${ar ? 'الغرفة / الضيف' : 'Room / Guest'})</th>
+            <th rowspan="2">Nat</th>
+            <th rowspan="2">Pick Up</th>
+            <th colspan="4" class="grp-act">Activity (${ar ? 'توزيع الأنشطة البحرية' : 'Water Breakdown'})</th>
+            <th rowspan="2">Rest (${ar ? 'الباقي' : 'Balance'})</th>
+            <th rowspan="2">EXCUTER (${ar ? 'المركب/المنفذ' : 'Boat/Vendor'})</th>
+            <th rowspan="2">Sales (${ar ? 'البائع' : 'Seller'})</th>
+            <th rowspan="2">NOTS (${ar ? 'مدفوع/ملاحظات' : 'Paid/Notes'})</th>
+            <th rowspan="2">${ar ? 'إجراء' : 'Actions'}</th>
+          </tr>
+          <tr>
+            <th class="grp-pax">Adl</th>
+            <th class="grp-pax">CH</th>
+            <th class="grp-pax">Inf</th>
+            <th class="grp-act">Snk</th>
+            <th class="grp-act">1 Intro</th>
+            <th class="grp-act">2 Intro</th>
+            <th class="grp-act">Diver</th>
+          </tr>
+        </thead>
+        <tbody>${tbodyHtml}</tbody>
+        <tfoot>
+          <tr style="background:#071c33;font-weight:900;color:#fff;">
+            <td colspan="${showDateCol ? 2 : 1}">${ar ? 'الإجمالي النشط' : 'ACTIVE TOTAL'} (${fmt(tot.active_vouchers)})</td>
+            <td class="c-center" style="color:#7dd3fc;">${fmt(tot.adl)}</td>
+            <td class="c-center" style="color:#7dd3fc;">${fmt(tot.ch)}</td>
+            <td class="c-center" style="color:#7dd3fc;">${fmt(tot.inf)}</td>
+            <td colspan="5" style="color:#fde68a;">👨‍👩‍👧 Total Active PAX: ${fmt(tot.total_pax)} ${tot.cancelled_vouchers > 0 ? `• (${fmt(tot.cancelled_vouchers)} Cancelled excluded)` : ''}</td>
+            <td class="c-center" style="color:#6ee7b7;">${fmt(tot.snk)}</td>
+            <td class="c-center" style="color:#6ee7b7;">${fmt(tot.intro1)}</td>
+            <td class="c-center" style="color:#6ee7b7;">${fmt(tot.intro2)}</td>
+            <td class="c-center" style="color:#6ee7b7;">${fmt(tot.diver)}</td>
+            <td class="c-center neg">${fmt(tot.rest_egp)} LE</td>
+            <td colspan="4" style="color:#a7f3d0;">💵 ${ar ? 'مدفوع مقدم:' : 'Desk/Deposit Paid:'} ${fmt(tot.paid_egp)} LE • ${ar ? 'إجمالي الإيراد:' : 'Est. Rev:'} ${fmt(tot.rev_egp)} LE</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  `;
+}
+
+function renderBoatOperationManifest(data, ar) {
+  const list = data.executors_manifest || [];
+  if (!list.length) {
+    return `<div class="card" style="text-align:center;padding:22px;color:var(--muted);">🛥️ ${ar ? 'لا توجد مراكب أو جهات منفذة في هذا الفلتر.' : 'No boat/executor manifest rows in this filter.'}</div>`;
+  }
+  return `
+    <div class="card" style="margin-bottom:12px;">
+      <h3 style="font-size:14px;margin-bottom:10px;">🛥️ ${ar ? 'شيت التشغيل وتوزيع المراكب والأنشطة (OPERATION Sheet — إجمالي كل مركب ومنفذ)' : 'OPERATION Sheet — Boat & Executor PAX + Activity Breakdown'}</h3>
+      <div class="res-sheet-wrap">
+        <table class="res-sheet-table" style="min-width:760px;">
+          <thead>
+            <tr>
+              <th>EXCUTER (${ar ? 'المركب / المنفذ' : 'Boat / Vendor'})</th>
+              <th>Vouchers</th>
+              <th class="grp-pax">Adl</th>
+              <th class="grp-pax">CH</th>
+              <th class="grp-pax">Inf</th>
+              <th class="grp-pax">Total PAX</th>
+              <th class="grp-act">Snk</th>
+              <th class="grp-act">1 Intro</th>
+              <th class="grp-act">2 Intro</th>
+              <th class="grp-act">Diver</th>
+              <th>Rest Due (EGP)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map((ex) => `
+              <tr>
+                <td style="font-weight:900;color:var(--cyan);">🛥️ ${esc(ex.executor)}</td>
+                <td class="c-center"><b>${fmt(ex.vouchers_count)}</b></td>
+                <td class="c-center">${fmt(ex.adl)}</td>
+                <td class="c-center">${fmt(ex.ch)}</td>
+                <td class="c-center">${fmt(ex.inf)}</td>
+                <td class="c-center" style="font-weight:900;color:#fde68a;">${fmt(ex.total_pax)}</td>
+                <td class="c-center" style="color:#6ee7b7;font-weight:800;">${fmt(ex.snk)}</td>
+                <td class="c-center" style="color:#6ee7b7;font-weight:800;">${fmt(ex.intro1)}</td>
+                <td class="c-center" style="color:#6ee7b7;font-weight:800;">${fmt(ex.intro2)}</td>
+                <td class="c-center" style="color:#6ee7b7;font-weight:800;">${fmt(ex.diver)}</td>
+                <td class="c-center ${ex.rest_egp > 0.5 ? 'neg' : 'pos'}"><b>${ex.rest_egp > 0.5 ? fmt(ex.rest_egp) + ' LE' : 'PAID'}</b></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:10px;">
+      ${list.map((ex) => `
+        <div class="card" style="padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <b style="font-size:14px;color:var(--cyan);">🛥️ ${esc(ex.executor)}</b>
+            <span class="pill" style="color:#fde68a;border-color:rgba(251,191,36,0.4);">${fmt(ex.total_pax)} PAX (${ex.adl}A/${ex.ch}C/${ex.inf}I)</span>
+          </div>
+          <div style="font-size:11.5px;color:#6ee7b7;margin-bottom:8px;font-weight:800;">
+            🤿 Snk: ${ex.snk} • 1-Intro: ${ex.intro1} • 2-Intro: ${ex.intro2} • Diver: ${ex.diver}
+          </div>
+          <div style="display:grid;gap:5px;font-size:11.5px;">
+            ${(ex.rows || []).map((r) => `
+              <div style="display:flex;justify-content:space-between;gap:6px;padding:5px 7px;border-radius:8px;background:rgba(4,16,30,0.65);">
+                <span><b>${esc(r.voucher_no)}</b> • ${esc(r.hotel_name)} ${r.room_no ? '#' + esc(r.room_no) : ''} (${r.adults}+${r.children}+${r.infants})</span>
+                <span style="font-weight:800;color:${r.rest_sheet_display === 'PAID' ? '#34d399' : '#fda4af'};">${esc(r.rest_sheet_display)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderBusTransferManifest(data, ar) {
+  const list = data.transfers_manifest || [];
+  if (!list.length) {
+    return `<div class="card" style="text-align:center;padding:22px;color:var(--muted);">🚌 ${ar ? 'لا توجد تحركات باصات مسجلة في هذا الفلتر.' : 'No transfer pickups in this filter.'}</div>`;
+  }
+  return `
+    <div class="card">
+      <h3 style="font-size:14px;margin-bottom:10px;">🚌 ${ar ? 'كشف تحرك الباصات والاستلام من الفنادق مرتب زمنياً (TRANSFER Sheet)' : 'TRANSFER Sheet — Chronological Hotel Bus Pickup Manifest'}</h3>
+      <div class="res-sheet-wrap">
+        <table class="res-sheet-table" style="min-width:860px;">
+          <thead>
+            <tr>
+              <th>Pick Up</th>
+              <th>Hotel (${ar ? 'الفندق' : 'Resort'})</th>
+              <th>Room / Guest</th>
+              <th>Vou</th>
+              <th class="grp-pax">Adl</th>
+              <th class="grp-pax">CH</th>
+              <th class="grp-pax">Inf</th>
+              <th>Nat</th>
+              <th>Trip (${ar ? 'الرحلة' : 'Program'})</th>
+              <th>EXCUTER</th>
+              <th>Rest</th>
+              <th>Sales</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map((v) => `
+              <tr>
+                <td class="c-center" style="font-weight:900;color:#fde68a;font-size:13px;">🚌 ${esc(v.pickup_time || '—')}</td>
+                <td style="font-weight:800;color:#fff;">${esc(v.hotel_name || '—')}</td>
+                <td>${esc(v.room_no || '—')}${v.guest_name && v.guest_name !== v.room_no ? ` · ${esc(v.guest_name)}` : ''}</td>
+                <td style="font-weight:900;color:var(--cyan);">${esc(v.voucher_no)}</td>
+                <td class="c-center"><b>${Number(v.adults || 0)}</b></td>
+                <td class="c-center">${Number(v.children || 0) || '·'}</td>
+                <td class="c-center">${Number(v.infants || 0) || '·'}</td>
+                <td class="c-center">${esc(v.nat_short || '—')}</td>
+                <td>${esc(v.trip_name || '—')}</td>
+                <td class="c-center" style="color:#7dd3fc;font-weight:800;">${esc(v.executor_display || '—')}</td>
+                <td class="c-center" style="font-weight:900;color:${v.rest_sheet_display === 'PAID' ? '#34d399' : '#fda4af'};">${esc(v.rest_sheet_display || 'PAID')}</td>
+                <td class="c-center">${esc(v.sales_display || '—')}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
 function renderVouchersOps(ar) {
   const ws = STATE.ws || {};
-  const list = ws.vouchers || [];
   const myStats = ws.my_sales_stats;
   const sellerOnlyView = isSalesRepUser();
   const canAdjust = hasPerm('ops.view_manifests', 'ops.assign_boat_driver', 'jetty.scan_boarding_collect_rest', 'safe.record_tx', 'gl.view_all_ledgers', 'bi.view_executive');
   const canOpsConfirm = hasPerm('ops.view_manifests', 'ops.assign_boat_driver', 'bi.view_executive');
 
-  if (sellerOnlyView) {
-    const waitingConfirm = list.filter((v) => String(v.workflow_status || '') === 'AWAITING_SELLER_CONFIRM').length;
-    return `
-      <div class="grid grid-3" style="margin-bottom:12px;">
-        <div class="card" style="padding:12px;"><div class="kpi-label">${ar ? 'إجمالي حجوزاتي' : 'My Bookings'}</div><div class="kpi-val">${fmt(myStats ? myStats.total_vouchers : list.length)}</div></div>
-        <div class="card" style="padding:12px;"><div class="kpi-label">${ar ? 'بانتظار تأكيدي' : 'Need My Confirm'}</div><div class="kpi-val" style="color:${waitingConfirm > 0 ? '#fcd34d' : 'var(--teal)'};">${fmt(waitingConfirm)}</div></div>
-        <div class="card" style="padding:12px;"><div class="kpi-label">${ar ? 'إجمالي مبيعاتي المنفذة' : 'Completed Sales'}</div><div class="kpi-val pos">${fmt(myStats ? myStats.est_rev_egp : 0)} EGP</div></div>
+  const data = STATE.resSheetData || synthesizeSheetFallbackFromWs(ws, ar);
+  const tl = data.timeline_summary || {};
+  const cur = tl.current_today || {};
+  const fut = tl.future_upcoming || {};
+  const past = tl.past_completed || {};
+  const tot = data.sheet_totals || {};
+  const hz = data.horizon || 'day_sheet';
+  const dispMode = STATE.resDisplayMode === 'auto' ? (sellerOnlyView ? 'cards' : 'table') : STATE.resDisplayMode;
+  const subView = STATE.resSubView || 'sheet';
+
+  const sectionOpts = [
+    ['ALL', ar ? 'كل أقسام الشيت' : 'All Sheet Sections'],
+    ['CYRENE_ISLAND', ar ? '⚓ سيرين وآيلاند والمركز' : '⚓ Cyrene & Island Boats'],
+    ['DREAMS_FAYROUZ', ar ? '🌴 دريمز والفيروز' : '🌴 Dreams & El Fayrouz'],
+    ['OUT_SIDE_B2B', ar ? '🤝 شركات السياحة (Out Side)' : '🤝 Out Side & B2B'],
+    ['PRIVATE_SHARING_BOAT', ar ? '🛥️ يخوت خاصة ومشتركة' : '🛥️ Private & Sharing Boats'],
+    ['DIVING_BEACH', ar ? '🏖️ غطس الشاطئ والفنار' : '🏖️ Diving Beach'],
+    ['OUT_CITY_TRIPS', ar ? '🚌 رحلات خارجية وغواصة وقاهرة' : '🚌 Out City / Submarine / Cairo'],
+    ['SAFARI', ar ? '🏜️ رحلات السفاري والبدوي' : '🏜️ Safari (Quad/Buggy/Camel)'],
+    ['WATER_SPORTS', ar ? '🚤 الألعاب المائية واللنشات' : '🚤 Water Sports & Speedboat']
+  ];
+
+  const waitingConfirm = (ws.vouchers || []).filter((v) => String(v.workflow_status || '') === 'AWAITING_SELLER_CONFIRM').length;
+
+  return `
+    ${sellerOnlyView ? `
+      <div class="grid grid-3" style="margin-bottom:10px;">
+        <div class="card" style="padding:11px;"><div class="kpi-label">${ar ? 'إجمالي حجوزاتي' : 'My Bookings'}</div><div class="kpi-val">${fmt(myStats ? myStats.total_vouchers : (ws.vouchers || []).length)}</div></div>
+        <div class="card" style="padding:11px;"><div class="kpi-label">${ar ? 'بانتظار تأكيدي' : 'Need My Confirm'}</div><div class="kpi-val" style="color:${waitingConfirm > 0 ? '#fcd34d' : 'var(--teal)'};">${fmt(waitingConfirm)}</div></div>
+        <div class="card" style="padding:11px;"><div class="kpi-label">${ar ? 'إجمالي مبيعاتي المنفذة' : 'Completed Sales'}</div><div class="kpi-val pos">${fmt(myStats ? myStats.est_rev_egp : 0)} EGP</div></div>
+      </div>
+    ` : ''}
+
+    <!-- Past / Current / Future & Daily Sheet Horizon Cards -->
+    <div class="res-horizon-grid">
+      <button type="button" class="res-horizon-card ${hz === 'current' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'current', date:'${esc(cur.date || data.ref_today || '')}', page:1})">
+        <div style="font-size:11.5px;font-weight:900;color:#34d399;">🟢 ${ar ? 'رحلات اليوم (الحالية)' : 'Current / Today Trips'}</div>
+        <div style="font-size:20px;font-weight:900;">${fmt(cur.vouchers_count)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(cur.total_pax)} PAX</span></div>
+        <div style="font-size:11px;color:#a7f3d0;">📅 ${esc(cur.date || data.ref_today || '')} • Rest: <b>${fmt(cur.rest_egp)} LE</b></div>
+      </button>
+
+      <button type="button" class="res-horizon-card ${hz === 'future' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'future', date:'', page:1})">
+        <div style="font-size:11.5px;font-weight:900;color:#38bdf8;">🔵 ${ar ? 'الرحلات القادمة والمستقبلية' : 'Future & Upcoming Trips'}</div>
+        <div style="font-size:20px;font-weight:900;">${fmt(fut.vouchers_count)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(fut.total_pax)} PAX</span></div>
+        <div style="font-size:11px;color:#bae6fd;">${fut.next_date ? `${ar ? 'أقرب موعد:' : 'Next Date:'} <b>${esc(fut.next_date)}</b>` : (ar ? 'حجوزات الأيام القادمة' : 'Upcoming scheduled trips')}</div>
+      </button>
+
+      <button type="button" class="res-horizon-card ${hz === 'past' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'past', date:'', page:1})">
+        <div style="font-size:11.5px;font-weight:900;color:#fcd34d;">⚪ ${ar ? 'الرحلات السابقة والأرشيف' : 'Past & Completed Trips'}</div>
+        <div style="font-size:20px;font-weight:900;">${fmt(past.vouchers_count)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(past.total_pax)} PAX</span></div>
+        <div style="font-size:11px;color:#fde68a;">${past.latest_date ? `${ar ? 'آخر شيت:' : 'Latest:'} <b>${esc(past.latest_date)}</b>` : ''} • ${fmt(past.rev_egp)} LE</div>
+      </button>
+
+      <button type="button" class="res-horizon-card ${hz === 'day_sheet' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.active_date || past.latest_date || data.ref_today || '')}', page:1})">
+        <div style="font-size:11.5px;font-weight:900;color:#f472b6;">📋 ${ar ? 'شيت الحجوزات ليوم محدد' : 'Daily Reservation Sheet'}</div>
+        <div style="font-size:18px;font-weight:900;">${esc(data.active_date || past.latest_date || data.ref_today || '—')} ${data.active_weekday_ar ? `<span style="font-size:12px;color:#fbcfe8;">(${esc(data.active_weekday_ar)})</span>` : ''}</div>
+        <div style="font-size:11px;color:#fbcfe8;">${ar ? 'نفس تصميم شيت الإكسيل اليومي' : 'Exact Excel Daily Sheet Layout'}</div>
+      </button>
+    </div>
+
+    <!-- Date Navigator, Recent Operating Dates Strip & Sheet Mode Toolbar -->
+    <div class="card" style="margin-bottom:12px;padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          ${data.prev_active_date ? `<button type="button" class="btn" style="padding:6px 10px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.prev_active_date)}', page:1})">◀ ${ar ? 'اليوم السابق' : 'Prev Day'} (${esc(data.prev_active_date.slice(5))})</button>` : ''}
+          <input type="date" value="${esc(data.active_date || '')}" style="width:auto;padding:6px 10px;font-weight:800;" onchange="if(this.value)reloadReservationsSheet({horizon:'day_sheet', date:this.value, page:1})">
+          ${data.next_active_date ? `<button type="button" class="btn" style="padding:6px 10px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.next_active_date)}', page:1})">${ar ? 'اليوم التالي' : 'Next Day'} (${esc(data.next_active_date.slice(5))}) ▶</button>` : ''}
+          <button type="button" class="btn ${hz === 'all' ? 'btn-primary' : ''}" style="padding:6px 10px;" onclick="reloadReservationsSheet({horizon:'all', date:'', page:1})">🗂️ ${ar ? 'كل التواريخ' : 'All Dates'}</button>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn ${subView === 'sheet' && dispMode === 'table' ? 'btn-primary' : ''}" onclick="STATE.resSubView='sheet';STATE.resDisplayMode='table';renderApp();">📋 ${ar ? 'شيت الحجوزات (RESERVATION)' : 'RESERVATION Sheet'}</button>
+          <button type="button" class="btn ${subView === 'operation' ? 'btn-primary' : ''}" onclick="STATE.resSubView='operation';renderApp();">🛥️ ${ar ? 'المراكب والأنشطة (OPERATION)' : 'OPERATION (Boats)'}</button>
+          <button type="button" class="btn ${subView === 'transfer' ? 'btn-primary' : ''}" onclick="STATE.resSubView='transfer';renderApp();">🚌 ${ar ? 'الباصات (TRANSFER)' : 'TRANSFER (Pickups)'}</button>
+          <button type="button" class="btn ${subView === 'sheet' && dispMode === 'cards' ? 'btn-amber' : ''}" onclick="STATE.resSubView='sheet';STATE.resDisplayMode=(STATE.resDisplayMode==='cards'?'table':'cards');renderApp();">📱 ${ar ? 'بطاقات الموبايل' : 'Mobile Cards'}</button>
+          <button type="button" class="btn btn-emerald" onclick="exportCurrentResSheetCsv()">⬇️ ${ar ? 'تصدير الشيت Excel/CSV' : 'Export Sheet CSV'}</button>
+          ${hasPerm('sales.create_voucher') ? `<button type="button" class="btn btn-primary" onclick="STATE.activeTab='${sellerOnlyView ? 'seller_pitch' : 'new_voucher'}';renderApp();">➕ ${ar ? 'حجز جديد' : 'New Booking'}</button>` : ''}
+        </div>
       </div>
 
-      ${!list.length ? `<div class="card" style="text-align:center;padding:24px;color:var(--muted);">🎫 ${ar ? 'لا توجد حجوزات مسجلة بعد — ابدأ الحجز من شاشة بيع رحلة!' : 'No bookings yet — tap Pitch to book your first trip!'}</div>` : `
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;">
-          ${list.map((v) => {
-            const wf = String(v.workflow_status || v.boarding_status || 'CONFIRMED');
-            const adl = Number(v.adults ?? v.total_pax ?? 1);
-            const ch = Number(v.children ?? 0);
-            const inf = Number(v.infants ?? 0);
-            const totEgp = Number(v.actual_total_egp || v.gross_amount_egp || (Number(v.paid_egp_equiv || 0) + Number(v.rest_egp_equiv || 0)));
-            const paidEgp = Number(v.paid_egp_equiv || 0);
-            const restEgp = Number(v.rest_egp_equiv || 0);
-            const needsMe = wf === 'AWAITING_SELLER_CONFIRM';
-            const isDone = (v.boarding_status === 'BOARDED' || v.boarding_status === 'EXECUTED') && restEgp <= 0.5;
-            const statusHuman = needsMe
-              ? (ar ? '🔔 حجز جديد من الرابط — اضغط تأكيد!' : '🔔 New Link Booking — Tap Confirm!')
-              : (isDone ? (ar ? '✅ تمت الرحلة ومحصّلة بالكامل' : '✅ Trip Done & 100% Paid') : (ar ? '⏳ مؤكد وبانتظار التنفيذ/الباقي' : '⏳ Confirmed (Waiting Trip/Rest)'));
+      ${(data.recent_dates || []).length ? `
+        <div class="res-date-strip">
+          ${data.recent_dates.map((d) => {
+            const isAct = (hz === 'day_sheet' || hz === 'current') && data.active_date === d.date;
+            const dot = d.time_bucket === 'CURRENT' ? '🟢' : (d.time_bucket === 'FUTURE' ? '🔵' : '📋');
             return `
-              <div class="trip-mobile-card" style="border-color:${needsMe ? '#f59e0b' : (isDone ? 'rgba(16,185,129,0.5)' : 'var(--border)')};background:${needsMe ? 'rgba(245,158,11,0.12)' : 'rgba(11,34,57,0.94)'};">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                  <span style="font-size:13px;font-weight:900;color:var(--cyan);">🎫 ${esc(v.voucher_no)}</span>
-                  <span class="pill" style="${needsMe ? 'border-color:#f59e0b;color:#fde68a;' : (isDone ? 'border-color:#10b981;color:#34d399;' : '')}">${esc(statusHuman)}</span>
-                </div>
-                <div style="font-size:15px;font-weight:900;">${esc(v.trip_name)}</div>
-                <div style="font-size:12.5px;color:#e2e8f0;">
-                  👤 <b>${esc(v.guest_name || 'Guest')}</b> • 🏨 ${esc(v.hotel_name)} ${v.room_no ? '#' + esc(v.room_no) : ''}<br>
-                  📅 ${esc(v.trip_date)} • 👨‍👩‍👧 ${adl} ${ar ? 'كبار' : 'Adults'}${ch > 0 ? ` + ${ch} ${ar ? 'أطفال' : 'Kids'}` : ''}${inf > 0 ? ` + ${inf} Free` : ''}
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid rgba(148,163,184,0.14);font-size:12.5px;">
-                  <span>💵 ${ar ? 'مدفوع:' : 'Paid:'} <b class="pos">${fmt(paidEgp)}</b> / <b>${fmt(totEgp)} EGP</b></span>
-                  <span class="${restEgp > 0.5 ? 'neg' : 'pos'}" style="font-weight:900;">${restEgp > 0.5 ? (ar ? `الباقي: ${fmt(restEgp)} ج` : `Rest: ${fmt(restEgp)} EGP`) : '✅ PAID'}</span>
-                </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:#93c5fd;">
-                  <span>${v.guest_account_username ? `🔐 VIP: <b>@${esc(v.guest_account_username)}</b>` : `⏳ ${ar ? 'يُفعّل حساب الضيف عند التأكيد' : 'VIP account activates on confirm'}`}</span>
-                  <button type="button" class="btn" style="padding:4px 9px;font-size:11px;border-color:rgba(56,189,248,0.45);color:#7dd3fc;" onclick="promptAndSendGuestLoginEmail('${esc(v.voucher_no)}', '${esc(v.guest_account_username || '')}', '${esc(v.guest_email || '')}')">
-                    📧 ${v.guest_email ? (ar ? 'إعادة إرسال الدخول' : 'Resend Login') : (ar ? 'إضافة إيميل وإرسال حساب' : 'Add Email & Send Login')}
-                  </button>
-                </div>
-                ${needsMe ? `
-                  <button type="button" class="btn btn-emerald" style="width:100%;justify-content:center;padding:12px;font-size:14px;font-weight:900;" onclick="sellerConfirmBooking(${Number(v.id)})">
-                    ✅ ${ar ? 'تأكيد الحجز وتفعيل حساب الضيف الآن' : 'Confirm Booking & Activate Guest Account'}
-                  </button>
-                ` : ''}
-              </div>
+              <button type="button" class="res-date-chip ${isAct ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(d.date)}', page:1})">
+                <span>${dot} ${esc(d.date.slice(5))} ${d.weekday_ar ? esc(d.weekday_ar) : ''}</span>
+                <span style="font-size:10px;opacity:0.86;">${d.rows_count} ${ar ? 'حجز' : 'Vou'} • ${d.pax_count} PAX</span>
+              </button>
             `;
           }).join('')}
         </div>
-      `}
-    `;
-  }
+      ` : ''}
 
-  return `
-    ${myStats ? `
-      <div class="grid grid-3" style="margin-bottom:14px;">
-        <div class="card"><div class="kpi-label">My Personal Vouchers</div><div class="kpi-val">${fmt(myStats.total_vouchers)}</div></div>
-        <div class="card"><div class="kpi-label">My Total Guest PAX</div><div class="kpi-val">${fmt(myStats.total_pax)} PAX</div></div>
-        <div class="card"><div class="kpi-label">My Actual Sales Volume</div><div class="kpi-val pos">${fmt(myStats.est_rev_egp)} EGP</div></div>
+      <!-- Search, Section, Executor, Status & Month Filters -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:6px;">
+        <input type="search" placeholder="🔍 ${ar ? 'ابحث برقم الفوتشر، الفندق، الرحلة، الغرفة، الضيف، البائع...' : 'Search Vou, Hotel, Trip, Room, Guest, Sales...'}" value="${esc(STATE.resSearch || '')}" onkeydown="if(event.key==='Enter'){reloadReservationsSheet({q:this.value, page:1});}" onchange="reloadReservationsSheet({q:this.value, page:1})">
+        <select onchange="reloadReservationsSheet({section:this.value, page:1})">
+          ${sectionOpts.map(([k, lbl]) => `<option value="${k}" ${STATE.resSection === k ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
+        </select>
+        <select onchange="reloadReservationsSheet({executor:this.value, page:1})">
+          <option value="ALL">${ar ? '🛥️ كل المراكب والمنفذين (EXCUTER)' : '🛥️ All Boats / Executors'}</option>
+          ${(data.available_executors || []).map((ex) => `<option value="${esc(ex)}" ${STATE.resExecutor === ex ? 'selected' : ''}>${esc(ex)}</option>`).join('')}
+        </select>
+        <select onchange="reloadReservationsSheet({state:this.value, page:1})">
+          <option value="ALL" ${STATE.resState === 'ALL' ? 'selected' : ''}>${ar ? 'كل الحالات (شامل الملغي)' : 'All Statuses (incl. Cancel)'}</option>
+          <option value="EXECUTED" ${STATE.resState === 'EXECUTED' ? 'selected' : ''}>✅ ${ar ? 'المنفذ والمؤكد فقط' : 'Active / Executed Only'}</option>
+          <option value="OPEN_REST" ${STATE.resState === 'OPEN_REST' ? 'selected' : ''}>💵 ${ar ? 'عليه باقي للتحصيل (Rest)' : 'Has Open Rest Due'}</option>
+          <option value="CANCELLED" ${STATE.resState === 'CANCELLED' ? 'selected' : ''}>❌ ${ar ? 'الملغي فقط (CANCEL)' : 'Cancelled Only'}</option>
+        </select>
+        ${(hz === 'past' || hz === 'all' || hz === 'future') && (data.available_months || []).length ? `
+          <select onchange="reloadReservationsSheet({month:this.value, page:1})">
+            <option value="ALL">${ar ? '📅 كل الشهور' : '📅 All Months'}</option>
+            ${data.available_months.map((m) => `<option value="${esc(m)}" ${STATE.resMonth === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+          </select>
+        ` : ''}
       </div>
-    ` : ''}
-    <div class="card">
-      <h3 style="font-size:14px;margin-bottom:10px;">🎫 ${ar ? 'كشف الحجوزات والتأكيدات والتشغيل وتحصيل الباقي (REST)' : 'Live Reservations, Multi-Stage Confirmations, Dispatch & Flexible REST Settlement'}</h3>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>VO.NO</th><th>Date</th><th>Guest / Hotel &amp; Room</th><th>PAX (A/C/I)</th><th>Trip / Activity</th>
-              <th>Seller</th><th>Paid / Total</th><th>REST Due</th><th>Boat</th><th>Workflow &amp; Status</th><th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${list.map((v) => {
-              const wf = String(v.workflow_status || v.boarding_status || 'CONFIRMED');
-              const adl = Number(v.adults ?? v.total_pax ?? 1);
-              const ch = Number(v.children ?? 0);
-              const inf = Number(v.infants ?? 0);
-              const totEgp = Number(v.actual_total_egp || v.gross_amount_egp || (Number(v.paid_egp_equiv || 0) + Number(v.rest_egp_equiv || 0)));
-              const paidEgp = Number(v.paid_egp_equiv || 0);
-              const restEgp = Number(v.rest_egp_equiv || 0);
-              return `
-                <tr>
-                  <td><b>${esc(v.voucher_no)}</b></td>
-                  <td>${esc(v.trip_date)}</td>
-                  <td>
-                    <b>${esc(v.guest_name || 'Guest')}</b>
-                    <div style="font-size:10.5px;color:var(--muted);">${esc(v.hotel_name)} ${v.room_no ? '#' + esc(v.room_no) : ''} (${esc(v.nationality || '—')})</div>
-                    ${v.guest_account_username ? `<div style="font-size:10px;color:#34d399;">🔐 @${esc(v.guest_account_username)}${v.guest_email ? ' · ✉️ ' + esc(v.guest_email) : ''}</div>` : ''}
-                  </td>
-                  <td class="num">${adl}A${ch > 0 ? '+' + ch + 'C' : ''}${inf > 0 ? '+' + inf + 'I' : ''} (${fmt(v.total_pax)})</td>
-                  <td>${esc(v.trip_name)} ${Number(v.discount_egp || 0) > 0 ? `<div style="font-size:10px;color:#fcd34d;">🎁 -${fmt(v.discount_egp)} EGP (${v.discount_type === 'PERCENT' ? '-' + esc(v.discount_value) + '%' : '-' + esc(v.discount_value) + ' ' + esc(v.discount_currency || 'EUR')})</div>` : ''} ${v.modification_note ? `<div style="font-size:10px;color:#fcd34d;">✏️ ${esc(String(v.modification_note).slice(0, 48))}</div>` : ''}</td>
-                  <td>${esc(v.sales_rep)}</td>
-                  <td class="num">${fmt(paidEgp)} / <b>${fmt(totEgp)}</b></td>
-                  <td class="num ${restEgp > 0.5 ? 'neg' : 'pos'}"><b>${restEgp > 0.5 ? fmt(restEgp) + ' EGP' : 'PAID'}</b></td>
-                  <td>${esc(v.vessel_code || '—')}</td>
-                  <td>
-                    <span class="pill" style="${wf === 'AWAITING_SELLER_CONFIRM' ? 'border-color:#f59e0b;color:#fcd34d;' : (wf === 'BOARDED' ? 'border-color:#10b981;color:#34d399;' : '')}">${esc(wf)}</span>
-                  </td>
-                  <td style="display:flex;gap:5px;flex-wrap:wrap;">
-                    ${wf === 'AWAITING_SELLER_CONFIRM' ? `<button type="button" class="btn btn-emerald" onclick="sellerConfirmBooking(${Number(v.id)})">✅ Seller Confirm</button>` : ''}
-                    ${canOpsConfirm && (wf === 'SELLER_CONFIRMED_PENDING_OPS' || wf === 'AWAITING_SELLER_CONFIRM') ? `<button type="button" class="btn btn-primary" onclick="opsConfirmReservation(${Number(v.id)})">📋 Ops Confirm</button>` : ''}
-                    ${hasPerm('ops.assign_boat_driver') ? `<button type="button" class="btn" onclick="assignBoat(${Number(v.id)})">🛥️ Assign Boat</button>` : ''}
-                    ${hasPerm('jetty.scan_boarding_collect_rest') && v.boarding_status !== 'BOARDED' ? `<button type="button" class="btn btn-emerald" onclick="boardGuest(${Number(v.id)})">✅ Collect REST &amp; Board</button>` : ''}
-                    ${canAdjust ? `<button type="button" class="btn btn-amber" onclick="openAdjustVoucherModalById(${Number(v.id)})">✏️ Adjust PAX / REST</button>` : ''}
-                    ${hasPerm('sales.create_voucher', 'crm.manage_leads_ads', 'bi.view_executive') ? `<button type="button" class="btn" style="border-color:rgba(56,189,248,0.45);color:#7dd3fc;" onclick="promptAndSendGuestLoginEmail('${esc(v.voucher_no)}', '${esc(v.guest_account_username || '')}', '${esc(v.guest_email || '')}')">📧 Guest Login</button>` : ''}
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
+
+      <!-- Live Sheet Totals Strip matching Excel Top Summary -->
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:8px 11px;border-radius:10px;background:rgba(4,16,30,0.72);border:1px solid rgba(125,211,252,0.18);font-size:12px;">
+        <div>
+          🎫 <b>${fmt(tot.active_vouchers)}</b> ${ar ? 'حجز نشط' : 'Active Vouchers'}
+          ${Number(tot.cancelled_vouchers || 0) > 0 ? `<span style="color:#fca5a5;"> • ❌ ${fmt(tot.cancelled_vouchers)} ${ar ? 'ملغي' : 'Cancelled'}</span>` : ''}
+        </div>
+        <div style="color:#7dd3fc;font-weight:800;">
+          👨‍👩‍👧 PAX: <b>${fmt(tot.adl)}</b> Adl + <b>${fmt(tot.ch)}</b> CH + <b>${fmt(tot.inf)}</b> Inf = <b style="color:#fde68a;">${fmt(tot.total_pax)} PAX</b>
+        </div>
+        <div style="color:#6ee7b7;font-weight:800;">
+          🤿 Snk: <b>${fmt(tot.snk)}</b> | 1-Intro: <b>${fmt(tot.intro1)}</b> | 2-Intro: <b>${fmt(tot.intro2)}</b> | Diver: <b>${fmt(tot.diver)}</b>
+        </div>
+        <div>
+          💵 ${ar ? 'مدفوع:' : 'Paid:'} <b class="pos">${fmt(tot.paid_egp)} LE</b> • Rest: <b class="${Number(tot.rest_egp || 0) > 0.5 ? 'neg' : 'pos'}">${fmt(tot.rest_egp)} LE</b>
+        </div>
       </div>
     </div>
+
+    ${subView === 'operation'
+      ? renderBoatOperationManifest(data, ar)
+      : (subView === 'transfer'
+        ? renderBusTransferManifest(data, ar)
+        : (dispMode === 'cards'
+          ? renderSheetMobileCardsGrid(data.rows || [], ar, canOpsConfirm, canAdjust)
+          : renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust)))}
+
+    ${Number(data.total_pages || 1) > 1 ? `
+      <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px;">
+        <button type="button" class="btn" ${data.page <= 1 ? 'disabled' : ''} onclick="reloadReservationsSheet({page:${Math.max(1, Number(data.page || 1) - 1)}})">◀ ${ar ? 'السابق' : 'Prev'}</button>
+        <span style="font-size:12.5px;font-weight:800;">${ar ? 'صفحة' : 'Page'} ${data.page} / ${data.total_pages}</span>
+        <button type="button" class="btn" ${data.page >= data.total_pages ? 'disabled' : ''} onclick="reloadReservationsSheet({page:${Math.min(Number(data.total_pages || 1), Number(data.page || 1) + 1)}})">${ar ? 'التالي' : 'Next'} ▶</button>
+      </div>
+    ` : ''}
   `;
 }
 
@@ -3989,9 +4659,10 @@ async function opsConfirmReservation(id) {
 
 let CURRENT_ADJ_VOUCHER = null;
 function openAdjustVoucherModalById(id) {
+  const sheetList = (STATE.resSheetData && STATE.resSheetData.rows) || [];
   const wsList = (STATE.ws && STATE.ws.vouchers) || [];
   const pipeList = (STATE.sellerBi && STATE.sellerBi.live_confirmation_pipeline) || [];
-  const v = [...wsList, ...pipeList].find((x) => Number(x.id) === Number(id));
+  const v = [...sheetList, ...wsList, ...pipeList].find((x) => Number(x.id) === Number(id));
   if (!v) return;
   CURRENT_ADJ_VOUCHER = v;
   document.getElementById('adjVid').value = String(v.id);
@@ -4099,7 +4770,7 @@ async function decideAllowance(advanceId, decision) {
 }
 
 async function assignBoat(id) {
-  const vessel = prompt('Enter Vessel Code (OCEANO, OMAR_4, NIZAR, SOHS, YOUANA):', 'OCEANO');
+  const vessel = prompt('Enter Boat / Executor (OCEANO, OMAR_4, NIZAR, SOHS, YOUANA, FANAR, BAKAR):', 'OCEANO');
   if (!vessel) return;
   const res = await apiPost({ action: 'assign_dispatch', id, vessel_code: vessel.toUpperCase(), pickup_time: '07:45' });
   if (res.ok) { showToast('Assigned to ' + vessel.toUpperCase()); await loadUserData(); }
@@ -4115,31 +4786,64 @@ function renderNewVoucherForm(ar) {
   const catalog = ws.catalog || [];
   const hotels = ws.hotels || [];
   return `
-    <div class="card" style="max-width:680px;">
-      <h3 style="font-size:16px;margin-bottom:6px;">➕ ${ar ? 'إصدار فوتشر حجز رقمي بالباركود (متصل بالموقع والخزينة)' : 'Issue Instant Digital Voucher (VO.NO + QR Code)'}</h3>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Prices & Sharm hotel pickup windows sync automatically from seacollegediveclub.com master catalog.</p>
+    <div class="card" style="max-width:780px;">
+      <h3 style="font-size:16px;margin-bottom:6px;">➕ ${ar ? 'إصدار فوتشر حجز كامل بنفس تفاصيل شيت الحجوزات اليومي' : 'Issue Digital Reservation Voucher (Full Daily Sheet Details + QR)'}</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">${ar ? 'يُسجّل تلقائياً في شيت الحجوزات (RESERVATION) وشيت المراكب (OPERATION) وشيت الباصات (TRANSFER).' : 'Automatically populates RESERVATION Sheet, Boat OPERATION Manifest & Bus TRANSFER Pickup Sheet.'}</p>
       <form onsubmit="submitNewVoucher(event)" class="grid grid-2">
-        <div><label>Guest Name</label><input type="text" id="nvGuest" required placeholder="Marco Rossi"></div>
-        <div><label>Trip Date</label><input type="date" id="nvDate" required value="<?= gmdate('Y-m-d') ?>"></div>
+        <div><label>${ar ? 'اسم الضيف • Guest Name' : 'Guest Name'}</label><input type="text" id="nvGuest" required placeholder="Marco Rossi"></div>
+        <div><label>${ar ? 'تاريخ الرحلة • Trip Date' : 'Trip Date'}</label><input type="date" id="nvDate" required value="<?= gmdate('Y-m-d') ?>"></div>
         <div>
-          <label>Sharm Resort / Hotel (Auto Pickup Zone)</label>
+          <label>${ar ? 'الفندق • Hotel (Auto Pickup)' : 'Sharm Resort / Hotel (Auto Pickup)'}</label>
           <select id="nvHotel" onchange="const o=this.selectedOptions[0];if(o&&o.dataset.pick)document.getElementById('nvPick').value=o.dataset.pick;">
             ${hotels.map((h) => `<option value="${esc(h.name_en)}" data-pick="${esc(h.pickup_window)}">${esc(h.name_en)} (${esc(h.pickup_window)})</option>`).join('')}
           </select>
         </div>
-        <div><label>Room # & Pickup Window</label><div style="display:flex;gap:6px;"><input type="text" id="nvRoom" placeholder="Room 314"><input type="text" id="nvPick" value="07:55–08:10"></div></div>
+        <div><label>${ar ? 'الغرفة وموعد الباص • Room & Pick Up' : 'Room # & Pick Up'}</label><div style="display:flex;gap:6px;"><input type="text" id="nvRoom" placeholder="314"><input type="text" id="nvPick" value="07:55–08:10"></div></div>
         <div>
-          <label>Official Catalog Trip / Course (EUR)</label>
+          <label>${ar ? 'الرحلة / البرنامج • Trip' : 'Official Catalog Trip / Course (EUR)'}</label>
           <select id="nvProd">
             ${catalog.map((c) => `<option value="${esc(c.code)}">${esc(c.name_en)} — €${c.price_eur}</option>`).join('')}
           </select>
         </div>
-        <div><label>Nationality</label><input type="text" id="nvNat" value="ITALY"></div>
-        <div><label>Adults / Children</label><div style="display:flex;gap:6px;"><input type="number" id="nvAdl" value="2" min="1"><input type="number" id="nvCh" value="0" min="0"></div></div>
-        <div><label>Remaining REST Due at Jetty (EUR)</label><input type="number" step="0.01" id="nvRest" value="40"></div>
-        <div style="grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px 11px;border-radius:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.32);">
+        <div><label>${ar ? 'الجنسية • Nat' : 'Nationality (Nat)'}</label><input type="text" id="nvNat" value="ITALY"></div>
+        <div>
+          <label>${ar ? 'الأفراد (Adl / CH / Inf)' : 'PAX (Adl / CH / Inf)'}</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+            <input type="number" id="nvAdl" value="2" min="1" placeholder="Adl" title="Adults">
+            <input type="number" id="nvCh" value="0" min="0" placeholder="CH" title="Children">
+            <input type="number" id="nvInf" value="0" min="0" placeholder="Inf" title="Infants">
+          </div>
+        </div>
+        <div>
+          <label>${ar ? 'المركب / المنفذ • EXCUTER' : 'Boat / Executor (EXCUTER)'}</label>
+          <input type="text" id="nvExecutor" placeholder="${ar ? 'تلقائي أو اكتب: OMAR 4 / OCEANO / NIZAR / FANAR' : 'Auto or OMAR 4 / OCEANO / NIZAR / FANAR'}">
+        </div>
+        <div style="grid-column:1/-1;padding:9px 11px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.28);">
+          <label style="color:#6ee7b7;margin-bottom:6px;">🤿 ${ar ? 'توزيع الأنشطة بالشيت (Snk / 1 Intro / 2 Intro / Diver) — اتركها فارغة للتحديد التلقائي' : 'Sheet Activity Breakdown (Snk / 1 Intro / 2 Intro / Diver) — leave blank for smart auto-fill'}</label>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+            <input type="number" id="nvSnk" min="0" placeholder="Snk">
+            <input type="number" id="nvInt1" min="0" placeholder="1 Intro">
+            <input type="number" id="nvInt2" min="0" placeholder="2 Intro">
+            <input type="number" id="nvDiv" min="0" placeholder="Diver">
+          </div>
+        </div>
+        <div>
+          <label>${ar ? 'المدفوع مقدم • Deposit Paid (NOTS)' : 'Deposit Paid Now'}</label>
+          <div style="display:flex;gap:6px;">
+            <input type="number" step="0.01" min="0" id="nvDepAmt" value="0" placeholder="0">
+            <select id="nvDepCurr" style="max-width:92px;"><option value="EGP">EGP</option><option value="EUR">EUR</option><option value="USD">USD</option><option value="GBP">GBP</option></select>
+          </div>
+        </div>
+        <div>
+          <label>${ar ? 'الباقي للتحصيل • Rest Due' : 'Remaining Rest Due'}</label>
+          <div style="display:flex;gap:6px;">
+            <input type="number" step="0.01" min="0" id="nvRest" value="40">
+            <select id="nvRestCurr" style="max-width:92px;"><option value="EUR">EUR</option><option value="USD">USD</option><option value="GBP">GBP</option><option value="EGP">EGP</option></select>
+          </div>
+        </div>
+        <div style="grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;padding:9px 11px;border-radius:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.32);">
           <div>
-            <label style="color:#fde68a;">🎁 Special Discount Type</label>
+            <label style="color:#fde68a;">🎁 ${ar ? 'نوع الخصم' : 'Discount Type'}</label>
             <select id="nvDiscType">
               <option value="NONE">No Discount</option>
               <option value="PERCENT">Percentage (%)</option>
@@ -4147,12 +4851,16 @@ function renderNewVoucherForm(ar) {
             </select>
           </div>
           <div>
-            <label style="color:#fde68a;">Discount Value (% or €)</label>
+            <label style="color:#fde68a;">${ar ? 'قيمة الخصم' : 'Discount Value'}</label>
             <input type="number" step="0.5" min="0" id="nvDiscVal" value="0" placeholder="0">
+          </div>
+          <div>
+            <label style="color:#fde68a;">📝 ${ar ? 'ملاحظات الشيت (NOTS)' : 'Sheet Notes (NOTS)'}</label>
+            <input type="text" id="nvNotes" placeholder="${ar ? 'ملاحظات إضافية...' : 'Optional sheet note...'}">
           </div>
         </div>
         <div style="grid-column:1/-1;">
-          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;font-size:14px;">🎫 Generate QR Voucher & Sync to Operations</button>
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;font-size:14px;">🎫 ${ar ? 'تأكيد وإضافة الفوتشر لشيت الحجوزات اليومي' : 'Generate QR Voucher & Add to Reservation Sheet'}</button>
         </div>
       </form>
     </div>
@@ -4161,10 +4869,11 @@ function renderNewVoucherForm(ar) {
 
 async function submitNewVoucher(e) {
   e.preventDefault();
-  const res = await apiPost({
+  const tripDt = document.getElementById('nvDate').value;
+  const payload = {
     action: 'create_voucher',
     guest_name: document.getElementById('nvGuest').value,
-    trip_date: document.getElementById('nvDate').value,
+    trip_date: tripDt,
     hotel_name: document.getElementById('nvHotel').value,
     room_no: document.getElementById('nvRoom').value,
     pickup_time: document.getElementById('nvPick').value,
@@ -4172,14 +4881,33 @@ async function submitNewVoucher(e) {
     nationality: document.getElementById('nvNat').value,
     adults: document.getElementById('nvAdl').value,
     children: document.getElementById('nvCh').value,
-    rest_eur: document.getElementById('nvRest').value,
+    infants: document.getElementById('nvInf') ? document.getElementById('nvInf').value : 0,
+    deposit_amount: document.getElementById('nvDepAmt') ? Number(document.getElementById('nvDepAmt').value || 0) : 0,
+    deposit_currency: document.getElementById('nvDepCurr') ? document.getElementById('nvDepCurr').value : 'EGP',
+    rest_amount: Number(document.getElementById('nvRest').value || 0),
+    rest_currency: document.getElementById('nvRestCurr') ? document.getElementById('nvRestCurr').value : 'EUR',
+    executor: document.getElementById('nvExecutor') ? document.getElementById('nvExecutor').value.trim() : '',
+    notes: document.getElementById('nvNotes') ? document.getElementById('nvNotes').value.trim() : '',
     discount_type: document.getElementById('nvDiscType') ? document.getElementById('nvDiscType').value : 'NONE',
     discount_value: document.getElementById('nvDiscVal') ? Number(document.getElementById('nvDiscVal').value || 0) : 0,
     discount_currency: 'EUR'
-  });
+  };
+  const snkEl = document.getElementById('nvSnk');
+  const i1El = document.getElementById('nvInt1');
+  const i2El = document.getElementById('nvInt2');
+  const dvEl = document.getElementById('nvDiv');
+  if ((snkEl && snkEl.value !== '') || (i1El && i1El.value !== '') || (i2El && i2El.value !== '') || (dvEl && dvEl.value !== '')) {
+    payload.snork_pax = Number((snkEl && snkEl.value) || 0);
+    payload.intro1_pax = Number((i1El && i1El.value) || 0);
+    payload.intro2_pax = Number((i2El && i2El.value) || 0);
+    payload.dives_pax = Number((dvEl && dvEl.value) || 0);
+  }
+  const res = await apiPost(payload);
   if (res.ok) {
     showToast(`Issued ${res.voucher_no} (${res.qr_token})!`);
     STATE.activeTab = 'vouchers_ops';
+    STATE.resHorizon = 'day_sheet';
+    STATE.resDate = tripDt;
     await loadUserData();
   }
 }
