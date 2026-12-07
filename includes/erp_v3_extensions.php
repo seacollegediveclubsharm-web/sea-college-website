@@ -7410,16 +7410,47 @@ function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo, array $opts = []
         );
         foreach (($chkLinkSt ? $chkLinkSt->fetchAll() : []) as $rl) {
             $gUser = (string) $rl['guest_account_username'];
-            if (!isset($gaMap[$gUser])) {
-                continue;
-            }
-            $acc = $gaMap[$gUser];
             $rIdNorm = sc_erp_normalize_guest_identity((string) ($rl['divers_names'] ?? ''), '', (string) ($rl['guest_email'] ?? ''));
-            $aIdNorm = sc_erp_normalize_guest_identity((string) ($acc['guest_name'] ?? ''), '', (string) ($acc['guest_email'] ?? ''));
-            $emailConflict = ($rIdNorm['email_key'] !== '' && $aIdNorm['email_key'] !== '' && $rIdNorm['email_key'] !== $aIdNorm['email_key']);
-            $nameMismatch  = ($rIdNorm['email_key'] === '' && $rIdNorm['first_word'] !== '' && $aIdNorm['first_word'] !== '' && $rIdNorm['first_word'] !== $aIdNorm['first_word']);
-            if ($emailConflict || $nameMismatch) {
+            $slugMismatch = false;
+            if (preg_match('/^guest\.([a-z]{3,})\.\d+$/', strtolower($gUser), $sm) && $sm[1] !== 'vip') {
+                $slug = $sm[1];
+                $rAscii = preg_replace('/[^a-z]/', '', strtolower((string) ($rIdNorm['first_word'] ?? ''))) ?? '';
+                if ($rAscii !== '' && !str_starts_with($rAscii, $slug) && !str_starts_with($slug, $rAscii)) {
+                    $slugMismatch = true;
+                }
+            }
+            $emailConflict = false;
+            $nameMismatch  = false;
+            if (isset($gaMap[$gUser])) {
+                $acc = $gaMap[$gUser];
+                $aIdNorm = sc_erp_normalize_guest_identity((string) ($acc['guest_name'] ?? ''), '', (string) ($acc['guest_email'] ?? ''));
+                $emailConflict = !$slugMismatch && ($rIdNorm['email_key'] !== '' && $aIdNorm['email_key'] !== '' && $rIdNorm['email_key'] !== $aIdNorm['email_key']);
+                $nameMismatch  = (($rIdNorm['email_key'] === '' || $aIdNorm['email_key'] === '') && $rIdNorm['first_word'] !== '' && $aIdNorm['first_word'] !== '' && $rIdNorm['first_word'] !== $aIdNorm['first_word']);
+            }
+            if ($slugMismatch || $emailConflict || $nameMismatch) {
                 $pdo->prepare("UPDATE reservations_fact SET guest_account_username = '' WHERE id = ?")->execute([(int) $rl['id']]);
+            }
+        }
+        // Restore rightful owner link if a `guest.<slug>.NNNN` account was hijacked via self-phone
+        foreach ($gaMap as $gUser => $acc) {
+            if (preg_match('/^guest\.([a-z]{3,})\.\d+$/', strtolower($gUser), $sm) && $sm[1] !== 'vip') {
+                $slug = $sm[1];
+                $candSt = $pdo->prepare(
+                    "SELECT id, voucher_no, divers_names, guest_email FROM reservations_fact
+                     WHERE source_file IN ('LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB')
+                       AND booking_state = 'EXECUTED'
+                       AND guest_account_username = ''
+                       AND LOWER(divers_names) LIKE ?
+                     ORDER BY id DESC LIMIT 1"
+                );
+                $candSt->execute([$slug . '%']);
+                $candRow = $candSt->fetch();
+                if ($candRow) {
+                    $pdo->prepare('UPDATE reservations_fact SET guest_account_username = ? WHERE id = ?')
+                        ->execute([$gUser, (int) $candRow['id']]);
+                    $pdo->prepare('UPDATE guest_customer_accounts SET guest_name = ?, guest_email = ?, latest_voucher_no = ? WHERE username = ?')
+                        ->execute([(string) $candRow['divers_names'], (string) ($candRow['guest_email'] ?? ''), (string) $candRow['voucher_no'], $gUser]);
+                }
             }
         }
     } catch (Throwable $e) {}
@@ -7838,13 +7869,13 @@ function sc_erp_ensure_dedup_and_deposit_verification_v310(PDO $pdo): void
         if ($liveCnt <= 0) {
             return;
         }
-        $chkSt = $pdo->prepare("SELECT setting_val FROM app_system_settings WHERE setting_key = 'v312_live_online_audit_done' LIMIT 1");
+        $chkSt = $pdo->prepare("SELECT setting_val FROM app_system_settings WHERE setting_key = 'v312b_live_online_audit_done' LIMIT 1");
         $chkSt->execute();
         if ((string) $chkSt->fetchColumn() === '1') {
             return;
         }
         sc_erp_cleanup_duplicate_online_reservations($pdo, ['reset_unverified_online_paid' => true]);
-        $pdo->prepare("INSERT OR REPLACE INTO app_system_settings (setting_key, setting_val, updated_by, updated_at) VALUES ('v312_live_online_audit_done', '1', 'SYSTEM', ?)")
+        $pdo->prepare("INSERT OR REPLACE INTO app_system_settings (setting_key, setting_val, updated_by, updated_at) VALUES ('v312b_live_online_audit_done', '1', 'SYSTEM', ?)")
             ->execute([gmdate('Y-m-d\TH:i:s\Z')]);
     } catch (Throwable $e) {
         error_log('SC_ERP v3.12 startup online audit notice: ' . $e->getMessage());
