@@ -333,18 +333,44 @@ $csrf = csrf_token();
     .res-date-chip.active {
       background: linear-gradient(135deg, #00d2ff, #0284c7); color: #041322; border-color: transparent;
     }
-    .container { max-width: 1480px; }
+    .container { max-width: 1540px; }
     .res-sheet-wrap {
       overflow-x: auto; border: 1px solid rgba(125,211,252,0.28); border-radius: 10px;
       background: rgba(4,16,30,0.96);
     }
+    /* Freeze-Pane Viewport Container so 2-row Column Headlines ALWAYS stay visible while scrolling! */
+    .res-sheet-wrap.res-freeze-pane {
+      max-height: calc(100vh - 150px);
+      min-height: 360px;
+      overflow-y: auto;
+      overflow-x: auto;
+      position: relative;
+      scroll-behavior: smooth;
+    }
+    body.res-focus-sheet #workbookDeskSlot,
+    body.res-focus-sheet #roleBanner,
+    body.res-focus-sheet #navTabs,
+    body.res-focus-sheet .res-horizon-grid { display: none !important; }
+    body.res-focus-sheet .res-sheet-wrap.res-freeze-pane { max-height: calc(100vh - 96px); }
+
     .res-sheet-table {
-      width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1080px;
+      width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: 1040px;
     }
     .res-sheet-table th {
       background: #08223c; color: #e0f2fe; font-weight: 900; font-size: 11px;
-      padding: 7px 6px; border: 1px solid rgba(125,211,252,0.22); text-align: center; white-space: nowrap;
-      position: sticky; top: 0; z-index: 4;
+      padding: 6px 5px; border-bottom: 1px solid rgba(125,211,252,0.32); border-right: 1px solid rgba(125,211,252,0.2);
+      text-align: center; white-space: nowrap;
+      position: sticky; top: 0; z-index: 8;
+    }
+    .res-sheet-table thead tr.res-th-row1 th {
+      top: 0; z-index: 9; height: 36px; box-sizing: border-box;
+    }
+    .res-sheet-table thead tr.res-th-row2 th {
+      top: 36px; z-index: 8; height: 24px; padding: 3px 3px; font-size: 10px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+    }
+    .res-sheet-table th .th-sub {
+      display: block; font-size: 9.5px; font-weight: 700; opacity: 0.88; line-height: 1.1; margin-top: 1px;
     }
     .res-sheet-table th.grp-pax { background: #0c3b5e; color: #7dd3fc; }
     .res-sheet-table th.grp-act { background: #064e3b; color: #6ee7b7; }
@@ -354,15 +380,27 @@ $csrf = csrf_token();
     .res-sheet-table th.grp-exp { background: #7f1d1d; color: #fecaca; }
     .res-sheet-table th.grp-bal { background: #3b2f0c; color: #fde68a; }
     .res-sheet-table td {
-      padding: 6px 7px; border: 1px solid rgba(148,163,184,0.16); vertical-align: middle;
+      padding: 5px 6px; border-bottom: 1px solid rgba(148,163,184,0.16); border-right: 1px solid rgba(148,163,184,0.12);
+      vertical-align: middle;
     }
     .res-sheet-table tbody tr:nth-child(even) td { background: rgba(15, 39, 66, 0.38); }
     .res-sheet-table tbody tr:hover td { background: rgba(0, 210, 255, 0.09); }
     .res-sheet-table tr.res-sec-banner td {
-      background: linear-gradient(90deg, rgba(245,158,11,0.24), rgba(0,210,255,0.15)) !important;
-      color: #fde68a; font-weight: 900; font-size: 12px; padding: 7px 10px;
+      background: linear-gradient(90deg, rgba(245,158,11,0.25), rgba(0,210,255,0.16)) !important;
+      color: #fde68a; font-weight: 900; font-size: 11.5px; padding: 6px 9px;
       border-top: 2px solid rgba(251,191,36,0.48); border-bottom: 1px solid rgba(251,191,36,0.38);
     }
+    .res-sheet-table tr.res-sec-banner.is-today-banner td {
+      background: linear-gradient(90deg, rgba(16,185,129,0.34), rgba(0,210,255,0.22)) !important;
+      border-top: 2px solid #10b981; border-bottom: 2px solid #10b981; color: #ecfdf5;
+    }
+    .res-date-collapse-btn {
+      display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+      padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(251,191,36,0.45);
+      background: rgba(4,16,30,0.65); color: #fde68a; font-size: 11px; font-weight: 900;
+      transition: 0.12s;
+    }
+    .res-date-collapse-btn:hover { background: rgba(0,210,255,0.22); border-color: var(--cyan); color: #fff; }
     .res-sheet-table tr.res-row-cancelled td {
       background: rgba(239,68,68,0.16) !important; color: #fecaca;
     }
@@ -374,7 +412,64 @@ $csrf = csrf_token();
     .res-sheet-table td.c-zero { color: rgba(148,163,184,0.35); text-align: center; }
     .res-sheet-table tfoot tr td {
       background: #071e36 !important; color: #f8fafc; font-weight: 900;
-      border-top: 2px solid #38bdf8; padding: 8px 7px; font-variant-numeric: tabular-nums;
+      border-top: 2px solid #38bdf8; padding: 7px 6px; font-variant-numeric: tabular-nums;
+      position: sticky; bottom: 0; z-index: 6;
+    }
+
+    /* Desktop One-Screen Fit: All 14 Column Headlines (19 physical columns) fit cleanly in 1 screen with zero horizontal cutoff! */
+    @media (min-width: 1060px) {
+      .container { max-width: 100%; padding: 8px 12px; }
+      .res-sheet-table.res-fit-desktop {
+        min-width: 0 !important; width: 100%; font-size: 11px; table-layout: auto;
+      }
+      .res-sheet-table.res-fit-desktop th {
+        padding: 3px 3px; font-size: 10.5px; white-space: normal; line-height: 1.12;
+      }
+      .res-sheet-table.res-fit-desktop thead tr.res-th-row1 th { height: 36px; }
+      .res-sheet-table.res-fit-desktop thead tr.res-th-row2 th { top: 36px; height: 22px; font-size: 9.5px; padding: 2px 2px; white-space: nowrap; }
+      .res-sheet-table.res-fit-desktop td {
+        padding: 4px 4px; font-size: 11px; line-height: 1.22;
+      }
+      .res-sheet-table.res-fit-desktop td.col-wrap {
+        white-space: normal; word-break: break-word; overflow-wrap: anywhere;
+      }
+      .res-sheet-table.res-fit-desktop td.col-num-mini,
+      .res-sheet-table.res-fit-desktop th.col-num-mini {
+        width: 25px; min-width: 23px; max-width: 32px; padding-left: 2px; padding-right: 2px;
+      }
+      .res-sheet-table.res-fit-desktop .row-act-wrap .btn {
+        padding: 2px 5px !important; font-size: 10px !important; border-radius: 6px;
+      }
+    }
+
+    /* Interactive Reservations Month Calendar Grid */
+    .res-cal-drawer {
+      margin-top: 8px; padding: 10px; border-radius: 12px;
+      background: rgba(5, 19, 35, 0.94); border: 1px solid rgba(0, 210, 255, 0.38);
+    }
+    .res-cal-grid {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 8px;
+    }
+    .res-cal-dow {
+      text-align: center; font-size: 10.5px; font-weight: 900; color: var(--muted); padding: 4px 2px;
+    }
+    .res-cal-cell {
+      min-height: 54px; padding: 5px 6px; border-radius: 9px; border: 1px solid rgba(148,163,184,0.16);
+      background: rgba(11, 34, 57, 0.55); color: var(--text); cursor: pointer;
+      display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
+      text-align: start; transition: 0.13s;
+    }
+    .res-cal-cell:hover { border-color: var(--cyan); transform: translateY(-1px); background: rgba(0,210,255,0.14); }
+    .res-cal-cell.is-empty { background: transparent; border-color: transparent; cursor: default; pointer-events: none; min-height: 24px; }
+    .res-cal-cell.has-trips { background: rgba(12, 52, 84, 0.82); border-color: rgba(56, 189, 248, 0.42); }
+    .res-cal-cell.is-today {
+      border: 2px solid #10b981 !important;
+      background: linear-gradient(135deg, rgba(16,185,129,0.28), rgba(6,78,59,0.75)) !important;
+      box-shadow: 0 0 14px rgba(16,185,129,0.28);
+    }
+    .res-cal-cell.is-active {
+      border: 2px solid #fbbf24 !important;
+      background: linear-gradient(135deg, rgba(245,158,11,0.26), rgba(12,52,84,0.92)) !important;
     }
 
     /* ERP v3.11 — Familiar Excel Workbook Desk Bar, Formula Strip & Sheet Tabs */
@@ -463,9 +558,16 @@ $csrf = csrf_token();
     body.sheet-paper-mode .trip-mobile-card,
     body.sheet-paper-mode .res-horizon-card,
     body.sheet-paper-mode .wb-desk-btn,
-    body.sheet-paper-mode .quick-sheet-tile {
+    body.sheet-paper-mode .quick-sheet-tile,
+    body.sheet-paper-mode .res-cal-drawer {
       background: #ffffff !important; color: #0f172a !important;
       border-color: #cbd5e1 !important; box-shadow: 0 2px 8px rgba(15,23,42,0.06);
+    }
+    body.sheet-paper-mode .res-cal-cell {
+      background: #f8fafc; color: #0f172a; border-color: #cbd5e1;
+    }
+    body.sheet-paper-mode .res-cal-cell.has-trips {
+      background: #e0f2fe; border-color: #38bdf8;
     }
     body.sheet-paper-mode .wb-desk-btn.active,
     body.sheet-paper-mode .res-horizon-card.active {
@@ -505,6 +607,9 @@ $csrf = csrf_token();
     body.sheet-paper-mode .res-sheet-table tr.res-sec-banner td {
       background: #fef3c7 !important; color: #78350f !important; border-color: #f59e0b;
     }
+    body.sheet-paper-mode .res-date-collapse-btn {
+      background: #ffffff; color: #78350f; border-color: #d97706;
+    }
     body.sheet-paper-mode .res-sheet-table tr.res-row-cancelled td {
       background: #fee2e2 !important; color: #991b1b !important;
     }
@@ -518,16 +623,47 @@ $csrf = csrf_token();
     body.role-seller #fabFeedback,
     body.role-seller #workbookDeskSlot { display: none !important; }
     body.role-seller #roleBanner { padding: 10px 13px; margin-bottom: 10px; }
+
+    /* Enhanced Mobile & Tablet Responsive UX */
+    .mob-only-flex { display: none; }
     @media (max-width: 920px) {
-      .bottom-dock.ready { display: flex; }
-      body { padding-bottom: 104px; }
+      .bottom-dock.ready { display: flex; box-shadow: 0 -8px 24px rgba(0,0,0,0.45); }
+      body { padding-bottom: 108px; }
       body.role-seller #navTabs { display: none; }
-      #fabFeedback { bottom: 72px !important; }
+      #fabFeedback { bottom: 74px !important; right: 12px !important; padding: 8px 12px !important; font-size: 11.5px !important; }
+      .res-horizon-grid {
+        display: flex; overflow-x: auto; gap: 8px; padding-bottom: 6px; scroll-snap-type: x mandatory;
+      }
+      .res-horizon-card {
+        min-width: 205px; flex-shrink: 0; scroll-snap-align: start; padding: 10px 12px;
+      }
+      .wb-desk-grid {
+        display: flex; overflow-x: auto; gap: 8px; padding-bottom: 4px;
+      }
+      .wb-desk-btn { min-width: 215px; flex-shrink: 0; padding: 8px 10px; }
+      .res-sheet-wrap.res-freeze-pane { max-height: 74vh; }
     }
-    @media (max-width: 640px) {
+    @media (max-width: 680px) {
+      .mob-only-flex { display: flex; }
+      .hide-on-mob { display: none !important; }
+      .topbar { padding: 8px 10px; gap: 8px; }
+      .brand h1 { font-size: 13px; line-height: 1.2; }
+      #appSub, #permPills, #siteBtn, #installTopBtn { display: none !important; }
+      .topbar > div:last-child {
+        width: 100%; overflow-x: auto; flex-wrap: nowrap !important; padding-bottom: 2px; gap: 5px !important;
+      }
+      .topbar .btn { padding: 6px 9px; font-size: 11px; flex-shrink: 0; }
+      #roleBanner { padding: 9px 11px !important; margin-bottom: 8px !important; }
+      #welcomeScope { font-size: 11px !important; }
       .kpi-val { font-size: 18px; }
-      .container { padding: 10px; }
-      body.role-seller #siteBtn, body.role-seller #installTopBtn { display: none; }
+      .container { padding: 8px; }
+      .card { padding: 11px; border-radius: 12px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .res-cal-cell { min-height: 46px; padding: 4px; }
+      .trip-mobile-card { padding: 12px; gap: 8px; border-radius: 13px; }
+      .trip-mobile-card .btn { min-height: 36px; padding: 6px 10px !important; font-size: 11.5px !important; }
+      .res-filters-collapsible.mob-collapsed { display: none !important; }
+      select, input { font-size: 15px; min-height: 40px; }
     }
   </style>
 </head>
@@ -541,7 +677,7 @@ $csrf = csrf_token();
     <div>
       <div class="brand-overline">
         <span>⚓ PADI 5★ DIVE RESORT • CDWS SHARM EL SHEIKH</span>
-        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">📗 SHEETS v3.14 LIVE</span>
+        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">📗 SHEETS v3.15 LIVE</span>
       </div>
       <h1 id="appTitle">SEA COLLEGE DIVE CLUB — Reservations &amp; Accounting Sheets</h1>
       <p id="appSub">RESERVATION • OPERTION • TRANSFIR • الخزينة • اجمالى الايراد • ACC P&amp;L</p>
@@ -1822,6 +1958,17 @@ $csrf = csrf_token();
   </div>
 </div>
 
+<!-- v3.15 Mobile Quick-Navigation Bottom Sheet Drawer -->
+<div id="mobileMoreDrawerModal" class="modal-backdrop" onclick="if(event.target===this)this.style.display='none'">
+  <div class="card" style="width:100%;max-width:480px;max-height:86vh;overflow-y:auto;align-self:flex-end;border-radius:18px 18px 10px 10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:8px;">
+      <h3 id="mobileMoreTitle" style="font-size:15px;color:var(--cyan);margin:0;">📱 All Sections &amp; Sheets</h3>
+      <button type="button" class="btn" onclick="document.getElementById('mobileMoreDrawerModal').style.display='none'">✕</button>
+    </div>
+    <div id="mobileMoreBody" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
+  </div>
+</div>
+
 <nav id="mobileBottomNav" class="bottom-dock"></nav>
 
 <div id="toast" class="toast"></div>
@@ -1929,6 +2076,8 @@ let STATE = {
   resSheetData: null,
   resHorizon: 'auto',
   resDate: '',
+  resDateFrom: '',
+  resDateTo: '',
   resMonth: 'ALL',
   resSection: 'ALL',
   resExecutor: 'ALL',
@@ -1937,6 +2086,11 @@ let STATE = {
   resPage: 1,
   resSubView: 'sheet',
   resDisplayMode: 'auto',
+  resCalendarOpen: false,
+  resCalendarMonth: '',
+  collapsedResDates: {},
+  resFocusSheet: false,
+  mobileFiltersOpen: false,
   sheetPaperMode: false,
   workbookData: null,
   wbMonth: '2026-10',
@@ -2897,6 +3051,9 @@ function renderApp() {
   if (!STATE.activeTab || (!tabs.some((t) => t.id === STATE.activeTab) && !allowSecondaryStaffViews)) {
     STATE.activeTab = tabs[0] ? tabs[0].id : '';
   }
+  if (document.body && document.body.classList) {
+    document.body.classList.toggle('res-focus-sheet', Boolean(STATE.resFocusSheet && STATE.activeTab === 'vouchers_ops'));
+  }
   renderPinnedInboxBanner(ar);
   renderWorkbookDeskBar(ar);
 
@@ -2907,25 +3064,32 @@ function renderApp() {
   const dock = document.getElementById('mobileBottomNav');
   if (dock) {
     dock.className = 'bottom-dock ready';
+    const hasMore = !sellerMode && !guestMode && tabs.length > 5;
     let dockTabs = tabs.slice(0, 5);
-    if (!sellerMode && !guestMode && tabs.length > 5) {
-      const preferredIds = ['exec_bi', 'vouchers_ops', 'accounting_gl', 'treasury_safe', 'accounts_hub', 'website_crm', 'company_inbox'];
+    if (hasMore) {
+      const preferredIds = ['vouchers_ops', 'new_voucher', 'exec_bi', 'accounting_gl', 'treasury_safe', 'accounts_hub'];
       const picked = [];
       preferredIds.forEach((pid) => {
         const found = tabs.find((x) => x.id === pid);
-        if (found && picked.length < 5 && !picked.some((p) => p.id === found.id)) picked.push(found);
+        if (found && picked.length < 4 && !picked.some((p) => p.id === found.id)) picked.push(found);
       });
       tabs.forEach((t) => {
-        if (picked.length < 5 && !picked.some((p) => p.id === t.id)) picked.push(t);
+        if (picked.length < 4 && !picked.some((p) => p.id === t.id)) picked.push(t);
       });
       dockTabs = picked;
     }
+    const isActiveInMore = hasMore && !dockTabs.some((t) => t.id === STATE.activeTab);
     dock.innerHTML = dockTabs.map((t) => `
       <button type="button" class="dock-btn ${STATE.activeTab === t.id ? 'active' : ''}" onclick="STATE.activeTab='${t.id}';renderApp();">
         <span class="ico">${esc(t.ico || '•')}${Number(t.badge || 0) > 0 ? `<span class="notif-badge" style="position:absolute;top:2px;right:14%;font-size:9.5px;padding:0 5px;">${Number(t.badge)}</span>` : ''}</span>
         <span>${esc(t.short || t.label.slice(0, 9))}</span>
       </button>
-    `).join('');
+    `).join('') + (hasMore ? `
+      <button type="button" class="dock-btn ${isActiveInMore ? 'active' : ''}" onclick="openMobileMoreDrawer()">
+        <span class="ico">☰</span>
+        <span>${ar ? 'المزيد' : 'More'}</span>
+      </button>
+    ` : '');
   }
 
   const box = document.getElementById('tabContent');
@@ -5348,11 +5512,197 @@ async function submitSafeTx(e) {
   }
 }
 
+function openMobileMoreDrawer() {
+  const modal = document.getElementById('mobileMoreDrawerModal');
+  const title = document.getElementById('mobileMoreTitle');
+  const body = document.getElementById('mobileMoreBody');
+  if (!modal || !body) return;
+  const ar = STATE.lang === 'ar';
+  const tabs = buildTabsForUser();
+  if (title) title.textContent = ar ? '📱 جميع الأقسام والشيتات السريعة' : '📱 All Sections & Workbooks';
+  body.innerHTML = tabs.map((t) => `
+    <button type="button" class="btn ${STATE.activeTab === t.id ? 'btn-primary' : ''}" style="justify-content:flex-start;padding:11px 12px;font-size:12.5px;font-weight:800;border-radius:12px;" onclick="document.getElementById('mobileMoreDrawerModal').style.display='none';STATE.activeTab='${esc(t.id)}';renderApp();">
+      <span style="font-size:17px;">${esc(t.ico || '📋')}</span>
+      <span style="text-align:start;white-space:normal;line-height:1.2;">${esc(t.short || t.label)}</span>
+    </button>
+  `).join('');
+  modal.style.display = 'flex';
+}
+
+function toggleResFocusSheet() {
+  STATE.resFocusSheet = !STATE.resFocusSheet;
+  if (document.body && document.body.classList) {
+    document.body.classList.toggle('res-focus-sheet', Boolean(STATE.resFocusSheet && STATE.activeTab === 'vouchers_ops'));
+  }
+  renderApp();
+}
+
+function toggleResDateCollapse(dateIso) {
+  if (!dateIso) return;
+  if (!STATE.collapsedResDates) STATE.collapsedResDates = {};
+  const nextCollapsed = !STATE.collapsedResDates[dateIso];
+  STATE.collapsedResDates[dateIso] = nextCollapsed;
+  const rows = typeof document.querySelectorAll === 'function' ? document.querySelectorAll(`[data-res-day-row="${dateIso}"]`) : [];
+  if (rows.length > 0) {
+    rows.forEach((el) => { el.style.display = nextCollapsed ? 'none' : ''; });
+    const btn = document.getElementById('res-collapse-btn-' + dateIso);
+    if (btn) {
+      const cnt = btn.getAttribute('data-cnt') || '';
+      const ar = STATE.lang === 'ar';
+      btn.innerHTML = nextCollapsed
+        ? `▶ ${ar ? `عرض (${cnt})` : `Expand (${cnt})`}`
+        : `▼ ${ar ? 'طي اليوم' : 'Collapse'}`;
+    }
+    return;
+  }
+  renderApp();
+}
+
+function collapseAllResDates(shouldCollapse) {
+  const data = STATE.resSheetData || {};
+  const days = data.days_grouped || [];
+  const nextMap = {};
+  if (shouldCollapse) {
+    days.forEach((d) => { if (d && d.date) nextMap[d.date] = true; });
+  }
+  STATE.collapsedResDates = nextMap;
+  renderApp();
+}
+
+function jumpToTodayReservations() {
+  const data = STATE.resSheetData || {};
+  const todayIso = data.ref_today || '<?= gmdate('Y-m-d') ?>';
+  STATE.activeTab = 'vouchers_ops';
+  STATE.resSubView = 'sheet';
+  STATE.resDateFrom = '';
+  STATE.resDateTo = '';
+  if (STATE.collapsedResDates && STATE.collapsedResDates[todayIso]) {
+    delete STATE.collapsedResDates[todayIso];
+  }
+  return reloadReservationsSheet({ horizon: 'current', date: todayIso, date_from: '', date_to: '', month: 'ALL', page: 1 });
+}
+
+function applyResDateRangeFilter() {
+  const df = (document.getElementById('resFilterDateFrom') && document.getElementById('resFilterDateFrom').value) || '';
+  const dt = (document.getElementById('resFilterDateTo') && document.getElementById('resFilterDateTo').value) || '';
+  if (!df && !dt) return;
+  STATE.collapsedResDates = {};
+  reloadReservationsSheet({ horizon: 'date_range', date: '', date_from: df, date_to: dt, month: 'ALL', page: 1 });
+}
+
+function stepCalendarMonth(ymOrDelta, maybeDelta) {
+  if (typeof ymOrDelta === 'number' && maybeDelta === undefined) {
+    const cur = (STATE.resCalendarMonth && /^\d{4}-\d{2}$/.test(STATE.resCalendarMonth)) ? STATE.resCalendarMonth : '2026-11';
+    STATE.resCalendarMonth = stepCalendarMonth(cur, ymOrDelta);
+    renderApp();
+    return STATE.resCalendarMonth;
+  }
+  const m = /^(\d{4})-(\d{2})$/.exec(String(ymOrDelta || ''));
+  const baseY = m ? Number(m[1]) : 2026;
+  const baseM = m ? (Number(m[2]) - 1) : 10;
+  const d = new Date(Date.UTC(baseY, baseM + Number(maybeDelta || 0), 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+function renderInteractiveResCalendarHtml(data, ar) {
+  const todayIso = data.ref_today || '<?= gmdate('Y-m-d') ?>';
+  const defaultMo = (data.active_date && data.active_date.length >= 7)
+    ? data.active_date.slice(0, 7)
+    : (data.active_month || todayIso.slice(0, 7));
+  const calMo = (STATE.resCalendarMonth && /^\d{4}-\d{2}$/.test(STATE.resCalendarMonth))
+    ? STATE.resCalendarMonth
+    : defaultMo;
+
+  const calMap = data.calendar_days_map || {};
+  // Fallback merge from `month_days_strip` if `calendar_days_map` wasn't populated yet
+  (data.month_days_strip || []).forEach((d) => {
+    if (d && d.date && !calMap[d.date]) {
+      calMap[d.date] = { date: d.date, rows_count: d.rows_count, active_count: d.rows_count, pax_count: d.pax_count, time_bucket: d.time_bucket };
+    }
+  });
+
+  const [yrNum, moNum] = calMo.split('-').map(Number);
+  const firstDow = new Date(Date.UTC(yrNum, moNum - 1, 1)).getUTCDay(); // 0=Sun..6=Sat
+  const daysInMo = new Date(Date.UTC(yrNum, moNum, 0)).getUTCDate();
+  const monthNamesEn = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const monthNamesAr = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const dowLabels = ar
+    ? ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+    : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  const prevMo = stepCalendarMonth(calMo, -1);
+  const nextMo = stepCalendarMonth(calMo, 1);
+
+  const cells = [];
+  for (let b = 0; b < firstDow; b++) {
+    cells.push(`<div class="res-cal-cell is-empty"></div>`);
+  }
+  let moBookings = 0;
+  let moPax = 0;
+  for (let day = 1; day <= daysInMo; day++) {
+    const dIso = `${calMo}-${String(day).padStart(2, '0')}`;
+    const info = calMap[dIso] || null;
+    const cnt = info ? Number(info.active_count ?? info.rows_count ?? 0) : 0;
+    const totalCnt = info ? Number(info.rows_count || 0) : 0;
+    const pax = info ? Number(info.pax_count || 0) : 0;
+    moBookings += totalCnt;
+    moPax += pax;
+    const isToday = dIso === todayIso;
+    const isSelected = data.active_date === dIso && (data.horizon === 'day_sheet' || data.horizon === 'current');
+    const cls = [
+      'res-cal-cell',
+      totalCnt > 0 ? 'has-trips' : '',
+      isToday ? 'is-today' : '',
+      isSelected ? 'is-active' : ''
+    ].filter(Boolean).join(' ');
+    cells.push(`
+      <button type="button" class="${cls}" onclick="STATE.resCalendarMonth='${esc(calMo)}';reloadReservationsSheet({horizon:'day_sheet', date:'${esc(dIso)}', date_from:'', date_to:'', page:1})">
+        <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:2px;">
+          <span style="font-size:12.5px;font-weight:900;color:${isToday ? '#6ee7b7' : (totalCnt > 0 ? '#f8fafc' : 'var(--muted)')};">${day}</span>
+          ${isToday ? `<span style="font-size:8.5px;font-weight:900;padding:1px 4px;border-radius:4px;background:#10b981;color:#041322;">${ar ? 'اليوم' : 'TODAY'}</span>` : ''}
+        </div>
+        ${totalCnt > 0 ? `
+          <div style="width:100%;margin-top:3px;">
+            <div style="font-size:10.5px;font-weight:900;color:#fde68a;line-height:1.15;">🎫 ${fmt(cnt || totalCnt)} ${ar ? 'حجز' : 'Vou'}</div>
+            <div style="font-size:9.5px;font-weight:800;color:#7dd3fc;line-height:1.15;">👥 ${fmt(pax)} PAX</div>
+          </div>
+        ` : `<div style="font-size:9.5px;color:var(--muted);opacity:0.45;">—</div>`}
+      </button>
+    `);
+  }
+
+  return `
+    <div class="res-cal-drawer">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;" onclick="STATE.resCalendarMonth='${esc(prevMo)}';renderApp();">◀ ${esc(prevMo)}</button>
+          <span style="font-size:14px;font-weight:900;color:#7dd3fc;padding:0 6px;">
+            📅 ${esc(ar ? monthNamesAr[moNum - 1] : monthNamesEn[moNum - 1])} ${yrNum}
+            <span style="font-size:11.5px;color:#fde68a;">(${fmt(moBookings)} ${ar ? 'حجز' : 'Vou'} • ${fmt(moPax)} PAX)</span>
+          </span>
+          <button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;" onclick="STATE.resCalendarMonth='${esc(nextMo)}';renderApp();">${esc(nextMo)} ▶</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-emerald" style="padding:5px 10px;font-size:11.5px;font-weight:900;" onclick="STATE.resCalendarMonth='${esc(todayIso.slice(0, 7))}';jumpToTodayReservations();">🟢 ${ar ? `رحلات اليوم (${esc(todayIso)})` : `Today (${esc(todayIso)})`}</button>
+          <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:11.5px;" onclick="openFullMonthReservationSheet('${esc(calMo)}')">📗 ${ar ? `فتح شيت شهر ${esc(calMo)} بالكامل` : `Open Full ${esc(calMo)} Sheet`}</button>
+          <button type="button" class="btn" style="padding:5px 9px;font-size:11px;" onclick="STATE.resCalendarOpen=false;renderApp();">✕ ${ar ? 'إغلاق التقويم' : 'Close'}</button>
+        </div>
+      </div>
+      <div class="res-cal-grid">
+        ${dowLabels.map((d) => `<div class="res-cal-dow">${esc(d)}</div>`).join('')}
+        ${cells.join('')}
+      </div>
+    </div>
+  `;
+}
+
 function buildResSheetQueryParams(overrides = {}) {
   const q = {
     action: 'reservations_sheet_hub',
     horizon: STATE.resHorizon || 'auto',
     date: STATE.resDate || '',
+    date_from: STATE.resDateFrom || '',
+    date_to: STATE.resDateTo || '',
     month: STATE.resMonth || 'ALL',
     section: STATE.resSection || 'ALL',
     executor: STATE.resExecutor || 'ALL',
@@ -5368,12 +5718,18 @@ let RES_SHEET_FETCH_SEQ = 0;
 async function reloadReservationsSheet(overrides = {}) {
   if (overrides.horizon !== undefined) STATE.resHorizon = overrides.horizon;
   if (overrides.date !== undefined) STATE.resDate = overrides.date;
+  if (overrides.date_from !== undefined) STATE.resDateFrom = overrides.date_from;
+  if (overrides.date_to !== undefined) STATE.resDateTo = overrides.date_to;
   if (overrides.month !== undefined) STATE.resMonth = overrides.month;
   if (overrides.section !== undefined) STATE.resSection = overrides.section;
   if (overrides.executor !== undefined) STATE.resExecutor = overrides.executor;
   if (overrides.state !== undefined) STATE.resState = overrides.state;
   if (overrides.q !== undefined) STATE.resSearch = overrides.q;
   if (overrides.page !== undefined) STATE.resPage = overrides.page;
+  if (overrides.horizon && overrides.horizon !== 'date_range' && overrides.date_from === undefined) {
+    STATE.resDateFrom = '';
+    STATE.resDateTo = '';
+  }
   const seq = ++RES_SHEET_FETCH_SEQ;
   const res = await apiGet(buildResSheetQueryParams());
   if (seq !== RES_SHEET_FETCH_SEQ) return;
@@ -5382,6 +5738,11 @@ async function reloadReservationsSheet(overrides = {}) {
     if (res.horizon) STATE.resHorizon = res.horizon;
     if (res.active_date !== undefined) STATE.resDate = res.active_date || '';
     if (res.active_month && res.horizon === 'month_sheet') STATE.resMonth = res.active_month;
+    if (res.active_date && res.active_date.length >= 7) {
+      STATE.resCalendarMonth = res.active_date.slice(0, 7);
+    } else if (res.active_month && /^\d{4}-\d{2}$/.test(res.active_month)) {
+      STATE.resCalendarMonth = res.active_month;
+    }
   }
   renderApp();
 }
@@ -5390,14 +5751,20 @@ function jumpToReservationsHorizon(horizon, dateStr = '') {
   STATE.activeTab = 'vouchers_ops';
   STATE.resPage = 1;
   STATE.resSubView = 'sheet';
-  return reloadReservationsSheet({ horizon, date: dateStr, page: 1 });
+  STATE.resDateFrom = '';
+  STATE.resDateTo = '';
+  return reloadReservationsSheet({ horizon, date: dateStr, date_from: '', date_to: '', page: 1 });
 }
 
 function openFullMonthReservationSheet(monthCode = '2026-11') {
   STATE.activeTab = 'vouchers_ops';
   STATE.resPage = 1;
   STATE.resSubView = 'sheet';
-  return reloadReservationsSheet({ horizon: 'month_sheet', month: monthCode, date: '', page: 1 });
+  STATE.resDateFrom = '';
+  STATE.resDateTo = '';
+  STATE.collapsedResDates = {};
+  STATE.resCalendarMonth = monthCode;
+  return reloadReservationsSheet({ horizon: 'month_sheet', month: monthCode, date: '', date_from: '', date_to: '', page: 1 });
 }
 
 function exportCurrentResSheetCsv() {
@@ -5437,7 +5804,7 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
       sheet_section_icon: v.sheet_section_icon || '⚓',
       sheet_section_en: v.sheet_section_en || 'RESERVATIONS SHEET',
       sheet_section_ar: v.sheet_section_ar || 'شيت الحجوزات والتشغيل',
-      row_style: v.row_style || (isCancel ? 'CANCELLED' : (String(v.workflow_status || '') === 'AWAITING_SELLER_CONFIRM' ? 'AWAITING_CONFIRM' : 'NORMAL')),
+      row_style: v.row_style || (isCancel ? 'CANCELLED' : (String(v.workflow_status || '') === 'AWAITING_SELLER_CONFIRM' ? 'AWAITING_SELLER_CONFIRM' : 'NORMAL')),
       time_bucket: v.time_bucket || (tDate < todayIso ? 'PAST' : (tDate > todayIso ? 'FUTURE' : 'CURRENT'))
     };
   });
@@ -5530,142 +5897,263 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
   };
 }
 
+function formatCompactPickupTime(rawPick) {
+  const s = String(rawPick || '').trim();
+  if (!s) return '—';
+  // Turn `07:30:00` into compact `07:30` so desktop columns stay slim
+  return s.replace(/^(\d{1,2}:\d{2}):00$/, '$1');
+}
+
 function renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust) {
   const wf = String(v.workflow_status || v.boarding_status || 'CONFIRMED');
   const canVerifyDep = !isSalesRepUser() && hasPerm('gl.view_all_ledgers', 'safe.record_tx', 'bi.view_executive');
   const btns = [];
   if (v.is_deposit_unverified && canVerifyDep) {
-    btns.push(`<button type="button" class="btn btn-amber" style="padding:3px 7px;font-size:10.5px;font-weight:900;" title="${ar ? 'تأكيد استلام العربون بالخزينة وإصدار إيصال محاسبي' : 'Verify Deposit Receipt in Treasury'}" onclick="openVerifyDepositModal(${Number(v.id)})">🏦 ${ar ? 'إيصال خزينة' : 'Verify Safe'}</button>`);
+    btns.push(`<button type="button" class="btn btn-amber" style="padding:3px 6px;font-size:10px;font-weight:900;" title="${ar ? 'تأكيد استلام العربون بالخزينة وإصدار إيصال محاسبي' : 'Verify Deposit Receipt in Treasury'}" onclick="openVerifyDepositModal(${Number(v.id)})">🏦</button>`);
   }
   if (wf === 'AWAITING_SELLER_CONFIRM') {
-    btns.push(`<button type="button" class="btn btn-emerald" style="padding:3px 7px;font-size:10.5px;" onclick="sellerConfirmBooking(${Number(v.id)})">✅ ${ar ? 'تأكيد' : 'Confirm'}</button>`);
+    btns.push(`<button type="button" class="btn btn-emerald" style="padding:3px 6px;font-size:10px;" onclick="sellerConfirmBooking(${Number(v.id)})">✅</button>`);
   }
   if (canOpsConfirm && (wf === 'SELLER_CONFIRMED_PENDING_OPS' || wf === 'AWAITING_SELLER_CONFIRM')) {
-    btns.push(`<button type="button" class="btn btn-primary" style="padding:3px 7px;font-size:10.5px;" onclick="opsConfirmReservation(${Number(v.id)})">📋 Ops</button>`);
+    btns.push(`<button type="button" class="btn btn-primary" style="padding:3px 6px;font-size:10px;" title="Confirm Dispatch" onclick="opsConfirmReservation(${Number(v.id)})">📋</button>`);
   }
   if (hasPerm('ops.assign_boat_driver')) {
-    btns.push(`<button type="button" class="btn" style="padding:3px 7px;font-size:10.5px;" onclick="assignBoat(${Number(v.id)})">🛥️</button>`);
+    btns.push(`<button type="button" class="btn" style="padding:3px 6px;font-size:10px;" title="Assign Boat" onclick="assignBoat(${Number(v.id)})">🛥️</button>`);
   }
   if (hasPerm('jetty.scan_boarding_collect_rest') && v.boarding_status !== 'BOARDED' && v.row_style !== 'CANCELLED') {
-    btns.push(`<button type="button" class="btn btn-emerald" style="padding:3px 7px;font-size:10.5px;" onclick="boardGuest(${Number(v.id)})">💵 Board</button>`);
+    btns.push(`<button type="button" class="btn btn-emerald" style="padding:3px 6px;font-size:10px;" title="Collect Rest & Board" onclick="boardGuest(${Number(v.id)})">💵</button>`);
   }
   if (canAdjust) {
-    btns.push(`<button type="button" class="btn btn-amber" style="padding:3px 7px;font-size:10.5px;" onclick="openAdjustVoucherModalById(${Number(v.id)})">✏️</button>`);
+    btns.push(`<button type="button" class="btn btn-amber" style="padding:3px 6px;font-size:10px;" title="Edit / Adjust / Settle" onclick="openAdjustVoucherModalById(${Number(v.id)})">✏️</button>`);
   }
   if (hasPerm('sales.create_voucher', 'crm.manage_leads_ads', 'bi.view_executive')) {
-    btns.push(`<button type="button" class="btn" style="padding:3px 7px;font-size:10.5px;border-color:rgba(56,189,248,0.45);color:#7dd3fc;" title="Send VIP Guest App Login" onclick="promptAndSendGuestLoginEmail('${esc(v.voucher_no)}', '${esc(v.guest_account_username || '')}', '${esc(v.guest_email || '')}')">📧</button>`);
+    btns.push(`<button type="button" class="btn" style="padding:3px 6px;font-size:10px;border-color:rgba(56,189,248,0.45);color:#7dd3fc;" title="Send VIP Guest App Login" onclick="promptAndSendGuestLoginEmail('${esc(v.voucher_no)}', '${esc(v.guest_account_username || '')}', '${esc(v.guest_email || '')}')">📧</button>`);
   }
   return btns.join('');
 }
 
-function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust) {
-  if (!rows.length) {
-    return `<div class="card" style="text-align:center;padding:24px;color:var(--muted);">🎫 ${ar ? 'لا توجد حجوزات مطابقة لهذا الفلتر أو اليوم — غيّر الفلتر أو أضف حجزاً جديداً.' : 'No reservations match this date/filter — switch horizon or create a new booking.'}</div>`;
-  }
+function renderSingleMobileResCard(v, ar, canOpsConfirm, canAdjust, dayAttr = '') {
+  const wf = String(v.workflow_status || v.boarding_status || 'CONFIRMED');
+  const adl = Number(v.adults ?? 0);
+  const ch = Number(v.children ?? 0);
+  const inf = Number(v.infants ?? 0);
+  const snk = Number(v.snork_pax || 0);
+  const int1 = Number(v.intro1_pax || 0);
+  const int2 = Number(v.intro2_pax || 0);
+  const divP = Number(v.dives_pax || 0);
+  const restEgp = Number(v.rest_egp_equiv || 0);
+  const isCancel = v.row_style === 'CANCELLED' || String(v.booking_state || '').startsWith('CANCEL');
+  const needsMe = wf === 'AWAITING_SELLER_CONFIRM';
+  const isUnverDep = Boolean(v.is_deposit_unverified);
+  const isDone = !isCancel && !isUnverDep && (v.boarding_status === 'BOARDED' || v.boarding_status === 'EXECUTED' || v.time_bucket === 'PAST') && restEgp <= 0.5;
+  const timePill = v.time_bucket === 'CURRENT'
+    ? (ar ? '🟢 اليوم' : '🟢 Today')
+    : (v.time_bucket === 'FUTURE' ? (ar ? '🔵 قادمة' : '🔵 Future') : (ar ? '⚪ سابقة' : '⚪ Past'));
+  const actBits = [];
+  if (snk > 0) actBits.push(`Snk:${snk}`);
+  if (int1 > 0) actBits.push(`1-Int:${int1}`);
+  if (int2 > 0) actBits.push(`2-Int:${int2}`);
+  if (divP > 0) actBits.push(`Div:${divP}`);
+  const wd = waDigits(v.guest_phone || '');
+  const isHidden = dayAttr && STATE.collapsedResDates && STATE.collapsedResDates[dayAttr];
+
   return `
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;">
-      ${rows.map((v) => {
-        const wf = String(v.workflow_status || v.boarding_status || 'CONFIRMED');
-        const adl = Number(v.adults ?? 0);
-        const ch = Number(v.children ?? 0);
-        const inf = Number(v.infants ?? 0);
-        const snk = Number(v.snork_pax || 0);
-        const int1 = Number(v.intro1_pax || 0);
-        const int2 = Number(v.intro2_pax || 0);
-        const divP = Number(v.dives_pax || 0);
-        const restEgp = Number(v.rest_egp_equiv || 0);
-        const isCancel = v.row_style === 'CANCELLED' || String(v.booking_state || '').startsWith('CANCEL');
-        const needsMe = wf === 'AWAITING_SELLER_CONFIRM';
-        const isUnverDep = Boolean(v.is_deposit_unverified);
-        const isDone = !isCancel && !isUnverDep && (v.boarding_status === 'BOARDED' || v.boarding_status === 'EXECUTED' || v.time_bucket === 'PAST') && restEgp <= 0.5;
-        const timePill = v.time_bucket === 'CURRENT'
-          ? (ar ? '🟢 اليوم' : '🟢 Today')
-          : (v.time_bucket === 'FUTURE' ? (ar ? '🔵 قادمة' : '🔵 Future') : (ar ? '⚪ سابقة' : '⚪ Past'));
-        const actBits = [];
-        if (snk > 0) actBits.push(`Snk: ${snk}`);
-        if (int1 > 0) actBits.push(`1-Intro: ${int1}`);
-        if (int2 > 0) actBits.push(`2-Intro: ${int2}`);
-        if (divP > 0) actBits.push(`Diver: ${divP}`);
-        return `
-          <div class="trip-mobile-card" style="border-color:${isCancel ? 'rgba(239,68,68,0.6)' : (isUnverDep ? '#f59e0b' : (needsMe ? '#f59e0b' : (isDone ? 'rgba(16,185,129,0.5)' : 'var(--border)')))};background:${isCancel ? 'rgba(127,29,29,0.22)' : (isUnverDep ? 'rgba(245,158,11,0.11)' : (needsMe ? 'rgba(245,158,11,0.12)' : 'rgba(11,34,57,0.94)'))};">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span style="font-size:13.5px;font-weight:900;color:var(--cyan);">🎫 Vou: ${esc(v.voucher_no)}</span>
-              <div style="display:flex;gap:4px;align-items:center;">
-                <span class="pill" style="font-size:10.5px;">${timePill} • ${esc(v.trip_date)}${v.weekday_ar ? ' ' + esc(v.weekday_ar) : ''}</span>
-                ${isUnverDep ? `<span class="pill" style="border-color:#f59e0b;color:#fde68a;">⚠️ ${ar ? 'عربون بدون إيصال' : 'Unverified Deposit'}</span>` : ''}
-                ${isCancel ? `<span class="pill" style="border-color:#ef4444;color:#fca5a5;">❌ CANCEL</span>` : ''}
+    <div class="trip-mobile-card" ${dayAttr ? `data-res-day-row="${esc(dayAttr)}"` : ''} style="${isHidden ? 'display:none;' : ''}border-color:${isCancel ? 'rgba(239,68,68,0.6)' : (isUnverDep ? '#f59e0b' : (needsMe ? '#f59e0b' : (isDone ? 'rgba(16,185,129,0.5)' : 'var(--border)')))};background:${isCancel ? 'rgba(127,29,29,0.22)' : (isUnverDep ? 'rgba(245,158,11,0.11)' : (needsMe ? 'rgba(245,158,11,0.12)' : 'rgba(11,34,57,0.94)'))};">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:13.5px;font-weight:900;color:var(--cyan);">🎫 #${esc(v.voucher_no)}</span>
+          <span class="pill" style="font-size:11px;background:rgba(245,158,11,0.18);color:#fde68a;border-color:rgba(245,158,11,0.42);">🚌 ${esc(formatCompactPickupTime(v.pickup_time))}</span>
+        </div>
+        <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+          <span class="pill" style="font-size:10.5px;">${timePill} • ${esc(v.trip_date)}${v.weekday_ar ? ' ' + esc(v.weekday_ar) : ''}</span>
+          ${isUnverDep ? `<span class="pill" style="border-color:#f59e0b;color:#fde68a;">⚠️ ${ar ? 'عربون معلن' : 'Unverified'}</span>` : ''}
+          ${isCancel ? `<span class="pill" style="border-color:#ef4444;color:#fca5a5;">❌ CANCEL</span>` : ''}
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+        <div style="font-size:15px;font-weight:900;color:#fff;line-height:1.25;">${esc(v.trip_name || '—')}</div>
+        <span class="${isUnverDep ? '' : (restEgp > 0.5 && !String(v.rest_sheet_display || '').includes('PAID') ? 'neg' : 'pos')}" style="font-weight:900;font-size:13.5px;white-space:nowrap;${isUnverDep ? 'color:#fbbf24;' : ''}">${esc(v.rest_sheet_display || 'PAID')}</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;color:#e2e8f0;background:rgba(4,16,30,0.55);padding:8px 9px;border-radius:10px;">
+        <div>🏨 <b>${esc(v.hotel_name || '—')}</b></div>
+        <div>🚪 ${ar ? 'غرفة:' : 'Room:'} <b>${esc(v.room_no || '—')}</b></div>
+        <div>👨‍👩‍👧 PAX: <b style="color:#fde68a;">${adl} Adl${ch > 0 ? ` + ${ch} CH` : ''}${inf > 0 ? ` + ${inf} Inf` : ''}</b></div>
+        <div>🌍 Nat: <b>${esc(v.nat_short || v.nationality || '—')}</b></div>
+        <div onclick="if('${esc(v.executor_display || '')}')openExecutorLedgerModal('${esc(v.executor_display || '')}')" style="cursor:pointer;">🛥️ <b style="color:#7dd3fc;text-decoration:underline;">${esc(v.executor_display || v.executor || '—')}</b></div>
+        <div>🏷️ Sales: <b>${esc(v.sales_display || v.sales_rep || '—')}</b></div>
+      </div>
+
+      ${(v.guest_name || v.guest_phone) ? `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#cbd5e1;">
+          <span>👤 <b>${esc(v.guest_name || 'Guest')}</b></span>
+          <span style="display:inline-flex;gap:5px;">
+            ${v.guest_phone ? `<a class="contact-chip" href="tel:${esc(v.guest_phone)}">📞 ${ar ? 'اتصال' : 'Call'}</a>` : ''}
+            ${wd.length >= 8 ? `<a class="contact-chip" style="color:#34d399;border-color:rgba(16,185,129,0.45);" href="https://wa.me/${esc(wd)}" target="_blank" rel="noopener">💬 WA</a>` : ''}
+          </span>
+        </div>
+      ` : ''}
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid rgba(148,163,184,0.14);font-size:11.5px;">
+        <span style="color:#6ee7b7;font-weight:800;">🤿 ${actBits.length ? esc(actBits.join(' • ')) : (ar ? 'رحلة / نشاط' : 'Trip / Excursion')}</span>
+        <span style="color:${isUnverDep ? '#fbbf24' : '#fde68a'};font-weight:700;">📝 ${esc(v.notes_sheet_display || '—')}</span>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span style="font-size:11px;color:#93c5fd;">${v.guest_account_username ? `🔐 @${esc(v.guest_account_username)}` : ''}</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">${renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust)}</div>
+      </div>
+      ${needsMe ? `
+        <button type="button" class="btn btn-emerald" style="width:100%;justify-content:center;padding:11px;font-size:13.5px;font-weight:900;" onclick="sellerConfirmBooking(${Number(v.id)})">
+          ✅ ${ar ? 'تأكيد الحجز وتفعيل حساب الضيف الآن' : 'Confirm Booking & Activate Guest Account'}
+        </button>
+      ` : ''}
+    </div>
+  `;
+}
+
+function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust, dataObj = null) {
+  if (!rows.length) {
+    return `<div class="card" style="text-align:center;padding:24px;color:var(--muted);">🎫 ${ar ? 'لا توجد حجوزات مطابقة لهذا الفلتر أو اليوم — اختر تاريخاً من التقويم أو افتح شيت الشهر بالكامل.' : 'No reservations match this date/filter — pick any date on the Calendar or open Full Month Sheet.'}</div>`;
+  }
+  const d = dataObj || STATE.resSheetData || {};
+  const todayIso = d.ref_today || '<?= gmdate('Y-m-d') ?>';
+  const daysGrouped = (d.days_grouped && d.days_grouped.length > 1) ? d.days_grouped : null;
+
+  if (daysGrouped) {
+    return `
+      <div style="display:grid;gap:10px;">
+        ${daysGrouped.map((dy) => {
+          const isCollapsed = Boolean(STATE.collapsedResDates && STATE.collapsedResDates[dy.date]);
+          const isToday = dy.date === todayIso;
+          return `
+            <div>
+              <div class="card res-mob-day-head" style="padding:9px 12px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:${isToday ? 'linear-gradient(90deg,rgba(16,185,129,0.26),rgba(6,78,59,0.65))' : 'linear-gradient(90deg,rgba(245,158,11,0.2),rgba(11,34,57,0.94))'};border-color:${isToday ? '#10b981' : 'rgba(251,191,36,0.45)'};" onclick="toggleResDateCollapse('${esc(dy.date)}')">
+                <div style="font-size:13px;font-weight:900;color:#fde68a;">
+                  📅 ${esc(dy.date)} ${dy.weekday_ar ? `— ${esc(dy.weekday_ar)}` : ''}
+                  ${isToday ? `<span class="pill" style="background:#10b981;color:#041322;border:none;margin-inline-start:4px;">${ar ? 'اليوم' : 'TODAY'}</span>` : ''}
+                </div>
+                <div style="display:flex;align-items:center;gap:7px;font-size:11.5px;">
+                  <span style="color:#e0f2fe;font-weight:800;"><b>${fmt(dy.active_count)}</b> ${ar ? 'حجز' : 'Vou'} • <b>${fmt(dy.total_pax)}</b> PAX</span>
+                  <button type="button" id="res-collapse-btn-${esc(dy.date)}" data-cnt="${(dy.rows || []).length}" class="res-date-collapse-btn" onclick="event.stopPropagation();toggleResDateCollapse('${esc(dy.date)}')">
+                    ${isCollapsed ? `▶ ${ar ? `عرض (${(dy.rows || []).length})` : `Expand (${(dy.rows || []).length})`}` : `▼ ${ar ? 'طي اليوم' : 'Collapse'}`}
+                  </button>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;">
+                ${(dy.rows || []).map((v) => renderSingleMobileResCard(v, ar, canOpsConfirm, canAdjust, dy.date)).join('')}
               </div>
             </div>
-            <div style="font-size:15px;font-weight:900;color:#fff;">${esc(v.trip_name || '—')}</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;color:#e2e8f0;background:rgba(4,16,30,0.55);padding:8px;border-radius:10px;">
-              <div>🏨 <b>${esc(v.hotel_name || '—')}</b></div>
-              <div>🚪 ${ar ? 'غرفة:' : 'Room:'} <b>${esc(v.room_no || '—')}</b></div>
-              <div>🚌 Pick Up: <b style="color:#fde68a;">${esc(v.pickup_time || '—')}</b></div>
-              <div>🌍 Nat: <b>${esc(v.nat_short || v.nationality || '—')}</b></div>
-              <div>👨‍👩‍👧 PAX: <b>${adl} Adl${ch > 0 ? ` + ${ch} CH` : ''}${inf > 0 ? ` + ${inf} Inf` : ''}</b></div>
-              <div>🛥️ EXCUTER: <b style="color:#7dd3fc;">${esc(v.executor_display || v.executor || '—')}</b></div>
-            </div>
-            ${v.guest_name ? `<div style="font-size:12px;color:#cbd5e1;">👤 ${esc(v.guest_name)} ${v.guest_phone ? '• 📞 ' + esc(v.guest_phone) : ''}</div>` : ''}
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;">
-              <span style="color:#6ee7b7;font-weight:800;">🤿 ${actBits.length ? esc(actBits.join(' | ')) : (ar ? 'نشاط بري / رحلة' : 'Excursion / Boat')}</span>
-              <span style="color:#cbd5e1;">🏷️ Sales: <b>${esc(v.sales_display || v.sales_rep || '—')}</b></span>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid rgba(148,163,184,0.14);font-size:12.5px;">
-              <span>📝 NOTS: <b style="color:${isUnverDep ? '#fbbf24' : '#fde68a'};">${esc(v.notes_sheet_display || '—')}</b></span>
-              <span class="${isUnverDep ? '' : (restEgp > 0.5 && !String(v.rest_sheet_display || '').includes('PAID') ? 'neg' : 'pos')}" style="font-weight:900;font-size:13.5px;${isUnverDep ? 'color:#fbbf24;' : ''}">Rest: ${esc(v.rest_sheet_display || 'PAID')}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span style="font-size:11px;color:#93c5fd;">${v.guest_account_username ? `🔐 @${esc(v.guest_account_username)}` : ''}</span>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;">${renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust)}</div>
-            </div>
-            ${needsMe ? `
-              <button type="button" class="btn btn-emerald" style="width:100%;justify-content:center;padding:11px;font-size:13.5px;font-weight:900;" onclick="sellerConfirmBooking(${Number(v.id)})">
-                ✅ ${ar ? 'تأكيد الحجز وتفعيل حساب الضيف الآن' : 'Confirm Booking & Activate Guest Account'}
-              </button>
-            ` : ''}
-          </div>
-        `;
-      }).join('')}
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  return `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;">
+      ${rows.map((v) => renderSingleMobileResCard(v, ar, canOpsConfirm, canAdjust, '')).join('')}
     </div>
+  `;
+}
+
+function renderOfficialSheetColumnsTheadHtml() {
+  // Always renders all 14 official bilingual column headlines (19 physical columns) and freezes both rows at the top!
+  return `
+    <thead>
+      <tr class="res-th-row1">
+        <th rowspan="2">Vou</th>
+        <th rowspan="2">التاريخ<span class="th-sub">Date</span></th>
+        <th colspan="3" class="grp-pax">PAX<span class="th-sub">(الأفراد)</span></th>
+        <th rowspan="2">Hotel<span class="th-sub">(الفندق)</span></th>
+        <th rowspan="2">Trip<span class="th-sub">(الرحلة)</span></th>
+        <th rowspan="2">Room<span class="th-sub">(الغرفة / الضيف)</span></th>
+        <th rowspan="2">Nat</th>
+        <th rowspan="2">Pick Up</th>
+        <th colspan="4" class="grp-act">Activity<span class="th-sub">(توزيع الأنشطة البحرية)</span></th>
+        <th rowspan="2">Rest<span class="th-sub">(الباقي)</span></th>
+        <th rowspan="2">EXCUTER<span class="th-sub">(المركب/المنفذ)</span></th>
+        <th rowspan="2">Sales<span class="th-sub">(البائع)</span></th>
+        <th rowspan="2">NOTS<span class="th-sub">(مدفوع/ملاحظات)</span></th>
+        <th rowspan="2">إجراء</th>
+      </tr>
+      <tr class="res-th-row2">
+        <th class="grp-pax col-num-mini">Adl</th>
+        <th class="grp-pax col-num-mini">CH</th>
+        <th class="grp-pax col-num-mini">Inf</th>
+        <th class="grp-act col-num-mini">Snk</th>
+        <th class="grp-act col-num-mini">1 Intro</th>
+        <th class="grp-act col-num-mini">2 Intro</th>
+        <th class="grp-act col-num-mini">Diver</th>
+      </tr>
+    </thead>
   `;
 }
 
 function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
   const rows = data.rows || [];
+  const todayIso = data.ref_today || '<?= gmdate('Y-m-d') ?>';
+  const colSpanTotal = 19; // All 14 headline groups (19 physical columns incl. Date) ALWAYS visible!
+
   if (!rows.length) {
     const fallbackMo = data.active_month || data.latest_full_sheet_month || '2026-11';
+    const nextFutDt = (data.timeline_summary && data.timeline_summary.future_upcoming && data.timeline_summary.future_upcoming.next_date) || '';
     const prevDt = data.prev_active_date || (data.timeline_summary && data.timeline_summary.past_completed && data.timeline_summary.past_completed.latest_date) || '2026-11-01';
+    const isLookingAtToday = (data.horizon === 'current' || data.active_date === todayIso);
     return `
-      <div class="card" style="text-align:center;padding:24px;color:var(--muted);">
-        <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:10px;">
-          📋 ${ar ? 'لا توجد حجوزات مسجلة في هذا اليوم / الفلتر المحدد.' : 'No reservations recorded on this specific day/filter.'}
-        </div>
-        <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-emerald" onclick="openFullMonthReservationSheet('${esc(fallbackMo)}')">
-            📗 ${ar ? `افتح شيت شهر ${esc(fallbackMo)} بالكامل (كل الأيام)` : `Open Full ${esc(fallbackMo)} Month Sheet (All Days)`}
-          </button>
-          <button type="button" class="btn btn-primary" onclick="openFullMonthReservationSheet('2026-11')">
-            📅 ${ar ? 'شيت شهر نوفمبر 2026 بالكامل' : 'Open November 2026 Full Month'}
-          </button>
-          ${prevDt ? `
-            <button type="button" class="btn" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(prevDt)}', page:1})">
-              📋 ${ar ? `افتح يوم ${esc(prevDt)}` : `Open Day ${esc(prevDt)}`}
-            </button>
-          ` : ''}
-        </div>
+      <div class="res-sheet-wrap res-freeze-pane">
+        <table class="res-sheet-table res-fit-desktop">
+          ${renderOfficialSheetColumnsTheadHtml(ar)}
+          <tbody>
+            <tr>
+              <td colspan="${colSpanTotal}" style="text-align:center;padding:28px 16px;">
+                <div style="font-size:14.5px;font-weight:900;color:var(--text);margin-bottom:8px;">
+                  ${isLookingAtToday
+                    ? `🟢 ${ar ? `رحلات اليوم (${esc(todayIso)}): لا توجد رحلات مسجلة بتاريخ اليوم حتى الآن.` : `Today's Trips (${esc(todayIso)}): No trips scheduled for today yet.`}`
+                    : `📋 ${ar ? 'لا توجد حجوزات مسجلة في هذا اليوم / الفلتر المحدد.' : 'No reservations recorded on this specific day/filter.'}`}
+                </div>
+                <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                  ${hasPerm('sales.create_voucher') ? `
+                    <button type="button" class="btn btn-primary" onclick="STATE.activeTab='new_voucher';renderApp();">
+                      ➕ ${ar ? 'إضافة حجز جديد لليوم' : 'Add New Booking for Today'}
+                    </button>
+                  ` : ''}
+                  <button type="button" class="btn btn-amber" onclick="STATE.resCalendarOpen=true;renderApp();">
+                    📅 ${ar ? 'اختر أي تاريخ من تقويم الحجوزات' : 'Pick Any Date from Reservations Calendar'}
+                  </button>
+                  ${nextFutDt ? `
+                    <button type="button" class="btn" style="border-color:#38bdf8;color:#7dd3fc;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(nextFutDt)}', page:1})">
+                      🔵 ${ar ? `أقرب رحلة قادمة (${esc(nextFutDt)})` : `Next Upcoming Trip (${esc(nextFutDt)})`}
+                    </button>
+                  ` : ''}
+                  <button type="button" class="btn btn-emerald" onclick="openFullMonthReservationSheet('${esc(fallbackMo)}')">
+                    📗 ${ar ? `شيت شهر ${esc(fallbackMo)} بالكامل` : `Open Full ${esc(fallbackMo)} Month Sheet`}
+                  </button>
+                  ${prevDt ? `
+                    <button type="button" class="btn" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(prevDt)}', page:1})">
+                      📋 ${ar ? `افتح يوم ${esc(prevDt)}` : `Open Day ${esc(prevDt)}`}
+                    </button>
+                  ` : ''}
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     `;
   }
-  const showDateCol = !(data.horizon === 'day_sheet' || data.horizon === 'current');
-  const useSectionBanners = (data.horizon === 'day_sheet' || data.horizon === 'current') && (data.sections_grouped || []).length > 0;
-  const useDayBanners = data.horizon === 'month_sheet' && (data.days_grouped || []).length > 0;
-  const colSpanTotal = showDateCol ? 19 : 18;
+
+  const isSingleDayHorizon = (data.horizon === 'day_sheet' || data.horizon === 'current');
+  const useSectionBanners = isSingleDayHorizon && (data.sections_grouped || []).length > 0;
+  const useDayBanners = !isSingleDayHorizon && (data.days_grouped || []).length > 0;
+
   const numCell = (val, cls = '') => {
     const n = Number(val || 0);
-    return n > 0 ? `<td class="c-center ${cls}"><b>${n}</b></td>` : `<td class="c-zero">·</td>`;
+    return n > 0 ? `<td class="c-center col-num-mini ${cls}"><b>${n}</b></td>` : `<td class="c-zero col-num-mini">·</td>`;
   };
 
-  const renderTr = (v) => {
+  const renderTr = (v, dayGroupIso = '') => {
     const rowCls = v.row_style === 'CANCELLED'
       ? 'res-row-cancelled'
       : (v.row_style === 'AWAITING_CONFIRM'
@@ -5677,59 +6165,74 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
     const roomTitle = v.guest_name && v.guest_name !== v.room_no
       ? `${v.room_no ? '#' + v.room_no + ' · ' : ''}${v.guest_name}`
       : (v.room_no || v.guest_name || '—');
+    const isCollapsed = dayGroupIso && STATE.collapsedResDates && STATE.collapsedResDates[dayGroupIso];
+    const rowStyle = `${isCollapsed ? 'display:none;' : ''}${isUnver ? 'background:rgba(245,158,11,0.11);' : ''}`;
     return `
-      <tr class="${rowCls}" style="${isUnver ? 'background:rgba(245,158,11,0.11);' : ''}">
+      <tr class="${rowCls}" ${dayGroupIso ? `data-res-day-row="${esc(dayGroupIso)}"` : ''} style="${rowStyle}">
         <td style="font-weight:900;white-space:nowrap;color:${v.row_style === 'CANCELLED' ? '#fca5a5' : 'var(--cyan)'};">
           ${esc(v.voucher_no)}
-          ${v.row_style === 'CANCELLED' ? `<span class="pill" style="padding:0 5px;font-size:9.5px;border-color:#ef4444;color:#fca5a5;">CANCEL</span>` : ''}
+          ${v.row_style === 'CANCELLED' ? `<span class="pill" style="padding:0 4px;font-size:9px;border-color:#ef4444;color:#fca5a5;">CANCEL</span>` : ''}
         </td>
-        ${showDateCol ? `<td style="white-space:nowrap;font-size:11px;"><b>${esc(v.trip_date)}</b>${v.weekday_ar ? `<div style="font-size:9.5px;color:var(--muted);">${esc(v.weekday_ar)}</div>` : ''}</td>` : ''}
+        <td style="white-space:nowrap;font-size:10.5px;" class="c-center">
+          <b>${esc(v.trip_date)}</b>${v.weekday_ar ? `<div style="font-size:9px;color:var(--muted);line-height:1.05;">${esc(v.weekday_ar)}</div>` : ''}
+        </td>
         ${numCell(v.adults)}
         ${numCell(v.children)}
         ${numCell(v.infants)}
-        <td style="font-weight:700;max-width:165px;">${esc(v.hotel_name || '—')}</td>
-        <td style="font-weight:800;color:#fff;max-width:180px;">${esc(v.trip_name || '—')}</td>
-        <td style="max-width:140px;font-size:11.5px;">${esc(roomTitle)}</td>
-        <td class="c-center" style="font-weight:800;font-size:11px;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(125,211,252,0.35);" onclick="openNationalityReportModal()" title="${ar ? 'افتح تقرير الجنسيات خلال الفترة' : 'Open Nationality Period Report'}">${esc(v.nat_short || '—')}</td>
-        <td class="c-center" style="font-weight:900;color:#fde68a;white-space:nowrap;">${esc(v.pickup_time || '—')}</td>
+        <td class="col-wrap" style="font-weight:700;max-width:128px;">${esc(v.hotel_name || '—')}</td>
+        <td class="col-wrap" style="font-weight:800;color:#fff;max-width:146px;">${esc(v.trip_name || '—')}</td>
+        <td class="col-wrap" style="max-width:112px;font-size:10.5px;">${esc(roomTitle)}</td>
+        <td class="c-center" style="font-weight:800;font-size:10.5px;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(125,211,252,0.35);" onclick="openNationalityReportModal()" title="${ar ? 'افتح تقرير الجنسيات خلال الفترة' : 'Open Nationality Period Report'}">${esc(v.nat_short || '—')}</td>
+        <td class="c-center" style="font-weight:900;color:#fde68a;white-space:nowrap;">${esc(formatCompactPickupTime(v.pickup_time))}</td>
         ${numCell(v.snork_pax)}
         ${numCell(v.intro1_pax)}
         ${numCell(v.intro2_pax)}
         ${numCell(v.dives_pax)}
         <td class="c-center" style="font-weight:900;white-space:nowrap;color:${isUnver ? '#fbbf24' : (isPaid ? '#34d399' : '#fda4af')};">${esc(restStr)}</td>
-        <td class="c-center" style="font-weight:800;color:#7dd3fc;white-space:nowrap;${v.executor_display && v.executor_display !== '—' ? 'cursor:pointer;text-decoration:underline;' : ''}" ${v.executor_display && v.executor_display !== '—' ? `onclick="openExecutorLedgerModal('${esc(v.executor_display)}')" title="${ar ? 'افتح كشف وشيت هذا المركب / المنفذ' : 'Open Executor Sheet & Financial Ledger'}"` : ''}>${esc(v.executor_display || '—')}</td>
-        <td class="c-center" style="font-weight:800;white-space:nowrap;">${esc(v.sales_display || '—')}</td>
-        <td style="font-size:11px;color:${isUnver ? '#fbbf24;font-weight:800' : '#fde68a'};max-width:190px;">${esc(v.notes_sheet_display || '—')}</td>
-        <td style="white-space:nowrap;"><div style="display:flex;gap:3px;flex-wrap:nowrap;">${renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust)}</div></td>
+        <td class="c-center col-wrap" style="font-weight:800;color:#7dd3fc;max-width:94px;${v.executor_display && v.executor_display !== '—' ? 'cursor:pointer;text-decoration:underline;' : ''}" ${v.executor_display && v.executor_display !== '—' ? `onclick="openExecutorLedgerModal('${esc(v.executor_display)}')" title="${ar ? 'افتح كشف وشيت هذا المركب / المنفذ' : 'Open Executor Sheet & Financial Ledger'}"` : ''}>${esc(v.executor_display || '—')}</td>
+        <td class="c-center col-wrap" style="font-weight:800;max-width:74px;">${esc(v.sales_display || '—')}</td>
+        <td class="col-wrap" style="font-size:10.5px;color:${isUnver ? '#fbbf24;font-weight:800' : '#fde68a'};max-width:136px;">${esc(v.notes_sheet_display || '—')}</td>
+        <td style="white-space:nowrap;"><div class="row-act-wrap" style="display:flex;gap:2px;flex-wrap:wrap;justify-content:center;">${renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust)}</div></td>
       </tr>
     `;
   };
 
   let tbodyHtml = '';
   if (useDayBanners) {
-    tbodyHtml = (data.days_grouped || []).map((dy) => `
-      <tr class="res-sec-banner">
-        <td colspan="${colSpanTotal}">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span style="font-size:12.5px;font-weight:900;">
-              📅 DATE : ${esc(dy.date)} ${dy.weekday_ar ? `— ${esc(dy.weekday_ar)}` : ''}
-            </span>
-            <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:#e0f2fe;">
-              <span>
-                <b>${fmt(dy.active_count)}</b> ${ar ? 'حجز نشط' : 'Active'}${dy.cancel_count > 0 ? ` (${dy.cancel_count} ${ar ? 'ملغي' : 'Cancel'})` : ''}
-                • PAX: <b>${dy.adl} Adl + ${dy.ch} CH + ${dy.inf} Inf = ${dy.total_pax}</b>
-                ${(dy.snk + dy.intro1 + dy.intro2 + dy.diver) > 0 ? ` • 🤿 Snk:${dy.snk} | 1-Int:${dy.intro1} | 2-Int:${dy.intro2} | Div:${dy.diver}` : ''}
-                ${Number(dy.rest_egp || 0) > 0.5 ? ` • Rest: <b>${fmt(dy.rest_egp)} LE</b>` : ''}
+    tbodyHtml = (data.days_grouped || []).map((dy) => {
+      const isCollapsed = Boolean(STATE.collapsedResDates && STATE.collapsedResDates[dy.date]);
+      const isTodayDate = dy.date === todayIso;
+      const rowCnt = (dy.rows || []).length;
+      return `
+        <tr class="res-sec-banner ${isTodayDate ? 'is-today-banner' : ''}" id="res-day-banner-${esc(dy.date)}">
+          <td colspan="${colSpanTotal}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;" onclick="toggleResDateCollapse('${esc(dy.date)}')">
+                <button type="button" id="res-collapse-btn-${esc(dy.date)}" data-cnt="${rowCnt}" class="res-date-collapse-btn" onclick="event.stopPropagation();toggleResDateCollapse('${esc(dy.date)}')">
+                  ${isCollapsed ? `▶ ${ar ? `عرض (${rowCnt})` : `Expand (${rowCnt})`}` : `▼ ${ar ? 'طي اليوم' : 'Collapse'}`}
+                </button>
+                <span style="font-size:12.5px;font-weight:900;">
+                  📅 DATE : ${esc(dy.date)} ${dy.weekday_ar ? `— ${esc(dy.weekday_ar)}` : ''}
+                </span>
+                ${isTodayDate ? `<span class="pill" style="background:#10b981;color:#041322;border:none;font-weight:900;">🟢 ${ar ? 'رحلات اليوم (TODAY)' : 'TODAY'}</span>` : ''}
+              </div>
+              <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:#e0f2fe;">
+                <span>
+                  <b>${fmt(dy.active_count)}</b> ${ar ? 'حجز نشط' : 'Active'}${dy.cancel_count > 0 ? ` (${dy.cancel_count} ${ar ? 'ملغي' : 'Cancel'})` : ''}
+                  • PAX: <b>${dy.adl} Adl + ${dy.ch} CH + ${dy.inf} Inf = ${dy.total_pax}</b>
+                  ${(dy.snk + dy.intro1 + dy.intro2 + dy.diver) > 0 ? ` • 🤿 Snk:${dy.snk} | 1-Int:${dy.intro1} | 2-Int:${dy.intro2} | Div:${dy.diver}` : ''}
+                  ${Number(dy.rest_egp || 0) > 0.5 ? ` • Rest: <b>${fmt(dy.rest_egp)} LE</b>` : ''}
+                </span>
+                <button type="button" class="btn btn-emerald" style="padding:2px 8px;font-size:10.5px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(dy.date)}', page:1})">
+                  📋 ${ar ? 'فتح شيت اليوم منفرداً' : 'Open Day Sheet'}
+                </button>
               </span>
-              <button type="button" class="btn btn-emerald" style="padding:2px 8px;font-size:10.5px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(dy.date)}', page:1})">
-                📋 ${ar ? 'فتح شيت اليوم منفرداً' : 'Open Day Sheet'}
-              </button>
-            </span>
-          </div>
-        </td>
-      </tr>
-      ${(dy.rows || []).map(renderTr).join('')}
-    `).join('');
+            </div>
+          </td>
+        </tr>
+        ${(dy.rows || []).map((r) => renderTr(r, dy.date)).join('')}
+      `;
+    }).join('');
   } else if (useSectionBanners) {
     tbodyHtml = (data.sections_grouped || []).map((sec) => `
       <tr class="res-sec-banner">
@@ -5744,55 +6247,29 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
           </div>
         </td>
       </tr>
-      ${(sec.rows || []).map(renderTr).join('')}
+      ${(sec.rows || []).map((r) => renderTr(r, '')).join('')}
     `).join('');
   } else {
-    tbodyHtml = rows.map(renderTr).join('');
+    tbodyHtml = rows.map((r) => renderTr(r, '')).join('');
   }
 
   const tot = data.sheet_totals || {};
   return `
-    <div class="res-sheet-wrap">
-      <table class="res-sheet-table">
-        <thead>
-          <tr>
-            <th rowspan="2">Vou</th>
-            ${showDateCol ? `<th rowspan="2">${ar ? 'التاريخ' : 'Date'}</th>` : ''}
-            <th colspan="3" class="grp-pax">PAX (${ar ? 'الأفراد' : 'Guests'})</th>
-            <th rowspan="2">Hotel (${ar ? 'الفندق' : 'Resort'})</th>
-            <th rowspan="2">Trip (${ar ? 'الرحلة' : 'Program'})</th>
-            <th rowspan="2">Room (${ar ? 'الغرفة / الضيف' : 'Room / Guest'})</th>
-            <th rowspan="2">Nat</th>
-            <th rowspan="2">Pick Up</th>
-            <th colspan="4" class="grp-act">Activity (${ar ? 'توزيع الأنشطة البحرية' : 'Water Breakdown'})</th>
-            <th rowspan="2">Rest (${ar ? 'الباقي' : 'Balance'})</th>
-            <th rowspan="2">EXCUTER (${ar ? 'المركب/المنفذ' : 'Boat/Vendor'})</th>
-            <th rowspan="2">Sales (${ar ? 'البائع' : 'Seller'})</th>
-            <th rowspan="2">NOTS (${ar ? 'مدفوع/ملاحظات' : 'Paid/Notes'})</th>
-            <th rowspan="2">${ar ? 'إجراء' : 'Actions'}</th>
-          </tr>
-          <tr>
-            <th class="grp-pax">Adl</th>
-            <th class="grp-pax">CH</th>
-            <th class="grp-pax">Inf</th>
-            <th class="grp-act">Snk</th>
-            <th class="grp-act">1 Intro</th>
-            <th class="grp-act">2 Intro</th>
-            <th class="grp-act">Diver</th>
-          </tr>
-        </thead>
+    <div class="res-sheet-wrap res-freeze-pane">
+      <table class="res-sheet-table res-fit-desktop">
+        ${renderOfficialSheetColumnsTheadHtml(ar)}
         <tbody>${tbodyHtml}</tbody>
         <tfoot>
           <tr style="background:#071c33;font-weight:900;color:#fff;">
-            <td colspan="${showDateCol ? 2 : 1}">${ar ? 'الإجمالي النشط' : 'ACTIVE TOTAL'} (${fmt(tot.active_vouchers)})</td>
-            <td class="c-center" style="color:#7dd3fc;">${fmt(tot.adl)}</td>
-            <td class="c-center" style="color:#7dd3fc;">${fmt(tot.ch)}</td>
-            <td class="c-center" style="color:#7dd3fc;">${fmt(tot.inf)}</td>
+            <td colspan="2">${ar ? 'الإجمالي النشط' : 'ACTIVE TOTAL'} (${fmt(tot.active_vouchers)})</td>
+            <td class="c-center col-num-mini" style="color:#7dd3fc;">${fmt(tot.adl)}</td>
+            <td class="c-center col-num-mini" style="color:#7dd3fc;">${fmt(tot.ch)}</td>
+            <td class="c-center col-num-mini" style="color:#7dd3fc;">${fmt(tot.inf)}</td>
             <td colspan="5" style="color:#fde68a;">👨‍👩‍👧 Total Active PAX: ${fmt(tot.total_pax)} ${tot.cancelled_vouchers > 0 ? `• (${fmt(tot.cancelled_vouchers)} Cancelled excluded)` : ''}</td>
-            <td class="c-center" style="color:#6ee7b7;">${fmt(tot.snk)}</td>
-            <td class="c-center" style="color:#6ee7b7;">${fmt(tot.intro1)}</td>
-            <td class="c-center" style="color:#6ee7b7;">${fmt(tot.intro2)}</td>
-            <td class="c-center" style="color:#6ee7b7;">${fmt(tot.diver)}</td>
+            <td class="c-center col-num-mini" style="color:#6ee7b7;">${fmt(tot.snk)}</td>
+            <td class="c-center col-num-mini" style="color:#6ee7b7;">${fmt(tot.intro1)}</td>
+            <td class="c-center col-num-mini" style="color:#6ee7b7;">${fmt(tot.intro2)}</td>
+            <td class="c-center col-num-mini" style="color:#6ee7b7;">${fmt(tot.diver)}</td>
             <td class="c-center neg">${fmt(tot.rest_egp)} LE</td>
             <td colspan="4" style="color:#a7f3d0;">✅ ${ar ? 'مؤكد بالخزينة:' : 'Verified Safe:'} ${fmt(tot.verified_paid_egp ?? tot.paid_egp)} LE${Number(tot.unverified_deposit_egp || 0) > 0.5 ? ` • <span style="color:#fbbf24;">⚠️ ${ar ? 'عربون بدون إيصال:' : 'Unverified:'} ${fmt(tot.unverified_deposit_egp)} LE</span>` : ''} • ${ar ? 'إيراد:' : 'Rev:'} ${fmt(tot.rev_egp)} LE</td>
           </tr>
@@ -6184,8 +6661,12 @@ function renderVouchersOps(ar) {
   const past = tl.past_completed || {};
   const tot = data.sheet_totals || {};
   const hz = data.horizon || 'day_sheet';
-  const dispMode = STATE.resDisplayMode === 'auto' ? (sellerOnlyView ? 'cards' : 'table') : STATE.resDisplayMode;
+  const todayIso = cur.date || data.ref_today || '<?= gmdate('Y-m-d') ?>';
+  const isNarrowMobile = (typeof window !== 'undefined' && Number(window.innerWidth || 0) > 0 && Number(window.innerWidth) < 768);
+  const dispMode = STATE.resDisplayMode === 'auto' ? ((sellerOnlyView || isNarrowMobile) ? 'cards' : 'table') : STATE.resDisplayMode;
+  const nextDispMode = dispMode === 'cards' ? 'table' : 'cards';
   const subView = STATE.resSubView || 'sheet';
+  const multiDatesCount = (data.days_grouped || []).length;
 
   const sectionOpts = [
     ['ALL', ar ? 'كل أقسام الشيت' : 'All Sheet Sections'],
@@ -6211,7 +6692,7 @@ function renderVouchersOps(ar) {
   } else if (subView === 'crew') {
     activeSheetBody = renderMarineCrewRosterSheet(data, ar);
   } else if (dispMode === 'cards') {
-    activeSheetBody = renderSheetMobileCardsGrid(data.rows || [], ar, canOpsConfirm, canAdjust);
+    activeSheetBody = renderSheetMobileCardsGrid(data.rows || [], ar, canOpsConfirm, canAdjust, data);
   } else {
     activeSheetBody = renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust);
   }
@@ -6223,6 +6704,7 @@ function renderVouchersOps(ar) {
   const activeMoMeta = monthsSum.find((x) => x.month === activeMo) || { month: activeMo, rows_count: Number(tot.total_rows || 0), days_count: (data.month_days_strip || []).length, pax_count: Number(tot.total_pax || 0) };
   const quickMonths = monthsSum.filter((x) => Number(x.rows_count || 0) >= 10 || x.month === '2026-11' || x.month === '2026-10' || x.month === '2026-12').slice(0, 5);
   const daysStrip = (data.month_days_strip && data.month_days_strip.length) ? data.month_days_strip : (data.recent_dates || []);
+  const activeFiltersCount = (STATE.resSection !== 'ALL' ? 1 : 0) + (STATE.resExecutor !== 'ALL' ? 1 : 0) + (STATE.resState !== 'ALL' ? 1 : 0) + (hz === 'date_range' ? 1 : 0);
 
   return `
     ${sellerOnlyView ? `
@@ -6241,10 +6723,10 @@ function renderVouchersOps(ar) {
         <div style="font-size:11px;color:#a7f3d0;">📅 ${ar ? `كل رحلات الشهر (${fmt(activeMoMeta.days_count || daysStrip.length)} يوم تشغيل)` : `All Month Trips (${fmt(activeMoMeta.days_count || daysStrip.length)} Operating Days)`}</div>
       </button>
 
-      <button type="button" class="res-horizon-card ${hz === 'current' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'current', date:'${esc(cur.date || data.ref_today || '')}', month:'ALL', page:1})">
+      <button type="button" class="res-horizon-card ${hz === 'current' ? 'active' : ''}" onclick="jumpToTodayReservations()">
         <div style="font-size:11.5px;font-weight:900;color:#34d399;">🟢 ${ar ? 'رحلات اليوم (الحالية)' : 'Current / Today Trips'}</div>
         <div style="font-size:20px;font-weight:900;">${fmt(cur.vouchers_count)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(cur.total_pax)} PAX</span></div>
-        <div style="font-size:11px;color:#a7f3d0;">📅 ${esc(cur.date || data.ref_today || '')} • Rest: <b>${fmt(cur.rest_egp)} LE</b></div>
+        <div style="font-size:11px;color:#a7f3d0;">📅 ${esc(todayIso)} • Rest: <b>${fmt(cur.rest_egp)} LE</b></div>
       </button>
 
       <button type="button" class="res-horizon-card ${hz === 'future' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'future', date:'', month:'ALL', page:1})">
@@ -6293,11 +6775,17 @@ function renderVouchersOps(ar) {
       </div>
     ` : ''}
 
-    <!-- Month Workbook Bar, Complete 1..30 Day Strip & Sheet Filters -->
+    <!-- Month Workbook Bar, Today Finder, Interactive Calendar, Date Range & Sheet Filters (ERP v3.15) -->
     <div class="card" style="margin-bottom:10px;padding:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          ${!sellerOnlyView ? `<span class="excel-fx-tag">fx =RESERVATION_SHEET(${esc(hz === 'month_sheet' ? (activeMo + '_ALL_MONTH') : (data.active_date || hz))})</span>` : ''}
+          ${!sellerOnlyView ? `<span class="excel-fx-tag">fx =RESERVATION_SHEET(${esc(hz === 'month_sheet' ? (activeMo + '_ALL_MONTH') : (hz === 'date_range' ? ((data.date_from || '') + '..' + (data.date_to || '')) : (data.active_date || hz)))})</span>` : ''}
+          <button type="button" class="btn ${hz === 'current' || data.active_date === todayIso ? 'btn-emerald' : ''}" style="padding:6px 11px;font-size:12px;font-weight:900;border-color:rgba(16,185,129,0.6);" onclick="jumpToTodayReservations()">
+            🟢 ${ar ? `رحلات اليوم (${esc(todayIso.slice(5))})` : `Today Trips (${esc(todayIso.slice(5))})`} [${fmt(cur.vouchers_count || 0)}]
+          </button>
+          <button type="button" class="btn ${STATE.resCalendarOpen ? 'btn-primary' : ''}" style="padding:6px 11px;font-size:12px;font-weight:900;border-color:rgba(0,210,255,0.55);" onclick="STATE.resCalendarOpen=!STATE.resCalendarOpen;renderApp();">
+            📅 ${ar ? 'تقويم الحجوزات' : 'Calendar'} ${STATE.resCalendarOpen ? '▴' : '▾'}
+          </button>
           ${monthsSum.length ? `
             <select style="width:auto;padding:6px 10px;font-weight:900;border-color:rgba(16,185,129,0.55);" onchange="if(this.value==='ALL'){reloadReservationsSheet({horizon:'all',month:'ALL',date:'',page:1});}else{openFullMonthReservationSheet(this.value);}">
               <option value="ALL" ${hz === 'all' && STATE.resMonth === 'ALL' ? 'selected' : ''}>📅 ${ar ? 'كل الشهور' : 'All Months'}</option>
@@ -6309,26 +6797,39 @@ function renderVouchersOps(ar) {
               📗 ${esc(qm.month)} ${ar ? 'كل الشهر' : 'Full Month'}${qm.rows_count ? ` (${fmt(qm.rows_count)})` : ''}
             </button>
           `).join('')}
-          ${data.prev_active_date ? `<button type="button" class="btn" style="padding:6px 10px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.prev_active_date)}', page:1})">◀ ${ar ? 'السابق' : 'Prev'} (${esc(data.prev_active_date.slice(5))})</button>` : ''}
-          <input type="date" value="${esc(data.active_date || '')}" style="width:auto;padding:6px 10px;font-weight:800;" onchange="if(this.value)reloadReservationsSheet({horizon:'day_sheet', date:this.value, page:1})">
-          ${data.next_active_date ? `<button type="button" class="btn" style="padding:6px 10px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.next_active_date)}', page:1})">${ar ? 'التالي' : 'Next'} (${esc(data.next_active_date.slice(5))}) ▶</button>` : ''}
-          <button type="button" class="btn ${hz === 'all' ? 'btn-primary' : ''}" style="padding:6px 10px;" onclick="reloadReservationsSheet({horizon:'all', month:'ALL', date:'', page:1})">🗂️ ${ar ? 'كل التواريخ' : 'All Dates'}</button>
+          ${data.prev_active_date ? `<button type="button" class="btn" style="padding:6px 9px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.prev_active_date)}', page:1})">◀ ${ar ? 'السابق' : 'Prev'} (${esc(data.prev_active_date.slice(5))})</button>` : ''}
+          <input type="date" aria-label="${ar ? 'اختر تاريخ الرحلات' : 'Jump to Date'}" value="${esc(data.active_date || '')}" style="width:auto;padding:6px 10px;font-weight:800;" onchange="if(this.value)reloadReservationsSheet({horizon:'day_sheet', date:this.value, page:1})">
+          ${data.next_active_date ? `<button type="button" class="btn" style="padding:6px 9px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.next_active_date)}', page:1})">${ar ? 'التالي' : 'Next'} (${esc(data.next_active_date.slice(5))}) ▶</button>` : ''}
+          <button type="button" class="btn ${hz === 'all' ? 'btn-primary' : ''}" style="padding:6px 9px;" onclick="reloadReservationsSheet({horizon:'all', month:'ALL', date:'', page:1})">🗂️ ${ar ? 'كل التواريخ' : 'All Dates'}</button>
         </div>
 
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          ${sellerOnlyView ? `
-            <button type="button" class="btn ${dispMode === 'cards' ? 'btn-amber' : ''}" onclick="STATE.resSubView='sheet';STATE.resDisplayMode=(STATE.resDisplayMode==='cards'?'table':'cards');renderApp();">📱 ${ar ? 'بطاقات / جدول' : 'Cards / Sheet'}</button>
+          ${multiDatesCount > 1 ? `
+            <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="collapseAllResDates(true)" title="${ar ? 'طي جميع التواريخ لسهولة الوصول لأي يوم' : 'Collapse all dates to scan days quickly'}">📁 ${ar ? 'طي التواريخ' : 'Collapse Dates'}</button>
+            <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="collapseAllResDates(false)" title="${ar ? 'فتح جميع التواريخ' : 'Expand all dates'}">📂 ${ar ? 'فتح التواريخ' : 'Expand Dates'}</button>
           ` : ''}
-          <button type="button" class="btn btn-emerald" onclick="exportCurrentResSheetCsv()">⬇️ ${ar ? 'تصدير الشيت Excel/CSV' : 'Export Sheet CSV'}</button>
-          ${hasPerm('sales.create_voucher') ? `<button type="button" class="btn btn-primary" onclick="STATE.activeTab='${sellerOnlyView ? 'seller_pitch' : 'new_voucher'}';renderApp();">➕ ${ar ? 'حجز جديد' : 'New Booking'}</button>` : ''}
+          <button type="button" class="btn ${dispMode === 'cards' ? 'btn-amber' : ''}" style="padding:5px 10px;font-size:11.5px;font-weight:800;" onclick="STATE.resSubView='sheet';STATE.resDisplayMode='${nextDispMode}';renderApp();">
+            ${dispMode === 'cards' ? `📋 ${ar ? 'عرض الجدول' : 'Sheet View'}` : `📱 ${ar ? 'بطاقات موبايل' : 'Mobile Cards'}`}
+          </button>
+          <button type="button" class="btn ${STATE.resFocusSheet ? 'btn-primary' : ''} desktop-only-inline" style="padding:5px 10px;font-size:11.5px;font-weight:800;" onclick="toggleResFocusSheet()" title="${ar ? 'عرض الشيت بملء الشاشة على الكمبيوتر' : 'Fit full-screen sheet mode on desktop'}">
+            🖥️ ${STATE.resFocusSheet ? (ar ? 'وضع عادي' : 'Exit Focus') : (ar ? 'ملء الشاشة' : 'Full-Screen')}
+          </button>
+          <button type="button" class="btn btn-emerald" style="padding:5px 10px;font-size:11.5px;" onclick="exportCurrentResSheetCsv()">⬇️ ${ar ? 'تصدير Excel/CSV' : 'Export CSV'}</button>
+          ${hasPerm('sales.create_voucher') ? `<button type="button" class="btn btn-primary" style="padding:5px 11px;font-size:11.5px;" onclick="STATE.activeTab='${sellerOnlyView ? 'seller_pitch' : 'new_voucher'}';renderApp();">➕ ${ar ? 'حجز جديد' : 'New Booking'}</button>` : ''}
         </div>
       </div>
+
+      ${STATE.resCalendarOpen ? renderInteractiveResCalendarHtml(data, ar) : ''}
 
       ${daysStrip.length ? `
         <div class="res-date-strip">
           <button type="button" class="res-date-chip ${hz === 'month_sheet' ? 'active' : ''}" style="border-color:rgba(16,185,129,0.55);" onclick="openFullMonthReservationSheet('${esc(activeMo)}')">
             <span>📗 ${ar ? `كل أيام ${esc(activeMo)} بالكامل` : `All ${esc(activeMo)} Days`}</span>
             <span style="font-size:10px;opacity:0.9;">${fmt(activeMoMeta.rows_count || tot.total_rows || 0)} ${ar ? 'حجز' : 'Vou'} • ${fmt(activeMoMeta.pax_count || tot.total_pax || 0)} PAX</span>
+          </button>
+          <button type="button" class="res-date-chip ${hz === 'current' || data.active_date === todayIso ? 'active' : ''}" style="border-color:rgba(52,211,153,0.65);" onclick="jumpToTodayReservations()">
+            <span>🟢 ${ar ? 'اليوم' : 'Today'} (${esc(todayIso.slice(5))})</span>
+            <span style="font-size:10px;opacity:0.9;">${fmt(cur.vouchers_count || 0)} ${ar ? 'حجز' : 'Vou'} • ${fmt(cur.total_pax || 0)} PAX</span>
           </button>
           ${daysStrip.map((d) => {
             const isAct = (hz === 'day_sheet' || hz === 'current') && data.active_date === d.date;
@@ -6343,23 +6844,38 @@ function renderVouchersOps(ar) {
         </div>
       ` : ''}
 
-      <!-- Search, Section, Executor & Status Filters -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:6px;">
-        <input type="search" placeholder="🔍 ${ar ? 'ابحث برقم الفوتشر، الفندق، الرحلة، الغرفة، الضيف، البائع...' : 'Search Vou, Hotel, Trip, Room, Guest, Sales...'}" value="${esc(STATE.resSearch || '')}" onkeydown="if(event.key==='Enter'){reloadReservationsSheet({q:this.value, page:1});}" onchange="reloadReservationsSheet({q:this.value, page:1})">
-        <select onchange="reloadReservationsSheet({section:this.value, page:1})">
-          ${sectionOpts.map(([k, lbl]) => `<option value="${k}" ${STATE.resSection === k ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
-        </select>
-        <select onchange="reloadReservationsSheet({executor:this.value, page:1})">
-          <option value="ALL">${ar ? '🛥️ كل المراكب والمنفذين (EXCUTER)' : '🛥️ All Boats / Executors'}</option>
-          ${(data.available_executors || []).map((ex) => `<option value="${esc(ex)}" ${STATE.resExecutor === ex ? 'selected' : ''}>${esc(ex)}</option>`).join('')}
-        </select>
-        <select onchange="reloadReservationsSheet({state:this.value, page:1})">
-          <option value="ALL" ${STATE.resState === 'ALL' ? 'selected' : ''}>${ar ? 'كل الحالات (شامل الملغي)' : 'All Statuses (incl. Cancel)'}</option>
-          <option value="EXECUTED" ${STATE.resState === 'EXECUTED' ? 'selected' : ''}>✅ ${ar ? 'المنفذ والمؤكد فقط' : 'Active / Executed Only'}</option>
-          <option value="OPEN_REST" ${STATE.resState === 'OPEN_REST' ? 'selected' : ''}>💵 ${ar ? 'عليه باقي للتحصيل (Rest)' : 'Has Open Rest Due'}</option>
-          <option value="UNVERIFIED_DEPOSIT" ${STATE.resState === 'UNVERIFIED_DEPOSIT' ? 'selected' : ''}>⚠️ ${ar ? 'عربون بدون إيصال محاسب' : 'Unverified Deposit (No Receipt)'}</option>
-          <option value="CANCELLED" ${STATE.resState === 'CANCELLED' ? 'selected' : ''}>❌ ${ar ? 'الملغي فقط (CANCEL)' : 'Cancelled Only'}</option>
-        </select>
+      <!-- Instant Search + Mobile Filter Toggle + Collapsible Advanced Filters & Custom Date Range -->
+      <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;">
+        <input type="search" style="flex:1;min-width:210px;" placeholder="🔍 ${ar ? 'ابحث برقم الفوتشر، الفندق، الرحلة، الغرفة، الضيف، البائع...' : 'Search Vou, Hotel, Trip, Room, Guest, Sales...'}" value="${esc(STATE.resSearch || '')}" onkeydown="if(event.key==='Enter'){reloadReservationsSheet({q:this.value, page:1});}" onchange="reloadReservationsSheet({q:this.value, page:1})">
+        <button type="button" class="btn mobile-filter-toggle-btn ${STATE.mobileFiltersOpen || activeFiltersCount > 0 ? 'btn-primary' : ''}" onclick="STATE.mobileFiltersOpen=!STATE.mobileFiltersOpen;renderApp();">
+          ⚙️ ${ar ? 'فلاتر وتاريخ' : 'Filters & Dates'}${activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''} ${STATE.mobileFiltersOpen ? '▴' : '▾'}
+        </button>
+      </div>
+
+      <div class="res-filters-collapsible ${STATE.mobileFiltersOpen || activeFiltersCount > 0 ? '' : 'mob-collapsed'}" style="margin-top:8px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;">
+          <select onchange="reloadReservationsSheet({section:this.value, page:1})">
+            ${sectionOpts.map(([k, lbl]) => `<option value="${k}" ${STATE.resSection === k ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
+          </select>
+          <select onchange="reloadReservationsSheet({executor:this.value, page:1})">
+            <option value="ALL">${ar ? '🛥️ كل المراكب والمنفذين (EXCUTER)' : '🛥️ All Boats / Executors'}</option>
+            ${(data.available_executors || []).map((ex) => `<option value="${esc(ex)}" ${STATE.resExecutor === ex ? 'selected' : ''}>${esc(ex)}</option>`).join('')}
+          </select>
+          <select onchange="reloadReservationsSheet({state:this.value, page:1})">
+            <option value="ALL" ${STATE.resState === 'ALL' ? 'selected' : ''}>${ar ? 'كل الحالات (شامل الملغي)' : 'All Statuses (incl. Cancel)'}</option>
+            <option value="EXECUTED" ${STATE.resState === 'EXECUTED' ? 'selected' : ''}>✅ ${ar ? 'المنفذ والمؤكد فقط' : 'Active / Executed Only'}</option>
+            <option value="OPEN_REST" ${STATE.resState === 'OPEN_REST' ? 'selected' : ''}>💵 ${ar ? 'عليه باقي للتحصيل (Rest)' : 'Has Open Rest Due'}</option>
+            <option value="UNVERIFIED_DEPOSIT" ${STATE.resState === 'UNVERIFIED_DEPOSIT' ? 'selected' : ''}>⚠️ ${ar ? 'عربون بدون إيصال محاسب' : 'Unverified Deposit (No Receipt)'}</option>
+            <option value="CANCELLED" ${STATE.resState === 'CANCELLED' ? 'selected' : ''}>❌ ${ar ? 'الملغي فقط (CANCEL)' : 'Cancelled Only'}</option>
+          </select>
+          <div style="display:flex;align-items:center;gap:4px;grid-column:span 2;min-width:265px;">
+            <span style="font-size:11px;color:var(--muted);font-weight:800;white-space:nowrap;">📅 ${ar ? 'فترة:' : 'Range:'}</span>
+            <input type="date" id="resFilterDateFrom" value="${esc(data.date_from || STATE.resDateFrom || '')}" title="${ar ? 'من تاريخ' : 'From Date'}" style="padding:6px 7px;font-size:11.5px;">
+            <span style="color:var(--muted);font-size:11px;">→</span>
+            <input type="date" id="resFilterDateTo" value="${esc(data.date_to || STATE.resDateTo || '')}" title="${ar ? 'إلى تاريخ' : 'To Date'}" style="padding:6px 7px;font-size:11.5px;">
+            <button type="button" class="btn ${hz === 'date_range' ? 'btn-primary' : ''}" style="padding:6px 9px;font-size:11.5px;white-space:nowrap;" onclick="applyResDateRangeFilter()">🔍 ${ar ? 'عرض' : 'Go'}</button>
+          </div>
+        </div>
       </div>
 
       <!-- Live Sheet Totals Strip matching Excel Top Summary -->
@@ -6395,6 +6911,7 @@ function renderVouchersOps(ar) {
     <div style="margin-top:8px;margin-bottom:8px;">
       ${activeSheetBody}
     </div>
+
 
     ${renderResWorkbookTabsBar(ar, data, sellerOnlyView, subView, dispMode, '')}
 
