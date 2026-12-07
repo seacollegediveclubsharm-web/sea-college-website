@@ -156,6 +156,13 @@ bdi { unicode-bidi: isolate; }
   .page-home main > .section ~ .section,
   .site-footer {
     content-visibility: auto;
+    contain-intrinsic-size: auto 1300px;
+  }
+}
+@media (min-width: 900px) {
+  .page-home main > .section ~ .section ~ .section,
+  .site-footer {
+    content-visibility: auto;
     contain-intrinsic-size: auto 950px;
   }
 }

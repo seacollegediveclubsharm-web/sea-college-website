@@ -1329,11 +1329,15 @@
   /* ---------------- Feature 2: 30-Second Dive / Course Recommender Quiz ---------------- */
   var quizHooks = [];
   $$('[data-dive-quiz]').forEach(function (root) {
-    var cfg = {};
-    try { cfg = JSON.parse(root.getAttribute('data-dive-quiz') || '{}'); } catch (e) { return; }
-    var items = cfg.items || {};
-    var Q = cfg.i18n || {};
-    var R = Q.reasons || {};
+    var cfg = null, items = {}, Q = {}, R = {};
+    function ensureQuizCfg() {
+      if (cfg !== null) { return true; }
+      try { cfg = JSON.parse(root.getAttribute('data-dive-quiz') || '{}'); } catch (e) { cfg = false; return false; }
+      items = cfg.items || {};
+      Q = cfg.i18n || {};
+      R = Q.reasons || {};
+      return true;
+    }
     var ans = {};
     var curStep = 1;
 
@@ -1453,7 +1457,7 @@
     function renderQuizResults() {
       var resBox = $('[data-quiz-results]', root);
       var cardsEl = $('[data-quiz-cards]', root);
-      if (!resBox || resBox.hidden || !cardsEl) { return; }
+      if (!resBox || resBox.hidden || !cardsEl || !ensureQuizCfg()) { return; }
       var recs = recommend();
       cardsEl.innerHTML = '';
       recs.forEach(function (rec, idx) {
