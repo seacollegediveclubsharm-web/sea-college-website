@@ -13,6 +13,9 @@ $page['canonical_path'] = '/';
 $page['title'] = t('meta_home_title');
 $page['description'] = t('meta_home_desc');
 $page['image'] = url('assets/images/hero.jpg');
+if (preg_match('#^/(?:[a-z]{2}/)?r/#i', (string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'))) {
+    $page['noindex'] = true;
+}
 $page['speakable'] = ['.hero h1', '.hero__sub'];
 $page['schema'] = [schema_faq([1, 2, 3, 4, 5, 6])];
 
@@ -34,7 +37,7 @@ require ROOT_DIR . '/includes/header.php';
 <section class="hero hero--media">
   <picture class="hero__pic">
     <source type="image/webp" srcset="<?= e(asset('images/hero-640.webp')) ?> 640w, <?= e(asset('images/hero-1024.webp')) ?> 1024w, <?= e(asset('images/hero-1600.webp')) ?> 1600w" sizes="100vw">
-    <img class="hero__bg" src="<?= e(asset('images/hero.jpg')) ?>" alt="" width="1600" height="960" fetchpriority="high" loading="eager" decoding="async">
+    <img class="hero__bg" src="<?= e(asset('images/hero.jpg')) ?>" alt="<?= e(t('hero_title') . ' — ' . SITE_NAME) ?>" width="1600" height="960" fetchpriority="high" loading="eager" decoding="async">
   </picture>
   <div class="container hero__inner">
     <p class="eyebrow"><?= te('hero_eyebrow') ?></p>

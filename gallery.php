@@ -21,6 +21,8 @@ $page['canonical_path'] = '/gallery';
 $page['title']          = t('meta_gallery_title');
 $page['description']    = t('meta_gallery_desc');
 $page['image']          = url('assets/images/fleet/sea-college-oceano-yacht-01-exterior-nov2026.jpg');
+$page['preload_rel']    = (string) ($galData['collections'][0]['photos'][0]['src'] ?? 'images/fleet/sea-college-oceano-yacht-01-exterior-nov2026.jpg');
+$page['speakable']      = ['.page-hero h1', '.page-hero .hero__sub'];
 $page['breadcrumbs']    = [
     [t('breadcrumb_home'), '/'],
     [t('nav_gallery'), '/gallery'],
@@ -183,10 +185,10 @@ require ROOT_DIR . '/includes/header.php';
         </div>
         <div class="lightbox__foot">
           <div>
-            <h3 class="lightbox__title" data-lb-title dir="auto"></h3>
+            <h3 class="lightbox__title" data-lb-title dir="auto"><?= te('gallery_title') ?></h3>
             <p class="lightbox__cap" data-lb-cap dir="auto"></p>
           </div>
-          <a class="btn btn--primary btn--sm" href="#" data-lb-link></a>
+          <a class="btn btn--primary btn--sm" href="<?= e(page_link('/prices')) ?>" data-lb-link><?= te('cta_view_prices') ?></a>
         </div>
       </div>
     </dialog>

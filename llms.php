@@ -71,7 +71,7 @@ $marketSpecificFacts = [
     'en' => [
         'Location & Boat Run Advantage: Beachfront inside Cyrene Sharm Hotel, Al Montazah (directly facing Straits of Tiran — 15–25 min yacht run to Jackson/Gordon Reefs vs 60–75 min from southern marinas), with on-site <2 m training pool and calm sandy-entry House Reef.',
         'All-Inclusive Boat Trips: Beginner Boat Intro Dives (€70 1 dive / €100 2 dives) and White Island & Ras Mohammed Snorkeling Yacht (€55 adult / €30 child) ALREADY INCLUDE the €5 Marine Park ticket, buffet lunch, soft drinks, gear, and hotel transfers.',
-        'Visa Rule: Free 15-day "Sinai Only" airport stamp covers Straits of Tiran, local reefs, and Dahab; the $25 USD full Egypt Visa is required for Ras Mohammed National Park and SS Thistlegorm.',
+        'Visa Rule: Free 15-day "Sinai Only" airport stamp covers Sharm El Sheikh, Straits of Tiran, Dahab, and Ras Mohammed National Park & White Island; the $25 USD full Egypt Visa is only required offshore for the SS Thistlegorm wreck (Sha’ab Ali) or travel outside South Sinai (Cairo/Luxor).',
     ],
     'ru' => [
         'Русскоязычные инструкторы и учебники: Все брифинги, пробные погружения 1-на-1, курсы PADI (Open Water €400, Advanced €350, Nitrox €145) и электронные учебники PADI eLearning проводятся полностью на русском языке.',

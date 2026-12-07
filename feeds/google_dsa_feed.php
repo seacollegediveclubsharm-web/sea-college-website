@@ -78,6 +78,7 @@ if (!headers_sent()) {
     @header_remove('X-Powered-By');
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: inline; filename="google-dsa-page-feed.csv"');
+    header('X-Robots-Tag: noindex, nofollow');
     header('Cache-Control: public, max-age=300, s-maxage=900');
 }
 

@@ -15,8 +15,8 @@
  *        - `Channel_CPL_&_ROI_Tracker` (Live formula-driven Google Ads vs Meta Ads CPL & ROAS)
  *        - `Meta_Offline_CAPI_Export`
  *   3. Master Marketing & Sales Hub (`15vrkKvIO9dGbIKOOvHy2MtSf7uKViyvSq8PWb4EINMY`):
- *        - Updates live captured leads & Meta Ads Sync Hub row in `01_Executive_KPI_Hub`
- *        - Populates `11_Integrated_Funnel_Dec2026` (3,000 EGP/d Customer Journey & Weekly Dec 2026 Tracker)
+ *        - Protects `01_Executive_KPI_Hub` formulas (`E4:E7`, `F12`)
+ *        - Populates `11_Integrated_Funnel_Dec2026` (4,790 EGP/d = 3,750 Google + 1,040 Meta Customer Journey & Weekly Tracker)
  *
  * Usage:
  *   php docs/meta_ads_sync_hub.php
@@ -490,15 +490,13 @@ echo "=== 4. Updating Master Marketing & Sales Hub (" . SHEET_MASTER_HUB . ") ==
 $masterTabs = sc_gsheets_tabs(SHEET_MASTER_HUB);
 sc_ensure_tab(SHEET_MASTER_HUB, '11_Integrated_Funnel_Dec2026', $masterTabs);
 
-// Update live lead count in 01_Executive_KPI_Hub (E4 & F12) without disturbing any formulas or E2E invariants
+// Protect 01_Executive_KPI_Hub IMPORTRANGE formulas in E4:E7 & F12 — write only 11_Integrated_Funnel_Dec2026
 $totalLiveCrmLeads = max(1, count($crmLeadsGrid) - 1);
-sc_gsheets_write(SHEET_MASTER_HUB, '01_Executive_KPI_Hub!E4:E4', [[(string) $totalLiveCrmLeads]]);
-sc_gsheets_write(SHEET_MASTER_HUB, '01_Executive_KPI_Hub!F12:F12', [[(string) $totalLiveCrmLeads]]);
 
 $funnelRows = [
     ['SEA COLLEGE DIVE CLUB — INTEGRATED GOOGLE ADS + META ADS CUSTOMER JOURNEY & DEC 2026 (+200%) SPRINT PLAN', '', '', '', '', '', '', ''],
-    ['Daily Budget: 3000 EGP/day (2000 EGP Google Ads + 1000 EGP Meta Ads) | Goal: +200% (3x) Leads & Direct Bookings by Dec 31 2026', '', '', '', '', '', '', ''],
-    ['Journey Stage', 'Traveler Mindset', 'Google Ads Role (2000 EGP/d)', 'Meta Ads Role (1000 EGP/d)', 'Website / Landing Experience', 'Conversion Signal Fired', 'Target KPI', 'Owner'],
+    ['Daily Budget: 4,790 EGP/day (3,750 EGP/d Google Ads 8-Lang Pack + 1,040 EGP/d Meta Ads M1–M4) | Unified ERP v3.7 Omnichannel CRM Live | Goal: +200% Direct Bookings', '', '', '', '', '', '', ''],
+    ['Journey Stage', 'Traveler Mindset', 'Google Ads Role (3,750 EGP/d)', 'Meta Ads Role (1,040 EGP/d)', 'Website / Landing Experience', 'Conversion Signal Fired', 'Target KPI', 'Owner'],
     [
         '1. TOF — Discovery & Dreaming (Pre-Trip 14-45d)',
         'Planning Sharm winter sun holiday; browsing Red Sea reels',
@@ -514,7 +512,7 @@ $funnelRows = [
         'Comparing PADI OWD (€400) · Ras Mohammed boat · safety & hidden fees',
         'Exact/Phrase Search (sea college start + Day-8 Parallel Deep RSAs)',
         'M2 In-Sharm 15km Tourists (312 EGP/d: €30 Reef / €100 Yacht + Couples +€45) & M4 GCC VIP Boats (208 EGP/d)',
-        'Deep Course/Tour Pages + Transparent EUR Dive Calculator (#calculator)',
+        'Deep Course/Tour Pages + Transparent EUR Dive Calculator (/prices#calculator)',
         'Meta GoogleAdsVisitor Bridge + AddToCart + _gcl_aw',
         'Avg CPC <= 42 EGP Google | <= 6 EGP Meta',
         'Hossam + Ayman',
@@ -530,68 +528,68 @@ $funnelRows = [
         'Hossam + Lara',
     ],
     [
-        '4. Post-Booking — Pre-Arrival & Revenue Loop',
-        'Booked; arriving in Sharm hotel; sizing gear & Nitrox',
-        'Google_Ads_OCT_Export feeds Paid EUR back into Smart Bidding (tROAS)',
+        '4. Post-Booking — Unified ERP v3.7 Omnichannel CRM & Revenue Loop',
+        'Booked; arriving in Sharm hotel; sizing gear & Nitrox; settling Cashier',
+        'Google_Ads_OCT_Export feeds Cashier SETTLED -> Paid EUR back into Smart Bidding (tROAS)',
         'Meta_Offline_CAPI_Export feeds Paid Purchase EUR back into Advantage+ & excludes 180d Converted Audience',
-        'Digital /check-in Portal + Hotel Pickup Zone Timer + Organic GBP/Tripadvisor Review Link (zero incentives)',
-        'Offline Purchase / Closed_Won EUR in both Google & Meta',
+        'Unified ERP v3.7 Omnichannel CRM (/app + /api/omnichannel-crm) + /check-in Portal + Organic GBP/Tripadvisor Review Link',
+        'Automated Cashier SETTLED -> Paid (Final_Paid_EUR) to Google OCT & Meta CAPI',
         '22%-28% Lead->Paid | Blended ROAS >= 6.0x',
-        'Lara + Center',
+        'Lara + Nadia + Karim',
     ],
     ['', '', '', '', '', '', '', ''],
     ['WEEK-BY-WEEK EXECUTION & MEASUREMENT ROADMAP (NOV 22 – DEC 31 2026)', 'Dates', 'Google Ads Budget & Focus', 'Meta Ads Budget & Focus', 'Target Google Leads & CPL', 'Target Meta Leads & CPL', 'Combined Weekly Leads', 'Status'],
     [
-        'Week 1 — Stabilize & Verify Goals',
+        'Week 1 — Stabilize, Cutover 864 URLs & Deploy ERP v3.7 CRM',
         'Nov 22 – Nov 28',
-        '2000 EGP/d on sea college start (48 Goal/Negative fixes LIVE; verify primary conversions)',
-        '0 EGP/d (PAUSED — Cross-channel audiences & CAPI verified; switch Meta App Live)',
+        '3,750 EGP/d target pack staged (48 Goal/Negative fixes LIVE; 864 clean URLs + GSC fixes live)',
+        '1,040 EGP/d staged (M1 260 + M2 312 + M3 260 + M4 208 EGP/d; CAPI & Catalog verified)',
         '16+ Leads (CPL <= 850 EGP)',
-        '0 (Staged Ready)',
-        '16+ Leads (4+ already live Day 1!)',
-        'IN PROGRESS (Active)',
+        'Staged Ready',
+        '16+ Leads',
+        'Done',
     ],
     [
-        'Week 2 — Launch Integrated Funnel',
+        'Week 2 — Launch Integrated 8-Language Funnel',
         'Nov 29 – Dec 05',
-        '2000 EGP/d: Add Day-7 Parallel Deep-URL RSAs + Top 4 Langs (DE · IT · RU · AR)',
-        '1000 EGP/d: Unpause M1 (Google->Meta Retargeting) + M2 (In-Sharm) + M3 + M4',
-        '22+ Leads (CPL <= 630 EGP)',
-        '14+ Leads (CPL <= 500 EGP)',
-        '36+ Leads (+157% pace)',
-        'Scheduled Nov 29',
+        '3,750 EGP/d: Import 8-Lang Editor CSV Pack + Parallel Deep-URL RSAs (EN · DE · IT · RU · AR · PL · FR · ZH)',
+        '1,040 EGP/d: Unpause M1 (Google->Meta Retargeting 260) + M2 (In-Sharm 312) + M3 (260) + M4 (208)',
+        '28+ Leads (CPL <= 630 EGP)',
+        '15+ Leads (CPL <= 485 EGP)',
+        '43+ Leads (+180% pace)',
+        'In Progress',
     ],
     [
-        'Week 3 — Creative & Query Pruning',
+        'Week 3 — Creative & Search_Terms Query Pruning',
         'Dec 06 – Dec 12',
-        '2000 EGP/d: Prune search terms; shift budget to OWD €400 · Bundles · Ras Mohammed',
-        '1000 EGP/d: Scale winning 9:16 Reels hook (Max 4/Guide vs Couples Yacht)',
-        '26+ Leads (CPL <= 530 EGP)',
-        '18+ Leads (CPL <= 390 EGP)',
-        '44+ Leads (+210% pace)',
-        'Scheduled',
+        '3,750 EGP/d: Prune search terms; shift budget to OWD €400 · Bundles · Ras Mohammed · Tiran Speedboat',
+        '1,040 EGP/d: Scale winning 9:16 Reels hook (Max 4/Guide vs Couples Yacht) from Tab 16',
+        '34+ Leads (CPL <= 530 EGP)',
+        '19+ Leads (CPL <= 385 EGP)',
+        '53+ Leads (+215% pace)',
+        'Not Started Yet',
     ],
     [
-        'Week 4 — Peak Pre-Christmas Surge',
+        'Week 4 — Peak Pre-Christmas Surge & Closed-Loop OCT',
         'Dec 13 – Dec 19',
-        '2000 EGP/d: Activate PL · FR · ZH packs + Offline OCT revenue upload',
-        '1000 EGP/d: Dynamic Catalog Sale Badge test via Master EUR Price Sheet',
-        '30+ Leads (CPL <= 465 EGP)',
-        '22+ Leads (CPL <= 318 EGP)',
-        '52+ Leads (+270% pace)',
-        'Scheduled',
+        '3,750 EGP/d: Optimize PL · FR · ZH packs + ERP v3.7 Cashier Paid -> Google OCT upload',
+        '1,040 EGP/d: Dynamic Catalog 555610010235756 optimization + Meta Offline Purchase CAPI sync',
+        '40+ Leads (CPL <= 465 EGP)',
+        '23+ Leads (CPL <= 315 EGP)',
+        '63+ Leads (+270% pace)',
+        'Not Started Yet',
     ],
     [
         'Week 5-6 — Christmas & New Year Peak Close',
         'Dec 20 – Dec 31',
-        '2000 EGP/d: In-Sharm last-minute Boat DSD €100 + Private Speedboats €150 + VIP Yachts',
-        '1000 EGP/d: Heavy M1 + M2 In-Resort 15km & GCC Holidaymakers',
-        '50+ Leads (12-day peak)',
-        '38+ Leads (12-day peak)',
-        '88+ Peak Leads -> >200% Total Lift!',
-        'Goal Verification Dec 31',
+        '3,750 EGP/d: In-Sharm last-minute Boat DSD €100 + Private Speedboats €150 + VIP Yachts',
+        '1,040 EGP/d: Heavy M1 + M2 In-Resort 15km & GCC Holidaymakers',
+        '65+ Leads (12-day peak)',
+        '40+ Leads (12-day peak)',
+        '105+ Peak Leads -> >200% Total Lift!',
+        'Not Started Yet',
     ],
 ];
 sc_gsheets_write(SHEET_MASTER_HUB, '11_Integrated_Funnel_Dec2026!A1:H' . count($funnelRows), $funnelRows);
 
-echo "All 3 Marketing Google Sheets synced successfully with live Google + Meta metrics!\n";
+echo "All 3 Marketing Google Sheets synced successfully with live Google + Meta metrics (captured leads={$totalLiveCrmLeads})!\n";

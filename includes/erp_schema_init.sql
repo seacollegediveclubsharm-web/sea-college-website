@@ -433,7 +433,7 @@ CREATE TABLE IF NOT EXISTS website_leads_crm (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     event_id TEXT UNIQUE NOT NULL,
     received_at TEXT NOT NULL,
-    lead_type TEXT NOT NULL, -- BOOKING_LEAD, DIVER_CHECKIN, WHATSAPP_CLICK, ADS_SYNC
+    lead_type TEXT NOT NULL,
     lang TEXT NOT NULL DEFAULT 'en',
     guest_name TEXT NOT NULL DEFAULT '',
     phone TEXT NOT NULL DEFAULT '',
@@ -447,7 +447,7 @@ CREATE TABLE IF NOT EXISTS website_leads_crm (
     gear_sizes_json TEXT NOT NULL DEFAULT '{}',
     estimated_eur REAL NOT NULL DEFAULT 0,
     final_paid_eur REAL NOT NULL DEFAULT 0,
-    status TEXT NOT NULL DEFAULT 'NEW', -- NEW, CONTACTED_LARA, VOUCHER_ISSUED, PAID_COMPLETED
+    status TEXT NOT NULL DEFAULT 'NEW',
     gclid TEXT NOT NULL DEFAULT '',
     fbclid TEXT NOT NULL DEFAULT '',
     utm_source TEXT NOT NULL DEFAULT '',
@@ -455,9 +455,115 @@ CREATE TABLE IF NOT EXISTS website_leads_crm (
     assigned_to TEXT NOT NULL DEFAULT 'LARA',
     linked_voucher_no TEXT NOT NULL DEFAULT '',
     seller_username TEXT NOT NULL DEFAULT '',
-    sales_rep_code TEXT NOT NULL DEFAULT ''
+    sales_rep_code TEXT NOT NULL DEFAULT '',
+    online_hub_source TEXT NOT NULL DEFAULT 'WEBSITE_DIRECT',
+    online_seller_account TEXT NOT NULL DEFAULT '',
+    adults INTEGER NOT NULL DEFAULT 1,
+    children INTEGER NOT NULL DEFAULT 0,
+    infants INTEGER NOT NULL DEFAULT 0,
+    paid_deposit_egp REAL NOT NULL DEFAULT 0,
+    rest_due_egp REAL NOT NULL DEFAULT 0,
+    confirmed_at TEXT NOT NULL DEFAULT '',
+    confirmed_by TEXT NOT NULL DEFAULT '',
+    pipeline_stage TEXT NOT NULL DEFAULT 'New',
+    channel TEXT NOT NULL DEFAULT 'WEBSITE_FORM',
+    ttclid TEXT NOT NULL DEFAULT '',
+    msclkid TEXT NOT NULL DEFAULT '',
+    gbraid TEXT NOT NULL DEFAULT '',
+    wbraid TEXT NOT NULL DEFAULT '',
+    fbc TEXT NOT NULL DEFAULT '',
+    fbp TEXT NOT NULL DEFAULT '',
+    utm_medium TEXT NOT NULL DEFAULT '',
+    utm_term TEXT NOT NULL DEFAULT '',
+    utm_content TEXT NOT NULL DEFAULT '',
+    owner_agent TEXT NOT NULL DEFAULT 'lara',
+    sla_due_at TEXT NOT NULL DEFAULT '',
+    last_touch_at TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    thread_id INTEGER NOT NULL DEFAULT 0,
+    oct_synced_at TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_leads_seller ON website_leads_crm(seller_username, received_at);
+CREATE INDEX IF NOT EXISTS idx_leads_stage ON website_leads_crm(pipeline_stage, received_at DESC);
+CREATE INDEX IF NOT EXISTS idx_leads_voucher ON website_leads_crm(linked_voucher_no);
+
+CREATE TABLE IF NOT EXISTS omnichannel_crm_threads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    thread_key TEXT UNIQUE NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    last_message_at TEXT NOT NULL,
+    primary_channel TEXT NOT NULL DEFAULT 'WEBSITE_FORM',
+    channels_json TEXT NOT NULL DEFAULT '["WEBSITE_FORM"]',
+    guest_name TEXT NOT NULL DEFAULT '',
+    phone TEXT NOT NULL DEFAULT '',
+    phone_norm TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    external_sender_id TEXT NOT NULL DEFAULT '',
+    lang TEXT NOT NULL DEFAULT 'en',
+    pipeline_stage TEXT NOT NULL DEFAULT 'New',
+    lead_event_id TEXT NOT NULL DEFAULT '',
+    linked_voucher_no TEXT NOT NULL DEFAULT '',
+    owner_agent TEXT NOT NULL DEFAULT 'lara',
+    seller_username TEXT NOT NULL DEFAULT '',
+    unread_staff_count INTEGER NOT NULL DEFAULT 0,
+    human_muted_until INTEGER NOT NULL DEFAULT 0,
+    last_snippet TEXT NOT NULL DEFAULT '',
+    attribution_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_oct_stage_upd ON omnichannel_crm_threads(pipeline_stage, last_message_at DESC);
+CREATE INDEX IF NOT EXISTS idx_oct_phone ON omnichannel_crm_threads(phone_norm);
+CREATE INDEX IF NOT EXISTS idx_oct_email ON omnichannel_crm_threads(email);
+CREATE INDEX IF NOT EXISTS idx_oct_ext ON omnichannel_crm_threads(external_sender_id);
+CREATE INDEX IF NOT EXISTS idx_oct_lead ON omnichannel_crm_threads(lead_event_id);
+
+CREATE TABLE IF NOT EXISTS omnichannel_crm_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    thread_id INTEGER NOT NULL,
+    external_mid TEXT DEFAULT NULL UNIQUE,
+    created_at TEXT NOT NULL,
+    channel TEXT NOT NULL,
+    direction TEXT NOT NULL DEFAULT 'INBOUND',
+    sender_role TEXT NOT NULL DEFAULT 'GUEST',
+    sender_name TEXT NOT NULL DEFAULT '',
+    lang TEXT NOT NULL DEFAULT 'en',
+    intent TEXT NOT NULL DEFAULT '',
+    body_text TEXT NOT NULL,
+    meta_json TEXT NOT NULL DEFAULT '{}',
+    FOREIGN KEY (thread_id) REFERENCES omnichannel_crm_threads(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_ocm_thread ON omnichannel_crm_messages(thread_id, id ASC);
+
+CREATE TABLE IF NOT EXISTS omnichannel_crm_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    lead_event_id TEXT NOT NULL DEFAULT '',
+    thread_id INTEGER NOT NULL DEFAULT 0,
+    voucher_no TEXT NOT NULL DEFAULT '',
+    event_type TEXT NOT NULL,
+    prev_stage TEXT NOT NULL DEFAULT '',
+    new_stage TEXT NOT NULL DEFAULT '',
+    actor TEXT NOT NULL DEFAULT 'SYSTEM',
+    actor_role TEXT NOT NULL DEFAULT 'SYSTEM',
+    amount_eur REAL NOT NULL DEFAULT 0,
+    details_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_oce_lead ON omnichannel_crm_events(lead_event_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_oce_vo ON omnichannel_crm_events(voucher_no);
+
+CREATE TABLE IF NOT EXISTS ai_agent_api_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    agent_role TEXT NOT NULL,
+    auth_mode TEXT NOT NULL,
+    actor_id TEXT NOT NULL DEFAULT '',
+    http_method TEXT NOT NULL,
+    action TEXT NOT NULL,
+    http_status INTEGER NOT NULL DEFAULT 200,
+    ip_hash TEXT NOT NULL DEFAULT '',
+    summary_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_aaaa_role_ts ON ai_agent_api_audit(agent_role, id DESC);
 CREATE TABLE IF NOT EXISTS journal_entries (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     entry_no TEXT UNIQUE NOT NULL,

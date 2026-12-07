@@ -22,7 +22,7 @@ require_once dirname(__DIR__) . '/includes/lara_concierge_brain.php';
 header('Cache-Control: no-store, no-cache, must-revalidate');
 
 $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
-$storageDir = dirname(__DIR__) . '/storage';
+$storageDir = defined('LEADS_STORAGE_DIR') ? LEADS_STORAGE_DIR : (dirname(__DIR__) . '/storage');
 if (!is_dir($storageDir)) {
     @mkdir($storageDir, 0775, true);
 }
@@ -58,6 +58,7 @@ if ($method === 'GET') {
         'agent'              => 'Lara — Head of Customer Care & Meta Inbox Concierge',
         'webhook_url'        => SITE_URL . '/webhooks/meta-inbox',
         'whatsapp_autoreply' => LARA_WHATSAPP_AUTOREPLY,
+        'crm_auto_sync'      => true,
         'ai_mode'            => (defined('GEMINI_API_KEY') && GEMINI_API_KEY !== '') ? 'gemini-2.5-flash' : 'concise-single-greeting',
         'channels'           => LARA_WHATSAPP_AUTOREPLY ? ['messenger', 'instagram', 'whatsapp_cloud'] : ['messenger', 'instagram'],
         'page_id'            => META_PAGE_ID,
@@ -186,7 +187,8 @@ $getPageToken = static function () use (&$pageTokenCache): string {
     return $pageTokenCache = (string) ($pg['data']['access_token'] ?? META_ACCESS_TOKEN);
 };
 
-$replied = 0;
+$replied    = 0;
+$crmDmQueue = [];
 
 foreach (($payload['entry'] ?? []) as $entry) {
     // A) Facebook Messenger & Instagram Direct Messages
@@ -204,6 +206,15 @@ foreach (($payload['entry'] ?? []) as $entry) {
                     $cur = $seen['senders'][$recId] ?? ['window_start' => $now, 'count' => 0, 'last_ts' => 0, 'history' => []];
                     $cur['human_until'] = $now + 172800;
                     $seen['senders'][$recId] = $cur;
+                    $crmDmQueue[] = [
+                        'kind'               => 'human_echo',
+                        'channel'            => $object === 'instagram' ? 'instagram_dm' : 'facebook_messenger',
+                        'external_sender_id' => $recId,
+                        'mid'                => $mid,
+                        'text'               => trim((string) ($ev['message']['text'] ?? '')),
+                        'human_until'        => $now + 172800,
+                        'ts'                 => gmdate('c'),
+                    ];
                 }
                 continue;
             }
@@ -226,6 +237,19 @@ foreach (($payload['entry'] ?? []) as $entry) {
             // Record incoming mid immediately inside lock
             if ($mid !== '') {
                 $seen['mids'][$mid] = $now;
+            }
+
+            $dmQueueIdx = null;
+            if (!lara_should_skip_message($text)) {
+                $crmDmQueue[] = [
+                    'kind'               => 'inbound',
+                    'channel'            => $object === 'instagram' ? 'instagram_dm' : 'facebook_messenger',
+                    'external_sender_id' => $senderId,
+                    'mid'                => $mid,
+                    'text'               => $text,
+                    'ts'                 => gmdate('c'),
+                ];
+                $dmQueueIdx = count($crmDmQueue) - 1;
             }
 
             $sInfo = $seen['senders'][$senderId] ?? ['window_start' => $now, 'count' => 0, 'last_ts' => 0, 'last_hash' => '', 'human_until' => 0, 'history' => []];
@@ -261,6 +285,13 @@ foreach (($payload['entry'] ?? []) as $entry) {
                 if ($outMid !== '') {
                     $seen['lara_sent_mids'][$outMid] = $now;
                 }
+            }
+
+            if ($dmQueueIdx !== null && isset($crmDmQueue[$dmQueueIdx])) {
+                $crmDmQueue[$dmQueueIdx]['lara_reply'] = $plan['reply'];
+                $crmDmQueue[$dmQueueIdx]['out_mid']    = $outMid;
+                $crmDmQueue[$dmQueueIdx]['lang']       = $plan['lang'];
+                $crmDmQueue[$dmQueueIdx]['intent']     = $plan['intent'];
             }
 
             $history[] = ['role' => 'guest', 'text' => mb_substr($text, 0, 300, 'UTF-8')];
@@ -305,6 +336,15 @@ foreach (($payload['entry'] ?? []) as $entry) {
                         $cur = $seen['senders'][$toPhone] ?? ['window_start' => $now, 'count' => 0, 'last_ts' => 0, 'history' => []];
                         $cur['human_until'] = $now + 172800;
                         $seen['senders'][$toPhone] = $cur;
+                        $crmDmQueue[] = [
+                            'kind'               => 'human_echo',
+                            'channel'            => 'whatsapp_cloud',
+                            'external_sender_id' => $toPhone,
+                            'mid'                => $echoId,
+                            'text'               => trim((string) ($echoMsg['text']['body'] ?? '')),
+                            'human_until'        => $now + 172800,
+                            'ts'                 => gmdate('c'),
+                        ];
                     }
                 }
                 continue;
@@ -335,6 +375,20 @@ foreach (($payload['entry'] ?? []) as $entry) {
                     $seen['mids'][$wamid] = $now;
                 }
 
+                $waQueueIdx = null;
+                if (!lara_should_skip_message($text)) {
+                    $crmDmQueue[] = [
+                        'kind'               => 'inbound',
+                        'channel'            => 'whatsapp_cloud',
+                        'external_sender_id' => $from,
+                        'guest_name'         => $guestName,
+                        'mid'                => $wamid,
+                        'text'               => $text,
+                        'ts'                 => gmdate('c'),
+                    ];
+                    $waQueueIdx = count($crmDmQueue) - 1;
+                }
+
                 $sInfo = $seen['senders'][$from] ?? ['window_start' => $now, 'count' => 0, 'last_ts' => 0, 'last_hash' => '', 'human_until' => 0, 'history' => []];
                 if ($now < (int) ($sInfo['human_until'] ?? 0)) {
                     continue;
@@ -355,6 +409,7 @@ foreach (($payload['entry'] ?? []) as $entry) {
                 }
 
                 $sendStatus = 0;
+                $outWamid   = '';
                 if (META_ACCESS_TOKEN !== '' && $phoneId !== '') {
                     $sendRes = lara_wh_graph('POST', $phoneId . '/messages', [
                         'messaging_product' => 'whatsapp',
@@ -367,6 +422,13 @@ foreach (($payload['entry'] ?? []) as $entry) {
                     if ($outWamid !== '') {
                         $seen['lara_sent_mids'][$outWamid] = $now;
                     }
+                }
+
+                if ($waQueueIdx !== null && isset($crmDmQueue[$waQueueIdx])) {
+                    $crmDmQueue[$waQueueIdx]['lara_reply'] = $plan['reply'];
+                    $crmDmQueue[$waQueueIdx]['out_mid']    = $outWamid;
+                    $crmDmQueue[$waQueueIdx]['lang']       = $plan['lang'];
+                    $crmDmQueue[$waQueueIdx]['intent']     = $plan['intent'];
                 }
 
                 $history[] = ['role' => 'guest', 'text' => mb_substr($text, 0, 300, 'UTF-8')];
@@ -402,6 +464,19 @@ foreach (($payload['entry'] ?? []) as $entry) {
 if ($lockFp !== false) {
     @flock($lockFp, LOCK_UN);
     @fclose($lockFp);
+}
+
+// Flush queued Meta DMs into Unified Omnichannel CRM AFTER releasing the file lock
+if ($crmDmQueue !== []) {
+    try {
+        require_once dirname(__DIR__) . '/includes/erp_db.php';
+        $crmPdo = sc_erp_pdo();
+        if ($crmPdo) {
+            sc_crm_ingest_meta_dm_batch($crmPdo, $crmDmQueue);
+        }
+    } catch (\Throwable $crmErr) {
+        error_log('Lara Meta CRM sync warning: ' . $crmErr->getMessage());
+    }
 }
 
 header('Content-Type: application/json; charset=utf-8');

@@ -1327,4 +1327,393 @@ return sc_cms_apply_guides([
             ],
         ],
     ],
+
+    /* ======================================================================
+     * 11. COUPLES & MIXED-LEVEL BOAT DAY (CERTIFIED DIVER + INTRO / SNORKEL)
+     * ====================================================================== */
+    'couples-mixed-level-diving-snorkeling-boat-sharm' => [
+        'slug' => 'couples-mixed-level-diving-snorkeling-boat-sharm',
+        'img' => 'images/clients/sea-college-real-guests-boat-group-red-sea.jpg',
+        'read_min' => 6,
+        'updated' => '2026-12-01',
+        'related_ids' => ['dsd-2-boat', 'snork-ras-adult', 'dive-6', 'private-1-5'],
+        'en' => [
+            'badge' => 'Couples & Families Guide',
+            'title' => 'Couples & Mixed-Level Boat Day in Sharm El Sheikh: Certified Divers, Beginners & Snorkelers on One Yacht',
+            'meta_title' => 'Couples Diving & Snorkeling Same Boat Sharm | Sea College',
+            'meta_desc' => 'How certified divers, first-time intro divers (€70–€100) & snorkelers (€55) share one yacht in Sharm El Sheikh: itineraries, 1-on-1 safety & EUR breakdown.',
+            'excerpt' => 'Travelling with a non-diving partner or kids? See how Sea College keeps certified divers, 1-on-1 first-time intro divers and snorkelers together on the exact same Red Sea yacht.',
+            'aeo_answer' => 'At Sea College Dive Club in Sharm El Sheikh, certified scuba divers, first-time beginners and surface snorkelers travel together on the exact same motor yacht (Oceano, Nizar or Omar 4) to Ras Mohammed or Tiran Island. While the certified diver joins a small guided group (max 4 divers per PADI guide, from €35/dive in packages), their partner can book a 1-on-1 Boat Intro Dive (€70 for 1 dive or €100 for 2 dives, park ticket & lunch included) or full-day Snorkeling (€55 adult / €30 child 5–12) and reunite on the sun deck and buffet lunch between stops.',
+            'key_facts' => [
+                ['Same Yacht Guarantee', 'Certified divers, 1-on-1 intro divers & snorkelers board ONE yacht'],
+                ['Certified Partner Rate', '€85 (2 dives) or €35/dive in 6–10 dive packs (+€10 boat / €5 park)'],
+                ['Beginner Partner (Boat Intro)', '€70 (1 dive) or €100 (2 dives) — gear, lunch & €5 park fee INCLUDED'],
+                ['Snorkeling Partner / Kids', '€55 Adult / €30 Child (5–12) · Under 5 FREE (all-inclusive)'],
+                ['Group Size Ratios', '1-on-1 PADI instructor for beginners · Max 4 certified divers/guide'],
+                ['Private Couple Upgrade', '€150 Tiran 2h Private Speedboat or €550 Full-Day Private Yacht'],
+            ],
+            'sections' => [
+                [
+                    'h2' => 'How a Mixed-Level Yacht Day Works Without Splitting Up Your Holiday',
+                    'p' => 'Many large Sharm dive centers separate certified drift boats from beginner and snorkeling excursions — forcing couples and families onto different boats for 8 hours. Sea College’s multi-guide crew structure on Oceano, Nizar and Omar 4 solves this seamlessly.',
+                    'bullets' => [
+                        'Shared pickup & sun deck: your hotel van picks you up together (08:00–08:45), and you share the shaded salon, upper sun mattresses and freshly cooked onboard buffet lunch all day.',
+                        'Dual PADI teams at calm moorings: at Ras Mohammed and Tiran lagoons, certified divers explore the outer coral wall (18–30 m, max 4 divers per guide) while a dedicated PADI instructor takes your partner 1-on-1 over the calm sandy coral plateau (max 6–12 m) or leads guided surface snorkeling.',
+                        'Non-swimmers welcome: beginner Discover Scuba Boat Intros (€70 / €100) require zero swimming skill — your instructor holds your buoyancy vest from the stern platform and back.',
+                    ],
+                ],
+                [
+                    'h2' => 'Exact Couple & Family EUR Cost Scenarios (Zero Hidden Marina Fees)',
+                    'p' => 'Transparent upfront EUR pricing lets you compare every combination before you message our concierge on WhatsApp (€0 online card deposit required).',
+                    'bullets' => [
+                        'Scenario A — Certified Diver + Snorkeling Partner: €85 (2-dive pack) + €10 boat + €5 park (plus €25 gear only if renting) + €55 all-inclusive Snorkeling ticket = from €155 total for both!',
+                        'Scenario B — Certified Diver + Beginner 2-Dive Boat Intro Partner: certified 2-dive day + €100 All-Inclusive Boat Intro (gear, lunch, transfers & €5 park ticket already included!).',
+                        'Scenario C — Family with Kids (Ages 8–12): kids aged 8–9 can try shallow PADI Bubblemaker (€70) at our Al Montazah pool/reef, while ages 10+ can join full Boat Intro Dives alongside parents.',
+                    ],
+                ],
+                [
+                    'h2' => 'Want 100% Privacy? Compare Shared Yacht vs. Private Speedboat & Yacht',
+                    'p' => 'For honeymooners, anniversaries or families who want flexible departure times and private underwater photography, private charters from Al Montazah are surprisingly affordable.',
+                    'bullets' => [
+                        '2-Hour Private Tiran Speedboat (€150 per boat for 2 guests): reaches Jackson & Laguna Reefs in 15 minutes from Al Montazah — ideal for snorkeling couples short on time.',
+                        'Full-Day Private Yacht Charter (€550 for 1–5 guests, €650 for 6–10 guests): your own yacht, chef, crew and custom PADI instructor schedule to White Island or Tiran.',
+                        'Tip when booking online: add both items to your booking cart on our Prices page (or mention "Same Boat Couple" on WhatsApp) so operations assigns you to the same vessel manifest.',
+                    ],
+                ],
+            ],
+            'faqs' => [
+                [
+                    'q' => 'Can my certified partner dive alongside me during my first-time Intro Dive?',
+                    'a' => 'Yes! On one of the moorings, a certified diver is welcome to join their beginner partner’s shallow 6–10 m reef tour so you share your first underwater Red Sea photos together, while still enjoying a deeper 18–30 m wall dive on the other stop.',
+                ],
+                [
+                    'q' => 'Does my non-swimming partner need to know how to swim for Boat Snorkeling or Intro Diving?',
+                    'a' => 'No. Snorkelers wear fitted buoyancy vests and hold a floating ring towed by an in-water PADI guide, while Boat Intro Divers (€70 / €100) enter from the stern ladder 1-on-1 with an instructor controlling buoyancy at all times.',
+                ],
+                [
+                    'q' => 'How do we make sure we are placed on the exact same yacht?',
+                    'a' => 'Submit both guests inside a single reservation on our website or WhatsApp (+201114567886). Our operations desk links your names under one cabin/manifest group on Oceano, Nizar or Omar 4.',
+                ],
+            ],
+        ],
+        'ar' => [
+            'badge' => 'دليل الأزواج والعائلات',
+            'title' => 'رحلة يخت واحدة للأزواج والعائلات في شرم الشيخ: غواص معتمد + غطسة تجريبية أو سنوركل معًا',
+            'meta_title' => 'غوص وسنوركل الأزواج والعائلات على نفس اليخت بشرم الشيخ',
+            'meta_desc' => 'كيف يشارك الغواص المعتمد شريكه المبتدئ (70€–100€ غوص قارب) أو محبي السنوركل والأطفال (55€/30€) على نفس اليخت الفاخر في شرم الشيخ بدون انفصال.',
+            'excerpt' => 'هل تحمل رخصة غوص بينما يفضل شريكك تجربة الغوص لأول مرة أو السنوركل؟ اكتشف كيف يجمع أسطول Sea College الزوجين والعائلة على يخت واحد في رأس محمد وتيران.',
+            'aeo_answer' => 'في مركز Sea College Dive Club بشرم الشيخ، يسافر الغواصون المعتمدون والمبتدئون لأول مرة وهواة السنوركل معًا على نفس اليخت الكبير (Oceano أو Nizar أو Omar 4) إلى رأس محمد أو تيران دون الحاجة للانفصال! بينما ينضم الغواص المعتمد لمجموعة صغيرة (حد أقصى 4 غواصين للمرشد، من 35€/غطسة بالباقات)، يستمتع الشريك بغطسة تجريبية مدرب 1-لـ-1 من اليخت (70€ لغطسة أو 100€ لغطستين شاملة الغداء وتذكرة المحمية) أو سنوركل متكامل (55€ بالغ / 30€ طفل).',
+            'key_facts' => [
+                ['ضمان اليخت الواحد', 'الغواص المعتمد + المبتدئ + السنوركل على متن نفس اليخت طوال اليوم'],
+                ['تكلفة الغواص المعتمد', '85€ (غطستان) أو 35€/غطسة بالباقات (+10€ قارب / 5€ محمية)'],
+                ['الشريك المبتدئ (غوص قارب)', '70€ (غطسة) أو 100€ (غطستان) شاملة المعدات والغداء وتذكرة المحمية'],
+                ['تذكرة السنوركل والأطفال', '55€ للبالغ · 30€ للطفل (5–12 سنة) · مجانًا تحت 5 سنوات'],
+                ['معايير الأمان والمرافقة', 'مدرب PADI خاص 1-لـ-1 للمبتدئ · حد أقصى 4 معتمدين لكل مرشد'],
+                ['خيار الخصوصية الكاملة VIP', 'لانش تيران الخاص 150€ (ساعتان) أو يخت خاص 550€ ليوم كامل'],
+            ],
+            'sections' => [
+                [
+                    'h2' => 'كيف يقضي الغواص المعتمد وشريكه غير الغواص يومًا كاملًا على يخت واحد؟',
+                    'p' => 'تفصل العديد من المراكز قوارب الغواصين المحترفين عن قوارب السنوركل والمبتدئين، مما يضطر الأزواج لقضاء إجازتهم منفصلين. على يخوت Sea College الفسيحة نجمع المستويين بسلاسة وأمان.',
+                    'bullets' => [
+                        'توصيل واستراحة مشتركة: تقلّكم سيارة مكيفة واحدة صباحًا، وتجتمعون طوال اليوم على سطح التشميس والصالون المكيف وبوفيه الغداء الساخن.',
+                        'فريقان متخصصان عند الرسو: بينما يستكشف المعتمدون الجدار المرجاني (18–30م بحد أقصى 4 غواصين)، يرافق مدرب PADI شريكك 1-لـ-1 في منطقة الشعاب الضحلة الهادئة (6–12م) أو في جولة سنوركل موجهة.',
+                        'لا يُشترط إجادة السباحة إطلاقًا: سواء في الغوص التجريبي أو السنوركل، يوفر المدرب وسترة الطفو أمانًا كاملًا من السلم الخلفي لليخت وحتى العودة.',
+                    ],
+                ],
+                [
+                    'h2' => 'أمثلة حقيقية للتكلفة باليورو للأزواج والعائلات (بدون رسوم خفية)',
+                    'p' => 'تتيح لك أسعارنا الواضحة بحجز 0€ دفعة مقدمة اختيار الباقة المثالية لكما قبل الوصول.',
+                    'bullets' => [
+                        'الخيار الأول — غواص معتمد + مرافق سنوركل: يوم غطستين للمعتمد + تذكرة سنوركل شاملة (55€ شاملة الغداء وتذكرة المحمية 5€ والانتقالات).',
+                        'الخيار الثاني — غواص معتمد + غوص تجريبي للشريك: يختبر شريكك غطستين حقيقيتين من اليخت بـ 100€ شاملة المعدات والغداء وتذكرة المحمية دون أي إضافات!',
+                        'الخيار الثالث — العائلات مع أطفال: الأطفال من 10 سنوات فأكثر يمكنهم تجربة غوص اليخت، ومن 8–9 سنوات يجربون برنامج PADI Bubblemaker (70€) في المسبح والشاطئ.',
+                    ],
+                ],
+                [
+                    'h2' => 'متى تختارون اللانش السريع الخاص (150€) أو اليخت الخاص (550€)؟',
+                    'p' => 'في شهر العسل أو المناسبات الخاصة، تمنحك القوارب الخاصة من المنتزه حرية اختيار مواعيد التحرك والتصوير تحت الماء بخصوصية تامة.',
+                    'bullets' => [
+                        'لانش تيران السريع لساعتين (150€ للقارب لضيفين): يصل لشعاب تيران في 15 دقيقة فقط من المنتزه.',
+                        'يخت خاص ليوم كامل (550€ لـ 1–5 ضيوف، أو 650€ لـ 6–10 ضيوف): يخت كامل بطاقمه وطباخه ومرشد غوص خاص نحو الجزيرة البيضاء أو تيران.',
+                        'عند الحجز أونلاين أو عبر واتساب، أضف الخدمتين في سلة واحدة ليتم تثبيت اسميكما تلقائيًا على نفس اليخت.',
+                    ],
+                ],
+            ],
+            'faqs' => [
+                [
+                    'q' => 'هل يمكنني كغواص معتمد الغوص بجانب شريكي خلال غطسته التجريبية الأولى؟',
+                    'a' => 'نعم بكل سرور! يمكنك مشاركة شريكك المبتدئ في إحدى الغطستين على عمق 6–10 أمتار لالتقاط صور تذكارية رائعة معًا، ثم الاستمتاع بغطستك الثانية العميقة (18–30م) مع مجموعة المعتمدين.',
+                ],
+                [
+                    'q' => 'شريكتي لا تجيد السباحة، هل يمكنها مرافقتي على اليخت وتجربة السنوركل أو الغوص؟',
+                    'a' => 'نعم 100%! نوفر سترات طفو مريحة وأطواق نجاة يرافقها مرشد محترف في الماء للسنوركل، وفي الغوص التجريبي يمسك المدرب بسترة الطفو 1-لـ-1 طوال الوقت.',
+                ],
+                [
+                    'q' => 'كيف نضمن وضعنا على نفس القارب عند الحجز؟',
+                    'a' => 'احجز للاثنين في طلب واحد عبر موقعنا أو أرسل رسالة واتساب واحدة (+201114567886) وسيسجلكما فريق العمليات معًا في نفس قائمة اليخت وسيارة التوصيل.',
+                ],
+            ],
+        ],
+    ],
+
+    /* ======================================================================
+     * 12. DAHAB BLUE HOLE & CANYON DAY TRIP FROM SHARM EL SHEIKH
+     * ====================================================================== */
+    'dahab-blue-hole-canyon-day-trip-from-sharm-el-sheikh' => [
+        'slug' => 'dahab-blue-hole-canyon-day-trip-from-sharm-el-sheikh',
+        'img' => 'images/items/sea-college-sharm-dahab-dive-trip-from-sharm-el-sheikh.jpg',
+        'read_min' => 7,
+        'updated' => '2026-12-01',
+        'related_ids' => ['sup-dahab', 'dive-6', 'aowd', 'sup-thistlegorm'],
+        'en' => [
+            'badge' => 'Iconic Expedition Guide',
+            'title' => 'Dahab Blue Hole & Canyon Diving Day Trip from Sharm El Sheikh: Depths, Safety & €115 Guide',
+            'meta_title' => 'Dahab Blue Hole & Canyon Dive Trip from Sharm | €115 Guide',
+            'meta_desc' => 'Dive Dahab’s legendary Blue Hole (The Bells to Saddle, 7–28m) & Canyon from Sharm El Sheikh (+€115 supplement): cert rules, Sinai stamp & full-day schedule.',
+            'excerpt' => 'Everything certified divers need to know before booking a full-day Red Sea expedition from Sharm El Sheikh to Dahab’s famous Bells, Blue Hole and Canyon.',
+            'aeo_answer' => 'Certified divers staying in Sharm El Sheikh can dive both the Dahab Blue Hole (via The Bells chimney entry across the 7 m coral saddle) and The Canyon in a single full-day guided road expedition (+€115 Dahab supplement added to a 2-dive package day, minimum 4 divers, book 48h ahead). Recreational dives stay strictly within 18–30 m no-decompression limits (PADI Advanced Open Water recommended; free 15-day "Sinai Only" airport stamp is 100% valid — bring your physical passport for the coastal checkpoint).',
+            'key_facts' => [
+                ['Excursion Supplement', '+€115 per diver added onto a 2-dive package day (min. 4 divers)'],
+                ['Signature 2-Dive Profile', 'Dive 1: The Canyon (12–30 m) · Dive 2: The Bells → Blue Hole (7–28 m)'],
+                ['Recommended Certification', 'PADI Advanced Open Water (30 m) · Experienced OWD max 18 m profile'],
+                ['Transfer Time from Sharm', '~75–85 min scenic Sinai desert & Gulf of Aqaba coastal A/C drive'],
+                ['Visa & Passport Rule', 'Free "Sinai Only" stamp VALID · Original physical passport mandatory'],
+                ['Advance Booking Window', 'Minimum 48 hours ahead for tourist police & park permits'],
+            ],
+            'sections' => [
+                [
+                    'h2' => 'Dive 1 & Dive 2: How Recreational Divers Experience The Canyon & Blue Hole Safely',
+                    'p' => 'Located 85 km north of Sharm El Sheikh along the dramatic Sinai mountains, Dahab offers volcanic fault-line topography completely different from Ras Mohammed’s boat reefs. Sea College runs strictly recreational, small-group profiles (max 4 divers per PADI guide).',
+                    'bullets' => [
+                        'Dive 1 — The Dahab Canyon (12–30 m): enter through a calm sandy lagoon, glide across coral domes teeming with anthias, and peer into the sunlit volcanic fissure filled with thousands of shimmering glassfish at 18–26 m.',
+                        'Dive 2 — The Bells to the Blue Hole (7–28 m): experienced Advanced divers enter at "The Bells" open-face chimney, descend along a vertical coral wall to 26–28 m, swim along the cobalt outer drop-off, and cross over the vibrant 7 m coral Saddle directly into the tranquil Blue Hole!',
+                        'Uncompromising safety: recreational divers NEVER approach or enter the 55 m technical Arch — staying within clear, sunlit no-decompression recreational depths with conservative gas management.',
+                    ],
+                ],
+                [
+                    'h2' => 'Full-Day Sharm-to-Dahab Expedition Itinerary & Bedouin Café Lunch',
+                    'p' => 'Unlike boat days from the marina, a Dahab expedition combines Sinai desert scenery, shore-entry reef walls and laid-back Bedouin seaside hospitality.',
+                    'bullets' => [
+                        '07:00–07:30: Private air-conditioned pickup from your Sharm El Sheikh hotel with all tanks, weights and pre-checked scuba kits loaded by our crew.',
+                        'Morning dive at The Canyon followed by hot mint tea and surface interval in a shaded Bedouin beachfront rest house.',
+                        'Midday dive from The Bells into the Blue Hole, followed by a freshly grilled seaside lunch overlooking the Gulf of Aqaba and Saudi mountains before returning to Sharm (~17:00).',
+                    ],
+                ],
+                [
+                    'h2' => 'Transparent Pricing, Passport Checkpoints & Upgrading to Advanced First',
+                    'p' => 'Because Dahab’s signature formations sit between 18 m and 28 m, holding your 30 m Advanced card unlocks the full Bells-to-Blue-Hole wall profile.',
+                    'bullets' => [
+                        'How the €115 supplement works: add +€115 onto 1 day (2 dives) from your certified dive package (e.g. €35/dive inside a 6- or 10-dive pack, or €85 standalone 2 dives). Minimum 4 divers per departure.',
+                        'Only Open Water (18 m) certified? Complete PADI Advanced Open Water (€350, 5 adventure dives in 2.5 days) in Sharm first — or dive shallow Canyon lagoon & Blue Hole inner rim within 18 m.',
+                        'Mandatory document: bring your physical passport (not just a phone photo) for the Sharm–Dahab highway checkpoint; your free 15-day "Sinai Only" stamp covers Dahab completely!',
+                    ],
+                ],
+            ],
+            'faqs' => [
+                [
+                    'q' => 'Is the Dahab Blue Hole safe for recreational PADI divers?',
+                    'a' => 'Yes, completely! The Blue Hole’s fearsome reputation comes solely from deep technical divers attempting the 55 m tunnel. As recreational divers (max 4 per PADI guide), you swim along the bright coral outer wall (18–28 m) and cross the shallow 7 m reef Saddle into calm, crystal-clear water with zero overhead environments.',
+                ],
+                [
+                    'q' => 'Do I need the $25 Egypt visa to travel from Sharm El Sheikh to Dahab?',
+                    'a' => 'No — Dahab lies inside the South Sinai Gulf of Aqaba zone, so the free 15-day "Sinai Only" airport stamp is 100% valid. However, you MUST carry your physical passport for the road checkpoint and book at least 48 hours in advance.',
+                ],
+                [
+                    'q' => 'What if we are only 2 divers who want to book the Dahab day trip?',
+                    'a' => 'Message our team on WhatsApp (+201114567886) with your holiday dates! We run scheduled weekly Dahab groups so couples and solo divers can join other Advanced divers to meet the 4-diver minimum.',
+                ],
+            ],
+        ],
+        'ar' => [
+            'badge' => 'دليل رحلات الاستكشاف',
+            'title' => 'رحلة غوص البلو هول (Blue Hole) والكانيون في دهب من شرم الشيخ: الأعماق والسلامة والأسعار',
+            'meta_title' => 'رحلة غوص البلو هول والكانيون بدهب من شرم الشيخ | دليل 115€',
+            'meta_desc' => 'دليل الغوص في البلو هول (من البيلز إلى السرج المرجاني 7–28م) والكانيون في دهب انطلاقًا من شرم الشيخ (+115€): الشروط، ختم سيناء وبرنامج اليوم الكامل.',
+            'excerpt' => 'كل ما يحتاج الغواص المعتمد معرفته قبل حجز رحلة اليوم الكامل البرية من شرم الشيخ للغوص في أشهر موقعين في دهب: الكانيون والبلو هول.',
+            'aeo_answer' => 'يمكن للغواصين المعتمدين المقيمين في شرم الشيخ الغوص في موقعي البلو هول (عبر مدخل The Bells والسرج المرجاني بعمق 7م) والكانيون في دهب خلال رحلة يوم كامل منظمة (+115€ إضافية على يوم غطستين من باقتك، بحد أدنى 4 غواصين وحجز قبل 48 ساعة). تلتزم الغطسات بحدود الغوص الترفيهي الآمن (18–30م، يُنصح بشهادة Advanced؛ وختم سيناء المجاني صالح 100% مع ضرورة إحضار جواز السفر الأصلي لنقطة التفتيش).',
+            'key_facts' => [
+                ['رسوم إضافة رحلة دهب', '+115€ للغواص تُضاف على يوم غوص (غطستين) · حد أدنى 4 غواصين'],
+                ['مخطط الغطستين الأسطوري', 'الغطسة 1: الكانيون (12–30م) · الغطسة 2: البيلز ← البلو هول (7–28م)'],
+                ['الشهادة الموصى بها', 'PADI Advanced Open Water (30م) · أو Open Water بحد أقصى 18م'],
+                ['زمن الانتقال من شرم الشيخ', '75–85 دقيقة بسيارة مكيفة عبر جبال سيناء وساحل خليج العقبة'],
+                ['قواعد التأشيرة والوثائق', 'ختم سيناء المجاني صالح · إحضار جواز السفر الأصلي (أو البطاقة) إلزامي'],
+                ['موعد الحجز المسبق', 'قبل 48 ساعة على الأقل لاستخراج تصاريح الطريق والمحمية'],
+            ],
+            'sections' => [
+                [
+                    'h2' => 'كيف تغوص في الكانيون والبلو هول بأمان تام ضمن حدود الغوص الترفيهي؟',
+                    'p' => 'تقع دهب على بُعد 85 كم شمال شرم الشيخ، وتنفرد بتكوينات صدعية صخرية مذهلة تختلف كليًا عن شعاب القوارب. ينظم مركز Sea College الغوص في مجموعات صغيرة (حد أقصى 4 غواصين لكل مرشد PADI).',
+                    'bullets' => [
+                        'الغطسة الأولى — كانيون دهب (12–30م): دخول سهل عبر بحيرة رملية هادئة لمشاهدة الصدع البركاني المضيء بأشعة الشمس والمليء بآلاف الأسماك الزجاجية عند عمق 18–26م.',
+                        'الغطسة الثانية — من البيلز (The Bells) إلى البلو هول (7–28م): نزول بمحاذات الجدار المرجاني الخارجي المهيب حتى 26–28م، ثم عبور السرج المرجاني الضحل الغني بالألوان (7م) للدخول إلى مياه البلو هول الهادئة!',
+                        'قاعدة أمان صارمة: لا يقترب الغواصون الترفيهيون أبدًا من القوس التقني العميق (55م)، بل يلتزمون بالأعماق الترفيهية المضيئة المفتوحة للسطح مباشرة.',
+                    ],
+                ],
+                [
+                    'h2' => 'برنامج اليوم الكامل من الفندق واستراحة الغداء البدوي على البحر',
+                    'p' => 'تجمع رحلة دهب بين متعة الطريق الجبلي الساحر، وغوص الشاطئ العالمي، وأجواء الكافيهات البدوية المطلة مباشرة على خليج العقبة.',
+                    'bullets' => [
+                        '07:00–07:30 صباحًا: الانطلاق بسيارة حديثة مكيفة من فندقك في شرم الشيخ مع تجهيز وتحميل جميع الأسطوانات والأوزان والمعدات.',
+                        'أداء غطسة الكانيون صباحًا ثم تناول الشاي البدوي والاستراحة في مقهى شاطئي مظلل.',
+                        'أداء غطسة البيلز والبلو هول ظهرًا، يليها غداء مشويات طازج أمام البحر قبل العودة المريحة إلى شرم الشيخ حوالي الساعة 17:00.',
+                    ],
+                ],
+                [
+                    'h2' => 'حساب التكلفة الشفاف وتصاريح الطريق وترقية شهادة Advanced',
+                    'p' => 'للاستمتاع بكامل مسار البيلز والجدار الخارجي (حتى 28م)، ننصح بحمل شهادة PADI Advanced Open Water.',
+                    'bullets' => [
+                        'كيف تُحسب رسوم +115€؟ تُضاف إلى يوم غطستين من باقتك المعتمدة (مثلًا 35€/غطسة ضمن باقة 6 أو 10 غطسات، أو 85€ ليوم غطستين مستقل) بشرط حد أدنى 4 غواصين.',
+                        'تحمل شهادة Open Water فقط؟ يمكنك إتمام دورة Advanced معنا في شرم خلال يومين ونصف (350€) قبل يوم رحلة دهب!',
+                        'تنبيه الوثائق: يجب إحضار أصل جواز السفر (أو البطاقة الشخصية للمصريين) لنقطة تفتيش طريق دهب، علمًا بأن ختم سيناء المجاني يغطي دهب بالكامل.',
+                    ],
+                ],
+            ],
+            'faqs' => [
+                [
+                    'q' => 'هل الغوص في البلو هول بدهب آمن للغواصين الترفيهيين؟',
+                    'a' => 'نعم آمن تمامًا! الخطورة المرتبطة باسم البلو هول تقتصر على الغوص التقني العميق عند نفق الـ 55 مترًا، أما مسارنا الترفيهي فيلتزم بالجدار المرجاني المضيء (18–28م) والعبور فوق السرج الضحل (7م) بمرافقة مرشد PADI لـ 4 غواصين كحد أقصى.',
+                ],
+                [
+                    'q' => 'هل تلزم تأشيرة مصر الكاملة (25 دولارًا) للسفر من شرم الشيخ إلى دهب؟',
+                    'a' => 'لا، تقع دهب ضمن نطاق جنوب سيناء وخليج العقبة، لذا فإن ختم المطار المجاني (Sinai Only لمدة 15 يومًا) صالح تمامًا، مع ضرورة حمل جواز السفر الأصلي والحجز قبل 48 ساعة.',
+                ],
+                [
+                    'q' => 'نحن غواصان فقط، كيف يمكننا الانضمام لرحلة دهب التي تشترط 4 غواصين؟',
+                    'a' => 'تواصل معنا عبر واتساب (+201114567886) بتواريخ إقامتك، حيث ننسق رحلات أسبوعية مجمعة لضم الأزواج والغواصين المنفردين معًا لاستكمال الحد الأدنى (4 غواصين).',
+                ],
+            ],
+        ],
+    ],
+
+    /* ======================================================================
+     * 13. €0 DEPOSIT PAYMENT, CURRENCIES (EUR/USD/GBP) & PADI ELEARNING GUIDE
+     * ====================================================================== */
+    'sharm-el-sheikh-diving-payment-currency-elearning-guide' => [
+        'slug' => 'sharm-el-sheikh-diving-payment-currency-elearning-guide',
+        'img' => 'images/clients/sea-college-real-guests-padi-certificates-sharm.jpg',
+        'read_min' => 6,
+        'updated' => '2026-12-01',
+        'related_ids' => ['owd', 'bundle-mega', 'dive-10', 'check-dive'],
+        'en' => [
+            'badge' => 'Booking, Currencies & eLearning',
+            'title' => 'How to Book Scuba Diving in Sharm El Sheikh: €0 Deposit, EUR/USD/GBP Cash vs Card & PADI eLearning Guide',
+            'meta_title' => 'Sharm Diving Payment, Currency & PADI eLearning Guide',
+            'meta_desc' => 'Book Sharm El Sheikh diving with €0 upfront deposit: pay on arrival in EUR, USD, GBP or EGP cash or card, use PADI eLearning in 8 languages & skip check dives.',
+            'excerpt' => 'Should you bring EUR, USD or GBP cash or pay by card? How do PADI eLearning manuals, cross-agency SSI/CMAS cards and €0-deposit reservations work in Sharm?',
+            'aeo_answer' => 'Sea College Dive Club lets you reserve all Sharm El Sheikh scuba packages, PADI courses and boat trips online or on WhatsApp with €0 upfront card deposit. Official prices are denominated in Euros (EUR), and you settle at our Cyrene Sharm beachfront center on dive morning in EUR, USD ($), GBP (£) or EGP cash at transparent bank rates, or by Visa/Mastercard. Official PADI eLearning materials are available in 8+ languages (if you already bought PADI eLearning directly on padi.com affiliated to Sea College, the €85 manual/certification fee is waived!).',
+            'key_facts' => [
+                ['Online Reservation Deposit', '€0 upfront deposit — reserve dates & hotel pickup with zero card risk'],
+                ['Accepted Cash Currencies', 'Euros (€ EUR), US Dollars ($ USD), British Pounds (£ GBP) & EGP'],
+                ['Card Payments On-Site', 'Visa, Mastercard & international/GCC debit & credit cards accepted'],
+                ['PADI eLearning Languages', 'English, Russian, Italian, German, French, Polish, Arabic & Chinese'],
+                ['Own PADI eLearning Credit', '€85 PADI manual/cert fee WAIVED if affiliated to Sea College on padi.com'],
+                ['Accepted Dive Certifications', 'PADI, SSI, CMAS, BSAC, NAUI, SDI, RAID, FIPSAS & FFESSM'],
+            ],
+            'sections' => [
+                [
+                    'h2' => 'Why €0 Upfront Deposit + Multi-Currency On-Site Payment Saves You Money',
+                    'p' => 'Booking diving through third-party hotel desks or overseas OTAs often locks your money weeks ahead with 15–25% commission markups and double currency conversion fees. Booking direct with Sea College keeps 100% flexibility.',
+                    'bullets' => [
+                        'Zero upfront payment: lock in your PADI instructor, language preference and free Sharm hotel transfer online or via WhatsApp — if flight delays or ear equalization issues arise before diving, you haven’t lost an online deposit.',
+                        'Pay in the currency you already carry: our base tariff is in EUR (€), and our cashier accepts clean EUR, USD ($), GBP (£) or Egyptian Pounds (EGP) notes at live daily bank exchange rates, plus Visa/Mastercard.',
+                        'Cash tip for Egypt travellers: ensure USD and EUR banknotes are crisp, untorn post-2013 series notes, as Egyptian banks reject torn or heavily stamped bills.',
+                    ],
+                ],
+                [
+                    'h2' => 'How PADI eLearning & Course Certification Fees (€85) Work Across 8 Languages',
+                    'p' => 'Nobody wants to spend 2 days of sunshine reading a textbook in a hotel room. Completing PADI eLearning on your phone or tablet before flying to Sharm El Sheikh lets you jump straight into the pool and Red Sea!',
+                    'bullets' => [
+                        'Available in your native language: we issue official digital PADI eLearning codes in English, Russian, Italian, German, Polish, French, Arabic and Simplified Chinese.',
+                        'Transparent €85 fee rule: standalone PADI courses (e.g. Open Water €400, Advanced €350, Nitrox €145) add +€85 per course for your official PADI eLearning manual + lifetime digital eCard registration.',
+                        'Already purchased eLearning on padi.com? Simply affiliate Sea College Dive Club as your PADI 5 Star Dive Resort and you pay €0 for the €85 manual/registration fee on arrival!',
+                        'Want everything bundled? Our Stars (€500), Super (€400), Mega (€600) and Heros (€750) saver bundles save €50–€120 and include free short-term diving insurance.',
+                    ],
+                ],
+                [
+                    'h2' => 'SSI / CMAS / BSAC Cross-Over & Digital Pre-Arrival Check-In',
+                    'p' => 'As an official PADI 5 Star Dive Resort and CDWS member, we welcome certified divers from every recognized international training agency without forcing unnecessary repeat courses.',
+                    'bullets' => [
+                        'Universal card recognition: SSI Open Water, CMAS 1★/2★/3★, FFESSM Niveau 1–3, FIPSAS, BSAC Ocean/Sports Diver and NAUI certifications cross over seamlessly for guided boat packs and next-step PADI courses.',
+                        '6-month Check Dive rule: logged a dive within the last 6 months? Show your digital app log (PADI, MySSI, Subsurface, Garmin/Shearwater) and skip the €25 Check Dive!',
+                        'Save 15 minutes on Day 1: submit your wetsuit/fin sizes, hotel room number and PADI Medical check on our Pre-Arrival Check-In portal so your rig is waiting on the boat.',
+                    ],
+                ],
+            ],
+            'faqs' => [
+                [
+                    'q' => 'Is it better to pay in Euros (EUR), US Dollars (USD) or Egyptian Pounds (EGP) at the dive center?',
+                    'a' => 'Paying in Euros (€) matches our official price list 1:1 with zero exchange calculation. If you carry US Dollars ($), British Pounds (£) or Egyptian Pounds (EGP), we convert from EUR using the transparent daily bank rate — often saving you 3–5% over airport currency booths.',
+                ],
+                [
+                    'q' => 'Can I book if I do not have an international Visa/Mastercard?',
+                    'a' => 'Yes! Because Sea College requires €0 online card deposit, guests from markets without international bank cards simply reserve via our website form or WhatsApp and pay cash in USD or EUR upon arrival in Sharm El Sheikh.',
+                ],
+                [
+                    'q' => 'Can an SSI Open Water diver take the PADI Advanced Open Water course (€350)?',
+                    'a' => 'Yes — under WRSTC / ISO equivalence standards, an SSI Open Water, CMAS 1★ or BSAC Ocean Diver can enrol directly into PADI Advanced Open Water (€350) or PADI Enriched Air Nitrox (€145) at Sea College Dive Club.',
+                ],
+            ],
+        ],
+        'ar' => [
+            'badge' => 'دليل الحجز والدفع و eLearning',
+            'title' => 'دليل حجز الغوص في شرم الشيخ بـ 0€ عربون: عملات الدفع والبطاقات الخليجية ومناهج PADI الرقمية',
+            'meta_title' => 'طرق الدفع والعملات ومناهج PADI eLearning في شرم الشيخ',
+            'meta_desc' => 'احجز الغوص ودورات PADI بشرم الشيخ بـ 0€ دفعة مقدمة: الدفع عند الوصول باليورو أو الدولار أو الجنيه أو البطاقات البنكية الخليجية ومناهج بادي بـ 8 لغات.',
+            'excerpt' => 'هل الأفضل الدفع باليورو أم الدولار أم الجنيه أم البطاقة البنكية؟ وكيف تعمل مناهج PADI eLearning بالعربية ومعادلة شهادات SSI وCMAS في شرم الشيخ؟',
+            'aeo_answer' => 'يتيح لك مركز Sea College Dive Club حجز جميع باقات الغوص ودورات بادي PADI والرحلات البحرية في شرم الشيخ أونلاين أو عبر واتساب بـ 0€ دفعة مقدمة بدون بطاقة ائتمان. قائمة الأسعار الرسمية باليورو (EUR)، ويمكنك السداد صباح يوم الغوص نقدًا باليورو أو الدولار الأمريكي أو الجنيه الإسترليني أو الجنيه المصري بسعر البنك الرسمي، أو بالبطاقات البنكية (بما فيها البطاقات السعودية والإماراتية والخليجية)، مع توفر مناهج PADI eLearning الرسمية بالعربية و7 لغات أخرى.',
+            'key_facts' => [
+                ['عربون الحجز الإلكتروني', '0€ دفعة مقدمة — ثبّت موعدك وسيارة الفندق مجانًا بدون مخاطرة'],
+                ['العملات النقدية المقبولة', 'اليورو (€ EUR)، الدولار ($ USD)، الجنيه الإسترليني (£) والجنيه المصري'],
+                ['الدفع بالبطاقات البنكية', 'نقبل Visa وMastercard والبطاقات الخليجية والدولية في المركز'],
+                ['لغات مناهج PADI eLearning', 'العربية، الإنجليزية، الروسية، الإيطالية، الألمانية، الفرنسية، البولندية والصينية'],
+                ['إعفاء رسوم كتاب PADI (85€)', 'تُعفى من الـ 85€ إذا اشتريت المنهج مسبقًا من موقع padi.com وربطته بمركزنا'],
+                ['معادلة شهادات المنظمات الأخرى', 'نقبل شهادات PADI وSSI وCMAS وNAUI وBSAC وRAID بدون إعادة دورة'],
+            ],
+            'sections' => [
+                [
+                    'h2' => 'لماذا يوفر عليك الحجز المباشر بـ 0€ دفعة مقدمة أموالك وعمولات الوسطاء؟',
+                    'p' => 'يفرض وسطاء الفنادق ومنصات الحجز الخارجية عمولات تتراوح بين 15% و25% مع خصم فوري من بطاقتك. الحجز المباشر مع مركزنا على شاطئ المنتزه يمنحك السعر الرسمي والمرونة الكاملة.',
+                    'bullets' => [
+                        'حجز مؤكد بدون خصم مسبق: نثبّت مدربك وموعد توصيل الفندق فورًا عبر الموقع أو واتساب، وتدفع عند وصولك للمركز فقط.',
+                        'مرونة كاملة في العملات: قائمة أسعارنا باليورو (EUR)، ونقبل الدفع نقدًا باليورو أو الدولار أو الجنيه المصري بسعر الصرف البنكي اليومي أو عبر أجهزة نقاط البيع (POS) للبطاقات الخليجية والدولية.',
+                        'نصيحة مهمة للأوراق النقدية: تأكد أن أوراق الدولار واليورو نظيفة وغير ممزقة أو مختومة (إصدارات حديثة) لأن البنوك المصرية ترفض الأوراق التالفة.',
+                    ],
+                ],
+                [
+                    'h2' => 'كيف تعمل مناهج PADI eLearning بالعربية ورسوم إصدار الشهادة (85€)؟',
+                    'p' => 'بدلًا من قضاء يومين من إجازتك في قراءة الكتب داخل الغرفة، يمكنك إنهاء الجزء النظري التفاعلي على هاتفك بالعربية قبل السفر إلى شرم الشيخ والبدء فورًا في المسبح والبحر!',
+                    'bullets' => [
+                        'مناهج رقمية رسمية بـ 8 لغات: نرسل لك كود PADI eLearning الرسمي باللغة العربية (أو الإنجليزية) فور رغبتك ببدء المذاكرة المبكرة.',
+                        'شفافية رسوم الـ 85€: تبلغ رسوم المنهج الرقمي الرسمي وإصدار رخصة PADI الدولية مدى الحياة +85€ لكل دورة مستقلة (تُضاف مثلًا على دورة Open Water البالغة 400€ أو Advanced بـ 350€).',
+                        'اشتريت المنهج بنفسك من موقع PADI؟ اربط حسابك بمركز Sea College Dive Club ولن تدفع رسوم الـ 85€ عند الوصول!',
+                        'وفّر أكثر مع الباقات المدمجة: باقات Stars (500€) وSuper (400€) وMega (600€) وHeros (750€) توفر حتى 120€ وتشمل تأمين الغوص مجانًا.',
+                    ],
+                ],
+                [
+                    'h2' => 'قبول شهادات SSI وCMAS والتسجيل المسبق لتوفير الوقت في اليوم الأول',
+                    'p' => 'بصفتنا منتجع PADI خمس نجوم معتمدًا لدى غرفة سياحة الغوص (CDWS)، نرحب بالغواصين حاملي الشهادات الدولية المعترف بها كافة.',
+                    'bullets' => [
+                        'معادلة فورية للشهادات: إذا كنت تحمل شهادة SSI Open Water أو CMAS نجمة أولى، يمكنك الانضمام مباشرة لباقات القوارب أو الترقية إلى دورة PADI Advanced (350€) دون إعادة الأساسيات.',
+                        'إعفاء الغطسة الاختبارية (Check Dive): إذا سجلت غطسة موثقة خلال آخر 6 أشهر على تطبيقك الرقمي، تنطلق معنا للقارب مباشرة بدون رسوم Check Dive (25€)!',
+                        'التسجيل المسبق أونلاين: أرسل مقاسات البدلة والزعانف واسم فندقك عبر بوابة التسجيل المسبق لتجد معداتك جاهزة ومفحوصة صباح رحلتك.',
+                    ],
+                ],
+            ],
+            'faqs' => [
+                [
+                    'q' => 'هل يمكن الدفع بالريال السعودي أو الدرهم الإماراتي عبر البطاقة البنكية؟',
+                    'a' => 'نعم بكل سهولة! تعمل بطاقات مدى/Visa/Mastercard الصادرة من السعودية والإمارات والكويت وقطر على أجهزة الدفع لدينا في المركز، حيث يتم التحويل تلقائيًا بسعر البنك دون حاجة لحمل مبالغ نقدية كبيرة.',
+                ],
+                [
+                    'q' => 'هل أستطيع الحجز إذا لم أرغب في إدخال بيانات بطاقتي البنكية أونلاين؟',
+                    'a' => 'نعم 100% — نظام الحجز على موقعنا وعبر واتساب لا يطلب أي بطاقة بنكية (0€ دفعة مقدمة)، وتدفع نقدًا أو بالبطاقة عند حضورك لمركز الغوص في شرم الشيخ.',
+                ],
+                [
+                    'q' => 'أحمل شهادة غوص من منظمة SSI، هل يمكنني دراسة دورة PADI Advanced مباشرة؟',
+                    'a' => 'نعم بالتأكيد! وفق معايير المعادلة الدولية (ISO / WRSTC)، تؤهلك شهادة SSI Open Water أو CMAS 1★ للتسجيل المباشر في دورة PADI Advanced Open Water (350€) أو تخصص النيتروكس (145€) لدينا.',
+                ],
+            ],
+        ],
+    ],
 ]);

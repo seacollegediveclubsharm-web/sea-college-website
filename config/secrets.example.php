@@ -36,8 +36,18 @@ return [
     'SMTP_PASS' => '',
     'MAIL_FROM' => 'info@seacollegediveclub.com',
 
-    // 6. Google Sheets Leads & Google Ads OCT CRM Webhook (Sheet 1ItvQGWnrHwnSbyGDoGNtV2CkVwNJXIyU_aaIFxIOGbc)
-    'CRM_WEBHOOK_URL' => 'https://script.google.com/macros/s/AKfycbwu3oBfPJ8394AYuoBTB5FjPO5lTmlJMz-jVxK8BaWJ1-YOX3sSrvFd-YBDQDgUFx3C/exec',
+    // 6. Google Sheets Leads, Google Ads OCT CRM Webhook & Unified Omnichannel CRM API (/api/omnichannel-crm)
+    'CRM_WEBHOOK_URL'      => 'https://script.google.com/macros/s/AKfycbwu3oBfPJ8394AYuoBTB5FjPO5lTmlJMz-jVxK8BaWJ1-YOX3sSrvFd-YBDQDgUFx3C/exec',
+    'CRM_API_SECRET'       => '', // 32+ char master Bearer / X-SC-Agent-Key secret for AI agents & Hub sync
+    'CRM_API_TOKEN_SHA256' => '', // Optional SHA-256 hex hash of master token (alternative to plaintext CRM_API_SECRET)
+    'CRM_AGENT_KEY_LARA'           => '', // Optional role-locked key for lara-customer-care
+    'CRM_AGENT_KEY_HOSSAM'         => '', // Optional role-locked key for hossam-digital-marketer
+    'CRM_AGENT_KEY_AYMAN'          => '', // Optional role-locked key for ayman-website-developer
+    'CRM_AGENT_KEY_KARIM'          => '', // Optional role-locked key for karim-erp-mobile-architect
+    'CRM_AGENT_KEY_NADIA'          => '', // Optional role-locked key for nadia-chief-accountant-auditor
+    'CRM_AGENT_KEY_TAREK'          => '', // Optional role-locked key for tarek-chief-financial-officer
+    'CRM_AGENT_KEY_VIDEO_DIRECTOR' => '', // Optional role-locked key for sea-college-video-director (PII-minimized)
+    'CRM_AGENT_KEY_SALES_TEAM'     => '', // Optional role-locked key for Online Sales Team automation
 
     // 7. SEO & AEO Search Intelligence Sync (php docs/gsc_semrush_sync.php)
     'SEMRUSH_API_KEY'          => '', // Semrush API v3 key for Position Tracking & Domain Organic sync

@@ -8,7 +8,7 @@ declare(strict_types=1);
   <div class="container footer-grid">
     <div class="footer-col footer-col--brand">
       <a class="brand brand--light" href="<?= e(page_link('/')) ?>">
-        <?= sc_picture('images/logo.jpg', '', 48, 48, ['loading' => 'lazy', 'sizes' => '48px']) ?>
+        <?= sc_picture('images/logo.jpg', SITE_NAME, 48, 48, ['loading' => 'lazy', 'sizes' => '48px']) ?>
         <span class="brand__text"><strong>Sea College</strong><small>Dive Club · Sharm</small></span>
       </a>
       <p><?= te('footer_about') ?></p>
@@ -38,7 +38,7 @@ declare(strict_types=1);
         <li><a href="<?= e(page_link('/faq')) ?>"><?= te('footer_faq') ?></a></li>
         <li><a href="<?= e(page_link('/gallery')) ?>"><?= te('nav_gallery') ?></a></li>
         <li><a href="<?= e(page_link('/prices', 'dive-calculator')) ?>"><?= te('calc_jump_chip') ?></a></li>
-        <li><a href="<?= e(page_link('/check-in')) ?>"><?= te('nav_checkin') ?></a></li>
+        <li><a href="<?= e(page_link('/check-in')) ?>" rel="nofollow"><?= te('nav_checkin') ?></a></li>
         <li><a href="<?= e(page_link('/about')) ?>"><?= te('nav_about') ?></a></li>
         <li><a href="<?= e(page_link('/contact')) ?>"><?= te('nav_contact') ?></a></li>
       </ul>

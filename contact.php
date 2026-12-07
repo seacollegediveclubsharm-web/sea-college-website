@@ -13,13 +13,23 @@ $page['title'] = t('meta_contact_title');
 $page['description'] = t('meta_contact_desc');
 $page['image'] = url('assets/images/center/sea-college-dive-club-center-01-entrance-al-montazah-nov2026.jpg');
 $page['breadcrumbs'] = [[t('breadcrumb_home'), '/'], [t('nav_contact'), '/contact']];
-$page['schema'][] = ['@type' => 'ContactPage', 'name' => t('contact_title'), 'about' => ['@id' => SITE_URL . '/#organization']];
+$page['speakable'] = ['.page-hero h1', '.page-hero p'];
+$page['schema'][] = [
+    '@type'      => 'ContactPage',
+    '@id'        => canonical_url() . '#contactpage',
+    'url'        => canonical_url(),
+    'name'       => t('contact_title'),
+    'inLanguage' => LANG,
+    'isPartOf'   => ['@id' => SITE_URL . '/#website'],
+    'about'      => ['@id' => SITE_URL . '/#organization'],
+];
 $sc_map_src = 'https://www.google.com/maps?q=' . rawurlencode(MAPS_EMBED_QUERY) . '&output=embed';
 
 require ROOT_DIR . '/includes/header.php';
 ?>
 <section class="page-hero">
   <div class="container">
+    <?= breadcrumbs_html($page['breadcrumbs'], true) ?>
     <h1><?= te('contact_title') ?></h1>
     <p><?= te('contact_sub') ?></p>
   </div>

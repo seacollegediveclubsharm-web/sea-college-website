@@ -327,6 +327,8 @@ define('IMAP_PORT', (int) sc_env('IMAP_PORT', '993'));
 define('LARA_EMAIL_AUTOREPLY', sc_env('LARA_EMAIL_AUTOREPLY', '1') === '1');
 define('OWNER_COPY_EMAIL', sc_env('OWNER_COPY_EMAIL', 'seacollegediveclubsharm@gmail.com'));
 define('CRM_WEBHOOK_URL', $sc_cfg_opt('CRM_WEBHOOK_URL', sc_env('CRM_WEBHOOK_URL', 'https://script.google.com/macros/s/AKfycbwu3oBfPJ8394AYuoBTB5FjPO5lTmlJMz-jVxK8BaWJ1-YOX3sSrvFd-YBDQDgUFx3C/exec'))); // Leads & OCT CRM Sheet webhook
+define('CRM_API_SECRET', sc_secret('CRM_API_SECRET', ''));           // Master Bearer / X-SC-Agent-Key secret for /api/omnichannel-crm
+define('CRM_API_TOKEN_SHA256', sc_env('CRM_API_TOKEN_SHA256', ''));  // Optional SHA-256 hex digest of master agent token
 $sc_default_storage_dir = dirname(__DIR__) . '/storage';
 if ((PHP_SAPI === 'cli' || PHP_SAPI === 'cli-server') && is_string(getenv('SC_CMS_STORAGE_DIR')) && trim((string) getenv('SC_CMS_STORAGE_DIR')) !== '') {
     $sc_cms_env_dir = rtrim(trim((string) getenv('SC_CMS_STORAGE_DIR')), '/');

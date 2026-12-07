@@ -4,8 +4,8 @@
  */
 declare(strict_types=1);
 
-$sc_title = $page['title'] ?? t('meta_home_title');
-$sc_desc = $page['description'] ?? t('meta_home_desc');
+$sc_title = sc_seo_meta_title((string) ($page['title'] ?? t('meta_home_title')));
+$sc_desc = sc_seo_meta_desc((string) ($page['description'] ?? t('meta_home_desc')));
 $sc_canonical = canonical_url();
 $sc_og_locale = [
     'en' => 'en_GB',
@@ -18,20 +18,28 @@ $sc_og_locale = [
     'zh' => 'zh_CN',
 ];
 $sc_pid = (string) ($page['id'] ?? 'home');
-if (!headers_sent() && in_array(($_SERVER['REQUEST_METHOD'] ?? 'GET'), ['GET', 'HEAD'], true)) {
-    header_remove('Pragma');
-    header_remove('Expires');
-    $sc_can_edge_cache = !SITE_NOINDEX
-        && empty($page['noindex'])
-        && $sc_pid !== '404'
-        && $sc_pid !== 'thanks'
-        && empty($GLOBALS['SC_HAS_CAMPAIGN_QUERY'])
-        && empty($_COOKIE['sc_sid'])
-        && empty($_COOKIE['sc_attr']);
-    if ($sc_can_edge_cache) {
-        header('Cache-Control: public, max-age=120, s-maxage=300, stale-while-revalidate=86400');
-    } elseif (empty($_COOKIE['sc_sid'])) {
-        header('Cache-Control: private, no-cache');
+$sc_is_noindex = SITE_NOINDEX || !empty($page['noindex']);
+$sc_robots_directive = $sc_is_noindex
+    ? ((SITE_NOINDEX || !empty($page['nofollow'])) ? 'noindex, nofollow' : 'noindex, follow')
+    : 'index, follow, max-image-preview:large';
+if (!headers_sent()) {
+    if (!SITE_NOINDEX && !empty($page['noindex'])) {
+        header('X-Robots-Tag: ' . $sc_robots_directive);
+    }
+    if (in_array(($_SERVER['REQUEST_METHOD'] ?? 'GET'), ['GET', 'HEAD'], true)) {
+        header_remove('Pragma');
+        header_remove('Expires');
+        $sc_can_edge_cache = !$sc_is_noindex
+            && $sc_pid !== '404'
+            && $sc_pid !== 'thanks'
+            && empty($GLOBALS['SC_HAS_CAMPAIGN_QUERY'])
+            && empty($_COOKIE['sc_sid'])
+            && empty($_COOKIE['sc_attr']);
+        if ($sc_can_edge_cache) {
+            header('Cache-Control: public, max-age=120, s-maxage=300, stale-while-revalidate=86400');
+        } elseif (empty($_COOKIE['sc_sid'])) {
+            header('Cache-Control: private, no-cache');
+        }
     }
 }
 
@@ -39,7 +47,7 @@ $sc_css_key = match (true) {
     $sc_pid === 'home' => 'home',
     str_starts_with($sc_pid, 'hub-') => 'hub',
     $sc_pid === 'prices' => 'prices',
-    $sc_pid === 'item' => 'item',
+    $sc_pid === 'item' || $sc_pid === 'guide' => 'item',
     $sc_pid === 'dive-sites' => 'sites',
     $sc_pid === 'gallery' => 'gallery',
     $sc_pid === 'about' => 'about',
@@ -48,12 +56,14 @@ $sc_css_key = match (true) {
 $sc_js_key = match (true) {
     $sc_pid === 'home' || str_starts_with($sc_pid, 'hub-') => 'home',
     $sc_pid === 'prices' => 'prices',
-    $sc_pid === 'item' => 'item',
+    $sc_pid === 'item' || $sc_pid === 'guide' => 'item',
     $sc_pid === 'dive-sites' => 'sites',
     $sc_pid === 'gallery' || $sc_pid === 'about' => 'gallery',
     default => 'base',
 };
 $sc_css_file = ROOT_DIR . '/assets/css/dist/' . $sc_css_key . '.min.css';
+$sc_og_img = (string) ($page['image'] ?? url('assets/images/og-default.jpg'));
+$sc_og_meta = sc_og_image_meta($sc_og_img);
 ?><!DOCTYPE html>
 <html lang="<?= e(LANG) ?>" dir="<?= e(DIR) ?>">
 <head>
@@ -61,17 +71,15 @@ $sc_css_file = ROOT_DIR . '/assets/css/dist/' . $sc_css_key . '.min.css';
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title><?= e($sc_title) ?></title>
 <meta name="description" content="<?= e($sc_desc) ?>">
-<?php if (SITE_NOINDEX || !empty($page['noindex'])): ?>
-<meta name="robots" content="noindex, nofollow">
-<?php else: ?>
-<meta name="robots" content="index, follow, max-image-preview:large">
-<?php endif; ?>
+<meta name="robots" content="<?= e($sc_robots_directive) ?>">
 <?php if (!SITE_NOINDEX && !in_array($sc_pid, ['404', 'thanks'], true)): ?>
 <link rel="canonical" href="<?= e($sc_canonical) ?>">
+<?php if (empty($page['noindex'])): ?>
 <?php foreach (array_keys(SUPPORTED_LANGS) as $sc_l): ?>
 <link rel="alternate" hreflang="<?= e($sc_l) ?>" href="<?= e(canonical_url($sc_l)) ?>">
 <?php endforeach; ?>
 <link rel="alternate" hreflang="x-default" href="<?= e(canonical_url(DEFAULT_LANG)) ?>">
+<?php endif; ?>
 <?php endif; ?>
 <link rel="sitemap" type="application/xml" title="Sitemap" href="<?= e(SITE_URL . '/sitemap.xml') ?>">
 <link rel="alternate" type="text/plain" title="LLMs.txt (<?= e(strtoupper(LANG)) ?>)" href="<?= e(SITE_URL . page_link('/llms.txt')) ?>">
@@ -85,9 +93,15 @@ $sc_css_file = ROOT_DIR . '/assets/css/dist/' . $sc_css_key . '.min.css';
 <meta property="og:title" content="<?= e($sc_title) ?>">
 <meta property="og:description" content="<?= e($sc_desc) ?>">
 <meta property="og:url" content="<?= e($sc_canonical) ?>">
-<meta property="og:image" content="<?= e($page['image']) ?>">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image" content="<?= e($sc_og_img) ?>">
+<?php if ($sc_og_meta['width'] > 0 && $sc_og_meta['height'] > 0): ?>
+<meta property="og:image:width" content="<?= (int) $sc_og_meta['width'] ?>">
+<meta property="og:image:height" content="<?= (int) $sc_og_meta['height'] ?>">
+<?php endif; ?>
+<?php if ($sc_og_meta['mime'] !== ''): ?>
+<meta property="og:image:type" content="<?= e($sc_og_meta['mime']) ?>">
+<?php endif; ?>
+<meta property="og:image:alt" content="<?= e($sc_title) ?>">
 <meta property="og:locale" content="<?= e($sc_og_locale[LANG] ?? 'en_GB') ?>">
 <?php foreach ($sc_og_locale as $sc_l => $sc_loc): if ($sc_l !== LANG): ?>
 <meta property="og:locale:alternate" content="<?= e($sc_loc) ?>">
@@ -99,7 +113,8 @@ $sc_css_file = ROOT_DIR . '/assets/css/dist/' . $sc_css_key . '.min.css';
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="<?= e($sc_title) ?>">
 <meta name="twitter:description" content="<?= e($sc_desc) ?>">
-<meta name="twitter:image" content="<?= e($page['image']) ?>">
+<meta name="twitter:image" content="<?= e($sc_og_img) ?>">
+<meta name="twitter:image:alt" content="<?= e($sc_title) ?>">
 <?php if (!empty($page['item_track']['id']) && !empty($page['item_track']['in_catalog']) && isset($page['item_track']['price']) && is_numeric($page['item_track']['price']) && (float) $page['item_track']['price'] > 0): ?>
 <meta property="product:brand" content="<?= e(SITE_NAME) ?>">
 <meta property="product:availability" content="in stock">

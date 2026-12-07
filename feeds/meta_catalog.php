@@ -169,6 +169,7 @@ function sc_meta_localize_item(array $it, array $seoItem, string $langCode): arr
 
 @header_remove('X-Powered-By');
 header('Content-Type: application/xml; charset=UTF-8');
+header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: public, max-age=300, s-maxage=900');
 
 if ($mode === 'i18n') {

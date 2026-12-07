@@ -25,7 +25,7 @@ $gbp      = gbp_reviews_data();
 $ta       = ta_reviews_data();
 $gPath    = guide_path($g);
 
-$page['id']             = 'item';
+$page['id']             = 'guide';
 $page['nav_active']     = 'guides';
 $page['canonical_path'] = $gPath;
 $page['title']          = $g['meta_title'];

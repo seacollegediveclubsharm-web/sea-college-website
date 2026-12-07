@@ -200,20 +200,65 @@ $ins->execute([
 ]);
 $newVid = (int) $pdo->lastInsertId();
 
-// Also log in website_leads_crm so Lara & CRM stay in sync (note: VIP app account is created only AFTER seller confirms!)
+// Also log in website_leads_crm + omnichannel_crm_threads so Lara, Sales Team & AI Agents stay in sync
+$slbEventId = 'slb_' . strtolower($voNo);
+$slbStage   = $payStatus === 'PAID' ? 'Paid' : 'Confirmed';
+$slbStatus  = $payStatus === 'PAID' ? 'PAID_COMPLETED' : 'VOUCHER_ISSUED';
+$slbNow     = gmdate('c');
 $pdo->prepare(
     'INSERT OR REPLACE INTO website_leads_crm
      (event_id, received_at, lead_type, lang, guest_name, phone, email, interest_items,
       people, trip_date, hotel, room_no, cert_level, gear_sizes_json, estimated_eur, final_paid_eur,
       status, gclid, fbclid, utm_source, utm_campaign, assigned_to, linked_voucher_no,
-      seller_username, sales_rep_code)
-     VALUES (?,?,?,?,?,?,?, ?,?,?,?,?, "", "{}", ?, ?, "NEW", "", "", "seller_share_link", ?, ?, ?, ?, ?)'
+      seller_username, sales_rep_code, pipeline_stage, channel, owner_agent, last_touch_at)
+     VALUES (?,?,?,?,?,?,?, ?,?,?,?,?, "", "{}", ?, ?, ?, "", "", "seller_share_link", ?, ?, ?, ?, ?, ?, "SELLER_QR_LINK", ?, ?)'
 )->execute([
-    'slb_' . strtolower($voNo), gmdate('c'), 'SELLER_LINK_BOOKING', $lang,
+    $slbEventId, $slbNow, 'SELLER_LINK_BOOKING', $lang,
     $guestName, $phone, $guestEmail, $tripName,
     $adults + $children + $infants, $tripDate, $hotel, $room,
-    $totalEur, $paidEur, $promoApplied ? 'promo_brochure' : 'brochure', $sRep, $voNo, $sUser, $sRep,
+    $totalEur, $paidEur, $slbStatus, $promoApplied ? 'promo_brochure' : 'brochure', $sRep, $voNo, $sUser, $sRep,
+    $slbStage, $sUser, $slbNow,
 ]);
+
+try {
+    if (function_exists('sc_crm_upsert_thread_and_message')) {
+        $tRes = sc_crm_upsert_thread_and_message($pdo, [
+            'created_at'        => $slbNow,
+            'channel'           => 'SELLER_QR_LINK',
+            'guest_name'        => $guestName,
+            'phone'             => $phone,
+            'email'             => $guestEmail,
+            'lang'              => $lang,
+            'pipeline_stage'    => $slbStage,
+            'lead_event_id'     => $slbEventId,
+            'linked_voucher_no' => $voNo,
+            'owner_agent'       => $sUser,
+            'seller_username'   => $sUser,
+            'external_mid'      => 'slb_msg_' . strtolower($voNo),
+            'direction'         => 'INBOUND',
+            'sender_role'       => 'GUEST',
+            'sender_name'       => $guestName,
+            'intent'            => 'seller_link_booking',
+            'body_text'         => "Seller Brochure Booking ({$voNo}): {$tripName} · {$tripDate} · Total €{$totalEur} (Paid €{$paidEur})",
+        ]);
+        $pdo->prepare('UPDATE website_leads_crm SET thread_id = ? WHERE event_id = ?')
+            ->execute([$tRes['thread_id'], $slbEventId]);
+        sc_crm_log_event($pdo, [
+            'created_at'    => $slbNow,
+            'lead_event_id' => $slbEventId,
+            'thread_id'     => $tRes['thread_id'],
+            'voucher_no'    => $voNo,
+            'event_type'    => 'LEAD_INGESTED',
+            'new_stage'     => $slbStage,
+            'actor'         => $sUser,
+            'actor_role'    => 'sales_team',
+            'amount_eur'    => (float) $totalEur,
+            'details'       => ['channel' => 'SELLER_QR_LINK', 'paid_eur' => (float) $paidEur],
+        ]);
+    }
+} catch (Throwable $crmSlbErr) {
+    error_log('SLB CRM thread sync warning: ' . $crmSlbErr->getMessage());
+}
 
 sc_erp_push_notification(
     $pdo,

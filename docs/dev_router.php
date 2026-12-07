@@ -267,6 +267,9 @@ if ($path === '/webhooks/meta-inbox') {
 if ($path === '/webhooks/google-reviews') {
     return $dispatchPhp('handlers/gbp_oauth_callback.php');
 }
+if (preg_match('#^/api/omnichannel-crm/?$#', $path)) {
+    return $dispatchPhp('handlers/omnichannel_crm_api.php');
+}
 
 /* -------------------------------------------------------------------------
  * 6. <FilesMatch> Sensitive File Extensions & Root Metadata Blocker (.htaccess:176-181)
@@ -386,10 +389,10 @@ if (preg_match('#^/(?:en/)?courses/heros-bundle-owd-aowd-nitrox-sharm/?$#', $pat
 if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/courses/heros-bundle-owd-aowd-nitrox-sharm/?$#', $path, $m)) {
     $redirect301('/' . $m[1] . '/courses/heros-bundle-open-water-advanced-nitrox', $rawQuery);
 }
-if (preg_match('#^/(?:en/)?tours/(?:private-speed-boat-2-hours-sharm|private-speedboat-tiran-2-hours)/?$#', $path)) {
+if (preg_match('#^/(?:en/)?tours/(?:private-speed-boat-2-hours-sharm|private-speedboat-tiran-2-hours|private-speed-boat-tiran-2-hours-sharm)/?$#', $path)) {
     $redirect301('/tours/tiran-island-private-speedboat-2-hours', $rawQuery);
 }
-if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/tours/(?:private-speed-boat-2-hours-sharm|private-speedboat-tiran-2-hours)/?$#', $path, $m)) {
+if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/tours/(?:private-speed-boat-2-hours-sharm|private-speedboat-tiran-2-hours|private-speed-boat-tiran-2-hours-sharm)/?$#', $path, $m)) {
     $redirect301('/' . $m[1] . '/tours/tiran-island-private-speedboat-2-hours', $rawQuery);
 }
 
@@ -411,6 +414,25 @@ if (preg_match('#^/en/(.+?)/?$#', $path, $m)) {
 
 if ($path === '/index.php') {
     $redirect301('/', $rawQuery);
+}
+if (strcasecmp($path, '/sitemap.php') === 0) {
+    $redirect301('/sitemap.xml', '');
+}
+if (strcasecmp($path, '/robots.php') === 0) {
+    $redirect301('/robots.txt', '');
+}
+if (strcasecmp($path, '/llms.php') === 0) {
+    $redirect301('/llms.txt', '');
+}
+if (strcasecmp($path, '/erp-app.php') === 0) {
+    $redirect301('/app', $rawQuery);
+}
+if (strcasecmp($path, '/erp-admin.php') === 0) {
+    $redirect301('/erp-admin', $rawQuery);
+}
+if (strcasecmp($path, '/seller-brochure.php') === 0) {
+    header('Location: /services', true, 302);
+    exit;
 }
 if (preg_match('#^/dive-sites\.php/?$#i', $path)) {
     $redirect301('/dive-sites-sharm-el-sheikh', $rawQuery);
@@ -438,6 +460,9 @@ if (preg_match('#^/admin/([a-z0-9-]+)/?$#', $path, $m)) {
 }
 if ($path === '/admin.php') {
     return $dispatchPhp('admin.php');
+}
+if (preg_match('#^/erp-admin/?$#', $path)) {
+    return $dispatchPhp('erp-admin.php');
 }
 
 // Strip trailing slash on non-root, non-lang-home paths while excluding /product/ & /st_tour/
@@ -507,6 +532,9 @@ if ($path === '/check-in') {
 }
 if ($path === '/app') {
     return $dispatchPhp('erp-app.php');
+}
+if ($path === '/downloads/sea-college-erp.apk') {
+    return $dispatchPhp('handlers/download_apk.php');
 }
 if (preg_match('#^/r/([a-zA-Z0-9._-]+)$#', $path, $m)) {
     return $dispatchPhp('index.php', ['seller' => $m[1]]);

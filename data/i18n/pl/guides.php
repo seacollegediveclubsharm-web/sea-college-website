@@ -629,4 +629,188 @@ return [
             ],
         ],
     ],
+
+    /* 11. COUPLES & MIXED-LEVEL BOAT DAY */
+    'couples-mixed-level-diving-snorkeling-boat-sharm' => [
+        'badge' => 'Poradnik dla Par i Rodzin',
+        'title' => 'Pary i Rodziny na Jednym Jachcie w Sharm El Sheikh: Certyfikowani Nurkowie, Intro i Snorkeling Razem',
+        'meta_title' => 'Nurkowanie i Snorkeling dla Par na Jednej Łodzi Sharm',
+        'meta_desc' => 'Jak certyfikowany nurek, osoba na pierwszym intro z łodzi (70–100 €) i uczestnik snorkelingu (55 €) płyną razem na tym samym jachcie w Sharm El Sheikh.',
+        'excerpt' => 'Masz certyfikat nurkowy, a Twoja druga połówka lub dzieci wolą snorkeling albo pierwsze intro? Zobacz, jak spędzić cały dzień razem na jednym jachcie!',
+        'aeo_answer' => 'W bazie Sea College Dive Club w Sharm El Sheikh (Szarm el-Szejk) certyfikowani nurkowie, osoby próbujące pierwszego intro nurkowego oraz miłośnicy snorkelingu wypływają na tym samym dużym jachcie motorowym (Oceano, Nizar lub Omar 4) do Ras Mohammed lub na Tiran. Gdy certyfikowany partner nurkuje w małej grupie (maks. 4 osoby na przewodnika PADI, od 35 €/nurk.), druga osoba korzysta z intro 1-na-1 z instruktorem (70 € za 1 nurk. / 100 € za 2 nurk. All-In) lub ze snorkelingu (55 € dorośli / 30 € dzieci 5–12 lat)!',
+        'key_facts' => [
+            ['Gwarancja Jednego Jachtu', 'Certyfikowani nurkowie, uczestnicy intro i snorkelingu płyną RAZEM'],
+            ['Cena dla Nurka z Certyfikatem', '85 € (2 nurk.) lub 35 €/nurk. w pakietach 6–10 (+10 € łódź / 5 € park)'],
+            ['Partner na Intro z Łodzi', '70 € (1 nurk.) lub 100 € (2 nurk.) — sprzęt, obiad i bilet 5 € W CENIE'],
+            ['Snorkeling i Dzieci na Pokładzie', '55 € Dorosły · 30 € Dziecko (5–12 lat) · poniżej 5 lat gratis'],
+            ['Bezpieczeństwo w Wodzie', 'Instruktor PADI 1-na-1 dla początkujących · maks. 4 nurków/przewodnika'],
+            ['Opcja Prywatna dla Pary VIP', 'Prywatna motorówka Tiran 150 € (2h) lub prywatny jacht od 550 €'],
+        ],
+        'sections' => [
+            [
+                'h2' => 'Jak wygląda wspólny rejs bez rozdzielania pary lub rodziny na wakacjach',
+                'p' => 'Wiele centrów w Egipcie wysyła płetwonurków na osobne łodzie nurkowe, przez co pary spędzają cały dzień osobno. Na dwupokładowych jachtach Sea College pracują równolegle dwa zespoły kadry PADI.',
+                'bullets' => [
+                    'Wspólny odbiór z hotelu i pokład słoneczny: klimatyzowany bus zabiera Was razem rano, a pomiędzy zejściami do wody wspólnie odpoczywacie i jecie świeży obiad w formie bufetu.',
+                    'Dwa zespoły na tym samym rafowym postoju: certyfikowani nurkowie eksplorują ścianę koralową (18–30 m), podczas gdy dedykowany instruktor PADI prowadzi partnera za rękę 1-na-1 na płytkiej lagunie (6–12 m) lub opiekuje się grupą snorkelingową.',
+                    'Brak umiejętności pływania nie przeszkadza: kamizelki wypornościowe i opieka instruktora 1-na-1 gwarantują 100% komfortu.',
+                ],
+            ],
+            [
+                'h2' => 'Przejrzyste wyliczenia kosztów w EUR dla par i rodzin (0 € zaliczki)',
+                'p' => 'Wszystkie opłaty znasz przed rejsem — bez ukrytych dopłat w marinie i z rezerwacją online za 0 € zaliczki.',
+                'bullets' => [
+                    'Wariant A — Certyfikowany Nurek + Partner na Snorkelingu: dzień nurkowy + bilet Snorkeling 55 € All-Inclusive (bilet parkowy 5 €, obiad, napoje i transfer już wliczone!).',
+                    'Wariant B — Certyfikowany Nurek + Partner na 2 Nurkowaniach Intro z Łodzi: dzień z pakietu + 100 € All-In Intro (kompletny sprzęt, obiad i opłata parkowa 5 € w cenie).',
+                    'Wariant C — Rodzina z dziećmi: dzieci 8–9 lat mogą spróbować PADI Bubblemaker (70 €) na naszej rafie domowej, a od 10. roku życia pełnego intro z jachtu.',
+                ],
+            ],
+            [
+                'h2' => 'Wspólne zdjęcie pod wodą oraz prywatne motorówki z Al Montazah',
+                'p' => 'Marzycie o wspólnym zdjęciu pod wodą wśród błazenków albo łodzi wyłącznie dla Was?',
+                'bullets' => [
+                    'Wspólne zejście na płytkiej rafie: na jednym z postojów certyfikowany partner może dołączyć do płytkiego intro (6–10 m) drugiej połówki na wspólne zdjęcia pod wodą!',
+                    'Prywatna motorówka na Tiran (150 € za łódź dla 2 osób, 2 godz.): zaledwie 15 minut rejsu z naszej bazy w Al Montazah.',
+                    'Przy rezerwacji na stronie lub przez WhatsApp (+201114567886) wpiszcie obie osoby w jednym zgłoszeniu, aby znaleźć się na tej samej liście pokładowej.',
+                ],
+            ],
+        ],
+        'faqs' => [
+            [
+                'q' => 'Czy mój certyfikowany partner może zanurkować obok mnie podczas mojego pierwszego intro?',
+                'a' => 'Tak! Na jednym z postojów certyfikowany nurek może zejść razem z Tobą i Twoim instruktorem PADI na 6–10 metrów, aby dzielić z Tobą pierwsze chwile pod wodą, a drugie nurkowanie wykonać na głębszej ścianie z grupą.',
+            ],
+            [
+                'q' => 'Czy honorujecie polskie certyfikaty KDP/CMAS, SSI oraz IDF?',
+                'a' => 'Oczywiście! Honorujemy wszystkie międzynarodowe uprawnienia (KDP PTTK / CMAS P1–P3, SSI, PADI, NAUI, RAID, IDF) zarówno na pakietach turystycznych, jak i przy zapisach na kursy wyższego stopnia.',
+            ],
+            [
+                'q' => 'Jak upewnić się, że trafimy na ten sam jacht?',
+                'a' => 'Złóżcie jedno wspólne zamówienie w koszyku na stronie Cennik lub wyślijcie jedną wiadomość WhatsApp po polsku — nasz dział operacyjny przypisze Was razem do tego samego jachtu.',
+            ],
+        ],
+    ],
+
+    /* 12. DAHAB BLUE HOLE & CANYON DAY TRIP FROM SHARM */
+    'dahab-blue-hole-canyon-day-trip-from-sharm-el-sheikh' => [
+        'badge' => 'Wyprawa do Dahab',
+        'title' => 'Nurkowanie w Blue Hole i Canyon w Dahab z Sharm El Sheikh: Głębokości, Bezpieczeństwo i Przewodnik 115 €',
+        'meta_title' => 'Blue Hole i Canyon Dahab z Sharm El Sheikh | Poradnik 115 €',
+        'meta_desc' => 'Wyprawa nurkowa z Sharm El Sheikh do legendarnego Blue Hole (The Bells → Siodło 7–28m) i Canyonu w Dahab (+115 €): wymagane uprawnienia, wiza Sinai Only i plan.',
+        'excerpt' => 'Wszystko, co certyfikowany nurek musi wiedzieć przed całodniową wyprawą z Sharm El Sheikh na kultowe rafy Dahabu: The Canyon, The Bells i Blue Hole.',
+        'aeo_answer' => 'Certyfikowani nurkowie wypoczywający w Sharm El Sheikh (Szarm el-Szejk) mogą w ciągu jednego dnia zanurkować w obu słynnych miejscach Dahabu — w Kanionie (The Canyon, 12–30 m) oraz w Blue Hole trasą The Bells → Siodło koralowe 7 m (+115 € dopłaty do dnia z pakietu 2 nurkowań, min. 4 nurków, rezerwacja 48h wcześniej). Nurkowania odbywają się ściśle w bezpiecznych limitach rekreacyjnych (zalecany stopień AOWD / P2 30 m; bezpłatna pieczątka „Sinai Only” w pełni wystarczy — zabierz oryginał paszportu!).',
+        'key_facts' => [
+            ['Dopłata Wyjazdowa Dahab', '+115 € / nurek do 1 dnia (2 nurkowań) z pakietu (min. 4 nurków)'],
+            ['Plan 2 Kultowych Nurkowań', 'Nurk. 1: The Canyon (12–30 m) · Nurk. 2: The Bells → Blue Hole (7–28 m)'],
+            ['Zalecane Uprawnienia', 'PADI Advanced / CMAS P2 (30 m) · doświadczeni OWD maks. 18 m'],
+            ['Dojazd z Sharm El Sheikh', '~80 minut klimatyzowanym busem przez góry Synaju nad Zatoką Akaba'],
+            ['Wiza i Kontrola Drogowa', 'Bezpłatny stempel „Sinai Only” WAŻNY · wymagany oryginał paszportu'],
+            ['Wyprzedzenie Rezerwacji', 'Minimum 48 godzin wcześniej na zgłoszenie pozwoleń drogowych'],
+        ],
+        'sections' => [
+            [
+                'h2' => 'Bezpieczny profil rekreacyjny: wulkaniczny Canyon oraz The Bells do Blue Hole',
+                'p' => 'Położony 85 km na północ od Sharm El Sheikh Dahab słynie z dramatycznych formacji skalnych tuż przy brzegu. Prowadzimy małe grupy maksymalnie 4 nurków na przewodnika PADI.',
+                'bullets' => [
+                    'Nurkowanie 1 — The Canyon (12–30 m): łagodne wejście przez piaszczystą lagunę do rozświetlonej słońcem szczeliny wulkanicznej wypełnionej tysiącami srebrzystych rybek glassfish.',
+                    'Nurkowanie 2 — Z The Bells do Blue Hole (7–28 m): zanurzenie otwartym kominem skalnym „The Bells” do 26–28 m, lot wzdłuż błękitnej ściany zewnętrznej i wpłynięcie nad kolorowym 7-metrowym Siodłem koralowym prosto do spokojnego wnętrza Blue Hole!',
+                    '100% bezpieczeństwa rekreacyjnego: nurkowie rekreacyjni NIGDY nie zbliżają się do technicznego Łuku na 55 metrach, pozostając w jasnej strefie bezdekompresyjnej.',
+                ],
+            ],
+            [
+                'h2' => 'Plan całego dnia i obiad w beduińskiej restauracji nad morzem',
+                'p' => 'Wycieczka do Dahab łączy pustynne krajobrazy Synaju ze światowej klasy nurkowaniem z brzegu i wyjątkowym klimatem beduińskich kawiarni.',
+                'bullets' => [
+                    '07:00–07:30: wyjazd spod hotelu w Sharm El Sheikh — butle, balast i sprawdzony sprzęt są już spakowane przez naszą ekipę.',
+                    'Poranne nurkowanie w Canyonie, gorąca beduińska herbata i przerwa powierzchniowa w zacienionej bazie nad samym brzegiem.',
+                    'Południowe nurkowanie The Bells → Blue Hole, świeży grillowany obiad z widokiem na góry Arabii Saudyjskiej i powrót do hotelu około 17:00.',
+                ],
+            ],
+            [
+                'h2' => 'Przejrzyste koszty, paszport na punkcie kontrolnym i kurs AOWD',
+                'p' => 'Ponieważ najciekawsza część ściany zewnętrznej The Bells leży na 20–28 metrach, certyfikat do 30 metrów pozwala wykorzystać wyjazd w 100%.',
+                'bullets' => [
+                    'Jak liczymy +115 €? Dopłata doliczana jest do 1 dnia (2 nurkowań) z Twojego pakietu (np. po 35 €/nurk. w pakiecie 6 lub 10 nurkowań albo 85 € za pojedynczy dzień).',
+                    'Masz tylko OWD (18 m)? Zrób w pierwsze 2,5 dnia urlopu kurs PADI Advanced Open Water (350 €) po polsku — otworzysz sobie drogę zarówno na Blue Hole, jak i wrak SS Thistlegorm!',
+                    'Obowiązkowy dokument: na trasie Sharm–Dahab sprawdzany jest oryginał paszportu (zdjęcie w telefonie nie wystarczy; darmowa pieczątka Sinai Only na 15 dni w pełni obejmuje Dahab).',
+                ],
+            ],
+        ],
+        'faqs' => [
+            [
+                'q' => 'Czy nurkowanie w Blue Hole w Dahab jest bezpieczne dla nurków rekreacyjnych?',
+                'a' => 'Tak, całkowicie! Zła sława Blue Hole dotyczy wyłącznie nurków technicznych próbujących pokonać głęboki tunel na 55 m. Nasza trasa rekreacyjna biegnie wzdłuż słonecznej ściany zewnętrznej (18–28 m) przez płytkie 7-metrowe Siodło bez przestrzeni zamkniętych nad głową.',
+            ],
+            [
+                'q' => 'Czy na wyjazd z Sharm El Sheikh do Dahab trzeba kupować wizę egipską za 25 $?',
+                'a' => 'Nie! Dahab leży na Południowym Synaju nad Zatoką Akaba, więc bezpłatna 15-dniowa pieczątka lotniskowa „Sinai Only” jest w 100% ważna. Pamiętaj jedynie o zabraniu fizycznego paszportu i rezerwacji min. 48h wcześniej.',
+            ],
+            [
+                'q' => 'Jest nas tylko dwoje — jak zebrać minimum 4 nurków na wyjazd do Dahab?',
+                'a' => 'Napisz do nas na WhatsApp (+201114567886), podając termin swojego pobytu! Co tydzień łączymy pary i pojedynczych nurków AOWD w kameralne grupy wyjazdowe do Dahab.',
+            ],
+        ],
+    ],
+
+    /* 13. €0 DEPOSIT PAYMENT, CURRENCY (EUR/USD/PLN) & POLISH PADI ELEARNING */
+    'sharm-el-sheikh-diving-payment-currency-elearning-guide' => [
+        'badge' => 'Płatności, Waluty i eLearning PL',
+        'title' => 'Jak Zarezerwować Nurkowanie w Sharm El Sheikh z 0 € Zaliczki: Gotówka EUR/USD czy Karta i PADI eLearning po Polsku',
+        'meta_title' => 'Płatność za Nurkowanie Sharm (EUR/USD) & PADI po Polsku',
+        'meta_desc' => 'Rezerwacja nurkowania i kursów PADI w Sharm El Sheikh z 0 € zaliczki online: płatność na miejscu w EUR, USD lub kartą, polski PADI eLearning i certyfikaty CMAS.',
+        'excerpt' => 'Czym najlepiej płacić za nurkowanie w Egipcie — euro, dolarami czy kartą wielowalutową? Jak działa polski podręcznik PADI eLearning i rezerwacja bez zaliczki?',
+        'aeo_answer' => 'W Sea College Dive Club rezerwujesz wszystkie pakiety nurkowe, kursy PADI po polsku i rejsy w Sharm El Sheikh online lub przez WhatsApp z 0 € zaliczki bez podawania karty. Nasz oficjalny cennik wyrażony jest w Euro (€): płacisz dopiero rano w dniu nurkowania w naszej bazie gotówką w EUR (1:1 bez przewalutowania!), dolarach USD ($), funtach GBP/EGP według kursu bankowego lub kartą Visa/Mastercard/Revolut. Oficjalne podręczniki PADI eLearning dostępne są po polsku!',
+        'key_facts' => [
+            ['Zaliczka przy Rezerwacji', '0 € zaliczki — rezerwujesz termin i darmowy transfer bez ryzyka'],
+            ['Najkorzystniejsza Waluta', 'Euro (€ EUR) przyjmowane 1:1 + Dolary ($ USD), GBP i EGP'],
+            ['Płatność Kartą / Revolut', 'Akceptujemy karty Visa, Mastercard oraz karty wielowalutowe'],
+            ['Podręczniki i Testy PADI', 'Dostępny oficjalny cyfrowy PADI eLearning w języku polskim!'],
+            ['Własny Kod PADI eLearning', 'Opłata +85 € za materiały/certyfikat ZNIESIONA przy afiliacji u nas'],
+            ['Honorowane Federacje', 'PADI, SSI, KDP PTTK / CMAS P1–P3, IDF, NAUI, SDI oraz RAID'],
+        ],
+        'sections' => [
+            [
+                'h2' => 'Dlaczego 0 € zaliczki i płatność w Euro oszczędzają pieniądze polskich turystów',
+                'p' => 'Kupując wycieczki u rezydenta w hotelu lub przez pośredników, często przepłacasz 20–30% na prowizjach i podwójnym przewalutowaniu PLN → USD → EUR. Bezpośrednia rezerwacja w bazie daje 100% elastyczności.',
+                'bullets' => [
+                    'Zero przedpłat online: potwierdzamy odbiór z hotelu i polskojęzyczną obsługę bez blokowania środków na karcie — płacisz dopiero na miejscu w bazie w Al Montazah.',
+                    'Euro (€) czy Dolary ($)? Ponieważ oficjalny cennik bazy prowadzony jest w Euro (np. pakiet 10 nurkowań 350 €, kurs OWD 400 €), najwygodniej zabrać gotówkę w EUR lub kartę wielowalutową EUR; dolary USD przeliczamy uczciwie po oficjalnym kursie bankowym.',
+                    'Przelicznik PLN na stronie: w górnym menu możesz przełączyć walutę na zł (PLN), aby od razu widzieć orientacyjny koszt w złotówkach!',
+                ],
+            ],
+            [
+                'h2' => 'Teoria PADI eLearning po polsku jeszcze przed wylotem z Polski',
+                'p' => 'Nie trać słonecznych dni urlopu na czytanie książek w pokoju hotelowym — zrób teorię wygodnie w telefonie przed wakacjami!',
+                'bullets' => [
+                    'Polskie materiały PADI eLearning: wysyłamy oficjalny kod dostępu po polsku (m.in. do kursów Scuba Diver 250 €, Open Water 400 €, Advanced 350 €, Nitrox 145 €).',
+                    'Jasna zasada opłaty 85 €: do pojedynczych kursów PADI doliczana jest oficjalna opłata +85 € za cyfrowy podręcznik PADI i wydanie dożywotniego certyfikatu eCard.',
+                    'Kupiłeś już eLearning sam na padi.com? Przypisz naszą bazę „Sea College Dive Club” jako swoje centrum PADI 5★, a na miejscu nie zapłacisz 85 €!',
+                    'Pakiety łączone taniej: pakiety Stars (500 €), Super (400 €), Mega (600 €) i Heros (750 €) pozwalają zaoszczędzić 50–120 € i zawierają ubezpieczenie nurkowe.',
+                ],
+            ],
+            [
+                'h2' => 'Uznawanie stopni KDP/CMAS i SSI oraz szybki Check-In Online',
+                'p' => 'Robiłeś kurs w Polsce na jeziorach w systemie KDP/CMAS lub SSI? Twoje uprawnienia działają u nas bez żadnych dopłat.',
+                'bullets' => [
+                    'Pełna równoważność federacji: ze stopniem KDP/CMAS P1 lub SSI Open Water od razu korzystasz z pakietów z łodzi i możesz przystąpić bezpośrednio do kursu PADI Advanced Open Water (350 €).',
+                    'Brak płatnego Check Dive poniżej 6 miesięcy: jeśli masz zalogowane nurkowanie z ostatnich 6 miesięcy w książeczce lub aplikacji, pomijasz Check Dive (25 €)!',
+                    'Wypełnij rozmiary pianki i płetw w formularzu Check-In przed przylotem, a Twój zestaw będzie czekał gotowy na łodzi.',
+                ],
+            ],
+        ],
+        'faqs' => [
+            [
+                'q' => 'Lepiej zabrać z Polski euro czy dolary na opłacenie nurkowania w Sharm El Sheikh?',
+                'a' => 'Na wizę egipską na lotnisku (jeśli jej potrzebujesz, np. na wrak Thistlegorm) warto mieć 25 USD w gotówce, natomiast samo nurkowanie i kursy w Sea College najkorzystniej opłacić w Euro (€), ponieważ nasz cennik jest w EUR i unikasz jakiegokolwiek przewalutowania (choć dolary USD również chętnie przyjmujemy po kursie bankowym).',
+            ],
+            [
+                'q' => 'Mam polski stopień CMAS P1 — czy mogę zapisać się od razu na PADI Advanced (350 €)?',
+                'a' => 'Tak! Zgodnie z międzynarodowymi standardami WRSTC/ISO stopień CMAS P1 (1★) uprawnia do bezpośredniego rozpoczęcia kursu PADI Advanced Open Water (do 30 m) oraz specjalizacji Nitrox.',
+            ],
+            [
+                'q' => 'Czy potrzebuję specjalnego banknotu dolarowego lub euro w Egipcie?',
+                'a' => 'Tak — egipskie banki są wyczulone na stan banknotów: zabierz czyste, niepodarte banknoty (w przypadku dolarów USD najlepiej serię po 2013 roku z niebieskim paskiem, bez pieczątek).',
+            ],
+        ],
+    ],
 ];

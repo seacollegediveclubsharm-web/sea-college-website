@@ -49,6 +49,7 @@ $page['canonical_path'] = $hubPath;
 $page['title']          = loc($hubSeo['meta_title'] ?? null) ?: ($h1 . ' | ' . SITE_NAME);
 $page['description']    = loc($hubSeo['meta_desc'] ?? null) ?: $sub;
 $page['image']          = url('assets/' . $heroImg);
+$page['preload_rel']    = $heroImg;
 $page['breadcrumbs']    = [
     [t('breadcrumb_home'), '/'],
     [t('nav_services'), '/services'],

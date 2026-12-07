@@ -48,7 +48,7 @@ check_code() {
   fi
 }
 
-echo "=== 1. Core Routes, 4 Category Hubs, 10 Guides & Security Boundaries ($BASE_URL) ==="
+echo "=== 1. Core Routes, 4 Category Hubs, 13 Guides & Security Boundaries ($BASE_URL) ==="
 for p in \
   "/" "/sitemap.xml" "/robots.txt" \
   "/services" "/prices" "/about" "/contact" "/faq" "/privacy-policy" "/terms" \
@@ -58,6 +58,9 @@ for p in \
   "/guides/best-dive-center-sharm-el-sheikh-how-to-choose" \
   "/guides/diving-from-nabq-sharks-bay-naama-hadaba-hotels" \
   "/guides/white-island-ras-mohammed-tickets-visa-snorkeling-guide" \
+  "/guides/couples-mixed-level-diving-snorkeling-boat-sharm" \
+  "/guides/dahab-blue-hole-canyon-day-trip-from-sharm-el-sheikh" \
+  "/guides/sharm-el-sheikh-diving-payment-currency-elearning-guide" \
   "/ru/guides/ss-thistlegorm-wreck-diving-guide" \
   "/ru/guides/sharm-el-sheikh-scuba-diving-prices-guide" \
   "/it/guides/best-dive-center-sharm-el-sheikh-how-to-choose" \
@@ -101,6 +104,7 @@ done
 # Verify single-hop 301 canonicalization for legacy .php URLs, /en/*, missing/trailing slashes & WP slugs
 for r301 in \
   "/services.php" "/prices.php" "/about.php" "/contact.php" "/privacy-policy.php" "/terms.php" \
+  "/sitemap.php" "/robots.php" "/llms.php" \
   "/de/prices.php" "/zh/prices.php" "/en/" "/en/prices" "/ru" "/prices/" \
   "/st_tour/private-boat-snorkeling/" "/st_tour/ras-mohammed-diving/" \
   "/product/open-water-diver/" "/product/thistlegorm-wreck/" "/product/million-hope-jackson-reef/" \
@@ -114,6 +118,7 @@ for legacy_gclid in \
   "/de/prices.php?gclid=EAIaIQobChMI_test_de" \
   "/product/open-water-diver/?gclid=EAIaIQobChMI_test_legacy" \
   "/about-us/?gclid=EAIaIQobChMI_test_legacy"; do
+  expected_qs="${legacy_gclid#*\?}"
   for attempt in 1 2 3 4; do
     [[ "$PACE_SEC" != "0" ]] && sleep "$PACE_SEC"
     probe_out=$(curl "${CURL_ARGS[@]}" -o /dev/null -w "%{http_code}|%{redirect_url}" "${BASE_URL}${legacy_gclid}")
@@ -122,7 +127,7 @@ for legacy_gclid in \
     [[ "$st_code" != "429" ]] && break
     sleep $((attempt * 4))
   done
-  if [[ "$st_code" == "301" ]] && grep -q "gclid=EAIaIQobChMI_test_legacy" <<<"$loc_hdr"; then
+  if [[ "$st_code" == "301" ]] && grep -qF "$expected_qs" <<<"$loc_hdr"; then
     echo "PASS [301 gclid preserved] $legacy_gclid -> ${loc_hdr}"
     pass=$((pass + 1))
   else
@@ -287,16 +292,17 @@ done
 
 smap_xml=$(fetch_body "/sitemap.xml")
 smap_count=$(grep -c "<loc>" <<<"$smap_xml" || true)
+smap_img_count=$(grep -c "<image:loc>" <<<"$smap_xml" || true)
 smap_php_count=$(grep -c "\.php</loc>" <<<"$smap_xml" || true)
-if [[ "$smap_count" -ge 840 && "$smap_php_count" -eq 0 ]]; then
-  echo "PASS [sitemap] $smap_count clean extensionless <loc> URLs (0 .php URLs)"
+if [[ "$smap_count" -ge 864 && "$smap_img_count" -ge 848 && "$smap_php_count" -eq 0 ]]; then
+  echo "PASS [sitemap] $smap_count clean <loc> URLs + $smap_img_count <image:loc> URLs (0 .php URLs)"
   pass=$((pass + 1))
 else
-  echo "FAIL [sitemap] expected >= 840 clean <loc> URLs & 0 .php URLs, got count=$smap_count php=$smap_php_count"
+  echo "FAIL [sitemap] expected >= 864 clean <loc> URLs, >= 848 <image:loc> URLs & 0 .php URLs, got count=$smap_count img=$smap_img_count php=$smap_php_count"
   fail=$((fail + 1))
 fi
 
-echo "=== 5. M1 Feeds, 8-Language AEO /llms.txt, Clean Canonicals & 6 Legacy Draft Slugs ==="
+echo "=== 5. M1 Feeds, 8-Language AEO /llms.txt, Clean Canonicals & 7 Legacy Draft Slugs ==="
 if grep -q '<link rel="canonical" href="'"${BASE_URL}"'/prices">' <<<"$prices_html"; then
   echo "PASS [clean canonical] /prices"
   pass=$((pass + 1))
@@ -343,6 +349,7 @@ for draft_slug in \
   "/courses/padi-divemaster-sharm-el-sheikh" \
   "/courses/heros-bundle-owd-aowd-nitrox-sharm" \
   "/tours/private-speed-boat-2-hours-sharm" \
+  "/tours/private-speed-boat-tiran-2-hours-sharm" \
   "/de/courses/padi-advanced-open-water-sharm"; do
   for attempt in 1 2 3 4; do
     [[ "$PACE_SEC" != "0" ]] && sleep "$PACE_SEC"

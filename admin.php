@@ -251,6 +251,7 @@ $auditLog = $dashData['audit_log'] ?? [];
           </div>
           <button type="button" id="adm-btn-purge" class="adm-btn adm-btn--cyan adm-btn--sm">⚡ Purge Cache</button>
           <a href="/app" class="adm-btn adm-btn--emerald adm-btn--sm">🚀 Open ERP (/app)</a>
+          <a href="/erp-admin" class="adm-btn adm-btn--ghost adm-btn--sm">⚙️ ERP Control</a>
           <a href="/" target="_blank" rel="noopener" class="adm-btn adm-btn--ghost adm-btn--sm">🌐 Website ↗</a>
           <button type="button" id="adm-btn-passwd" class="adm-btn adm-btn--ghost adm-btn--sm">🔑 Password</button>
           <button type="button" id="adm-btn-logout" class="adm-btn adm-btn--amber adm-btn--sm">Sign Out</button>

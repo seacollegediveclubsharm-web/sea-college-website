@@ -427,13 +427,14 @@ function render_hotel_pickup_checker(string $context = 'prices'): string
         ],
     ], JSON_UNESCAPED_UNICODE));
     $listId = 'sc-hotel-list-' . $seq;
+    $hTag = ($context === 'checkin') ? 'h2' : 'h3';
 
     ob_start();
     ?>
     <div class="hcheck card no-print hcheck--<?= e($context) ?>" data-hotel-checker="<?= $cfgJson ?>">
       <div class="hcheck__head">
         <span class="eyebrow">🚐 <?= te('hc_eyebrow') ?></span>
-        <h3 class="hcheck__title"><?= te('hc_title') ?></h3>
+        <<?= $hTag ?> class="hcheck__title"><?= te('hc_title') ?></<?= $hTag ?>>
         <p class="hcheck__sub"><?= te('hc_sub') ?></p>
       </div>
       <div class="hcheck__bar">

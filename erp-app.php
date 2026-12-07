@@ -334,16 +334,18 @@ $csrf = csrf_token();
     <div>
       <div class="brand-overline">
         <span>⚓ PADI 5★ DIVE RESORT • CDWS SHARM EL SHEIKH</span>
-        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">🚀 v3.5 LIVE</span>
+        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">🚀 v3.8 • CRM v3.7 LIVE</span>
       </div>
       <h1 id="appTitle">SEA COLLEGE DIVE CLUB — Ecosystem &amp; Concierge</h1>
       <p id="appSub">Cyrene • Travco Jetty • Luxury Fleet • Suppliers &amp; Staff Rewards</p>
     </div>
   </div>
   <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+    <a href="/erp-admin" id="adminPortalTopBtn" class="btn btn-amber" style="display:none;border-color:rgba(251,191,36,0.65);">⚙️ Control Portal</a>
     <button type="button" id="inboxTopBtn" class="btn" style="display:none;position:relative;border-color:rgba(251,191,36,0.45);" onclick="openCompanyInboxTab()">📨 <span id="inboxTopLbl">Inbox</span> <span id="inboxCountBadge" class="notif-badge" style="display:none;">0</span></button>
     <button type="button" id="notifBtn" class="btn" style="display:none;position:relative;" onclick="openNotificationsModal()">🔔 <span id="notifCountBadge" class="notif-badge" style="display:none;">0</span></button>
     <button type="button" id="userBadge" class="btn" style="display:none;padding:5px 11px;border-radius:999px;" onclick="STATE.activeTab='my_profile';renderApp();"></button>
+    <a href="/downloads/sea-college-erp.apk" id="apkTopBtn" class="btn btn-emerald" title="Download Official Signed Android APK">📲 APK</a>
     <button type="button" id="installTopBtn" class="btn btn-emerald" onclick="triggerInstallApp()">📲 Install</button>
     <button type="button" class="btn" id="langBtn" style="font-weight:900;border-color:rgba(0,210,255,0.45);" onclick="toggleLang()">🇪🇬 عربي / AR</button>
     <a href="/" class="btn" id="siteBtn">🌐 Website</a>
@@ -364,7 +366,10 @@ $csrf = csrf_token();
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
       <h2 style="font-size:17.5px;" id="loginHeading">👋 تسجيل الدخول السريع • Staff &amp; Verified Guest Sign In</h2>
-      <button type="button" class="btn" onclick="toggleLang()">🌍 عربي / EN</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <a href="/downloads/sea-college-erp.apk" class="btn btn-emerald">📲 Android APK</a>
+        <button type="button" class="btn" onclick="toggleLang()">🌍 عربي / EN</button>
+      </div>
     </div>
     <p style="font-size:12.5px;color:var(--muted);margin-bottom:8px;" id="loginDesc">
       اضغط على اسمك بالأسفل أو اكتب اسم المستخدم / بريد العميل المؤكد • Tap your staff profile or sign in with your Verified Guest Email!
@@ -411,6 +416,7 @@ $csrf = csrf_token();
       </div>
       <div id="roleBannerExtraBtns" style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
         <div id="roleBannerStaffQuickBtns" style="display:flex;gap:6px;flex-wrap:wrap;">
+          <a href="/erp-admin" class="btn btn-amber" id="btnBannerAdminPortal" style="display:none;border-color:rgba(251,191,36,0.65);">⚙️ لوحة التحكم الشاملة (/erp-admin)</a>
           <button type="button" class="btn btn-emerald" id="btnBannerMyStatement" onclick="openMyOwnStatement()">📒 My Statement &amp; Balance</button>
           <button type="button" class="btn btn-amber" id="btnBannerRewards" onclick="openStaffRewardsTab()">🎁 Bonus &amp; Allowances</button>
           <button type="button" class="btn" id="btnBannerInbox" onclick="openCompanyInboxTab()">📨 Inbox</button>
@@ -421,6 +427,7 @@ $csrf = csrf_token();
       </div>
     </div>
 
+    <div id="globalSystemAnnouncementSlot"></div>
     <div id="pinnedInboxBannerSlot"></div>
     <nav id="navTabs" class="tabs"></nav>
     <div id="tabContent"></div>
@@ -586,12 +593,17 @@ $csrf = csrf_token();
 
 <!-- Install to Phone Guide Modal -->
 <div id="installModal" style="display:none;position:fixed;inset:0;z-index:120;background:rgba(3,12,24,0.82);padding:16px;align-items:center;justify-content:center;">
-  <div class="card" style="width:100%;max-width:440px;">
+  <div class="card" style="width:100%;max-width:460px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
       <h3 style="font-size:16px;">📲 Install Sea College App on Your Phone</h3>
       <button type="button" class="btn" onclick="document.getElementById('installModal').style.display='none'">✕</button>
     </div>
     <div style="font-size:13px;line-height:1.6;display:grid;gap:10px;">
+      <div style="padding:12px;border-radius:11px;background:linear-gradient(135deg,rgba(16,185,129,0.18),rgba(245,158,11,0.12));border:1px solid rgba(16,185,129,0.5);">
+        <div style="font-weight:900;color:#6ee7b7;margin-bottom:5px;">🤖 Android Direct APK (تثبيت مباشر لأندرويد):</div>
+        <div style="font-size:12px;color:#e2e8f0;margin-bottom:8px;">Download &amp; install the signed native Android app (<code>SeaCollege-ERP-v3.8.apk</code>) with QR camera &amp; instant notifications:</div>
+        <a href="/downloads/sea-college-erp.apk" class="btn btn-emerald" style="width:100%;justify-content:center;padding:10px;font-weight:900;">⬇️ Download SeaCollege-ERP-v3.8.apk</a>
+      </div>
       <div style="padding:10px;border-radius:9px;background:rgba(0,210,255,0.08);border:1px solid var(--border);">
         <b>🍎 iPhone / iPad (Safari):</b><br>
         1. Tap the <b>Share</b> icon (⬆️) at the bottom of Safari.<br>
@@ -599,9 +611,8 @@ $csrf = csrf_token();
         3. Tap <b>Add</b> — the <b>SeaCollege ERP</b> icon launches full-screen like a native app!
       </div>
       <div style="padding:10px;border-radius:9px;background:rgba(16,185,129,0.08);border:1px solid var(--border);">
-        <b>🤖 Android (Chrome):</b><br>
-        1. Tap the <b>⋮ Menu</b> at the top-right of Chrome.<br>
-        2. Tap <b>"Install App"</b> or <b>"Add to Home screen" (تثبيت التطبيق)</b>.
+        <b>🤖 Android (Chrome Web App):</b><br>
+        Or tap the <b>⋮ Menu</b> in Chrome &rarr; <b>"Install App"</b>.
       </div>
     </div>
   </div>
@@ -1486,6 +1497,17 @@ $csrf = csrf_token();
   </div>
 </div>
 
+<!-- v3.7 Unified Omnichannel CRM Thread & Timeline Modal -->
+<div id="omniThreadModal" class="modal-backdrop">
+  <div class="card" style="width:100%;max-width:680px;max-height:92vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="font-size:16px;">🧵 Unified Omnichannel Thread &amp; Audit Timeline</h3>
+      <button type="button" class="btn" onclick="document.getElementById('omniThreadModal').style.display='none'">✕</button>
+    </div>
+    <div id="omniThreadBody"></div>
+  </div>
+</div>
+
 <nav id="mobileBottomNav" class="bottom-dock"></nav>
 
 <div id="toast" class="toast"></div>
@@ -1583,6 +1605,13 @@ let STATE = {
   guestCrm: null,
   guestCrmFilter: 'all',
   guestCrmSearch: '',
+  omniCrm: null,
+  omniFilterStage: 'ALL',
+  omniFilterChannel: 'ALL',
+  omniFilterLang: 'all',
+  omniSearch: '',
+  omniSubView: 'pipeline',
+  omniActiveThread: null,
   directory: []
 };
 
@@ -1668,6 +1697,7 @@ async function boot() {
   if (me && me.authenticated) {
     STATE.user = me.user;
     STATE.perms = me.permissions || [];
+    STATE.systemSettings = me.system_settings || {};
     STATE.unreadInbox = Number(me.unread_inbox_count || 0);
     await loadUserData();
   } else {
@@ -1768,6 +1798,8 @@ async function doLogout() {
   if (document.body) document.body.className = '';
   document.getElementById('userBadge').style.display = 'none';
   document.getElementById('notifBtn').style.display = 'none';
+  const admTop = document.getElementById('adminPortalTopBtn');
+  if (admTop) admTop.style.display = 'none';
   const ib = document.getElementById('inboxTopBtn');
   if (ib) ib.style.display = 'none';
   document.getElementById('logoutBtn').style.display = 'none';
@@ -1935,6 +1967,7 @@ async function loadUserData() {
   }
   if (hasPerm('crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers') && !isSalesRepUser()) {
     jobs.push(apiGet({ action: 'online_sales_hub', month: STATE.onlineHubMonth || 'ALL', hub: STATE.onlineHubFilter || 'ALL' }).then((r) => { if (r && r.ok) STATE.onlineSalesHub = r; }));
+    jobs.push(apiGet({ action: 'omnichannel_crm_workspace' }).then((r) => { if (r && r.ok) STATE.omniCrm = r; }));
   }
   await Promise.all(jobs);
   syncNotifBadge();
@@ -2052,6 +2085,7 @@ function buildTabsForUser() {
   if (isOnlineSellerPrimary) {
     return [
       { id: 'website_crm', ico: '🌐', short: ar ? 'مبيعات الأونلاين' : 'Online Hub', label: ar ? '🌐 مبيعات الموقع ومنصات الأونلاين الموحدة' : '🌐 Website & All Online Hubs Seller' },
+      { id: 'omnichannel_crm', ico: '🤖', short: ar ? 'CRM الذكي' : 'Omni CRM', label: ar ? '🤖 منظومة CRM الموحدة والذكاء الاصطناعي' : '🤖 Omnichannel CRM & AI Hub' },
       { id: 'vouchers_ops', ico: '🎫', short: ar ? 'حجوزات الأونلاين' : 'Bookings', label: ar ? '🎫 حجوزات الموقع والأونلاين والتشغيل' : '🎫 Online Bookings & Dispatch' },
       { id: 'seller_pitch', ico: '⚡', short: ar ? 'كتالوج الرحلات' : 'Catalog', label: ar ? '⚡ كتالوج الرحلات والحجز السريع' : '⚡ Trips Catalog & Fast Book' },
       { id: 'seller_wallet', ico: '💰', short: ar ? 'روابط وإحصائيات' : 'Links & KPIs', label: ar ? '💰 روابط الـ 8 لغات وإجمالي الأونلاين' : '💰 8-Lang Links & Online KPIs' },
@@ -2077,6 +2111,9 @@ function buildTabsForUser() {
   tabs.push({ id: 'company_inbox', ico: '📨', short: ar ? 'الرسائل' : 'Inbox', badge: STATE.unreadInbox, label: (ar ? '📨 صندوق الرسائل وإعلانات الإدارة' : '📨 Company Inbox & Broadcasts') + inbBadgeTxt });
   if (hasPerm('crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers', 'ops.assign_boat_driver')) {
     tabs.push({ id: 'website_crm', ico: '🌐', short: ar ? 'أونلاين والموقع' : 'Online Hub', label: ar ? '🌐 مبيعات الموقع والأونلاين الموحدة (WEBSITE)' : '🌐 Website & All Online Hubs Seller' });
+  }
+  if (hasPerm('crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers')) {
+    tabs.push({ id: 'omnichannel_crm', ico: '🤖', short: ar ? 'CRM الذكي' : 'Omni CRM', label: ar ? '🤖 منظومة CRM الموحدة والذكاء الاصطناعي' : '🤖 Omnichannel CRM & AI Hub' });
   }
   if (hasPerm('bi.view_executive', 'gl.view_all_ledgers')) {
     tabs.push({ id: 'monthly_reports', ico: '📑', short: 'Monthly', label: ar ? '📑 التقارير الشهرية الختامية (Monthly)' : '📑 Monthly Reports Pack' });
@@ -2182,6 +2219,29 @@ function renderApp() {
     document.body.className = sellerMode ? 'role-seller' : '';
   }
   syncNotifBadge();
+  const isExecAdmin = String(u.role_code || '').toUpperCase() === 'OWNER_ADMIN';
+  const admTop = document.getElementById('adminPortalTopBtn');
+  if (admTop) {
+    admTop.style.display = isExecAdmin ? 'inline-flex' : 'none';
+    admTop.innerHTML = ar ? '⚙️ لوحة التحكم' : '⚙️ Control Portal';
+  }
+  const btnBanAdm = document.getElementById('btnBannerAdminPortal');
+  if (btnBanAdm) {
+    btnBanAdm.style.display = isExecAdmin ? 'inline-flex' : 'none';
+    btnBanAdm.innerHTML = ar ? '⚙️ لوحة التحكم الشاملة (/erp-admin)' : '⚙️ Backend Control Portal (/erp-admin)';
+  }
+  const sysSet = STATE.systemSettings || {};
+  const apkTop = document.getElementById('apkTopBtn');
+  if (apkTop) {
+    apkTop.style.display = sysSet.apk_banner_enabled === '0' ? 'none' : 'inline-flex';
+  }
+  const annSlot = document.getElementById('globalSystemAnnouncementSlot');
+  if (annSlot) {
+    const annTxt = ar ? (sysSet.global_announcement_ar || sysSet.global_announcement_en || '') : (sysSet.global_announcement_en || sysSet.global_announcement_ar || '');
+    annSlot.innerHTML = annTxt
+      ? `<div class="card" style="margin-bottom:10px;padding:10px 14px;background:rgba(14,165,233,0.14);border-color:rgba(56,189,248,0.45);font-weight:800;font-size:13px;color:#e0f2fe;">📢 ${esc(annTxt)}</div>`
+      : '';
+  }
   const ibTop = document.getElementById('inboxTopBtn');
   if (ibTop && guestMode) ibTop.style.display = 'none';
   const btnBanStmt = document.getElementById('btnBannerMyStatement');
@@ -2447,6 +2507,8 @@ function renderApp() {
         }
       }
     });
+  } else if (STATE.activeTab === 'omnichannel_crm') {
+    box.innerHTML = renderOmnichannelCrmHub(ar);
   }
 }
 
@@ -4401,6 +4463,7 @@ function renderWebsiteCrm(ar) {
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           ${canConfirm ? `<button type="button" class="btn btn-emerald" style="padding:10px 16px;font-weight:900;" onclick="openOnlineSaleModal('WEBSITE_DIRECT')">➕ ${ar ? 'تسجيل بيعة أونلاين مؤكدة' : 'Register Confirmed Online Sale'}</button>` : ''}
+          <button type="button" class="btn" style="padding:10px 14px;font-weight:900;border-color:rgba(0,210,255,0.55);" onclick="STATE.activeTab='omnichannel_crm';renderApp();">🤖 ${ar ? 'منظومة CRM والذكاء الاصطناعي' : 'Omnichannel CRM &amp; AI Hub'}</button>
           <button type="button" class="btn btn-primary" style="padding:10px 14px;font-weight:900;" onclick="openEntityDossier('SALES_REP', 'website.online')">📒 ${ar ? 'كشف حساب مبيعات الأونلاين والرصيد' : 'Online Seller Statement &amp; Balance'}</button>
           <a class="btn btn-amber" style="padding:10px 13px;font-weight:800;" href="https://seacollegediveclub.com/s/website" target="_blank" rel="noopener">📲 ${ar ? 'كتالوج الأونلاين (/s/website)' : 'Online Brochure (/s/website)'}</a>
         </div>
@@ -4572,6 +4635,510 @@ function renderWebsiteCrm(ar) {
             </tbody>
           </table>
         </div>
+      </div>
+    ` : ''}
+  `;
+}
+
+async function refreshOmniCrm() {
+  const res = await apiGet({
+    action: 'omnichannel_crm_workspace',
+    stage: STATE.omniFilterStage || 'ALL',
+    channel: STATE.omniFilterChannel || 'ALL',
+    lang: STATE.omniFilterLang || 'all',
+    q: STATE.omniSearch || ''
+  });
+  if (res && res.ok) {
+    STATE.omniCrm = res;
+    renderApp();
+  }
+}
+
+function setOmniStageFilter(st) {
+  STATE.omniFilterStage = st;
+  refreshOmniCrm();
+}
+
+async function changeOmniLeadStage(eventId, newStage) {
+  if (newStage === 'Paid') {
+    return markOmniLeadPaid(eventId, '');
+  }
+  const res = await apiPost({ action: 'crm_update_stage', event_id: eventId, stage: newStage });
+  if (res && res.ok) {
+    showToast((STATE.lang === 'ar' ? '✅ تم تحديث المرحلة إلى: ' : '✅ Stage updated to: ') + newStage);
+    await refreshOmniCrm();
+  } else {
+    showToast('❌ ' + ((res && res.error) || 'Update failed'));
+  }
+}
+
+async function assignOmniLead(eventId, ownerAgent) {
+  const res = await apiPost({ action: 'crm_assign_lead', event_id: eventId, owner_agent: ownerAgent });
+  if (res && res.ok) {
+    showToast((STATE.lang === 'ar' ? '👤 تم إسناد العميل إلى: ' : '👤 Assigned to: ') + ownerAgent);
+    await refreshOmniCrm();
+  } else {
+    showToast('❌ ' + ((res && res.error) || 'Assign failed'));
+  }
+}
+
+async function issueOmniVoucher(eventId) {
+  const res = await apiPost({ action: 'crm_issue_voucher', event_id: eventId });
+  if (res && res.ok) {
+    showToast((STATE.lang === 'ar' ? '🎫 تم إصدار وربط الفوتشر: ' : '🎫 Issued & linked voucher: ') + res.voucher_no);
+    await refreshOmniCrm();
+  } else {
+    showToast('❌ ' + ((res && res.error) || 'Voucher creation failed'));
+  }
+}
+
+async function markOmniLeadPaid(eventId, defaultEur) {
+  const promptMsg = STATE.lang === 'ar'
+    ? 'أدخل إجمالي المبلغ المحصّل باليورو (Final_Paid_EUR) لإغلاق الصفقة وإرسال إشارة الإعلانات OCT/CAPI:'
+    : 'Enter verified Final Paid EUR (€) to settle this booking & sync Google Ads OCT / Meta CAPI:';
+  const raw = window.prompt(promptMsg, defaultEur && Number(defaultEur) > 0 ? String(defaultEur) : '100');
+  if (raw === null) return;
+  const val = Number(raw);
+  if (!Number.isFinite(val) || val <= 0) {
+    showToast(STATE.lang === 'ar' ? '⚠️ يرجى إدخال مبلغ صحيح أكبر من صفر' : '⚠️ Enter a valid EUR amount > 0');
+    return;
+  }
+  const res = await apiPost({ action: 'crm_mark_paid', event_id: eventId, final_paid_eur: val });
+  if (res && res.ok) {
+    showToast((STATE.lang === 'ar' ? '💶 تم التحصيل والتقفيل (Paid €' : '💶 Settled Paid (€') + fmt(val, 2) + ')');
+    await refreshOmniCrm();
+  } else {
+    showToast('❌ ' + ((res && res.error) || 'Settlement failed'));
+  }
+}
+
+async function openOmniThreadModal(threadId, eventId = '') {
+  const modal = document.getElementById('omniThreadModal');
+  const body = document.getElementById('omniThreadBody');
+  if (!modal || !body) return;
+  modal.style.display = 'flex';
+  body.innerHTML = `<div style="padding:18px;color:var(--muted);">${STATE.lang === 'ar' ? '⏳ جاري تحميل سجل المحادثة الموحد...' : '⏳ Loading unified conversation timeline...'}</div>`;
+  if (!threadId && eventId) {
+    await apiPost({ action: 'crm_append_message', event_id: eventId, direction: 'INTERNAL_NOTE', body_text: 'Thread initialized by staff' });
+    await refreshOmniCrm();
+    const found = ((STATE.omniCrm && STATE.omniCrm.leads) || []).find((x) => x.event_id === eventId);
+    threadId = found ? Number(found.thread_id || 0) : 0;
+  }
+  const res = await apiGet({ action: 'omnichannel_crm_thread', thread_id: threadId });
+  if (!res || !res.ok) {
+    body.innerHTML = `<div style="padding:14px;color:#f87171;">❌ ${esc((res && res.error) || 'Unable to load thread')}</div>`;
+    return;
+  }
+  STATE.omniActiveThread = res;
+  renderOmniThreadModalContent();
+}
+
+function renderOmniThreadModalContent() {
+  const ar = STATE.lang === 'ar';
+  const body = document.getElementById('omniThreadBody');
+  const d = STATE.omniActiveThread;
+  if (!body || !d || !d.thread) return;
+  const th = d.thread;
+  const msgs = d.messages || [];
+  const evs = d.events || [];
+  const wa = d.wa_links || {};
+  const mutedActive = Number(th.human_muted_until || 0) > Math.floor(Date.now() / 1000);
+
+  body.innerHTML = `
+    <div style="padding:10px 12px;border-radius:10px;background:rgba(0,210,255,0.08);border:1px solid rgba(0,210,255,0.3);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:900;font-size:14px;">${esc(th.guest_name || th.thread_key)} <span class="pill">${esc(th.primary_channel)}</span> <span class="pill">${esc(th.pipeline_stage)}</span></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;">
+          ${esc(th.phone || '—')} · ${esc(th.email || '—')} · Lang: <b>${esc(String(th.lang || 'en').toUpperCase())}</b>
+          ${th.linked_voucher_no ? ` · Voucher: <b>${esc(th.linked_voucher_no)}</b>` : ''}
+          ${mutedActive ? ` · <span style="color:#fbbf24;">🔇 Human Takeover Active (48h)</span>` : ''}
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${wa.quote_url ? `<a href="${esc(wa.quote_url)}" target="_blank" rel="noopener" class="btn btn-emerald" style="font-size:11px;padding:5px 9px;">📲 ${ar ? 'عرض سعر واتساب' : 'Quote WA'}</a>` : ''}
+        ${wa.checkin_url ? `<a href="${esc(wa.checkin_url)}" target="_blank" rel="noopener" class="btn" style="font-size:11px;padding:5px 9px;">📋 ${ar ? 'رابط Check-In' : 'Check-In WA'}</a>` : ''}
+        ${wa.review_url ? `<a href="${esc(wa.review_url)}" target="_blank" rel="noopener" class="btn" style="font-size:11px;padding:5px 9px;">⭐ ${ar ? 'طلب تقييم' : 'Review WA'}</a>` : ''}
+      </div>
+    </div>
+
+    <div style="max-height:290px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:12px;padding:4px;">
+      ${msgs.length === 0 ? `<div style="color:var(--muted);font-size:12px;">${ar ? 'لا توجد رسائل مسجلة بعد.' : 'No messages recorded yet.'}</div>` : msgs.map((m) => {
+        const isGuest = m.direction === 'INBOUND';
+        const isNote = m.direction === 'INTERNAL_NOTE';
+        const bg = isNote ? 'rgba(251,191,36,0.12)' : (isGuest ? 'rgba(255,255,255,0.06)' : 'rgba(16,185,129,0.13)');
+        const bd = isNote ? 'rgba(251,191,36,0.4)' : (isGuest ? 'rgba(255,255,255,0.14)' : 'rgba(16,185,129,0.4)');
+        return `
+          <div style="padding:9px 11px;border-radius:10px;background:${bg};border:1px solid ${bd};">
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:4px;">
+              <span><b>${esc(m.sender_name || m.sender_role)}</b> · ${esc(m.channel)} · ${esc(m.direction)}</span>
+              <span>${esc(String(m.created_at || '').slice(0, 19).replace('T', ' '))}</span>
+            </div>
+            <div style="font-size:12.5px;white-space:pre-wrap;">${esc(m.body_text)}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <form onsubmit="submitOmniThreadMsg(event)" style="display:grid;grid-template-columns:160px 1fr auto;gap:8px;margin-bottom:12px;">
+      <select id="omniMsgDir">
+        <option value="INTERNAL_NOTE">📝 ${ar ? 'ملاحظة داخلية' : 'Internal Note'}</option>
+        <option value="OUTBOUND_HUMAN">📤 ${ar ? 'تواصل واتساب/هاتف' : 'Log Outbound Reply'}</option>
+      </select>
+      <input type="text" id="omniMsgText" required placeholder="${ar ? 'اكتب ملاحظة للمبيعات أو ملخص رد العميل...' : 'Write sales note or logged WhatsApp/call summary...'}">
+      <button type="submit" class="btn btn-emerald">${ar ? 'إرسال' : 'Save'}</button>
+    </form>
+
+    ${evs.length > 0 ? `
+      <details style="font-size:11px;color:var(--muted);">
+        <summary style="cursor:pointer;font-weight:700;">📜 ${ar ? 'سجل الحركات والمراحل' : 'Audit & Stage Events'} (${evs.length})</summary>
+        <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;">
+          ${evs.slice(0, 12).map((ev) => `<div>• <b>${esc(ev.event_type)}</b> ${ev.new_stage ? `→ <span class="pill">${esc(ev.new_stage)}</span>` : ''} ${ev.voucher_no ? `[${esc(ev.voucher_no)}]` : ''} ${Number(ev.amount_eur) > 0 ? `(€${fmt(ev.amount_eur, 2)})` : ''} — ${esc(ev.actor)} (${esc(String(ev.created_at || '').slice(0, 16))})</div>`).join('')}
+        </div>
+      </details>
+    ` : ''}
+  `;
+}
+
+async function submitOmniThreadMsg(ev) {
+  ev.preventDefault();
+  const d = STATE.omniActiveThread;
+  if (!d || !d.thread) return;
+  const dir = document.getElementById('omniMsgDir').value;
+  const txt = document.getElementById('omniMsgText').value.trim();
+  if (!txt) return;
+  const res = await apiPost({
+    action: 'crm_append_message',
+    thread_id: d.thread.id,
+    event_id: d.thread.lead_event_id || '',
+    direction: dir,
+    channel: dir === 'INTERNAL_NOTE' ? 'INTERNAL_NOTE' : 'WHATSAPP',
+    body_text: txt
+  });
+  if (res && res.ok) {
+    document.getElementById('omniMsgText').value = '';
+    await openOmniThreadModal(d.thread.id);
+    await refreshOmniCrm();
+  } else {
+    showToast('❌ ' + ((res && res.error) || 'Failed to save message'));
+  }
+}
+
+async function submitNewOmniLead(ev) {
+  ev.preventDefault();
+  const payload = {
+    action: 'crm_ingest_lead',
+    guest_name: document.getElementById('omNewName').value.trim(),
+    phone: document.getElementById('omNewPhone').value.trim(),
+    email: document.getElementById('omNewEmail').value.trim(),
+    channel: document.getElementById('omNewChannel').value,
+    lang: document.getElementById('omNewLang').value,
+    interest_items: document.getElementById('omNewInterest').value.trim(),
+    people: Number(document.getElementById('omNewPeople').value || 2),
+    trip_date: document.getElementById('omNewDate').value,
+    hotel: document.getElementById('omNewHotel').value.trim(),
+    estimated_eur: Number(document.getElementById('omNewEur').value || 0),
+    notes: document.getElementById('omNewNotes').value.trim()
+  };
+  const res = await apiPost(payload);
+  if (res && res.ok) {
+    showToast(STATE.lang === 'ar' ? '✅ تم تسجيل العميل بنجاح في منظومة CRM الموحدة!' : '✅ Lead added to Unified Omnichannel CRM!');
+    STATE.omniSubView = 'pipeline';
+    await refreshOmniCrm();
+  } else {
+    showToast('❌ ' + ((res && res.error) || 'Could not save lead'));
+  }
+}
+
+function renderOmnichannelCrmHub(ar) {
+  const data = STATE.omniCrm;
+  if (!data) {
+    refreshOmniCrm();
+    return `<div class="card"><h3>🌐 ${ar ? 'جاري تحميل منظومة CRM الموحدة والذكاء الاصطناعي v3.7...' : 'Loading Unified Omnichannel CRM & AI Hub v3.7...'}</h3></div>`;
+  }
+
+  const s = data.summary || {};
+  const byStage = s.by_stage || {};
+  const leads = data.leads || [];
+  const threads = data.threads || [];
+  const agents = data.agents_status || [];
+  const attr = data.attribution || {};
+  const sub = STATE.omniSubView || 'pipeline';
+  const stageList = ['New', 'Contacted', 'Qualified', 'Confirmed', 'Paid'];
+  const stageLabelAr = { New: 'جديد New', Contacted: 'تم التواصل Contacted', Qualified: 'مؤهل / Check-In', Confirmed: 'مؤكد بفوتشر Confirmed', Paid: 'مدفوع Paid' };
+
+  return `
+    <div class="card" style="margin-bottom:12px;border-color:rgba(0,210,255,0.35);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h3 style="font-size:16px;margin-bottom:3px;">
+            ${ar ? '🤖 منظومة CRM الموحدة عبر القنوات وبوابة وكلاء الذكاء الاصطناعي (v3.7)' : '🤖 Unified Omnichannel CRM & 8-Agent AI Gateway (v3.7)'}
+          </h3>
+          <p style="font-size:12px;color:var(--muted);margin:0;">
+            ${ar
+              ? 'تجمع تلقائياً: حجوزات الموقع • واتساب (+201114567886) • رسائل إنستجرام وفيسبوك • الإيميل • باركود المناديب • Check-In • وربط الخزينة Paid بإعلانات جوجل وميتا.'
+              : 'Real-time hub unifying Website Forms • WhatsApp (+201114567886) • Instagram & Messenger DMs • Email • Seller QR Links • /check-in • Closed-Loop Cashier Paid → Google OCT & Meta CAPI.'}
+          </p>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn ${sub === 'pipeline' ? 'btn-emerald' : ''}" onclick="STATE.omniSubView='pipeline';renderApp();">📋 ${ar ? 'مراحل المبيعات (5)' : '5-Stage Pipeline'}</button>
+          <button type="button" class="btn ${sub === 'inbox' ? 'btn-emerald' : ''}" onclick="STATE.omniSubView='inbox';renderApp();">💬 ${ar ? 'صندوق المحادثات الموحد' : 'Unified Inbox'} (${fmt(s.threads_total || 0)})</button>
+          <button type="button" class="btn ${sub === 'agents' ? 'btn-emerald' : ''}" onclick="STATE.omniSubView='agents';renderApp();">🤖 ${ar ? 'بوابة وكلاء الذكاء الاصطناعي (8)' : 'AI Agent Gateway (8)'}</button>
+          <button type="button" class="btn ${sub === 'new_lead' ? 'btn-amber' : ''}" onclick="STATE.omniSubView='new_lead';renderApp();">➕ ${ar ? 'إضافة عميل' : 'Add Lead'}</button>
+          <button type="button" class="btn" onclick="refreshOmniCrm()">🔄</button>
+        </div>
+      </div>
+
+      <div class="grid grid-3" style="gap:9px;">
+        <div class="kpi-box" style="padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);">
+          <div style="font-size:11px;color:var(--muted);">${ar ? 'إجمالي العملاء المحتملين' : 'Total Omnichannel Leads'}</div>
+          <div style="font-size:20px;font-weight:900;">${fmt(s.total_leads || 0)} <span style="font-size:12px;color:#38bdf8;">(€${fmt(s.total_estimated_eur || 0, 0)} est.)</span></div>
+        </div>
+        <div class="kpi-box" style="padding:10px 12px;border-radius:10px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.28);">
+          <div style="font-size:11px;color:var(--muted);">${ar ? 'عملاء جدد (SLA أقل من 5 دقائق)' : 'New Leads (<5m SLA Queue)'}</div>
+          <div style="font-size:20px;font-weight:900;color:#fbbf24;">${fmt(s.new_leads || 0)} <span style="font-size:11px;color:#f87171;">(${fmt(s.sla_overdue_new || 0)} ${ar ? 'متأخر' : 'overdue'})</span></div>
+        </div>
+        <div class="kpi-box" style="padding:10px 12px;border-radius:10px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);">
+          <div style="font-size:11px;color:var(--muted);">${ar ? 'المحادثات النشطة (IG/FB/WA/Web)' : 'Active Threads & Messages'}</div>
+          <div style="font-size:20px;font-weight:900;color:#38bdf8;">${fmt(s.threads_total || 0)} <span style="font-size:11px;color:var(--muted);">(${fmt(s.messages_total || 0)} msgs)</span></div>
+        </div>
+        <div class="kpi-box" style="padding:10px 12px;border-radius:10px;background:rgba(167,139,250,0.09);border:1px solid rgba(167,139,250,0.3);">
+          <div style="font-size:11px;color:var(--muted);">${ar ? 'فوتشرات رقمية مصدرة (WEB/SLB)' : 'Confirmed Digital Vouchers'}</div>
+          <div style="font-size:20px;font-weight:900;color:#c4b5fd;">${fmt(s.confirmed_vouchers || 0)}</div>
+        </div>
+        <div class="kpi-box" style="padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.11);border:1px solid rgba(16,185,129,0.35);">
+          <div style="font-size:11px;color:var(--muted);">${ar ? 'إيرادات محصلة ومؤكدة (Paid EUR)' : 'Closed-Loop Paid Revenue (€)'}</div>
+          <div style="font-size:20px;font-weight:900;color:#34d399;">€${fmt(s.total_paid_eur || 0, 2)} <span style="font-size:11px;">(${fmt(s.paid_leads || 0)} paid)</span></div>
+        </div>
+        <div class="kpi-box" style="padding:10px 12px;border-radius:10px;background:rgba(244,114,182,0.09);border:1px solid rgba(244,114,182,0.3);">
+          <div style="font-size:11px;color:var(--muted);">${ar ? 'عملاء الإعلانات الممولة (Click IDs)' : 'Attributed Paid Ads Leads'}</div>
+          <div style="font-size:20px;font-weight:900;color:#f472b6;">${fmt(s.attributed_ads_leads || 0)} <span style="font-size:11px;color:var(--muted);">GCLID/FBCLID/TTCLID</span></div>
+        </div>
+      </div>
+    </div>
+
+    ${sub === 'pipeline' ? `
+      <div class="card">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" class="btn ${(STATE.omniFilterStage || 'ALL') === 'ALL' ? 'btn-emerald' : ''}" onclick="setOmniStageFilter('ALL')">
+            ${ar ? 'الكل' : 'All Stages'} (${fmt(s.total_leads || 0)})
+          </button>
+          ${stageList.map((st) => {
+            const stInfo = byStage[st] || { count: 0, estimated_eur: 0, paid_eur: 0 };
+            const active = STATE.omniFilterStage === st;
+            return `<button type="button" class="btn ${active ? 'btn-emerald' : ''}" onclick="setOmniStageFilter('${st}')">
+              ${esc(ar ? stageLabelAr[st] : st)}: <b>${fmt(stInfo.count)}</b> (€${fmt(st === 'Paid' ? stInfo.paid_eur : stInfo.estimated_eur, 0)})
+            </button>`;
+          }).join('')}
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:12px;">
+          <select onchange="STATE.omniFilterChannel=this.value;refreshOmniCrm();">
+            <option value="ALL">${ar ? 'كل القنوات (All Channels)' : 'All Channels'}</option>
+            ${(data.channels || []).map((ch) => `<option value="${esc(ch)}" ${STATE.omniFilterChannel === ch ? 'selected' : ''}>${esc(ch)}</option>`).join('')}
+          </select>
+          <select onchange="STATE.omniFilterLang=this.value;refreshOmniCrm();">
+            <option value="all">${ar ? 'كل اللغات (8 Languages)' : 'All 8 Languages'}</option>
+            ${['en','ru','it','pl','de','fr','ar','zh'].map((lg) => `<option value="${lg}" ${STATE.omniFilterLang === lg ? 'selected' : ''}>${lg.toUpperCase()}</option>`).join('')}
+          </select>
+          <input type="search" value="${esc(STATE.omniSearch || '')}" placeholder="${ar ? 'بحث بالاسم، الهاتف، الإيميل، الفوتشر...' : 'Search guest, phone, email, voucher...'}" onkeydown="if(event.key==='Enter'){STATE.omniSearch=this.value;refreshOmniCrm();}">
+          <button type="button" class="btn" onclick="const inp=this.previousElementSibling;STATE.omniSearch=inp?inp.value:'';refreshOmniCrm();">🔍 ${ar ? 'تصفية' : 'Filter'}</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>${ar ? 'التوقيت' : 'Received'}</th>
+                <th>${ar ? 'القناة / الإعلانات' : 'Channel & Attribution'}</th>
+                <th>${ar ? 'اللغة' : 'Lang'}</th>
+                <th>${ar ? 'العميل والتواصل' : 'Guest & Contact'}</th>
+                <th>${ar ? 'الرحلة / الفندق' : 'Interest & Hotel'}</th>
+                <th>${ar ? 'القيمة (€)' : 'Value (€)'}</th>
+                <th>${ar ? 'المرحلة (Stage)' : 'Pipeline Stage'}</th>
+                <th>${ar ? 'المسؤول' : 'Owner'}</th>
+                <th>${ar ? 'الفوتشر' : 'Voucher'}</th>
+                <th>${ar ? 'إجراءات سريعة' : '1-Click Actions'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${leads.length === 0 ? `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:18px;">${ar ? 'لا توجد سجلات مطابقة للبحث الحالي.' : 'No leads match current filters.'}</td></tr>` : leads.map((l) => {
+                const wa = l.wa_links || {};
+                return `
+                  <tr>
+                    <td style="font-size:11px;">
+                      ${esc(String(l.received_at || '').slice(0, 16).replace('T', ' '))}
+                      ${l.sla_overdue ? `<br><span style="color:#f87171;font-size:10px;font-weight:800;">⏰ SLA >5m</span>` : ''}
+                    </td>
+                    <td>
+                      <span class="pill">${esc(l.channel || l.lead_type)}</span>
+                      <div style="font-size:10px;color:var(--muted);margin-top:2px;">${esc(l.attribution_badge || 'Direct')}</div>
+                    </td>
+                    <td><b>${esc(String(l.lang || 'en').toUpperCase())}</b></td>
+                    <td>
+                      <b>${esc(l.guest_name || 'Visitor')}</b>
+                      <div style="font-size:11px;color:var(--muted);">${esc(l.phone || l.email || '—')}</div>
+                    </td>
+                    <td style="max-width:210px;">
+                      <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(l.interest_items)}">${esc(l.interest_items || '—')}</div>
+                      <div style="font-size:10px;color:var(--muted);">${esc(l.hotel || '')} ${l.trip_date ? `· ${esc(l.trip_date)}` : ''} (${fmt(l.people || 1)} PAX)</div>
+                    </td>
+                    <td class="num">
+                      ${Number(l.final_paid_eur) > 0
+                        ? `<b class="pos">€${fmt(l.final_paid_eur, 2)}</b><div style="font-size:10px;color:#34d399;">PAID</div>`
+                        : `€${fmt(l.estimated_eur || 0, 2)}`}
+                    </td>
+                    <td>
+                      <select style="padding:4px 6px;font-size:11px;min-width:112px;" onchange="changeOmniLeadStage('${esc(l.event_id)}', this.value)">
+                        ${stageList.map((st) => `<option value="${st}" ${l.pipeline_stage === st ? 'selected' : ''}>${st}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td>
+                      <select style="padding:4px 6px;font-size:11px;min-width:96px;" onchange="assignOmniLead('${esc(l.event_id)}', this.value)">
+                        ${['lara', 'sales_team', 'karim', 'hossam', ...(l.owner_agent && !['lara','sales_team','karim','hossam'].includes(l.owner_agent) ? [l.owner_agent] : [])].map((ag) => `<option value="${esc(ag)}" ${l.owner_agent === ag ? 'selected' : ''}>${esc(ag)}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td>
+                      ${l.linked_voucher_no
+                        ? `<span class="pill" style="border-color:rgba(16,185,129,0.5);color:#34d399;">${esc(l.linked_voucher_no)}</span>`
+                        : `<button type="button" class="btn" style="font-size:10.5px;padding:4px 7px;" onclick="issueOmniVoucher('${esc(l.event_id)}')">🎫 +WEB</button>`}
+                    </td>
+                    <td>
+                      <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                        ${wa.quote_url ? `<a href="${esc(wa.quote_url)}" target="_blank" rel="noopener" class="btn btn-emerald" style="font-size:10.5px;padding:4px 7px;" title="8-Lang WhatsApp Quote">💬 WA</a>` : ''}
+                        ${wa.checkin_url ? `<a href="${esc(wa.checkin_url)}" target="_blank" rel="noopener" class="btn" style="font-size:10.5px;padding:4px 7px;" title="Send /check-in Link">📋 CI</a>` : ''}
+                        <button type="button" class="btn" style="font-size:10.5px;padding:4px 7px;" onclick="openOmniThreadModal(${Number(l.thread_id || 0)}, '${esc(l.event_id)}')">🧵 ${ar ? 'محادثة' : 'Thread'}</button>
+                        ${l.pipeline_stage !== 'Paid' ? `<button type="button" class="btn btn-amber" style="font-size:10.5px;padding:4px 7px;" onclick="markOmniLeadPaid('${esc(l.event_id)}', '${esc(l.estimated_eur || 100)}')">💶 Paid</button>` : ''}
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ` : ''}
+
+    ${sub === 'inbox' ? `
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:8px;">💬 ${ar ? 'صندوق المحادثات الموحد (إنستجرام • ماسنجر • واتساب • إيميل • الموقع)' : 'Unified Omnichannel Conversation Threads (IG • FB • WA • Email • Web)'}</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>${ar ? 'آخر رسالة' : 'Last Activity'}</th>
+                <th>${ar ? 'القنوات' : 'Channels'}</th>
+                <th>${ar ? 'العميل' : 'Guest'}</th>
+                <th>${ar ? 'اللغة' : 'Lang'}</th>
+                <th>${ar ? 'المرحلة' : 'Stage'}</th>
+                <th>${ar ? 'مقتطف آخر رسالة' : 'Latest Message Snippet'}</th>
+                <th>${ar ? 'الفوتشر' : 'Voucher'}</th>
+                <th>${ar ? 'فتح' : 'Open'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${threads.length === 0 ? `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px;">${ar ? 'لا توجد محادثات بعد.' : 'No conversation threads yet.'}</td></tr>` : threads.map((t) => `
+                <tr>
+                  <td style="font-size:11px;">${esc(String(t.last_message_at || '').slice(0, 16).replace('T', ' '))}</td>
+                  <td><span class="pill">${esc(t.primary_channel)}</span> ${Number(t.unread_staff_count) > 0 ? `<span class="pill" style="color:#fbbf24;">${fmt(t.unread_staff_count)} new</span>` : ''}</td>
+                  <td><b>${esc(t.guest_name || t.thread_key)}</b><div style="font-size:10.5px;color:var(--muted);">${esc(t.phone || t.email || t.external_sender_id || '')}</div></td>
+                  <td>${esc(String(t.lang || 'en').toUpperCase())}</td>
+                  <td><span class="pill">${esc(t.pipeline_stage)}</span></td>
+                  <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.last_snippet || '—')}</td>
+                  <td>${esc(t.linked_voucher_no || '—')}</td>
+                  <td><button type="button" class="btn btn-emerald" style="font-size:11px;padding:4px 9px;" onclick="openOmniThreadModal(${Number(t.id)})">🧵 ${ar ? 'فتح السجل' : 'Open Timeline'}</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ` : ''}
+
+    ${sub === 'agents' ? `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div>
+            <h3 style="font-size:14px;margin-bottom:2px;">🤖 ${ar ? 'بوابة REST API الموحدة للوكلاء الثمانية وفريق المبيعات' : 'Role-Based AI Agent REST API Gateway (8 Roles)'}</h3>
+            <div style="font-size:11.5px;color:var(--muted);">Endpoint: <code>${esc(data.endpoint || '/api/omnichannel-crm')}</code> · Auth: <code>Bearer / X-SC-Agent-Key / ERP Session+CSRF</code></div>
+          </div>
+          <a href="/api/omnichannel-crm?action=export_oct&format=csv" target="_blank" class="btn btn-emerald" style="font-size:11px;">📥 ${ar ? 'تصدير Google Ads OCT CSV' : 'Export Google Ads OCT (.csv)'}</a>
+        </div>
+        <div class="table-wrap" style="margin-bottom:14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Role Code</th>
+                <th>${ar ? 'الوكيل والمهمة' : 'AI Agent / Team Role'}</th>
+                <th>${ar ? 'نطاق الصلاحيات والخصوصية' : 'Least-Privilege Scope'}</th>
+                <th>${ar ? 'الحالة' : 'Gateway Status'}</th>
+                <th>${ar ? 'طلبات API' : 'API Calls'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${agents.map((ag) => `
+                <tr>
+                  <td><code>${esc(ag.role)}</code></td>
+                  <td><b>${esc(ar ? ag.name_ar : ag.name_en)}</b></td>
+                  <td><span class="pill">${esc(ag.pii_scope)}</span></td>
+                  <td><span class="pill" style="color:#34d399;border-color:rgba(16,185,129,0.45);">🟢 v3.7 ACTIVE ${ag.key_configured ? '(Token + Session)' : '(Session Ready)'}</span></td>
+                  <td>${fmt(ag.api_calls || 0)} ${ag.last_call_at ? `<span style="font-size:10px;color:var(--muted);">(${esc(String(ag.last_call_at).slice(0, 16))})</span>` : ''}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <h4 style="font-size:13px;margin-bottom:6px;">📈 ${ar ? 'أداء القنوات التسويقية والعائد المحصل' : 'Channel Attribution & Closed-Loop Paid EUR'}</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Channel</th><th>Leads</th><th>Confirmed/Paid</th><th>Paid Orders</th><th>Pipeline (€)</th><th>Paid Revenue (€)</th></tr></thead>
+            <tbody>
+              ${((attr && attr.by_channel) || []).map((c) => `
+                <tr>
+                  <td><b>${esc(c.channel)}</b></td>
+                  <td>${fmt(c.leads_count)}</td>
+                  <td>${fmt(c.confirmed_or_paid)}</td>
+                  <td>${fmt(c.paid_count)}</td>
+                  <td>€${fmt(c.pipeline_eur, 2)}</td>
+                  <td class="pos"><b>€${fmt(c.paid_eur, 2)}</b></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ` : ''}
+
+    ${sub === 'new_lead' ? `
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:10px;">➕ ${ar ? 'إدخال عميل جديد يدوياً (واتساب / مكالمة / ووك إن / سوشيال)' : 'Log Manual WhatsApp / Phone / Social Lead'}</h3>
+        <form onsubmit="submitNewOmniLead(event)" class="grid grid-2" style="gap:10px;">
+          <div><label>${ar ? 'اسم العميل *' : 'Guest Name *'}</label><input type="text" id="omNewName" required placeholder="e.g. Marco Rossi"></div>
+          <div><label>${ar ? 'رقم الهاتف / واتساب' : 'Phone / WhatsApp'}</label><input type="text" id="omNewPhone" placeholder="+39 333 1234567"></div>
+          <div><label>${ar ? 'البريد الإلكتروني' : 'Email'}</label><input type="email" id="omNewEmail" placeholder="guest@example.com"></div>
+          <div>
+            <label>${ar ? 'القناة' : 'Channel'}</label>
+            <select id="omNewChannel">
+              ${(data.channels || ['WHATSAPP','INSTAGRAM_DM','MESSENGER_DM','WEBSITE_FORM','DIRECT_EMAIL','SELLER_QR_LINK']).map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label>${ar ? 'اللغة' : 'Guest Language'}</label>
+            <select id="omNewLang">
+              ${['en','ru','it','pl','de','fr','ar','zh'].map((lg) => `<option value="${lg}">${lg.toUpperCase()}</option>`).join('')}
+            </select>
+          </div>
+          <div><label>${ar ? 'الرحلة أو الكورس المطلوب *' : 'Requested Course / Dive Trip *'}</label><input type="text" id="omNewInterest" required placeholder="PADI Open Water Diver (€400)"></div>
+          <div><label>${ar ? 'عدد الأفراد' : 'PAX'}</label><input type="number" id="omNewPeople" min="1" max="60" value="2"></div>
+          <div><label>${ar ? 'تاريخ الرحلة' : 'Preferred Trip Date'}</label><input type="date" id="omNewDate" value="<?= gmdate('Y-m-d') ?>"></div>
+          <div><label>${ar ? 'الفندق في شرم الشيخ' : 'Sharm Hotel'}</label><input type="text" id="omNewHotel" placeholder="Cyrene / Domina / Rixos..."></div>
+          <div><label>${ar ? 'القيمة التقديرية باليورو (€)' : 'Estimated Total EUR (€)'}</label><input type="number" step="0.01" min="0" id="omNewEur" value="400"></div>
+          <div style="grid-column:1/-1;"><label>${ar ? 'ملاحظات المبيعات' : 'Initial Notes'}</label><input type="text" id="omNewNotes" placeholder="Max 4/guide requested, recent logbook photo..."></div>
+          <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="btn" onclick="STATE.omniSubView='pipeline';renderApp();">${ar ? 'إلغاء' : 'Cancel'}</button>
+            <button type="submit" class="btn btn-emerald">💾 ${ar ? 'حفظ في منظومة CRM الموحدة' : 'Save Lead to Omnichannel CRM'}</button>
+          </div>
+        </form>
       </div>
     ` : ''}
   `;

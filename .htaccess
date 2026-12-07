@@ -39,6 +39,7 @@ AddDefaultCharset UTF-8
   RewriteRule ^feeds/google-ad-customizer-(en|ru|it|pl|de|fr|ar|zh)\.csv$ feeds/google_ad_customizer.php?lang=$1 [L,QSA]
   RewriteRule ^webhooks/meta-inbox$ handlers/lara_meta_webhook.php [L,QSA]
   RewriteRule ^webhooks/google-reviews$ handlers/gbp_oauth_callback.php [L,QSA]
+  RewriteRule ^api/omnichannel-crm/?$ handlers/omnichannel_crm_api.php [E=HTTP_AUTHORIZATION:%{HTTP:Authorization},L,QSA]
 
   # Never serve internal folders or dotfiles (backup to per-folder .htaccess)
   RewriteRule ^(config|includes|data|lang|storage|docs)(/|$) - [F,L]
@@ -109,8 +110,8 @@ AddDefaultCharset UTF-8
   RewriteRule ^(?:en/)?courses/heros-bundle-owd-aowd-nitrox-sharm/?$ /courses/heros-bundle-open-water-advanced-nitrox [R=301,L,QSA]
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/courses/heros-bundle-owd-aowd-nitrox-sharm/?$ /$1/courses/heros-bundle-open-water-advanced-nitrox [R=301,L,QSA]
 
-  RewriteRule ^(?:en/)?tours/(?:private-speed-boat-2-hours-sharm|private-speedboat-tiran-2-hours)/?$ /tours/tiran-island-private-speedboat-2-hours [R=301,L,QSA]
-  RewriteRule ^(ru|it|pl|de|fr|ar|zh)/tours/(?:private-speed-boat-2-hours-sharm|private-speedboat-tiran-2-hours)/?$ /$1/tours/tiran-island-private-speedboat-2-hours [R=301,L,QSA]
+  RewriteRule ^(?:en/)?tours/(?:private-speed-boat-2-hours-sharm|private-speedboat-tiran-2-hours|private-speed-boat-tiran-2-hours-sharm)/?$ /tours/tiran-island-private-speedboat-2-hours [R=301,L,QSA]
+  RewriteRule ^(ru|it|pl|de|fr|ar|zh)/tours/(?:private-speed-boat-2-hours-sharm|private-speedboat-tiran-2-hours|private-speed-boat-tiran-2-hours-sharm)/?$ /$1/tours/tiran-island-private-speedboat-2-hours [R=301,L,QSA]
 
   # Single-hop 301 canonicalization (fixes GSC "Alternative page with proper canonical tag" & duplicate .php / /en / slash URLs)
   RewriteRule ^en/?$ / [R=301,L,QSA]
@@ -120,6 +121,18 @@ AddDefaultCharset UTF-8
 
   RewriteCond %{THE_REQUEST} \s/+index\.php[\s?] [NC]
   RewriteRule ^index\.php$ / [R=301,L,QSA]
+  RewriteCond %{THE_REQUEST} \s/+sitemap\.php[\s?] [NC]
+  RewriteRule ^sitemap\.php$ /sitemap.xml [R=301,L]
+  RewriteCond %{THE_REQUEST} \s/+robots\.php[\s?] [NC]
+  RewriteRule ^robots\.php$ /robots.txt [R=301,L]
+  RewriteCond %{THE_REQUEST} \s/+llms\.php[\s?] [NC]
+  RewriteRule ^llms\.php$ /llms.txt [R=301,L]
+  RewriteCond %{THE_REQUEST} \s/+erp-app\.php[\s?] [NC]
+  RewriteRule ^erp-app\.php$ /app [R=301,L,QSA]
+  RewriteCond %{THE_REQUEST} \s/+erp-admin\.php[\s?] [NC]
+  RewriteRule ^erp-admin\.php$ /erp-admin [R=301,L,QSA]
+  RewriteCond %{THE_REQUEST} \s/+seller-brochure\.php[\s?] [NC]
+  RewriteRule ^seller-brochure\.php$ /services [R=302,L]
   RewriteCond %{THE_REQUEST} \s/+dive-sites\.php[\s?] [NC]
   RewriteRule ^dive-sites\.php$ /dive-sites-sharm-el-sheikh [R=301,L,QSA]
   RewriteCond %{THE_REQUEST} \s/+(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery)\.php[\s?/] [NC]
@@ -135,6 +148,7 @@ AddDefaultCharset UTF-8
   RewriteRule ^admin/?$ admin.php [L,QSA]
   RewriteRule ^admin/([a-z0-9-]+)/?$ admin.php?tab=$1 [L,QSA]
   RewriteRule ^admin\.php$ - [L]
+  RewriteRule ^erp-admin/?$ erp-admin.php [L,QSA]
 
   # Strip trailing slash on non-root, non-lang-home paths (/prices/ -> /prices) while excluding /st_tour/ & /product/ legacy handlers
   RewriteCond %{REQUEST_FILENAME} !-d
@@ -161,6 +175,7 @@ AddDefaultCharset UTF-8
   RewriteRule ^(services|prices|about|contact|faq|privacy-policy|terms|thank-you)$ $1.php [L,QSA]
   RewriteRule ^check-in$ check-in.php [L,QSA]
   RewriteRule ^app$ erp-app.php [L,QSA]
+  RewriteRule ^downloads/sea-college-erp\.apk$ handlers/download_apk.php [L,QSA]
   RewriteRule ^r/([a-zA-Z0-9._-]+)$ index.php?seller=$1 [L,QSA]
   RewriteRule ^s/([a-zA-Z0-9._-]+)/([a-zA-Z0-9._-]+)$ seller-brochure.php?seller=$1&trip=$2 [L,QSA]
   RewriteRule ^s/([a-zA-Z0-9._-]+)$ seller-brochure.php?seller=$1 [L,QSA]
@@ -216,7 +231,6 @@ AddDefaultCharset UTF-8
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Permitted-Cross-Domain-Policies "none"
-  Header setIfEmpty Cross-Origin-Opener-Policy "same-origin-allow-popups"
   Header unset X-Powered-By
   Header always unset X-Powered-By
   <FilesMatch "\.(css|js|mjs|jpg|jpeg|png|webp|avif|gif|svg|ico|woff|woff2|mp4)$">
