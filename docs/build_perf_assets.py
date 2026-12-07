@@ -42,6 +42,11 @@ def build_css() -> None:
         "/* ==========================================================================\n   Print (price list → PDF)",
         ".newsletter__title {",
     )
+    hub_filter_sec, work = slice_between(
+        work,
+        "/* Live filter bar & compact add-on rows */",
+        "/* Item Split Hero */",
+    )
     item_sec, work = slice_between(
         work,
         "/* Item Split Hero */",
@@ -82,6 +87,11 @@ def build_css() -> None:
         "/* ==========================================================================\n   Grouped Boat Fleet Albums",
         ".center-preview-img {",
     )
+    hcheck_sec, work = slice_between(
+        work,
+        ".hcheck {",
+        "/* ==========================================================================\n   Item Quick-Book, Mobile Sticky Bar & Guides Article",
+    )
     qbook_sec, work = slice_between(
         work,
         "/* ==========================================================================\n   Item Quick-Book, Mobile Sticky Bar & Guides Article",
@@ -95,13 +105,13 @@ def build_css() -> None:
 
     bundles = {
         "home": work + "\n" + quiz_sec,
-        "hub": work + "\n" + quiz_sec + "\n" + prices_sec,
-        "prices": work + "\n" + prices_sec + "\n" + calc_sec + "\n" + quiz_sec + "\n" + print_sec,
-        "item": work + "\n" + prices_sec + "\n" + item_sec + "\n" + item_media_sec + "\n" + qbook_sec + "\n" + print_sec,
-        "sites": work + "\n" + prices_sec + "\n" + sites_sec,
+        "hub": work + "\n" + hub_filter_sec + "\n" + quiz_sec + "\n" + prices_sec,
+        "prices": work + "\n" + hub_filter_sec + "\n" + hcheck_sec + "\n" + prices_sec + "\n" + calc_sec + "\n" + quiz_sec + "\n" + print_sec,
+        "item": work + "\n" + hub_filter_sec + "\n" + hcheck_sec + "\n" + prices_sec + "\n" + item_sec + "\n" + item_media_sec + "\n" + qbook_sec + "\n" + print_sec,
+        "sites": work + "\n" + hub_filter_sec + "\n" + hcheck_sec + "\n" + prices_sec + "\n" + sites_sec,
         "gallery": work + "\n" + gallery_sec + "\n" + fleet_sec,
         "about": work + "\n" + gallery_sec + "\n" + fleet_sec,
-        "base": work + "\n" + prices_sec + "\n" + journey_sec + "\n" + checkin_sec,
+        "base": work + "\n" + hub_filter_sec + "\n" + hcheck_sec + "\n" + prices_sec + "\n" + journey_sec + "\n" + checkin_sec,
     }
     print("=== CSS BUNDLES ===")
     for name, src in bundles.items():

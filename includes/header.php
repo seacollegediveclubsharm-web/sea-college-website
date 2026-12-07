@@ -127,15 +127,16 @@ $sc_og_meta = sc_og_image_meta($sc_og_img);
 <link rel="icon" href="<?= e(asset('images/favicon.png')) ?>" type="image/png">
 <link rel="apple-touch-icon" href="<?= e(asset('images/apple-touch-icon.png')) ?>">
 <?php if ($sc_pid === 'home'): ?>
-<link rel="preload" as="image" type="image/webp" imagesrcset="<?= e(asset('images/hero-640.webp')) ?> 640w, <?= e(asset('images/hero-1024.webp')) ?> 1024w, <?= e(asset('images/hero-1600.webp')) ?> 1600w" imagesizes="100vw" fetchpriority="high">
+<link rel="preload" as="image" type="image/webp" imagesrcset="<?= e(asset('images/hero-640.webp')) ?> 640w, <?= e(asset('images/hero-768.webp')) ?> 768w, <?= e(asset('images/hero-1024.webp')) ?> 1024w, <?= e(asset('images/hero-1600.webp')) ?> 1600w" imagesizes="100vw" fetchpriority="high">
 <?php elseif (!empty($page['preload_rel'])):
     $sc_pr_clean = ltrim((string) $page['preload_rel'], '/');
     $sc_pr_dot = strrpos($sc_pr_clean, '.');
     $sc_pr_stem = $sc_pr_dot !== false ? substr($sc_pr_clean, 0, $sc_pr_dot) : $sc_pr_clean;
-    if (is_file(ROOT_DIR . '/assets/' . $sc_pr_stem . '-480w.webp') && is_file(ROOT_DIR . '/assets/' . $sc_pr_stem . '.webp')): ?>
-<link rel="preload" as="image" type="image/webp" imagesrcset="<?= e(asset($sc_pr_stem . '-480w.webp')) ?> 480w, <?= e(asset($sc_pr_stem . '.webp')) ?> 960w" imagesizes="(max-width: 959px) 92vw, 46vw" fetchpriority="high">
-<?php elseif (is_file(ROOT_DIR . '/assets/' . $sc_pr_stem . '.webp')): ?>
-<link rel="preload" as="image" type="image/webp" href="<?= e(asset($sc_pr_stem . '.webp')) ?>" fetchpriority="high">
+    $sc_pr_webp = sc_webp_srcset_for_stem($sc_pr_stem, 960);
+    if ($sc_pr_webp['srcset'] !== '' && $sc_pr_webp['multi']): ?>
+<link rel="preload" as="image" type="image/webp" imagesrcset="<?= $sc_pr_webp['srcset'] ?>" imagesizes="(max-width: 959px) 92vw, 46vw" fetchpriority="high">
+<?php elseif ($sc_pr_webp['srcset'] !== ''): ?>
+<link rel="preload" as="image" type="image/webp" href="<?= $sc_pr_webp['srcset'] ?>" fetchpriority="high">
 <?php endif; elseif (!empty($page['preload_image'])): ?>
 <link rel="preload" as="image" href="<?= e((string) $page['preload_image']) ?>" fetchpriority="high">
 <?php endif; ?>

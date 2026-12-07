@@ -391,7 +391,7 @@
   if (!rates[currency]) { currency = 'EUR'; }
   function fmt(eur) {
     var v = Math.round(eur * (rates[currency] || 1));
-    return (symbols[currency] || '') + v.toLocaleString('en-US');
+    return (symbols[currency] || '') + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
   function applyCurrency() {
     $$('[data-eur]').forEach(function (el) {
@@ -2042,7 +2042,11 @@
     });
   });
 
-  applyCurrency();
+  if (currency !== 'EUR') {
+    applyCurrency();
+  } else if (cart.length > 0 || $('[data-cart]')) {
+    renderCart();
+  }
 
   /* ---------------- Content & Copyright Protection Guard ---------------- */
   function isEditableTarget(el) {

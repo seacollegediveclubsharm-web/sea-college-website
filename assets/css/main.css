@@ -1126,20 +1126,11 @@ form.is-loading button[type="submit"] { opacity: .6; pointer-events: none; }
 .faq-cat { margin-bottom: 2.25rem; scroll-margin-top: calc(var(--header-h) + 1rem); }
 .faq-cat__title { font-size: clamp(1.22rem, 2.5vw, 1.55rem); margin-bottom: .9rem; padding-bottom: .45rem; border-bottom: 2px solid var(--line); display: flex; align-items: center; gap: .45rem; }
 .faq-hub__empty { margin-top: 1rem; }
-/* === END === */
-
-.aeo-box { background: #f2f8fb; border: 1px solid #c7e1ec; border-inline-start: 5px solid var(--ocean); border-radius: var(--radius); padding: 1.25rem 1.4rem; margin-bottom: 2rem; }
-.aeo-box__label { font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ocean-dark); margin: 0 0 .45rem; }
-[dir="rtl"] .aeo-box__label { letter-spacing: 0; text-transform: none; font-size: .95rem; }
-.aeo-box__text { margin: 0; font-size: 1.02rem; line-height: 1.65; color: var(--navy); font-weight: 500; }
-
-.seller-pill { display: flex; width: fit-content; max-width: 100%; flex-wrap: wrap; align-items: center; gap: .38rem .55rem; margin: 0 0 .85rem; padding: .38rem .85rem .38rem .48rem; border-radius: 999px; background: rgba(11, 29, 44, .84); border: 1px solid rgba(52, 224, 161, .48); color: #eef8fc; font-size: .82rem; line-height: 1.35; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); backdrop-filter: blur(6px); }
-.seller-pill__dot { width: 20px; height: 20px; border-radius: 50%; background: #34e0a1; color: #08281c; font-size: .74rem; font-weight: 900; display: inline-grid; place-items: center; flex: none; }
-.seller-pill__badge { background: rgba(52, 224, 161, .16); color: #6ff2c0; font-weight: 800; font-size: .73rem; padding: .12rem .52rem; border-radius: 999px; letter-spacing: .02em; white-space: nowrap; }
-.seller-pill__text { font-weight: 700; color: #fff; }
-.seller-pill__sep { color: rgba(207, 227, 238, .5); }
-.seller-pill__note { color: #bcd5e3; font-size: .78rem; }
-@media (max-width: 599px) {
-  .seller-pill { border-radius: 14px; padding: .45rem .72rem; font-size: .79rem; }
-  .seller-pill__sep, .seller-pill__note { display: none; }
+@media (max-width: 899px) {
+  .page-home main > .section ~ .section ~ .section,
+  .site-footer {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 900px;
+  }
 }
+/* === END === */

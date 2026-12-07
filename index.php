@@ -36,8 +36,8 @@ require ROOT_DIR . '/includes/header.php';
 ?>
 <section class="hero hero--media">
   <picture class="hero__pic">
-    <source type="image/webp" srcset="<?= e(asset('images/hero-640.webp')) ?> 640w, <?= e(asset('images/hero-1024.webp')) ?> 1024w, <?= e(asset('images/hero-1600.webp')) ?> 1600w" sizes="100vw">
-    <img class="hero__bg" src="<?= e(asset('images/hero.jpg')) ?>" alt="<?= e(t('hero_title') . ' — ' . SITE_NAME) ?>" width="1600" height="960" fetchpriority="high" loading="eager" decoding="async">
+    <source type="image/webp" srcset="<?= e(asset('images/hero-640.webp')) ?> 640w, <?= e(asset('images/hero-768.webp')) ?> 768w, <?= e(asset('images/hero-1024.webp')) ?> 1024w, <?= e(asset('images/hero-1600.webp')) ?> 1600w" sizes="100vw">
+    <img class="hero__bg" src="<?= e(asset('images/hero.jpg')) ?>" alt="<?= e(t('hero_title') . ' — ' . SITE_NAME) ?>" width="1600" height="900" fetchpriority="high" loading="eager" decoding="async">
   </picture>
   <div class="container hero__inner">
     <p class="eyebrow"><?= te('hero_eyebrow') ?></p>
@@ -74,9 +74,9 @@ require ROOT_DIR . '/includes/header.php';
   <div class="container">
     <?= section_head('explore_title', 'explore_sub') ?>
     <div class="explore">
-      <?php foreach ($explore as $eIdx => [$key, $href, $img]): ?>
+      <?php foreach ($explore as [$key, $href, $img]): ?>
         <a class="explore__card" href="<?= e($href) ?>" data-track="cta_click" data-placement="explore_<?= e($key) ?>">
-          <?= sc_picture($img, t("exp_{$key}_t") . ' — ' . t('location_sharm'), 400, 300, ['loading' => $eIdx < 4 ? 'eager' : 'lazy', 'sizes' => '(max-width: 899px) 44vw, 230px']) ?>
+          <?= sc_picture($img, t("exp_{$key}_t") . ' — ' . t('location_sharm'), 400, 300, ['loading' => 'lazy', 'sizes' => '(max-width: 899px) 44vw, 230px']) ?>
           <span class="explore__text"><strong><?= te("exp_{$key}_t") ?></strong><small><?= te("exp_{$key}_d") ?></small></span>
         </a>
       <?php endforeach; ?>
@@ -94,7 +94,7 @@ require ROOT_DIR . '/includes/header.php';
   <div class="container">
     <?= section_head('popular_title', 'popular_sub') ?>
     <div class="cards cards--4">
-      <?php foreach ($popular as $pIdx => $it): ?><?= product_card($it, seo_img('group-boat-dive-red-sea-divers'), $pIdx < 4) ?><?php endforeach; ?>
+      <?php foreach ($popular as $it): ?><?= product_card($it, seo_img('group-boat-dive-red-sea-divers'), false) ?><?php endforeach; ?>
     </div>
     <p class="center hero__ctas hero__ctas--center">
       <a class="btn btn--primary" href="<?= e(page_link('/prices', 'dive-calculator')) ?>" data-track="cta_click" data-placement="popular_calc">🧮 <?= te('calc_jump_chip') ?></a>

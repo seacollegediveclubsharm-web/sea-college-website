@@ -497,7 +497,9 @@ if (in_array($subAction, ['delete', 'delete_file'], true)) {
     $stem = $dotPos !== false ? substr($base, 0, $dotPos) : $base;
     @unlink($targetAbs);
     @unlink($uploadsDir . '/' . $stem . '.webp');
+    @unlink($uploadsDir . '/' . $stem . '-320w.webp');
     @unlink($uploadsDir . '/' . $stem . '-480w.webp');
+    @unlink($uploadsDir . '/' . $stem . '-640w.webp');
 
     sc_cms_audit('media.delete', 'media', "Deleted uploaded asset {$base}");
     sc_cms_purge_cache();

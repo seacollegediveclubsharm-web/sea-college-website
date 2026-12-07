@@ -326,16 +326,35 @@ function money(float|int|null $eur): string
 }
 
 /* ---------------- Responsive WebP <picture> helper ---------------- */
+function sc_webp_srcset_for_stem(string $stem, int $w = 960): array
+{
+    $fullW = max(520, min(1200, $w >= 520 ? $w : 960));
+    $parts = [];
+    foreach ([320, 480, 640] as $tierW) {
+        if ($tierW < $fullW && is_file(ROOT_DIR . '/assets/' . $stem . '-' . $tierW . 'w.webp')) {
+            $parts[] = e(asset($stem . '-' . $tierW . 'w.webp')) . ' ' . $tierW . 'w';
+        }
+    }
+    $hasWebp = is_file(ROOT_DIR . '/assets/' . $stem . '.webp');
+    if ($hasWebp) {
+        if ($parts) {
+            $parts[] = e(asset($stem . '.webp')) . ' ' . $fullW . 'w';
+            return ['multi' => true, 'srcset' => implode(', ', $parts)];
+        }
+        return ['multi' => false, 'srcset' => e(asset($stem . '.webp'))];
+    }
+    if ($parts) {
+        return ['multi' => count($parts) > 1, 'srcset' => count($parts) > 1 ? implode(', ', $parts) : (string) preg_replace('/\s+\d+w$/', '', $parts[0])];
+    }
+    return ['multi' => false, 'srcset' => ''];
+}
+
 function sc_picture(string $relPath, string $alt, int $w, int $h, array $opts = []): string
 {
     $clean = ltrim($relPath, '/');
-    $absOrig = ROOT_DIR . '/assets/' . $clean;
     $dotPos = strrpos($clean, '.');
     $stem = $dotPos !== false ? substr($clean, 0, $dotPos) : $clean;
-    $webpRel = $stem . '.webp';
-    $webp480Rel = $stem . '-480w.webp';
-    $hasWebp = is_file(ROOT_DIR . '/assets/' . $webpRel);
-    $has480 = is_file(ROOT_DIR . '/assets/' . $webp480Rel);
+    $webpInfo = sc_webp_srcset_for_stem($stem, $w);
 
     $loading = $opts['loading'] ?? 'lazy';
     $decoding = $opts['decoding'] ?? ($loading === 'eager' ? 'sync' : 'async');
@@ -361,16 +380,13 @@ function sc_picture(string $relPath, string $alt, int $w, int $h, array $opts = 
         $imgAttrs .= ' ' . $extra;
     }
 
-    if (!$hasWebp && !$has480) {
+    if ($webpInfo['srcset'] === '') {
         return '<img ' . $imgAttrs . '>';
     }
-    if ($has480 && $hasWebp) {
-        $fullW = max(520, min(1200, $w >= 520 ? $w : 960));
-        $srcset = e(asset($webp480Rel)) . ' 480w, ' . e(asset($webpRel)) . ' ' . $fullW . 'w';
-        return '<picture><source type="image/webp" srcset="' . $srcset . '" sizes="' . e($sizes) . '"><img ' . $imgAttrs . '></picture>';
+    if ($webpInfo['multi']) {
+        return '<picture><source type="image/webp" srcset="' . $webpInfo['srcset'] . '" sizes="' . e($sizes) . '"><img ' . $imgAttrs . '></picture>';
     }
-    $singleWebp = $hasWebp ? $webpRel : $webp480Rel;
-    return '<picture><source type="image/webp" srcset="' . e(asset($singleWebp)) . '"><img ' . $imgAttrs . '></picture>';
+    return '<picture><source type="image/webp" srcset="' . $webpInfo['srcset'] . '"><img ' . $imgAttrs . '></picture>';
 }
 
 /* ---------------- CSRF (stateless HMAC-SHA256 + session fallback) ---------------- */

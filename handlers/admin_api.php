@@ -119,8 +119,8 @@ function sc_admin_scan_media_library(array $params = []): array
             if ($fname === '' || $fname[0] === '.') {
                 continue;
             }
-            // Skip auto-generated responsive derivative siblings (`-480w.webp`, `-640.webp`, etc.)
-            if (preg_match('/-(?:480w|640|1024|1600)\.webp$/i', $fname)) {
+            // Skip auto-generated responsive derivative siblings (`-320w.webp`, `-480w.webp`, `-640w.webp`, `-768.webp`, etc.)
+            if (preg_match('/-(?:320w|480w|640w|640|768|1024|1600)\.webp$/i', $fname)) {
                 continue;
             }
             $ext = strtolower($fileInfo->getExtension());
