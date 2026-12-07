@@ -7869,13 +7869,13 @@ function sc_erp_ensure_dedup_and_deposit_verification_v310(PDO $pdo): void
         if ($liveCnt <= 0) {
             return;
         }
-        $chkSt = $pdo->prepare("SELECT setting_val FROM app_system_settings WHERE setting_key = 'v312b_live_online_audit_done' LIMIT 1");
+        $chkSt = $pdo->prepare("SELECT setting_val FROM app_system_settings WHERE setting_key = 'v312c_live_online_audit_done' LIMIT 1");
         $chkSt->execute();
         if ((string) $chkSt->fetchColumn() === '1') {
             return;
         }
         sc_erp_cleanup_duplicate_online_reservations($pdo, ['reset_unverified_online_paid' => true]);
-        $pdo->prepare("INSERT OR REPLACE INTO app_system_settings (setting_key, setting_val, updated_by, updated_at) VALUES ('v312b_live_online_audit_done', '1', 'SYSTEM', ?)")
+        $pdo->prepare("INSERT OR REPLACE INTO app_system_settings (setting_key, setting_val, updated_by, updated_at) VALUES ('v312c_live_online_audit_done', '1', 'SYSTEM', ?)")
             ->execute([gmdate('Y-m-d\TH:i:s\Z')]);
     } catch (Throwable $e) {
         error_log('SC_ERP v3.12 startup online audit notice: ' . $e->getMessage());
@@ -8527,6 +8527,3 @@ function sc_erp_build_workbook_sheets_dashboard(PDO $pdo, array $user, array $pe
         ],
     ];
 }
-
-
-
