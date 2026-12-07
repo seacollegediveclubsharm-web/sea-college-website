@@ -1,0 +1,1670 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Sea College Dive Club ERP v3.14 — Connected Reservations, Smart Hotels Typo Auto-Correction,
+ * Ranked Nationalities & Reports, Boats/Executors Ledgers, Safari/Excursion Sub-Items Cost Matrix,
+ * External Suppliers Rest-Deduction Invoices, and Staff/Seller Salaries & Commissions Engine.
+ */
+
+/**
+ * Idempotently initialize v3.14 schema columns, `executors_directory`, external suppliers,
+ * Luxor/Excursion trips, and Horse/Safari add-on cost items.
+ */
+function sc_erp_ensure_v314_schema(PDO $pdo): void
+{
+    static $initialized = [];
+    $dbKey = spl_object_id($pdo);
+    if (isset($initialized[$dbKey])) {
+        return;
+    }
+    $initialized[$dbKey] = true;
+
+    $haveResCols = array_flip(array_column($pdo->query('PRAGMA table_info(reservations_fact)')->fetchAll(), 'name'));
+    $resAdd = [
+        'rest_collector_method'          => "TEXT NOT NULL DEFAULT ''",
+        'rest_collected_by_supplier_code'=> "TEXT NOT NULL DEFAULT ''",
+        'rest_cut_from_supplier_egp'     => 'REAL NOT NULL DEFAULT 0',
+        'excursion_items_json'           => "TEXT NOT NULL DEFAULT ''",
+    ];
+    foreach ($resAdd as $col => $ddl) {
+        if (!isset($haveResCols[$col])) {
+            $pdo->exec("ALTER TABLE reservations_fact ADD COLUMN {$col} {$ddl}");
+        }
+    }
+
+    $pdo->exec(
+        "CREATE TABLE IF NOT EXISTS executors_directory (
+            executor_code TEXT PRIMARY KEY,
+            display_name TEXT NOT NULL,
+            name_ar TEXT NOT NULL DEFAULT '',
+            executor_type TEXT NOT NULL DEFAULT 'OWN_BOAT',
+            linked_supplier_code TEXT NOT NULL DEFAULT '',
+            linked_vessel_code TEXT NOT NULL DEFAULT '',
+            aliases_csv TEXT NOT NULL DEFAULT '',
+            default_launch_cost_egp REAL NOT NULL DEFAULT 0,
+            notes TEXT NOT NULL DEFAULT '',
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_by TEXT NOT NULL DEFAULT 'SYSTEM',
+            updated_at TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_exec_dir_type ON executors_directory(executor_type, is_active);"
+    );
+
+    $now = gmdate('Y-m-d H:i:s');
+
+    // Seed core External Suppliers (Luxor, Dinner Cruise, Horse, etc.) idempotently (`INSERT OR IGNORE`)
+    $seedSuppliers = [
+        ['AP_LUXOR_TOURS', 'Luxor Aviation & VIP Coach Tours', 'مورد رحلات الأقصر (طيران وباص سياحي)', 'CAIRO_LUXOR', 'Luxor Ops Desk', '', '', 'EGP', 'Monthly Invoice Less Collected Rest', 'LUXOR'],
+        ['AP_DINNER_CRUISE', 'Sina Dream & Romantic Dinner Cruise', 'مورد رحلات عشاء اليخت وسينا دريم', 'EXCURSIONS', 'Marina Desk', '', '', 'EGP', 'Monthly Invoice Less Collected Rest', 'DINNER'],
+    ];
+    $supIns = $pdo->prepare(
+        "INSERT OR IGNORE INTO suppliers_directory
+         (supplier_code, name_en, name_ar, category_code, contact_person, phone, whatsapp, settlement_currency, payment_terms, sheet_tab_name, updated_by, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?, 'SYSTEM', ?)"
+    );
+    foreach ($seedSuppliers as $sp) {
+        $supIns->execute([...$sp, $now]);
+    }
+
+    // Seed Horse Ride Safari/Beach Add-On + Luxor Plane/Bus in `trip_supplier_cost_items` (`INSERT OR IGNORE` so accounting edits survive!)
+    $seedCostItems = [
+        [
+            'SAF-HORSE-RIDE', 'exc-horse-riding', 'DESERT_SAFARI', 'AP_HORSE',
+            'Horse Riding Add-On / Session (1 Hr)', 'ركوب خيل (ساعة شاطئ / سفاري)',
+            'PER_PAX', 1, 'EGP', 350, 250, 0, 350, 350, 250, 0, 350, 20, 15, 0, 20, 'OUT_SIDE', 1, 'AP_HORSE / Safari Horse Add-on',
+        ],
+        [
+            'EXT-LUXOR-PLANE', 'exc-luxor-plane', 'CAIRO_LUXOR', 'AP_LUXOR_TOURS',
+            'Luxor Overday by Plane (Karnak & Valley of Kings)', 'رحلة الأقصر بالطيران ليوم واحد (الكرنك ووادي الملوك)',
+            'PER_PAX', 1, 'EGP', 7800, 6200, 1200, 7800, 7800, 6200, 1200, 7800, 210, 165, 35, 210, 'OUT_SIDE', 0, 'External Supplier Luxor Flight Package',
+        ],
+        [
+            'EXT-LUXOR-BUS', 'exc-luxor-bus', 'CAIRO_LUXOR', 'AP_LUXOR_TOURS',
+            'Luxor Overday by VIP Coach', 'رحلة الأقصر بالباص السياحي VIP',
+            'PER_PAX', 1, 'EGP', 2800, 1600, 0, 2800, 2800, 1600, 0, 2800, 95, 55, 0, 95, 'OUT_SIDE', 0, 'External Supplier Luxor Coach Package',
+        ],
+    ];
+    $ciIns = $pdo->prepare(
+        "INSERT OR IGNORE INTO trip_supplier_cost_items
+         (item_code, linked_trip_code, category_group, supplier_code, name_en, name_ar, pricing_basis, capacity_pax, cost_currency,
+          adult_cost_orig, child_cost_orig, infant_cost_orig, unit_cost_orig,
+          adult_cost_egp, child_cost_egp, infant_cost_egp, unit_cost_egp,
+          adult_sell_eur, child_sell_eur, infant_sell_eur, unit_sell_eur,
+          sale_mode, is_safari_component, sheet_formula_note, is_active, updated_by, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?, ?,?,?,?, ?,?,?,?, ?,?,?,?, ?,?,?, 1, 'SYSTEM', ?)"
+    );
+    foreach ($seedCostItems as $ci) {
+        $ciIns->execute([...$ci, $now]);
+    }
+
+    // Seed Luxor trips into `master_trips_catalog` with verified WebP cover (`INSERT OR IGNORE`)
+    $mtIns = $pdo->prepare(
+        "INSERT OR IGNORE INTO master_trips_catalog
+         (trip_code, unified_name_en, unified_name_ar, category_code, supplier_code, supplier_name,
+          sale_mode, comm_rate, adult_sell_eur, child_sell_eur, infant_sell_eur,
+          adult_cost_egp, child_cost_egp, infant_cost_egp, is_website_public, cover_webp, aliases_json)
+         VALUES (?,?,?,?,?,?, 'OUT_SIDE', 0.25, ?,?,?, ?,?,?, 0, ?, ?)"
+    );
+    $mtIns->execute([
+        'exc-luxor-plane',
+        'Luxor Overday by Plane (Karnak & Valley of Kings)',
+        'رحلة الأقصر بالطيران ليوم واحد (معبد الكرنك ووادي الملوك)',
+        'EXCURSIONS',
+        'AP_LUXOR_TOURS',
+        'Luxor Aviation & VIP Coach Tours',
+        210, 165, 35, 7800, 6200, 1200,
+        '/assets/images/excursions/cairo-luxor-vip-flight.webp',
+        json_encode(['LUXOR BY PLANE', 'LUXOR FLIGHT', 'LUXOR OVERDAY PLANE']),
+    ]);
+    $mtIns->execute([
+        'exc-luxor-bus',
+        'Luxor Overday by VIP Coach',
+        'رحلة الأقصر بالباص السياحي VIP',
+        'EXCURSIONS',
+        'AP_LUXOR_TOURS',
+        'Luxor Aviation & VIP Coach Tours',
+        95, 55, 0, 2800, 1600, 0,
+        '/assets/images/excursions/cairo-pyramids-museum-bus.webp',
+        json_encode(['LUXOR BY BUS', 'LUXOR COACH']),
+    ]);
+
+    // Seed `executors_directory` with Sea College Boats, Partner Yachts, Speedboats, Beach Centers & External Excursion Suppliers
+    $exCount = (int) $pdo->query('SELECT COUNT(*) FROM executors_directory')->fetchColumn();
+    if ($exCount === 0) {
+        $seedExecutors = [
+            ['OMAR_4', 'OMAR 4', 'مركب عمر 4 (Omar 4)', 'PARTNER_BOAT', '', 'OMAR_4', 'OMAR 4,OMAR  4,OMER 4'],
+            ['OCEANO', 'OCEANO', 'مركب أوشيانو (Oceano)', 'PARTNER_BOAT', '', 'OCEANO', 'OCEANO,OCHINO,OCINO'],
+            ['NIZAR', 'NIZAR', 'مركب نزار (Nizar)', 'PARTNER_BOAT', '', 'NIZAR', 'NIZAR,NEZAR'],
+            ['SOHS', 'SOHS', 'مركب سحس (Sohs)', 'PARTNER_BOAT', '', 'SOHS', 'SOHS,SHESS,SEHSS,SHES'],
+            ['OMAR_1', 'OMAR 1', 'مركب عمر 1 (Omar 1)', 'PARTNER_BOAT', '', 'OMAR_1', 'OMAR 1,OMAR  1'],
+            ['SEA_COLLEGE', 'SEA COLLEGE', 'مركز وأسطول سي كوليدج (Sea College)', 'OWN_BOAT', 'SEA_COLLEGE', '', 'SEA COLLEGE,SEACOLLAGE,SEA COLLEG'],
+            ['YOUANA', 'YOUANA', 'لنش يوانا السريع (Youana Speedboat)', 'SPEEDBOAT', 'SEA_COLLEGE', 'YOUANA', 'YOUANA,YOANO,YOANA'],
+            ['SHARM_REEF', 'SHARM REEF', 'لنش شرم ريف (Sharm Reef Speedboat)', 'SPEEDBOAT', 'SEA_COLLEGE', 'SHARM_REEB', 'SHARM REEF,SHARM REEB'],
+            ['FANAR', 'FANAR', 'شاطئ الفنار (Fanar Diving Beach)', 'BEACH_CENTER', 'AP_HADY_FANAR', '', 'FANAR,FANARA'],
+            ['CYRENE', 'CYRENE', 'مركز وشاطئ سيرين (Cyrene Center)', 'BEACH_CENTER', 'SEA_COLLEGE', '', 'CYRENE,CYREEN'],
+            ['FAYROUZ', 'FAYROUZ', 'شاطئ الفيروز / دريمز (Fayrouz Beach)', 'BEACH_CENTER', 'SEA_COLLEGE', '', 'FAYROUZ,ELFAYROUZ'],
+            ['REEMA_1', 'REEMA 1', 'يخت ريما 1 (Reema 1)', 'EXTERNAL_BOAT', 'AP_EXTERNAL_BOATS', 'EXTERNAL_BOATS', 'REEMA 1,REMA 1,REMA  1'],
+            ['C_PLEASURE', 'C.PLEASURE', 'يخت سي بليجر (C.Pleasure)', 'EXTERNAL_BOAT', 'AP_EXTERNAL_BOATS', 'EXTERNAL_BOATS', 'C.PLEASURE,C PLEASURE'],
+            ['SEA_MAX', 'SEA MAX', 'مركب سي ماكس (Sea Max)', 'EXTERNAL_BOAT', 'AP_EXTERNAL_BOATS', 'EXTERNAL_BOATS', 'SEA MAX,SEAMAX'],
+            ['HILTON', 'HILTON', 'مركب هيلتون (Hilton Boat)', 'EXTERNAL_BOAT', 'AP_EXTERNAL_BOATS', 'EXTERNAL_BOATS', 'HILTON'],
+            ['INFINTY', 'INFINTY', 'إنفينيتي للرحلات والمراكب (Infinity)', 'EXTERNAL_BOAT', 'AP_EXTERNAL_BOATS', 'EXTERNAL_BOATS', 'INFINTY,INFINITY'],
+            ['UNITED', 'UNITED', 'يونايتد مارين (United)', 'EXTERNAL_BOAT', 'AP_EXTERNAL_BOATS', 'EXTERNAL_BOATS', 'UNITED'],
+            ['DESOKI', 'DESOKI', 'مركب الدسوقي (Desoki)', 'EXTERNAL_BOAT', 'AP_EXTERNAL_BOATS', 'EXTERNAL_BOATS', 'DESOKI'],
+            ['HABIBA_1', 'HABIBA 1', 'مركب حبيبة 1 (Habiba 1)', 'EXTERNAL_BOAT', 'AP_EXTERNAL_BOATS', 'EXTERNAL_BOATS', 'HABIBA 1,HABIBA'],
+            ['ROSETTA_2', 'ROSETTA 2', 'مركب روزيتا 2 (Rosetta 2)', 'EXTERNAL_BOAT', 'AP_EXTERNAL_BOATS', 'EXTERNAL_BOATS', 'ROSETTA 2,ROSETTA'],
+            ['BAKAR', 'BAKAR', 'بكار للسفاري والبيتش باجي (Bakar Safari)', 'EXTERNAL_LAND_SUPPLIER', 'AP_BAKAR', '', 'BAKAR,BAKKAR,BAKAR SAFARI,BAKAR DESERT SAFARI CENTER'],
+            ['A_SAAD', 'A.SAAD', 'أحمد سعد — القاهرة ودهب وسانت كاترين (A.Saad)', 'EXTERNAL_LAND_SUPPLIER', 'AP_A_SAAD', '', 'A.SAAD,SAAD,A SAAD,AHMED SAAD'],
+            ['LUXOR_TOURS', 'LUXOR TOURS', 'مورد رحلات الأقصر طيران وباص (Luxor Tours)', 'EXTERNAL_LAND_SUPPLIER', 'AP_LUXOR_TOURS', '', 'LUXOR TOURS,LUXOR'],
+            ['SHARMINA', 'SHARMINA', 'شرمينا للسفاري والرحلات (Sharmina)', 'EXTERNAL_LAND_SUPPLIER', 'AP_SHARMINA', '', 'SHARMINA'],
+            ['DOLPHIN', 'DOLPHIN', 'عروض والسباحة مع الدولفين (Dolphin)', 'EXTERNAL_LAND_SUPPLIER', 'AP_DOLPHIN', '', 'DOLPHIN,DOLPHINA'],
+            ['SUBMARINE', 'SUBMARINE', 'الغواصة وسي سكوب (Submarine / Seascope)', 'EXTERNAL_LAND_SUPPLIER', 'AP_SUBMARINE', '', 'SUBMARINE,SUB MARINE,SEASCOPE'],
+            ['ONE_TOURS', 'ONE TOURS', 'وان تورز للرحلات البرية والأكوا (One Tours)', 'EXTERNAL_LAND_SUPPLIER', 'AP_ONE_TOUR', '', 'ONE TOURS,ONE TOUR'],
+            ['HORSE', 'HORSE', 'ركوب الخيل والجمال (Horse & Camel)', 'EXTERNAL_LAND_SUPPLIER', 'AP_HORSE', '', 'HORSE,HORS,HORAS'],
+            ['DINNER_CRUISE', 'DINNER CRUISE', 'عشاء اليخت الرومانسي (Dinner Cruise)', 'EXTERNAL_LAND_SUPPLIER', 'AP_DINNER_CRUISE', '', 'DINNER CRUISE,DINNER,SINA DREAM'],
+        ];
+        $exIns = $pdo->prepare(
+            "INSERT OR IGNORE INTO executors_directory
+             (executor_code, display_name, name_ar, executor_type, linked_supplier_code, linked_vessel_code, aliases_csv, is_active, created_by, updated_at)
+             VALUES (?,?,?,?,?,?,?, 1, 'SYSTEM', ?)"
+        );
+        foreach ($seedExecutors as $ex) {
+            $exIns->execute([...$ex, $now]);
+        }
+    }
+}
+
+/**
+ * Unified Collector Places Catalog used identically for BOTH Deposit Held/Paid Where AND Rest Collected By/Where.
+ *
+ * @return list<array{code:string,label_en:string,label_ar:string,is_external_supplier:bool}>
+ */
+function sc_erp_collector_places_catalog(): array
+{
+    return [
+        ['code' => 'SAFE_JETTY',         'label_en' => '⚓ Jetty Cashier / Safe (Travco Jetty)',                                  'label_ar' => '⚓ كاشير / خزينة السقالة (ترافكو)',                               'is_external_supplier' => false],
+        ['code' => 'SAFE_CYRENE',        'label_en' => '🏦 Cyrene Center Safe / Cashier',                                         'label_ar' => '🏦 خزينة فرع سيرين (الكاشير)',                                    'is_external_supplier' => false],
+        ['code' => 'EXTERNAL_SUPPLIER',  'label_en' => '🏭 External Trip Supplier (Cut / Deducted from Supplier Invoice)',        'label_ar' => '🏭 المورد الخارجي للرحلة (يُخصم تلقائياً من فاتورة المورد)',        'is_external_supplier' => true],
+        ['code' => 'HELD_BY_SELLER',     'label_en' => '👤 Sales Rep / Seller (Pending Safe Handover)',                           'label_ar' => '👤 مع البائع (لم يُسلّم للخزينة بعد)',                            'is_external_supplier' => false],
+        ['code' => 'BUS_DRIVER_TRANSFER','label_en' => '🚐 Transfer Bus / HiAce Driver at Hotel Pickup',                          'label_ar' => '🚐 سائق الباص / الهاي إس عند الاستلام من الفندق',                  'is_external_supplier' => false],
+        ['code' => 'BOAT_CAPTAIN_GUIDE', 'label_en' => '🛥️ Boat Executor / Dive Guide Onboard',                                  'label_ar' => '🛥️ مسؤول المركب / الجايد على المركب',                             'is_external_supplier' => false],
+        ['code' => 'VISA_POS',           'label_en' => '💳 VISA / Card POS Terminal',                                             'label_ar' => '💳 ماكينة فيزا / كارت بنكي POS',                                  'is_external_supplier' => false],
+        ['code' => 'INSTAPAY',           'label_en' => '📱 InstaPay / Bank Transfer',                                             'label_ar' => '📱 إنستا باي / تحويل بنكي',                                       'is_external_supplier' => false],
+        ['code' => 'B2B_AGENCY_INVOICE', 'label_en' => '🤝 B2B Tour Operator Credit (Charged to Agency Statement)',               'label_ar' => '🤝 آجل شركة سياحة (يُحمّل على كشف العميل)',                        'is_external_supplier' => false],
+        ['code' => 'ONLINE_GATEWAY',     'label_en' => '🌐 Online Payment Gateway',                                               'label_ar' => '🌐 بوابة دفع أونلاين',                                            'is_external_supplier' => false],
+    ];
+}
+
+/**
+ * Smart Fuzzy Typo Auto-Correction for Sharm El Sheikh Hotels (`hotels_directory`).
+ * Automatically fixes misspellings (e.g. "Movinpick" -> "Mövenpick...", "Contenental" -> "Continental Plaza...")
+ * and returns the canonical hotel name + auto-pickup window.
+ *
+ * @return array{matched:bool,was_corrected:bool,input_raw:string,hotel_name:string,pickup_window:string,zone_code:string,score:float}
+ */
+function sc_erp_autocorrect_hotel_name(PDO $pdo, string $rawInput, bool $allowCustomKeep = false): array
+{
+    $rawTrim = trim($rawInput);
+    if ($rawTrim === '') {
+        return ['matched' => false, 'was_corrected' => false, 'input_raw' => '', 'hotel_name' => '', 'pickup_window' => '08:00', 'zone_code' => 'sharks_bay', 'score' => 0.0];
+    }
+
+    $hotels = $pdo->query('SELECT code, name_en, zone_code, pickup_window FROM hotels_directory ORDER BY name_en ASC')->fetchAll();
+    if (!$hotels) {
+        return ['matched' => false, 'was_corrected' => false, 'input_raw' => $rawTrim, 'hotel_name' => $rawTrim, 'pickup_window' => '08:00', 'zone_code' => 'sharks_bay', 'score' => 0.0];
+    }
+
+    $stripDiacritics = static function (string $s): string {
+        $map = ['ö' => 'o', 'Ö' => 'o', 'ü' => 'u', 'Ü' => 'u', 'ä' => 'a', 'Ä' => 'a', 'é' => 'e', 'è' => 'e', 'ê' => 'e', 'á' => 'a', 'à' => 'a', 'í' => 'i', 'ó' => 'o', 'ú' => 'u'];
+        $s = strtr($s, $map);
+        $s = strtolower($s);
+        // Strip trailing pickup parentheses if user copied `Continental Plaza Beach Resort (07:40–07:55)`
+        $s = preg_replace('/\([^)]*\)/', ' ', $s) ?? $s;
+        $s = preg_replace('/[^a-z0-9]+/', ' ', $s) ?? $s;
+        return trim($s);
+    };
+
+    $coreKey = static function (string $norm): string {
+        $stop = ['hotel', 'hotels', 'resort', 'resorts', 'sharm', 'el', 'sheikh', 'beach', 'spa', 'aqua', 'park', 'bay', 'and', 'the', 'club'];
+        $parts = array_values(array_filter(explode(' ', $norm), static fn(string $w): bool => $w !== '' && !in_array($w, $stop, true)));
+        return $parts ? implode(' ', $parts) : $norm;
+    };
+
+    $inNorm = $stripDiacritics($rawTrim);
+    $inCore = $coreKey($inNorm);
+
+    // 1) Exact case-insensitive match
+    foreach ($hotels as $h) {
+        $hName = (string) $h['name_en'];
+        if (strcasecmp($hName, $rawTrim) === 0 || $stripDiacritics($hName) === $inNorm) {
+            return [
+                'matched'       => true,
+                'was_corrected' => ($hName !== $rawTrim),
+                'input_raw'     => $rawTrim,
+                'hotel_name'    => $hName,
+                'pickup_window' => (string) ($h['pickup_window'] ?: '08:00'),
+                'zone_code'     => (string) ($h['zone_code'] ?: 'sharks_bay'),
+                'score'         => 1.0,
+            ];
+        }
+    }
+
+    if ($allowCustomKeep) {
+        return ['matched' => false, 'was_corrected' => false, 'input_raw' => $rawTrim, 'hotel_name' => $rawTrim, 'pickup_window' => '08:00', 'zone_code' => 'sharks_bay', 'score' => 0.0];
+    }
+
+    // 2) Common Sharm El Sheikh phonetic / shorthand typo aliases
+    $aliasHints = [
+        'movinpick' => 'movenpick', 'movenpik' => 'movenpick', 'movnpick' => 'movenpick', 'movenpek' => 'movenpick',
+        'contenental' => 'continental plaza', 'continantal' => 'continental plaza', 'contnental' => 'continental plaza',
+        'cyreen' => 'cyrene', 'cirene' => 'cyrene', 'sirene' => 'cyrene', 'serene' => 'cyrene',
+        'fayroz' => 'fayrouz', 'elfayrouz' => 'fayrouz', 'el fayroz' => 'fayrouz',
+        'dreams bech' => 'dreams beach', 'dream beach' => 'dreams beach',
+        'rihana' => 'rehana', 'rehanna' => 'rehana',
+        'savoi' => 'savoy', 'savoye' => 'savoy',
+        'four sezon' => 'four seasons', '4 seasons' => 'four seasons', 'for seasons' => 'four seasons',
+        'jaz belveder' => 'jaz belvedere', 'belveder' => 'jaz belvedere',
+        'rixos seaget' => 'rixos premium seagate', 'seagat' => 'rixos premium seagate',
+        'albatros moderna' => 'royal moderna', 'moderna' => 'royal moderna',
+        'charmilion' => 'charmillion', 'sharmilion' => 'charmillion',
+        'domina corall' => 'domina coral', 'domena' => 'domina coral',
+        'concord' => 'concorde', 'sultan garden' => 'sultan gardens',
+        'baron' => 'baron', 'rotana' => 'grand rotana',
+    ];
+    $searchNorm = $inNorm;
+    foreach ($aliasHints as $bad => $good) {
+        if (str_contains($searchNorm, $bad)) {
+            $searchNorm = str_replace($bad, $good, $searchNorm);
+        }
+    }
+    $searchCore = $coreKey($searchNorm);
+
+    // 3) Score every hotel by substring + core Levenshtein + similar_text
+    $bestHotel = null;
+    $bestScore = 0.0;
+    foreach ($hotels as $h) {
+        $hName = (string) $h['name_en'];
+        $hNorm = $stripDiacritics($hName);
+        $hCore = $coreKey($hNorm);
+
+        $score = 0.0;
+        if (strlen($searchCore) >= 3 && strlen($hCore) >= 3 && ($hCore === $searchCore || str_contains($hNorm, $searchCore) || (strlen($hCore) >= 4 && str_contains($searchNorm, $hCore)))) {
+            $score = 0.91;
+        }
+        $pctCore = 0.0;
+        if ($searchCore !== '' && $hCore !== '') {
+            similar_text($searchCore, $hCore, $pctCore);
+            $maxLen = max(strlen($searchCore), strlen($hCore));
+            $levScore = $maxLen > 0 ? (1.0 - (levenshtein(substr($searchCore, 0, 60), substr($hCore, 0, 60)) / $maxLen)) : 0.0;
+            $score = max($score, ($pctCore / 100.0) * 0.55 + $levScore * 0.45);
+        }
+        if ($pctCore >= 48.0) {
+            $pctFull = 0.0;
+            similar_text($searchNorm, $hNorm, $pctFull);
+            $score = max($score, $pctFull / 100.0);
+        }
+
+        if ($score > $bestScore) {
+            $bestScore = $score;
+            $bestHotel = $h;
+        }
+    }
+
+    if ($bestHotel && $bestScore >= 0.62) {
+        $canon = (string) $bestHotel['name_en'];
+        return [
+            'matched'       => true,
+            'was_corrected' => ($canon !== $rawTrim),
+            'input_raw'     => $rawTrim,
+            'hotel_name'    => $canon,
+            'pickup_window' => (string) ($bestHotel['pickup_window'] ?: '08:00'),
+            'zone_code'     => (string) ($bestHotel['zone_code'] ?: 'sharks_bay'),
+            'score'         => round($bestScore, 3),
+        ];
+    }
+
+    return [
+        'matched'       => false,
+        'was_corrected' => false,
+        'input_raw'     => $rawTrim,
+        'hotel_name'    => $rawTrim,
+        'pickup_window' => '08:00',
+        'zone_code'     => 'sharks_bay',
+        'score'         => round($bestScore, 3),
+    ];
+}
+
+/**
+ * Quick-add a new Sharm El Sheikh Hotel (`➕ Add Other Hotel`) from the Reservation Form so it is available to all staff.
+ *
+ * @param array<string,mixed> $in
+ * @param array<string,mixed> $actor
+ * @return array<string,mixed>
+ */
+function sc_erp_quick_add_hotel(PDO $pdo, array $in, array $actor): array
+{
+    $nameEn = trim((string) ($in['name_en'] ?? ($in['hotel_name'] ?? '')));
+    if ($nameEn === '' || mb_strlen($nameEn, 'UTF-8') < 2) {
+        throw new InvalidArgumentException('Hotel name is required.');
+    }
+    $zoneMap = [
+        'nabq'       => ['en' => 'Nabq Bay',              'ar' => 'خليج نبق',           'pick' => '07:35–07:50', 'drive' => '25 min'],
+        'sharks_bay' => ['en' => 'Sharks Bay & Ras Nasrani','ar' => 'شاركس باي ورأس نصراني','pick' => '07:50–08:05', 'drive' => '12 min'],
+        'naama_bay'  => ['en' => 'Naama Bay',             'ar' => 'خليج نعمة',          'pick' => '08:00–08:15', 'drive' => '15 min'],
+        'hadaba'     => ['en' => 'Hadaba & Old Market',   'ar' => 'الهضبة والسوق القديم', 'pick' => '08:05–08:20', 'drive' => '18 min'],
+    ];
+    $zCode = strtolower(trim((string) ($in['zone_code'] ?? 'sharks_bay')));
+    if (!isset($zoneMap[$zCode])) {
+        $zCode = 'sharks_bay';
+    }
+    $zMeta  = $zoneMap[$zCode];
+    $pickup = trim((string) ($in['pickup_window'] ?? '')) ?: $zMeta['pick'];
+    $slug   = strtoupper((string) preg_replace('/[^A-Z0-9]+/', '_', strtoupper($nameEn)));
+    $code   = trim((string) ($in['code'] ?? '')) ?: ('HTL_' . substr(trim($slug, '_'), 0, 22) . '_' . random_int(10, 99));
+
+    $pdo->prepare(
+        "INSERT OR REPLACE INTO hotels_directory
+         (code, name_en, zone_code, zone_label_en, zone_label_ar, pickup_window, drive_duration_en, is_onsite)
+         VALUES (?,?,?,?,?,?,?, 0)"
+    )->execute([$code, $nameEn, $zCode, $zMeta['en'], $zMeta['ar'], $pickup, $zMeta['drive']]);
+
+    return [
+        'code'          => $code,
+        'name_en'       => $nameEn,
+        'zone_code'     => $zCode,
+        'zone_label_en' => $zMeta['en'],
+        'zone_label_ar' => $zMeta['ar'],
+        'pickup_window' => $pickup,
+    ];
+}
+
+/**
+ * Canonicalize raw nationality codes/names so historical sheet variants consolidate cleanly for ranked dropdowns & period reports.
+ *
+ * @return array{code:string,short:string,label_en:string,label_ar:string}
+ */
+function sc_erp_canonicalize_nationality(string $rawNat): array
+{
+    $up = strtoupper(trim($rawNat));
+    $map = [
+        'RUSSIA' => ['RUSSIA', 'RUS', 'Russia', 'روسيا'],
+        'RUS'    => ['RUSSIA', 'RUS', 'Russia', 'روسيا'],
+        'ITALY'  => ['ITALY', 'ITALY', 'Italy', 'إيطاليا'],
+        'ITAL'   => ['ITALY', 'ITALY', 'Italy', 'إيطاليا'],
+        'ITA'    => ['ITALY', 'ITALY', 'Italy', 'إيطاليا'],
+        'UK'     => ['UK', 'ENG', 'United Kingdom (UK)', 'بريطانيا / إنجلترا'],
+        'ENG'    => ['UK', 'ENG', 'United Kingdom (UK)', 'بريطانيا / إنجلترا'],
+        'ENGLAND'=> ['UK', 'ENG', 'United Kingdom (UK)', 'بريطانيا / إنجلترا'],
+        'UNITED KINGDOM' => ['UK', 'ENG', 'United Kingdom (UK)', 'بريطانيا / إنجلترا'],
+        'UKRAINE'=> ['UKRAINE', 'UKR', 'Ukraine', 'أوكرانيا'],
+        'UKR'    => ['UKRAINE', 'UKR', 'Ukraine', 'أوكرانيا'],
+        'POLAND' => ['POLAND', 'POL', 'Poland', 'بولندا'],
+        'POL'    => ['POLAND', 'POL', 'Poland', 'بولندا'],
+        'EGYPT'  => ['EGYPT', 'EGY', 'Egypt', 'مصر'],
+        'EGY'    => ['EGYPT', 'EGY', 'Egypt', 'مصر'],
+        'ALGERIA'=> ['ALGERIA', 'ALG', 'Algeria', 'الجزائر'],
+        'ALGER'  => ['ALGERIA', 'ALG', 'Algeria', 'الجزائر'],
+        'ALG'    => ['ALGERIA', 'ALG', 'Algeria', 'الجزائر'],
+        'ARAB_GCC'=> ['ARAB_GCC', 'ARB', 'Arab / GCC Countries', 'دول عربية / الخليج'],
+        'ARB'    => ['ARAB_GCC', 'ARB', 'Arab / GCC Countries', 'دول عربية / الخليج'],
+        'SAUDI'  => ['SAUDI_ARABIA', 'KSA', 'Saudi Arabia', 'السعودية'],
+        'KSA'    => ['SAUDI_ARABIA', 'KSA', 'Saudi Arabia', 'السعودية'],
+        'JORDAN' => ['JORDAN', 'JORDEN', 'Jordan', 'الأردن'],
+        'JORDEN' => ['JORDAN', 'JORDEN', 'Jordan', 'الأردن'],
+        'TURKEY' => ['TURKEY', 'TUR', 'Turkey', 'تركيا'],
+        'TUR'    => ['TURKEY', 'TUR', 'Turkey', 'تركيا'],
+        'BELARUS'=> ['BELARUS', 'BLR', 'Belarus', 'بيلاروسيا'],
+        'FRANCE' => ['FRANCE', 'FRA', 'France', 'فرنسا'],
+        'FRA'    => ['FRANCE', 'FRA', 'France', 'فرنسا'],
+        'KAZAKHSTAN' => ['KAZAKHSTAN', 'KAZ', 'Kazakhstan', 'كازاخستان'],
+        'KAZ'    => ['KAZAKHSTAN', 'KAZ', 'Kazakhstan', 'كازاخستان'],
+        'BELGIUM'=> ['BELGIUM', 'BEL', 'Belgium', 'بلجيكا'],
+        'BEL'    => ['BELGIUM', 'BEL', 'Belgium', 'بلجيكا'],
+        'ARMENIA'=> ['ARMENIA', 'ARM', 'Armenia', 'أرمينيا'],
+        'ROMANIA'=> ['ROMANIA', 'ROM', 'Romania', 'رومانيا'],
+        'ROM'    => ['ROMANIA', 'ROM', 'Romania', 'رومانيا'],
+        'MOLDOVA'=> ['MOLDOVA', 'MOLD', 'Moldova', 'مولدوفا'],
+        'MOLD'   => ['MOLDOVA', 'MOLD', 'Moldova', 'مولدوفا'],
+        'GERMANY'=> ['GERMANY', 'GER', 'Germany', 'ألمانيا'],
+        'GER'    => ['GERMANY', 'GER', 'Germany', 'ألمانيا'],
+        'SPAIN'  => ['SPAIN', 'SPN', 'Spain', 'إسبانيا'],
+        'SPN'    => ['SPAIN', 'SPN', 'Spain', 'إسبانيا'],
+        'LIBYA'  => ['LIBYA', 'LBY', 'Libya', 'ليبيا'],
+        'MOROCCO'=> ['MOROCCO', 'MOROCO', 'Morocco', 'المغرب'],
+        'MOROCO' => ['MOROCCO', 'MOROCO', 'Morocco', 'المغرب'],
+        'TUNISIA'=> ['TUNISIA', 'TUN', 'Tunisia', 'تونس'],
+        'SWEDEN' => ['SWEDEN', 'SWED', 'Sweden', 'السويد'],
+        'SWED'   => ['SWEDEN', 'SWED', 'Sweden', 'السويد'],
+        'SWITZERLAND' => ['SWITZERLAND', 'SUI', 'Switzerland', 'سويسرا'],
+        'NETHERLANDS' => ['NETHERLANDS', 'NED', 'Netherlands', 'هولندا'],
+        'ESTONIA'=> ['ESTONIA', 'ESTON', 'Estonia', 'إستونيا'],
+        'ESTON'  => ['ESTONIA', 'ESTON', 'Estonia', 'إستونيا'],
+        'BULGARIA'=> ['BULGARIA', 'BOLGH', 'Bulgaria', 'بلغاريا'],
+        'BOLGH'  => ['BULGARIA', 'BOLGH', 'Bulgaria', 'بلغاريا'],
+        'CZECH'  => ['CZECH', 'CZE', 'Czechia', 'التشيك'],
+        'USA'    => ['USA', 'USA', 'United States (USA)', 'أمريكا'],
+        'CHINA'  => ['CHINA', 'CHN', 'China', 'الصين'],
+        'CHN'    => ['CHINA', 'CHN', 'China', 'الصين'],
+        'INDIA'  => ['INDIA', 'IND', 'India', 'الهند'],
+        'OTHER'  => ['OTHER', 'OTHER', 'Other Nationality', 'جنسيات أخرى'],
+    ];
+    if ($up === '' || $up === '—') {
+        return ['code' => 'OTHER', 'short' => 'OTHER', 'label_en' => 'Other / Unspecified', 'label_ar' => 'غير محدد / أخرى'];
+    }
+    if (isset($map[$up])) {
+        [$c, $sh, $en, $ar] = $map[$up];
+        return ['code' => $c, 'short' => $sh, 'label_en' => $en, 'label_ar' => $ar];
+    }
+    $title = ucwords(strtolower($up));
+    return ['code' => $up, 'short' => mb_substr($up, 0, 6, 'UTF-8'), 'label_en' => $title, 'label_ar' => $title];
+}
+
+/**
+ * Ranked Nationalities list sorted strictly from Highest Historical PAX/Bookings (#1) down to Least Frequent.
+ *
+ * @return list<array<string,mixed>>
+ */
+function sc_erp_get_ranked_nationalities(PDO $pdo): array
+{
+    $rows = $pdo->query(
+        "SELECT UPPER(TRIM(nationality)) AS raw_nat,
+                COUNT(*) AS vouchers_cnt,
+                COALESCE(SUM(total_pax), 0) AS pax_cnt
+         FROM reservations_fact
+         WHERE booking_state != 'CANCELLED' AND TRIM(COALESCE(nationality, '')) != ''
+         GROUP BY UPPER(TRIM(nationality))"
+    )->fetchAll();
+
+    $agg = [];
+    foreach ($rows as $r) {
+        $meta = sc_erp_canonicalize_nationality((string) $r['raw_nat']);
+        $c    = $meta['code'];
+        if ($c === 'OTHER') {
+            continue;
+        }
+        if (!isset($agg[$c])) {
+            $agg[$c] = [
+                'code'           => $c,
+                'short'          => $meta['short'],
+                'label_en'       => $meta['label_en'],
+                'label_ar'       => $meta['label_ar'],
+                'vouchers_count' => 0,
+                'total_pax'      => 0,
+            ];
+        }
+        $agg[$c]['vouchers_count'] += (int) $r['vouchers_cnt'];
+        $agg[$c]['total_pax']      += (int) $r['pax_cnt'];
+    }
+
+    // Ensure key international diving markets always appear even if 0 historical rows
+    foreach (['RUSSIA', 'ITALY', 'UK', 'UKRAINE', 'POLAND', 'EGYPT', 'GERMANY', 'FRANCE', 'SPAIN', 'BELGIUM', 'ROMANIA', 'TURKEY', 'JORDAN', 'SAUDI_ARABIA', 'ALGERIA', 'KAZAKHSTAN', 'SWEDEN', 'NETHERLANDS', 'USA', 'CHINA'] as $seedNat) {
+        if (!isset($agg[$seedNat])) {
+            $m = sc_erp_canonicalize_nationality($seedNat);
+            $agg[$seedNat] = [
+                'code'           => $m['code'],
+                'short'          => $m['short'],
+                'label_en'       => $m['label_en'],
+                'label_ar'       => $m['label_ar'],
+                'vouchers_count' => 0,
+                'total_pax'      => 0,
+            ];
+        }
+    }
+
+    $list = array_values($agg);
+    usort($list, static function (array $a, array $b): int {
+        if ($b['total_pax'] !== $a['total_pax']) {
+            return $b['total_pax'] <=> $a['total_pax'];
+        }
+        return $b['vouchers_count'] <=> $a['vouchers_count'];
+    });
+
+    $rank = 1;
+    foreach ($list as &$item) {
+        $item['rank'] = $rank++;
+    }
+    unset($item);
+
+    return $list;
+}
+
+/**
+ * Period Nationality Analytics Report (`nationality_period_report`) for any month or custom `date_from` -> `date_to`.
+ *
+ * @param array<string,mixed> $q
+ * @param array<string,mixed> $user
+ * @param list<string> $perms
+ * @return array<string,mixed>
+ */
+function sc_erp_build_nationality_period_report(PDO $pdo, array $q, array $user, array $perms): array
+{
+    [$scopeSql, $scopeParams] = sc_erp_reservations_role_scope_sql($user, $perms);
+    $where  = [$scopeSql, "booking_state != 'CANCELLED'"];
+    $params = $scopeParams;
+
+    $month    = strtoupper(trim((string) ($q['month'] ?? 'ALL')));
+    $dateFrom = trim((string) ($q['date_from'] ?? ''));
+    $dateTo   = trim((string) ($q['date_to'] ?? ''));
+
+    if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+        $where[]  = 'trip_date >= ?';
+        $params[] = $dateFrom;
+    }
+    if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+        $where[]  = 'trip_date <= ?';
+        $params[] = $dateTo;
+    }
+    if ($dateFrom === '' && $dateTo === '' && $month !== '' && $month !== 'ALL' && preg_match('/^\d{4}-\d{2}$/', $month)) {
+        $where[]  = '(period_month = ? OR SUBSTR(trip_date, 1, 7) = ?)';
+        $params[] = $month;
+        $params[] = $month;
+    }
+
+    $wSql = implode(' AND ', $where);
+    $st = $pdo->prepare(
+        "SELECT nationality, trip_name, adults, children, infants, total_pax,
+                estimated_revenue_egp, rest_egp_equiv
+         FROM reservations_fact
+         WHERE {$wSql}"
+    );
+    $st->execute($params);
+
+    $agg = [];
+    $grandPax = 0;
+    $grandVouchers = 0;
+    $grandRevEgp = 0.0;
+
+    foreach ($st->fetchAll() as $r) {
+        $meta = sc_erp_canonicalize_nationality((string) ($r['nationality'] ?? ''));
+        $code = $meta['code'];
+        if (!isset($agg[$code])) {
+            $agg[$code] = [
+                'code'           => $code,
+                'short'          => $meta['short'],
+                'label_en'       => $meta['label_en'],
+                'label_ar'       => $meta['label_ar'],
+                'vouchers_count' => 0,
+                'adults'         => 0,
+                'children'       => 0,
+                'infants'        => 0,
+                'total_pax'      => 0,
+                'revenue_egp'    => 0.0,
+                'rest_egp'       => 0.0,
+                'trips_counter'  => [],
+            ];
+        }
+        $pax = (int) ($r['total_pax'] ?? 0);
+        $rev = (float) ($r['estimated_revenue_egp'] ?? 0.0);
+        $agg[$code]['vouchers_count']++;
+        $agg[$code]['adults']      += (int) ($r['adults'] ?? 0);
+        $agg[$code]['children']    += (int) ($r['children'] ?? 0);
+        $agg[$code]['infants']     += (int) ($r['infants'] ?? 0);
+        $agg[$code]['total_pax']   += $pax;
+        $agg[$code]['revenue_egp']  = round($agg[$code]['revenue_egp'] + $rev, 2);
+        $agg[$code]['rest_egp']     = round($agg[$code]['rest_egp'] + (float) ($r['rest_egp_equiv'] ?? 0.0), 2);
+        $tName = trim(sc_erp_scrub_utf8((string) ($r['trip_name'] ?? '')));
+        if ($tName !== '') {
+            $agg[$code]['trips_counter'][$tName] = ($agg[$code]['trips_counter'][$tName] ?? 0) + max(1, $pax);
+        }
+        $grandPax      += $pax;
+        $grandVouchers += 1;
+        $grandRevEgp    = round($grandRevEgp + $rev, 2);
+    }
+
+    $rowsOut = array_values($agg);
+    usort($rowsOut, static function (array $a, array $b): int {
+        return $b['total_pax'] !== $a['total_pax']
+            ? ($b['total_pax'] <=> $a['total_pax'])
+            : ($b['vouchers_count'] <=> $a['vouchers_count']);
+    });
+
+    $rank = 1;
+    foreach ($rowsOut as &$item) {
+        arsort($item['trips_counter']);
+        $topTrip = array_key_first($item['trips_counter']) ?: '—';
+        unset($item['trips_counter']);
+        $item['rank']          = $rank++;
+        $item['top_trip']      = $topTrip;
+        $item['pax_share_pct'] = $grandPax > 0 ? round(($item['total_pax'] / $grandPax) * 100.0, 2) : 0.0;
+    }
+    unset($item);
+
+    return [
+        'ok'           => true,
+        'month'        => $month,
+        'date_from'    => $dateFrom,
+        'date_to'      => $dateTo,
+        'total_vouchers'=> $grandVouchers,
+        'total_pax'    => $grandPax,
+        'total_revenue_egp' => $grandRevEgp,
+        'nationalities'=> $rowsOut,
+    ];
+}
+
+/**
+ * Return all active Boats & External Executors (`executors_directory`) enriched with historical/live trip counts.
+ *
+ * @return list<array<string,mixed>>
+ */
+function sc_erp_get_executors_directory(PDO $pdo): array
+{
+    sc_erp_ensure_v314_schema($pdo);
+    $execRows = $pdo->query(
+        "SELECT * FROM executors_directory WHERE is_active = 1
+         ORDER BY CASE executor_type
+             WHEN 'PARTNER_BOAT' THEN 0
+             WHEN 'OWN_BOAT' THEN 1
+             WHEN 'SPEEDBOAT' THEN 2
+             WHEN 'BEACH_CENTER' THEN 3
+             WHEN 'EXTERNAL_BOAT' THEN 4
+             ELSE 5
+         END, display_name ASC"
+    )->fetchAll();
+
+    // Count trips across raw `executor` tokens in `reservations_fact`
+    $rawCounts = [];
+    $cSt = $pdo->query(
+        "SELECT UPPER(TRIM(executor)) AS ex_tok,
+                COUNT(*) AS cnt,
+                COALESCE(SUM(total_pax), 0) AS pax,
+                ROUND(COALESCE(SUM(rest_cut_from_supplier_egp), 0), 2) AS rest_cut_egp
+         FROM reservations_fact
+         WHERE booking_state != 'CANCELLED' AND TRIM(COALESCE(executor, '')) != ''
+         GROUP BY UPPER(TRIM(executor))"
+    );
+    foreach (($cSt ? $cSt->fetchAll() : []) as $cr) {
+        $rawCounts[(string) $cr['ex_tok']] = $cr;
+    }
+
+    foreach ($execRows as &$ex) {
+        $tokens = array_unique(array_filter(array_map(
+            static fn(string $s): string => strtoupper(trim($s)),
+            array_merge([(string) $ex['display_name'], (string) $ex['executor_code']], explode(',', (string) ($ex['aliases_csv'] ?? '')))
+        )));
+        $tCnt = 0;
+        $tPax = 0;
+        $rCut = 0.0;
+        foreach ($tokens as $tk) {
+            if (isset($rawCounts[$tk])) {
+                $tCnt += (int) $rawCounts[$tk]['cnt'];
+                $tPax += (int) $rawCounts[$tk]['pax'];
+                $rCut += (float) $rawCounts[$tk]['rest_cut_egp'];
+            }
+        }
+        $ex['trips_count']            = $tCnt;
+        $ex['total_pax']              = $tPax;
+        $ex['rest_collected_cut_egp'] = round($rCut, 2);
+        $ex['is_external_supplier']   = ($ex['executor_type'] === 'EXTERNAL_LAND_SUPPLIER' || $ex['executor_type'] === 'EXTERNAL_BOAT');
+    }
+    unset($ex);
+
+    return $execRows;
+}
+
+/**
+ * Quick-add a new Boat or External Executor (`➕ Add Other Boat / Executor`) and optionally create a linked External Supplier.
+ *
+ * @param array<string,mixed> $in
+ * @param array<string,mixed> $actor
+ * @return array<string,mixed>
+ */
+function sc_erp_quick_add_executor(PDO $pdo, array $in, array $actor): array
+{
+    sc_erp_ensure_v314_schema($pdo);
+    $disp = strtoupper(trim((string) ($in['display_name'] ?? ($in['name_en'] ?? ''))));
+    if ($disp === '') {
+        throw new InvalidArgumentException('Executor / Boat name is required.');
+    }
+    $nameAr = trim((string) ($in['name_ar'] ?? '')) ?: $disp;
+    $exType = strtoupper(trim((string) ($in['executor_type'] ?? 'EXTERNAL_BOAT')));
+    if (!in_array($exType, ['OWN_BOAT', 'PARTNER_BOAT', 'SPEEDBOAT', 'BEACH_CENTER', 'EXTERNAL_BOAT', 'EXTERNAL_LAND_SUPPLIER'], true)) {
+        $exType = 'EXTERNAL_BOAT';
+    }
+    $slug = (string) preg_replace('/[^A-Z0-9]+/', '_', $disp);
+    $code = trim((string) ($in['executor_code'] ?? '')) ?: trim($slug, '_');
+    if ($code === '') {
+        $code = 'EXEC_' . random_int(100, 999);
+    }
+
+    $supCode = strtoupper(trim((string) ($in['linked_supplier_code'] ?? '')));
+    $now     = gmdate('Y-m-d H:i:s');
+    $actorU  = (string) ($actor['username'] ?? 'STAFF');
+
+    if ($supCode === '' && in_array($exType, ['EXTERNAL_LAND_SUPPLIER', 'EXTERNAL_BOAT'], true)) {
+        $supCode = 'AP_' . substr($code, 0, 22);
+        $catCode = $exType === 'EXTERNAL_BOAT' ? 'MARINE_CHARTER' : 'EXCURSIONS';
+        $pdo->prepare(
+            "INSERT OR IGNORE INTO suppliers_directory
+             (supplier_code, name_en, name_ar, category_code, payment_terms, sheet_tab_name, is_active, updated_by, updated_at)
+             VALUES (?,?,?,?, 'Monthly Invoice Less Collected Rest', ?, 1, ?, ?)"
+        )->execute([$supCode, $disp, $nameAr, $catCode, $disp, $actorU, $now]);
+    }
+
+    $pdo->prepare(
+        "INSERT OR REPLACE INTO executors_directory
+         (executor_code, display_name, name_ar, executor_type, linked_supplier_code, aliases_csv, is_active, created_by, updated_at)
+         VALUES (?,?,?,?,?,?, 1, ?, ?)"
+    )->execute([$code, $disp, $nameAr, $exType, $supCode, $disp, $actorU, $now]);
+
+    return [
+        'executor_code'        => $code,
+        'display_name'         => $disp,
+        'name_ar'              => $nameAr,
+        'executor_type'        => $exType,
+        'linked_supplier_code' => $supCode,
+    ];
+}
+
+/**
+ * Quick-add a new External Trip Supplier (`➕ Add External Supplier`) for Cairo, Luxor, Desert Safari, Quad Bike, etc.
+ *
+ * @param array<string,mixed> $in
+ * @param array<string,mixed> $actor
+ * @return array<string,mixed>
+ */
+function sc_erp_quick_add_external_supplier(PDO $pdo, array $in, array $actor): array
+{
+    sc_erp_ensure_v314_schema($pdo);
+    $nameEn = trim((string) ($in['name_en'] ?? ''));
+    if ($nameEn === '') {
+        throw new InvalidArgumentException('Supplier name is required.');
+    }
+    $nameAr  = trim((string) ($in['name_ar'] ?? '')) ?: $nameEn;
+    $catCode = strtoupper(trim((string) ($in['category_code'] ?? 'EXCURSIONS')));
+    $phone   = trim((string) ($in['phone'] ?? ''));
+    $contact = trim((string) ($in['contact_person'] ?? ''));
+    $tabName = strtoupper(trim((string) ($in['sheet_tab_name'] ?? ''))) ?: strtoupper(substr((string) preg_replace('/[^a-zA-Z0-9 ]/', '', $nameEn), 0, 16));
+    $slug    = strtoupper((string) preg_replace('/[^A-Z0-9]+/', '_', strtoupper($nameEn)));
+    $supCode = strtoupper(trim((string) ($in['supplier_code'] ?? '')));
+    if ($supCode === '') {
+        $supCode = 'AP_' . substr(trim($slug, '_'), 0, 20);
+    } elseif (!str_starts_with($supCode, 'AP_')) {
+        $supCode = 'AP_' . $supCode;
+    }
+
+    $now    = gmdate('Y-m-d H:i:s');
+    $actorU = (string) ($actor['username'] ?? 'STAFF');
+
+    $pdo->prepare(
+        "INSERT OR REPLACE INTO suppliers_directory
+         (supplier_code, name_en, name_ar, category_code, contact_person, phone, whatsapp, settlement_currency, payment_terms, sheet_tab_name, is_active, updated_by, updated_at)
+         VALUES (?,?,?,?,?,?,?, 'EGP', 'Monthly Invoice Less Collected Rest', ?, 1, ?, ?)"
+    )->execute([$supCode, $nameEn, $nameAr, $catCode, $contact, $phone, $phone, $tabName, $actorU, $now]);
+
+    // Also register in `executors_directory` so this External Supplier appears in `EXCUTER` dropdown & Executor Ledger!
+    $exCode = substr(trim($slug, '_'), 0, 24) ?: substr($supCode, 3);
+    $pdo->prepare(
+        "INSERT OR REPLACE INTO executors_directory
+         (executor_code, display_name, name_ar, executor_type, linked_supplier_code, aliases_csv, is_active, created_by, updated_at)
+         VALUES (?,?,?, 'EXTERNAL_LAND_SUPPLIER', ?, ?, 1, ?, ?)"
+    )->execute([$exCode, $tabName, $nameAr, $supCode, $tabName . ',' . strtoupper($nameEn), $actorU, $now]);
+
+    return [
+        'supplier_code'  => $supCode,
+        'name_en'        => $nameEn,
+        'name_ar'        => $nameAr,
+        'category_code'  => $catCode,
+        'sheet_tab_name' => $tabName,
+        'executor_code'  => $exCode,
+    ];
+}
+
+/**
+ * Quick-add a new Official Catalog Trip / External Excursion (`➕ Add Other Trip & Connect to Supplier`)
+ * without mutating `products_catalog` (preserving 3-way `data/catalog.php` invariant!).
+ *
+ * @param array<string,mixed> $in
+ * @param array<string,mixed> $actor
+ * @return array<string,mixed>
+ */
+function sc_erp_quick_add_catalog_trip(PDO $pdo, array $in, array $actor): array
+{
+    sc_erp_ensure_v314_schema($pdo);
+    $nameEn = trim((string) ($in['name_en'] ?? ($in['unified_name_en'] ?? '')));
+    if ($nameEn === '') {
+        throw new InvalidArgumentException('Trip name is required.');
+    }
+    $nameAr  = trim((string) ($in['name_ar'] ?? ($in['unified_name_ar'] ?? ''))) ?: $nameEn;
+    $catCode = strtoupper(trim((string) ($in['category_code'] ?? 'EXCURSIONS')));
+    $supCode = strtoupper(trim((string) ($in['supplier_code'] ?? 'SEA_COLLEGE')));
+
+    // Support creating a brand-new External Supplier inline in the same modal/request!
+    if (($supCode === 'NEW_SUPPLIER' || $supCode === '__NEW__') && trim((string) ($in['new_supplier_name_en'] ?? '')) !== '') {
+        $createdSup = sc_erp_quick_add_external_supplier($pdo, [
+            'name_en'       => (string) $in['new_supplier_name_en'],
+            'name_ar'       => (string) ($in['new_supplier_name_ar'] ?? $in['new_supplier_name_en']),
+            'category_code' => $catCode,
+            'phone'         => (string) ($in['new_supplier_phone'] ?? ''),
+        ], $actor);
+        $supCode = (string) $createdSup['supplier_code'];
+    }
+
+    $supRowSt = $pdo->prepare('SELECT * FROM suppliers_directory WHERE LOWER(supplier_code) = LOWER(?) LIMIT 1');
+    $supRowSt->execute([$supCode]);
+    $supRow  = $supRowSt->fetch() ?: null;
+    $supCode = $supRow ? (string) $supRow['supplier_code'] : ($supCode !== '' ? $supCode : 'SEA_COLLEGE');
+    $supName = $supRow ? (string) ($supRow['sheet_tab_name'] ?: $supRow['name_en']) : 'SEA COLLEGE';
+
+    $isExternal = ($supCode !== 'SEA_COLLEGE' && str_starts_with($supCode, 'AP_'));
+    $saleMode   = trim((string) ($in['sale_mode'] ?? '')) !== ''
+        ? strtoupper(trim((string) $in['sale_mode']))
+        : ($isExternal ? 'OUT_SIDE' : 'INSHEET');
+    $commRate   = $saleMode === 'OUT_SIDE' ? 0.25 : 0.10;
+
+    $adlSellEur = max(0.0, round((float) ($in['adult_sell_eur'] ?? ($in['price_eur'] ?? 50.0)), 2));
+    $chdSellEur = array_key_exists('child_sell_eur', $in) && $in['child_sell_eur'] !== ''
+        ? max(0.0, round((float) $in['child_sell_eur'], 2))
+        : round($adlSellEur * 0.5, 2);
+    $infSellEur = max(0.0, round((float) ($in['infant_sell_eur'] ?? 0.0), 2));
+
+    $adlCostEgp = max(0.0, round((float) ($in['adult_cost_egp'] ?? 0.0), 2));
+    $chdCostEgp = array_key_exists('child_cost_egp', $in) && $in['child_cost_egp'] !== ''
+        ? max(0.0, round((float) $in['child_cost_egp'], 2))
+        : round($adlCostEgp * 0.5, 2);
+    $infCostEgp = max(0.0, round((float) ($in['infant_cost_egp'] ?? 0.0), 2));
+
+    $rawTripCode = strtolower(trim((string) ($in['trip_code'] ?? '')));
+    if ($rawTripCode === '') {
+        $slug = strtolower((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $nameEn));
+        $rawTripCode = 'ext-' . trim(substr($slug, 0, 24), '-') . '-' . random_int(10, 99);
+    }
+
+    // Choose a verified existing WebP cover so catalog photo audits always return HTTP 200 WebP!
+    $upName = strtoupper($nameEn);
+    $coverWebp = '/assets/images/excursions/safari-quad-buggy-sinai.webp';
+    if (str_contains($upName, 'LUXOR') || str_contains($upName, 'PLANE') || str_contains($upName, 'FLIGHT')) {
+        $coverWebp = '/assets/images/excursions/cairo-luxor-vip-flight.webp';
+    } elseif (str_contains($upName, 'CAIRO') || str_contains($upName, 'PYRAMID') || str_contains($upName, 'MUSEUM')) {
+        $coverWebp = '/assets/images/excursions/cairo-pyramids-museum-bus.webp';
+    } elseif (str_contains($upName, 'HORSE')) {
+        $coverWebp = '/assets/images/excursions/sharm-beach-desert-horse-riding.webp';
+    } elseif (str_contains($upName, 'CAMEL') || str_contains($upName, 'DINNER') || str_contains($upName, 'STAR')) {
+        $coverWebp = '/assets/images/excursions/safari-camel-bedouin-dinner.webp';
+    } elseif (str_contains($upName, 'DAHAB') || str_contains($upName, 'CANYON')) {
+        $coverWebp = '/assets/images/excursions/dahab-blue-hole-colored-canyon.webp';
+    } elseif (str_contains($upName, 'DOLPHIN')) {
+        $coverWebp = '/assets/images/excursions/sharm-dolphin-swim-show.webp';
+    } elseif (str_contains($upName, 'SUBMARINE')) {
+        $coverWebp = '/assets/images/excursions/sharm-submarine-glassboat.webp';
+    }
+
+    $pdo->prepare(
+        "INSERT OR REPLACE INTO master_trips_catalog
+         (trip_code, unified_name_en, unified_name_ar, category_code, supplier_code, supplier_name,
+          sale_mode, comm_rate, adult_sell_eur, child_sell_eur, infant_sell_eur,
+          adult_cost_egp, child_cost_egp, infant_cost_egp, is_website_public, cover_webp, aliases_json)
+         VALUES (?,?,?,?,?,?, ?,?, ?,?,?, ?,?,?, 0, ?, ?)"
+    )->execute([
+        $rawTripCode, $nameEn, $nameAr, $catCode, $supCode, $supName,
+        $saleMode, $commRate, $adlSellEur, $chdSellEur, $infSellEur,
+        $adlCostEgp, $chdCostEgp, $infCostEgp, $coverWebp, json_encode([strtoupper($nameEn)]),
+    ]);
+
+    // Also upsert into `trip_supplier_cost_items` so Accounting can edit & audit its supplier tariff anytime!
+    $costItemCode = 'TRIP-' . strtoupper((string) preg_replace('/[^A-Z0-9]+/', '-', strtoupper($rawTripCode)));
+    $now    = gmdate('Y-m-d H:i:s');
+    $actorU = (string) ($actor['username'] ?? 'STAFF');
+    $pdo->prepare(
+        "INSERT OR REPLACE INTO trip_supplier_cost_items
+         (item_code, linked_trip_code, category_group, supplier_code, name_en, name_ar, pricing_basis, capacity_pax, cost_currency,
+          adult_cost_orig, child_cost_orig, infant_cost_orig, unit_cost_orig,
+          adult_cost_egp, child_cost_egp, infant_cost_egp, unit_cost_egp,
+          adult_sell_eur, child_sell_eur, infant_sell_eur, unit_sell_eur,
+          sale_mode, is_safari_component, sheet_formula_note, is_active, updated_by, updated_at)
+         VALUES (?,?,?,?,?,?, 'PER_PAX', 1, 'EGP', ?,?,?,?, ?,?,?,?, ?,?,?,?, ?, 0, 'Connected Supplier Catalog Trip', 1, ?, ?)"
+    )->execute([
+        $costItemCode, $rawTripCode, $catCode, $supCode, $nameEn, $nameAr,
+        $adlCostEgp, $chdCostEgp, $infCostEgp, $adlCostEgp,
+        $adlCostEgp, $chdCostEgp, $infCostEgp, $adlCostEgp,
+        $adlSellEur, $chdSellEur, $infSellEur, $adlSellEur,
+        $saleMode, $actorU, $now,
+    ]);
+
+    return [
+        'trip_code'        => $rawTripCode,
+        'cost_item_code'   => $costItemCode,
+        'name_en'          => $nameEn,
+        'name_ar'          => $nameAr,
+        'category_code'    => $catCode,
+        'supplier_code'    => $supCode,
+        'supplier_name'    => $supName,
+        'sale_mode'        => $saleMode,
+        'adult_sell_eur'   => $adlSellEur,
+        'child_sell_eur'   => $chdSellEur,
+        'adult_cost_egp'   => $adlCostEgp,
+        'child_cost_egp'   => $chdCostEgp,
+        'is_external_trip' => $isExternal,
+    ];
+}
+
+/**
+ * Build Unified Trips Catalog for the Reservation Voucher Form (combining Diving/Sea `products_catalog`
+ * + All External/Excursion/Custom `master_trips_catalog` trips connected to Suppliers).
+ * Note: Strips `adult_cost_egp` / `child_cost_egp` for guest-facing `SALES_REP` role to preserve strict cost privacy!
+ *
+ * @param list<string> $perms
+ * @return list<array<string,mixed>>
+ */
+function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array $perms): array
+{
+    sc_erp_ensure_v314_schema($pdo);
+    $canSeeCost = in_array('gl.view_all_ledgers', $perms, true)
+        || in_array('bi.view_executive', $perms, true)
+        || in_array('ops.view_manifests', $perms, true);
+
+    $fxEur = (float) (sc_erp_fx_rates($pdo)['EUR'] ?? 57.0);
+    $out   = [];
+    $seen  = [];
+
+    // 1) Master Trips Catalog (Diving + Sea + Safari + Cairo + Luxor + Horse + Dolphin + User-added Supplier Trips)
+    $mRows = $pdo->query(
+        "SELECT m.*, COALESCE(s.sheet_tab_name, m.supplier_name) AS sup_tab
+         FROM master_trips_catalog m
+         LEFT JOIN suppliers_directory s ON LOWER(s.supplier_code) = LOWER(m.supplier_code)
+         ORDER BY CASE WHEN m.category_code = 'EXCURSIONS' THEN 1 ELSE 0 END, m.unified_name_en ASC"
+    )->fetchAll();
+    foreach ($mRows as $m) {
+        $tc = (string) $m['trip_code'];
+        $seen[strtolower($tc)] = true;
+        $supCd = (string) ($m['supplier_code'] ?: 'SEA_COLLEGE');
+        $isExt = ($supCd !== 'SEA_COLLEGE' && str_starts_with(strtoupper($supCd), 'AP_'));
+        $upN   = strtoupper($tc . ' ' . (string) $m['unified_name_en']);
+        $isSaf = (bool) preg_match('/SAFARI|QUAD|BUGGY|MOTO|CAMEL|HORSE|BEDOUIN|STAR/i', $upN);
+        $row = [
+            'code'             => $tc,
+            'name_en'          => (string) $m['unified_name_en'],
+            'name_ar'          => (string) $m['unified_name_ar'],
+            'category_group'   => (string) $m['category_code'],
+            'price_eur'        => (float) $m['adult_sell_eur'],
+            'child_eur'        => (float) $m['child_sell_eur'],
+            'price_egp_est'    => round((float) $m['adult_sell_eur'] * $fxEur, 0),
+            'supplier_code'    => $supCd,
+            'supplier_name'    => (string) ($m['sup_tab'] ?: $m['supplier_name']),
+            'default_executor' => $isExt ? strtoupper((string) ($m['sup_tab'] ?: $m['supplier_name'])) : '',
+            'sale_mode'        => (string) $m['sale_mode'],
+            'is_external_trip' => $isExt,
+            'is_safari_family' => $isSaf,
+        ];
+        if ($canSeeCost) {
+            $row['adult_cost_egp'] = (float) $m['adult_cost_egp'];
+            $row['child_cost_egp'] = (float) $m['child_cost_egp'];
+        }
+        $out[] = $row;
+    }
+
+    // 2) Remaining Diving/Course SKUs from `products_catalog`
+    $pRows = $pdo->query('SELECT code, name_en, name_ar, category_group, price_eur, price_egp_est FROM products_catalog WHERE price_eur IS NOT NULL ORDER BY is_popular DESC, code ASC')->fetchAll();
+    foreach ($pRows as $p) {
+        $pc = (string) $p['code'];
+        if (isset($seen[strtolower($pc)])) {
+            continue;
+        }
+        $seen[strtolower($pc)] = true;
+        $out[] = [
+            'code'             => $pc,
+            'name_en'          => (string) $p['name_en'],
+            'name_ar'          => (string) $p['name_ar'],
+            'category_group'   => (string) $p['category_group'],
+            'price_eur'        => (float) $p['price_eur'],
+            'child_eur'        => round((float) $p['price_eur'] * 0.5, 2),
+            'price_egp_est'    => (float) ($p['price_egp_est'] ?? round((float) $p['price_eur'] * $fxEur, 0)),
+            'supplier_code'    => 'SEA_COLLEGE',
+            'supplier_name'    => 'SEA COLLEGE',
+            'default_executor' => '',
+            'sale_mode'        => 'INSHEET',
+            'is_external_trip' => false,
+            'is_safari_family' => false,
+        ];
+    }
+
+    return $out;
+}
+
+/**
+ * Return Safari & Excursion Add-On Sub-Items (`Single Quad`, `Double Quad`, `Buggy`, `Camel`, `Horse`,
+ * `Bedouin Dinner`, `VIP Dinner`, `Stargazing`, `Private Guide`) for the Reservation Form.
+ * Strips internal `unit_cost_egp` if user is `SALES_REP` (guest-safe screen protection).
+ *
+ * @param list<string> $perms
+ * @return list<array<string,mixed>>
+ */
+function sc_erp_get_excursion_subitems_catalog(PDO $pdo, array $perms): array
+{
+    sc_erp_ensure_v314_schema($pdo);
+    $canSeeCost = in_array('gl.view_all_ledgers', $perms, true)
+        || in_array('bi.view_executive', $perms, true)
+        || in_array('ops.view_manifests', $perms, true);
+
+    $rows = $pdo->query(
+        "SELECT item_code, supplier_code, name_en, name_ar, pricing_basis, capacity_pax,
+                unit_cost_egp, adult_cost_egp, unit_sell_eur, adult_sell_eur
+         FROM trip_supplier_cost_items
+         WHERE is_active = 1 AND (is_safari_component = 1 OR item_code IN ('SAF-HORSE-RIDE', 'SAF-CAMEL-1HR-TOUR'))
+           AND item_code != 'SAF-ECO-TICKET-1USD'
+         ORDER BY CASE item_code
+             WHEN 'SAF-QUAD-SINGLE' THEN 1
+             WHEN 'SAF-QUAD-DOUBLE' THEN 2
+             WHEN 'SAF-BUGGY-2PAX' THEN 3
+             WHEN 'SAF-BUGGY-4PAX' THEN 4
+             WHEN 'SAF-CAMEL-WITH-SAFARI' THEN 5
+             WHEN 'SAF-HORSE-RIDE' THEN 6
+             WHEN 'SAF-BEDOUIN-DINNER' THEN 7
+             WHEN 'SAF-VIP-BEDOUIN-DINNER' THEN 8
+             WHEN 'SAF-STAR-GAZING' THEN 9
+             ELSE 10
+         END, item_code ASC"
+    )->fetchAll();
+
+    $fieldByCode = [
+        'SAF-QUAD-SINGLE'        => ['field' => 'single_quad',        'control' => 'counter',  'icon' => '🏍️'],
+        'SAF-QUAD-DOUBLE'        => ['field' => 'double_quad',        'control' => 'counter',  'icon' => '🏍️🏍️'],
+        'SAF-BUGGY-2PAX'         => ['field' => 'buggy_2pax',         'control' => 'counter',  'icon' => '🚙'],
+        'SAF-BUGGY-4PAX'         => ['field' => 'buggy_4pax',         'control' => 'counter',  'icon' => '🚜'],
+        'SAF-CAMEL-WITH-SAFARI'  => ['field' => 'camel_safari',       'control' => 'checkbox', 'icon' => '🐪'],
+        'SAF-CAMEL-1HR-TOUR'     => ['field' => 'camel_1hr',          'control' => 'checkbox', 'icon' => '🐪'],
+        'SAF-HORSE-RIDE'         => ['field' => 'horse_ride',         'control' => 'checkbox', 'icon' => '🐎'],
+        'SAF-BEDOUIN-DINNER'     => ['field' => 'bedouin_dinner',     'control' => 'checkbox', 'icon' => '🍽️'],
+        'SAF-VIP-BEDOUIN-DINNER' => ['field' => 'vip_bedouin_dinner', 'control' => 'checkbox', 'icon' => '👑'],
+        'SAF-STAR-GAZING'        => ['field' => 'star_gazing',        'control' => 'checkbox', 'icon' => '🔭'],
+        'SAF-PRIVATE-GUIDE'      => ['field' => 'private_guide',      'control' => 'checkbox', 'icon' => '🧭'],
+    ];
+
+    $out = [];
+    foreach ($rows as $r) {
+        $ic   = (string) $r['item_code'];
+        $meta = $fieldByCode[$ic] ?? ['field' => strtolower($ic), 'control' => 'checkbox', 'icon' => '☑️'];
+        $sellEur = (float) ($r['unit_sell_eur'] > 0 ? $r['unit_sell_eur'] : $r['adult_sell_eur']);
+        $item = [
+            'item_code'     => $ic,
+            'field'         => $meta['field'],
+            'control'       => $meta['control'],
+            'icon'          => $meta['icon'],
+            'supplier_code' => (string) $r['supplier_code'],
+            'name_en'       => (string) $r['name_en'],
+            'name_ar'       => (string) $r['name_ar'],
+            'pricing_basis' => (string) $r['pricing_basis'],
+            'capacity_pax'  => (int) $r['capacity_pax'],
+            'unit_sell_eur' => $sellEur,
+        ];
+        if ($canSeeCost) {
+            $item['unit_cost_egp'] = (float) ($r['unit_cost_egp'] > 0 ? $r['unit_cost_egp'] : $r['adult_cost_egp']);
+        }
+        $out[] = $item;
+    }
+    return $out;
+}
+
+/**
+ * Dedicated Executor (`EXCUTER`) Sheet & Financial Ledger Report (`executor_ledger_report`)
+ * for ANY Boat, Speedboat, Beach Center, or External Supplier across a month or custom date range.
+ *
+ * @param array<string,mixed> $q
+ * @return array<string,mixed>
+ */
+function sc_erp_build_executor_ledger_report(PDO $pdo, string $executorKey, array $q): array
+{
+    sc_erp_ensure_v314_schema($pdo);
+    $keyTrim = trim($executorKey);
+    if ($keyTrim === '') {
+        throw new InvalidArgumentException('Executor code or name is required.');
+    }
+
+    $exSt = $pdo->prepare(
+        "SELECT * FROM executors_directory
+         WHERE UPPER(executor_code) = UPPER(?) OR UPPER(display_name) = UPPER(?)
+         LIMIT 1"
+    );
+    $exSt->execute([$keyTrim, $keyTrim]);
+    $exRow = $exSt->fetch() ?: null;
+
+    // Also match via `aliases_csv` if user clicked a raw sheet token like `OCHINO` or `BAKKAR`
+    if (!$exRow) {
+        foreach ($pdo->query('SELECT * FROM executors_directory')->fetchAll() as $cand) {
+            $als = array_map(static fn(string $s): string => strtoupper(trim($s)), explode(',', (string) ($cand['aliases_csv'] ?? '')));
+            if (in_array(strtoupper($keyTrim), $als, true)) {
+                $exRow = $cand;
+                break;
+            }
+        }
+    }
+
+    $displayName = $exRow ? (string) $exRow['display_name'] : strtoupper($keyTrim);
+    $execCode    = $exRow ? (string) $exRow['executor_code'] : strtoupper((string) preg_replace('/[^A-Z0-9]+/', '_', $displayName));
+    $tokens      = array_values(array_unique(array_filter(array_map(
+        static fn(string $s): string => strtoupper(trim($s)),
+        array_merge([$displayName, strtoupper($keyTrim)], $exRow ? explode(',', (string) ($exRow['aliases_csv'] ?? '')) : [])
+    ))));
+
+    $month    = strtoupper(trim((string) ($q['month'] ?? 'ALL')));
+    $dateFrom = trim((string) ($q['date_from'] ?? ''));
+    $dateTo   = trim((string) ($q['date_to'] ?? ''));
+
+    $ph = implode(',', array_fill(0, count($tokens), '?'));
+    $conds = ["UPPER(TRIM(executor)) IN ({$ph})"];
+    $args  = $tokens;
+
+    if ($exRow && !empty($exRow['linked_vessel_code'])) {
+        $conds[] = 'UPPER(vessel_code) = UPPER(?)';
+        $args[]  = (string) $exRow['linked_vessel_code'];
+    }
+    if ($exRow && !empty($exRow['linked_supplier_code']) && $exRow['linked_supplier_code'] !== 'SEA_COLLEGE' && $exRow['linked_supplier_code'] !== 'AP_EXTERNAL_BOATS') {
+        $conds[] = 'UPPER(ap_supplier_code) = UPPER(?)';
+        $args[]  = (string) $exRow['linked_supplier_code'];
+    }
+
+    $where  = ['(' . implode(' OR ', $conds) . ')'];
+    if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+        $where[] = 'trip_date >= ?';
+        $args[]  = $dateFrom;
+    }
+    if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+        $where[] = 'trip_date <= ?';
+        $args[]  = $dateTo;
+    }
+    if ($dateFrom === '' && $dateTo === '' && $month !== '' && $month !== 'ALL' && preg_match('/^\d{4}-\d{2}$/', $month)) {
+        $where[] = '(period_month = ? OR SUBSTR(trip_date, 1, 7) = ?)';
+        $args[]  = $month;
+        $args[]  = $month;
+    }
+
+    $wSql = implode(' AND ', $where);
+    $st = $pdo->prepare("SELECT * FROM reservations_fact WHERE {$wSql} ORDER BY trip_date DESC, id DESC LIMIT 1500");
+    $st->execute($args);
+
+    $refToday = gmdate('Y-m-d');
+    $trips    = [];
+    $tot = [
+        'active_vouchers'       => 0,
+        'cancelled_vouchers'    => 0,
+        'operating_days'        => 0,
+        'adl'                   => 0,
+        'ch'                    => 0,
+        'inf'                   => 0,
+        'total_pax'             => 0,
+        'snk'                   => 0,
+        'intro1'                => 0,
+        'intro2'                => 0,
+        'diver'                 => 0,
+        'gross_revenue_egp'     => 0.0,
+        'executor_cost_egp'     => 0.0,
+        'rest_due_on_sheet_egp' => 0.0,
+        'rest_collected_cut_egp'=> 0.0,
+        'net_payable_egp'       => 0.0,
+    ];
+    $daysSet = [];
+
+    foreach ($st->fetchAll() as $rr) {
+        $fr = sc_erp_format_sheet_row($rr, $refToday);
+        $supCost = round((float) (($rr['supplier_cost_egp'] ?? 0.0) > 0 ? $rr['supplier_cost_egp'] : ($rr['estimated_cogs_egp'] ?? 0.0)), 2);
+        $restCut = round((float) ($rr['rest_cut_from_supplier_egp'] ?? 0.0), 2);
+        if ($restCut <= 0.0 && strtoupper((string) ($rr['rest_collector_method'] ?? '')) === 'EXTERNAL_SUPPLIER') {
+            $restCut = round((float) ($rr['rest_egp_equiv'] ?? 0.0), 2);
+        }
+        $fr['executor_cost_egp']      = $supCost;
+        $fr['rest_collected_cut_egp'] = $restCut;
+        $fr['net_line_payable_egp']   = round($supCost - $restCut, 2);
+        $trips[] = $fr;
+
+        if ($fr['row_style'] === 'CANCELLED') {
+            $tot['cancelled_vouchers']++;
+            continue;
+        }
+        $tot['active_vouchers']++;
+        if (!empty($fr['trip_date'])) {
+            $daysSet[(string) $fr['trip_date']] = true;
+        }
+        $tot['adl']       += (int) $fr['adults'];
+        $tot['ch']        += (int) $fr['children'];
+        $tot['inf']       += (int) $fr['infants'];
+        $tot['total_pax'] += (int) $fr['total_pax'];
+        $tot['snk']       += (int) $fr['snork_pax'];
+        $tot['intro1']    += (int) $fr['intro1_pax'];
+        $tot['intro2']    += (int) $fr['intro2_pax'];
+        $tot['diver']     += (int) $fr['dives_pax'];
+        $tot['gross_revenue_egp']      = round($tot['gross_revenue_egp'] + (float) ($fr['actual_total_egp'] ?? 0.0), 2);
+        $tot['executor_cost_egp']      = round($tot['executor_cost_egp'] + $supCost, 2);
+        $tot['rest_due_on_sheet_egp']  = round($tot['rest_due_on_sheet_egp'] + (float) ($fr['rest_egp_equiv'] ?? 0.0), 2);
+        $tot['rest_collected_cut_egp'] = round($tot['rest_collected_cut_egp'] + $restCut, 2);
+    }
+    $tot['operating_days']  = count($daysSet);
+    $tot['net_payable_egp'] = round($tot['executor_cost_egp'] - $tot['rest_collected_cut_egp'], 2);
+
+    // Pull linked Supplier 360° Dossier summary if linked to `AP_*`
+    $linkedSupSummary = null;
+    if ($exRow && !empty($exRow['linked_supplier_code']) && $exRow['linked_supplier_code'] !== 'SEA_COLLEGE') {
+        $dos = sc_erp_build_entity_financial_dossier($pdo, 'SUPPLIER', (string) $exRow['linked_supplier_code']);
+        if ($dos) {
+            $linkedSupSummary = $dos['summary'];
+        }
+    }
+
+    return [
+        'ok'                      => true,
+        'executor'                => [
+            'executor_code'        => $execCode,
+            'display_name'         => $displayName,
+            'name_ar'              => $exRow ? (string) ($exRow['name_ar'] ?: $displayName) : $displayName,
+            'executor_type'        => $exRow ? (string) $exRow['executor_type'] : 'BOAT_OR_VENDOR',
+            'linked_supplier_code' => $exRow ? (string) $exRow['linked_supplier_code'] : '',
+            'linked_vessel_code'   => $exRow ? (string) $exRow['linked_vessel_code'] : '',
+            'aliases_matched'      => $tokens,
+        ],
+        'filters'                 => ['month' => $month, 'date_from' => $dateFrom, 'date_to' => $dateTo],
+        'totals'                  => $tot,
+        'linked_supplier_summary' => $linkedSupSummary,
+        'trips'                   => $trips,
+    ];
+}
+
+/**
+ * Official End-of-Month / Custom Period Supplier Invoice Engine (`supplier_period_invoice`):
+ * Calculates every reservation's Supplier Cost (including Single/Double Quad, Camel, Horse, Bedouin/VIP Dinner,
+ * Stargazing, Cairo/Luxor tickets), DEDUCTS `REST` collected directly by the External Supplier from guests,
+ * subtracts cash/bank installments paid in the period, and outputs the exact Final Net Invoice Due!
+ *
+ * @param array<string,mixed> $q
+ * @return array<string,mixed>
+ */
+function sc_erp_build_supplier_period_invoice(PDO $pdo, string $supplierCode, array $q): array
+{
+    sc_erp_ensure_v314_schema($pdo);
+    $supTrim = strtoupper(trim($supplierCode));
+    if ($supTrim === '') {
+        throw new InvalidArgumentException('Supplier code is required.');
+    }
+
+    $sSt = $pdo->prepare('SELECT * FROM suppliers_directory WHERE UPPER(supplier_code) = UPPER(?) LIMIT 1');
+    $sSt->execute([$supTrim]);
+    $sup = $sSt->fetch();
+    if (!$sup) {
+        throw new InvalidArgumentException("Supplier {$supTrim} not found.");
+    }
+    $canonSup = (string) $sup['supplier_code'];
+    $tabName  = strtoupper(trim((string) ($sup['sheet_tab_name'] ?? '')));
+
+    $month    = strtoupper(trim((string) ($q['month'] ?? 'ALL')));
+    $dateFrom = trim((string) ($q['date_from'] ?? ''));
+    $dateTo   = trim((string) ($q['date_to'] ?? ''));
+
+    $matchTokens = array_values(array_unique(array_filter([$canonSup, $tabName])));
+    // Include any aliases from `executors_directory` linked to this supplier
+    $exAlSt = $pdo->prepare('SELECT display_name, aliases_csv FROM executors_directory WHERE UPPER(linked_supplier_code) = UPPER(?)');
+    $exAlSt->execute([$canonSup]);
+    foreach ($exAlSt->fetchAll() as $ea) {
+        $matchTokens[] = strtoupper(trim((string) $ea['display_name']));
+        foreach (explode(',', (string) ($ea['aliases_csv'] ?? '')) as $al) {
+            if (trim($al) !== '') {
+                $matchTokens[] = strtoupper(trim($al));
+            }
+        }
+    }
+    $matchTokens = array_values(array_unique(array_filter($matchTokens)));
+    $ph = implode(',', array_fill(0, count($matchTokens), '?'));
+
+    $where = [
+        "booking_state != 'CANCELLED'",
+        "(UPPER(ap_supplier_code) = UPPER(?) OR UPPER(rest_collected_by_supplier_code) = UPPER(?)" . ($canonSup !== 'AP_EXTERNAL_BOATS' ? " OR UPPER(TRIM(executor)) IN ({$ph})" : '') . ")",
+    ];
+    $args = $canonSup !== 'AP_EXTERNAL_BOATS'
+        ? array_merge([$canonSup, $canonSup], $matchTokens)
+        : [$canonSup, $canonSup];
+
+    $txWhere  = ["entity_type = 'SUPPLIER'", 'UPPER(entity_code) = UPPER(?)'];
+    $txParams = [$canonSup];
+
+    if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+        $where[]    = 'trip_date >= ?';
+        $args[]     = $dateFrom;
+        $txWhere[]  = 'tx_date >= ?';
+        $txParams[] = $dateFrom;
+    }
+    if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+        $where[]    = 'trip_date <= ?';
+        $args[]     = $dateTo;
+        $txWhere[]  = 'tx_date <= ?';
+        $txParams[] = $dateTo;
+    }
+    if ($dateFrom === '' && $dateTo === '' && $month !== '' && $month !== 'ALL' && preg_match('/^\d{4}-\d{2}$/', $month)) {
+        $where[]    = '(period_month = ? OR SUBSTR(trip_date, 1, 7) = ?)';
+        $args[]     = $month;
+        $args[]     = $month;
+        $txWhere[]  = 'SUBSTR(tx_date, 1, 7) = ?';
+        $txParams[] = $month;
+    }
+
+    $vSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE ' . implode(' AND ', $where) . ' ORDER BY trip_date ASC, id ASC LIMIT 2000');
+    $vSt->execute($args);
+
+    $invoiceLines   = [];
+    $subItemsTally  = [];
+    $grossCostEgp   = 0.0;
+    $restCutTotEgp  = 0.0;
+    $guestRevTotEgp = 0.0;
+    $totPax         = 0;
+
+    foreach ($vSt->fetchAll() as $r) {
+        $supCost = round((float) (($r['supplier_cost_egp'] ?? 0.0) > 0 ? $r['supplier_cost_egp'] : ($r['estimated_cogs_egp'] ?? 0.0)), 2);
+        $restCut = round((float) ($r['rest_cut_from_supplier_egp'] ?? 0.0), 2);
+        if ($restCut <= 0.0 && strtoupper((string) ($r['rest_collector_method'] ?? '')) === 'EXTERNAL_SUPPLIER') {
+            $restCut = round((float) ($r['rest_egp_equiv'] ?? 0.0), 2);
+        }
+        $netLine = round($supCost - $restCut, 2);
+        $pax     = (int) ($r['total_pax'] ?? 0);
+
+        $itemsSummary = '';
+        $rawItemsJson = (string) (($r['excursion_items_json'] ?? '') !== '' ? $r['excursion_items_json'] : ($r['safari_breakdown_json'] ?? ''));
+        if ($rawItemsJson !== '') {
+            $dec = json_decode($rawItemsJson, true);
+            if (is_array($dec)) {
+                $itemsSummary = (string) ($dec['sheet_activity_code'] ?? '');
+                foreach (($dec['lines'] ?? []) as $ln) {
+                    $ic = (string) ($ln['item_code'] ?? 'ITEM');
+                    if (!isset($subItemsTally[$ic])) {
+                        $subItemsTally[$ic] = [
+                            'item_code'     => $ic,
+                            'name_en'       => (string) ($ln['name_en'] ?? $ic),
+                            'name_ar'       => (string) ($ln['name_ar'] ?? ($ln['name_en'] ?? $ic)),
+                            'total_qty'     => 0,
+                            'unit_cost_egp' => (float) ($ln['unit_cost_egp'] ?? 0.0),
+                            'total_cost_egp'=> 0.0,
+                        ];
+                    }
+                    $subItemsTally[$ic]['total_qty']      += (int) ($ln['qty'] ?? 0);
+                    $subItemsTally[$ic]['total_cost_egp']  = round($subItemsTally[$ic]['total_cost_egp'] + (float) ($ln['line_cost_egp'] ?? 0.0), 2);
+                }
+            }
+        }
+
+        $grossCostEgp   = round($grossCostEgp + $supCost, 2);
+        $restCutTotEgp  = round($restCutTotEgp + $restCut, 2);
+        $guestRevTotEgp = round($guestRevTotEgp + (float) ($r['estimated_revenue_egp'] ?? 0.0), 2);
+        $totPax        += $pax;
+
+        $invoiceLines[] = [
+            'id'                       => (int) $r['id'],
+            'voucher_no'               => (string) $r['voucher_no'],
+            'trip_date'                => (string) $r['trip_date'],
+            'guest_name'               => sc_erp_scrub_utf8((string) ($r['divers_names'] ?: ($r['room_no'] ?: 'Guest'))),
+            'hotel_name'               => sc_erp_scrub_utf8((string) ($r['hotel_name'] ?? '')),
+            'room_no'                  => sc_erp_scrub_utf8((string) ($r['room_no'] ?? '')),
+            'trip_name'                => sc_erp_scrub_utf8((string) ($r['trip_name'] ?? '')),
+            'sub_items_summary'        => $itemsSummary,
+            'adults'                   => (int) ($r['adults'] ?? 0),
+            'children'                 => (int) ($r['children'] ?? 0),
+            'infants'                  => (int) ($r['infants'] ?? 0),
+            'total_pax'                => $pax,
+            'sales_rep'                => sc_erp_scrub_utf8((string) ($r['sales_rep'] ?? '')),
+            'deposit_paid_egp'         => round((float) ($r['deposit_egp_equiv'] ?? 0.0), 2),
+            'rest_on_voucher_egp'      => round((float) ($r['rest_egp_equiv'] ?? 0.0), 2),
+            'rest_collector_method'    => (string) ($r['rest_collector_method'] ?? ''),
+            'supplier_gross_cost_egp'  => $supCost,
+            'rest_cut_from_invoice_egp'=> $restCut,
+            'net_voucher_payable_egp'  => $netLine,
+        ];
+    }
+
+    // Payments / Installments paid to this supplier during the selected period
+    $installmentsPaidEgp = 0.0;
+    $paymentLines        = [];
+    try {
+        $pSt = $pdo->prepare('SELECT * FROM financial_party_transactions WHERE ' . implode(' AND ', $txWhere) . ' ORDER BY tx_date ASC, id ASC');
+        $pSt->execute($txParams);
+        foreach ($pSt->fetchAll() as $pt) {
+            $kind = strtoupper((string) ($pt['tx_kind'] ?? 'INSTALLMENT'));
+            if (in_array($kind, ['DEPOSIT', 'INSTALLMENT', 'PAYOUT', 'ADVANCE', 'ADVANCE_GIVEN', 'FULL_SETTLEMENT'], true)) {
+                $amt = round((float) ($pt['amount_egp'] ?? 0.0), 2);
+                $installmentsPaidEgp = round($installmentsPaidEgp + $amt, 2);
+                $paymentLines[] = [
+                    'tx_date'        => (string) $pt['tx_date'],
+                    'receipt_ref'    => (string) ($pt['voucher_or_receipt_no'] ?: ($pt['tx_ref'] ?: ('TX-' . $pt['id']))),
+                    'payment_method' => (string) $pt['payment_method'],
+                    'amount_egp'     => $amt,
+                    'description_en' => (string) $pt['description_en'],
+                    'description_ar' => (string) $pt['description_ar'],
+                ];
+            }
+        }
+    } catch (Throwable $e) {}
+
+    $netAfterRestCutEgp = round($grossCostEgp - $restCutTotEgp, 2);
+    $netPeriodInvoiceDueEgp = round($netAfterRestCutEgp - $installmentsPaidEgp, 2);
+
+    $dos = sc_erp_build_entity_financial_dossier($pdo, 'SUPPLIER', $canonSup);
+    $closingLedgerBalanceEgp = $dos ? round((float) $dos['summary']['final_balance_egp'], 2) : $netPeriodInvoiceDueEgp;
+
+    return [
+        'ok'               => true,
+        'invoice_no'       => 'INV-' . $canonSup . '-' . ($month !== 'ALL' ? $month : gmdate('Ymd')),
+        'supplier'         => [
+            'supplier_code'  => $canonSup,
+            'name_en'        => (string) $sup['name_en'],
+            'name_ar'        => (string) $sup['name_ar'],
+            'category_code'  => (string) $sup['category_code'],
+            'sheet_tab_name' => $tabName,
+            'payment_terms'  => (string) $sup['payment_terms'],
+            'phone'          => (string) $sup['phone'],
+        ],
+        'period'           => ['month' => $month, 'date_from' => $dateFrom, 'date_to' => $dateTo],
+        'summary'          => [
+            'vouchers_count'               => count($invoiceLines),
+            'total_pax'                    => $totPax,
+            'guest_gross_sales_egp'        => $guestRevTotEgp,
+            'gross_supplier_cost_egp'      => $grossCostEgp,
+            'rest_collected_by_supplier_egp'=> $restCutTotEgp,
+            'net_after_rest_deduction_egp' => $netAfterRestCutEgp,
+            'installments_paid_period_egp' => $installmentsPaidEgp,
+            'net_period_invoice_due_egp'   => $netPeriodInvoiceDueEgp,
+            'cumulative_ledger_balance_egp'=> $closingLedgerBalanceEgp,
+            'status_en'                    => $netPeriodInvoiceDueEgp > 0.5
+                ? 'Net Payable Due TO Supplier'
+                : ($netPeriodInvoiceDueEgp < -0.5 ? 'Net Credit Due FROM Supplier (Excess Rest Collected)' : 'Fully Settled (0.00 EGP)'),
+            'status_ar'                    => $netPeriodInvoiceDueEgp > 0.5
+                ? 'صافي فاتورة مستحقة السداد للمورد'
+                : ($netPeriodInvoiceDueEgp < -0.5 ? 'رصيد مستحق للشركة طرف المورد (بواقي محصلة أكبر من التكلفة)' : 'خالص / مسدد بالكامل'),
+        ],
+        'sub_items_breakdown' => array_values($subItemsTally),
+        'payment_installments'=> $paymentLines,
+        'invoice_lines'       => $invoiceLines,
+    ];
+}
+
+/**
+ * Connected Staff & Sellers Monthly/Period Salaries + Commissions Statement (`staff_salaries_commissions_report`):
+ * Unifies HR Payroll (`payroll_monthly_fact`), Sellers Reservations & Commissions (`reservations_fact` / `seller_commissions_ledger`),
+ * Approved Staff Bonuses/Allowances (`staff_bonuses_allowances`), and Advances/Installments Paid (`party_financial_transactions`).
+ *
+ * @param array<string,mixed> $q
+ * @return array<string,mixed>
+ */
+function sc_erp_build_salaries_and_commissions_report(PDO $pdo, array $q): array
+{
+    sc_erp_ensure_v314_schema($pdo);
+    $month = strtoupper(trim((string) ($q['month'] ?? '2026-11')));
+    if ($month === '' || (!preg_match('/^\d{4}-\d{2}$/', $month) && $month !== 'ALL')) {
+        $month = '2026-11';
+    }
+
+    // 1) All 18 Hotel Sellers + Online Unified Seller: live reservations & commissions in `$month`
+    $sellersRows = [];
+    $uSellers = $pdo->query(
+        "SELECT id, username, emp_code, display_name_en, display_name_ar, role_code, branch_scope, rep_scope
+         FROM users WHERE is_active = 1 AND role_code IN ('SALES_REP', 'ONLINE_SELLER')
+         ORDER BY CASE WHEN role_code = 'SALES_REP' THEN 0 ELSE 1 END, display_name_en ASC"
+    )->fetchAll();
+
+    $pMapAll = function_exists('sc_erp_staff_and_seller_payroll_map') ? sc_erp_staff_and_seller_payroll_map() : [];
+
+    // Payroll table lookup (use selected month if hydrated, otherwise baseline `2026-10` base salary rates)
+    $payByAr = [];
+    $payMonthCheck = $month !== 'ALL' ? $month : '2026-10';
+    $pmSt = $pdo->prepare('SELECT * FROM payroll_monthly_fact WHERE period_month = ?');
+    $pmSt->execute([$payMonthCheck]);
+    $pmRows = $pmSt->fetchAll();
+    if (!$pmRows) {
+        $pmSt->execute(['2026-10']);
+        $pmRows = $pmSt->fetchAll();
+    }
+    foreach ($pmRows as $pr) {
+        $payByAr[trim((string) $pr['emp_name_ar'])] = $pr;
+    }
+
+    $totSummary = [
+        'headcount'               => 0,
+        'total_base_salary_egp'   => 0.0,
+        'total_commissions_egp'   => 0.0,
+        'total_bonuses_egp'       => 0.0,
+        'total_advances_paid_egp' => 0.0,
+        'total_net_payable_egp'   => 0.0,
+    ];
+
+    foreach ($uSellers as $su) {
+        $uname = (string) $su['username'];
+        $repSc = strtoupper(trim((string) ($su['rep_scope'] ?: $uname)));
+        $isOnl = (strtolower($uname) === 'website.online');
+
+        $mCond = $month !== 'ALL' ? ' AND (period_month = ? OR SUBSTR(trip_date, 1, 7) = ?)' : '';
+        $mArgs = $month !== 'ALL' ? [$month, $month] : [];
+
+        if ($isOnl) {
+            $rSt = $pdo->prepare(
+                "SELECT COUNT(*) AS cnt, COALESCE(SUM(total_pax),0) AS pax,
+                        ROUND(COALESCE(SUM(estimated_revenue_egp),0),2) AS rev_egp,
+                        0 AS comm_egp
+                 FROM reservations_fact
+                 WHERE booking_state = 'EXECUTED' AND (" . sc_erp_online_seller_sql_where() . ')' . $mCond
+            );
+            $rSt->execute($mArgs);
+        } else {
+            $rSt = $pdo->prepare(
+                "SELECT COUNT(*) AS cnt, COALESCE(SUM(total_pax),0) AS pax,
+                        ROUND(COALESCE(SUM(estimated_revenue_egp),0),2) AS rev_egp,
+                        ROUND(COALESCE(SUM(CASE WHEN seller_commission_egp > 0 THEN seller_commission_egp ELSE estimated_revenue_egp * 0.10 END),0),2) AS comm_egp
+                 FROM reservations_fact
+                 WHERE booking_state = 'EXECUTED' AND (LOWER(seller_username) = ? OR (seller_username = '' AND UPPER(sales_rep) = ?))" . $mCond
+            );
+            $rSt->execute(array_merge([strtolower($uname), $repSc], $mArgs));
+        }
+        $rs = $rSt->fetch() ?: ['cnt' => 0, 'pax' => 0, 'rev_egp' => 0.0, 'comm_egp' => 0.0];
+
+        $payArKey = $pMapAll[$uname]['payroll_ar'] ?? '';
+        $payRef   = ($payArKey !== '' && isset($payByAr[$payArKey])) ? $payByAr[$payArKey] : null;
+        $baseSal  = $payRef ? round((float) ($payRef['actual_wage_egp'] ?: $payRef['base_salary_egp']), 2) : 0.0;
+
+        // Bonuses & allowances in month
+        $bCond = $month !== 'ALL' ? ' AND SUBSTR(tx_date, 1, 7) = ?' : '';
+        $bSt = $pdo->prepare("SELECT ROUND(COALESCE(SUM(amount_egp),0),2) FROM staff_bonuses_allowances WHERE LOWER(emp_username) = ? AND status = 'APPROVED_PAID'{$bCond}");
+        $bSt->execute($month !== 'ALL' ? [strtolower($uname), $month] : [strtolower($uname)]);
+        $bonEgp = (float) $bSt->fetchColumn();
+
+        // Advances / commission installments paid in month
+        $aCond = $month !== 'ALL' ? ' AND SUBSTR(tx_date, 1, 7) = ?' : '';
+        $aSt = $pdo->prepare("SELECT ROUND(COALESCE(SUM(amount_egp),0),2) FROM financial_party_transactions WHERE entity_type = 'SALES_REP' AND LOWER(entity_code) = ? AND tx_kind IN ('DEPOSIT','INSTALLMENT','ADVANCE','ADVANCE_GIVEN','PAYOUT','FULL_SETTLEMENT'){$aCond}");
+        $aSt->execute($month !== 'ALL' ? [strtolower($uname), $month] : [strtolower($uname)]);
+        $advEgp = (float) $aSt->fetchColumn();
+
+        $commEgp = $isOnl ? 0.0 : round((float) ($rs['comm_egp'] ?? 0.0), 2);
+        $netDue  = round($baseSal + $commEgp + $bonEgp - $advEgp, 2);
+
+        $sellersRows[] = [
+            'entity_type'        => 'SALES_REP',
+            'entity_code'        => $uname,
+            'name_en'            => (string) $su['display_name_en'],
+            'name_ar'            => (string) $su['display_name_ar'],
+            'group_label'        => $isOnl ? 'ONLINE_UNIFIED' : 'SALES_REP',
+            'branch_code'        => (string) $su['branch_scope'],
+            'worked_days'        => $payRef ? (int) $payRef['worked_days'] : 30,
+            'trips_count'        => (int) $rs['cnt'],
+            'total_pax'          => (int) $rs['pax'],
+            'sales_revenue_egp'  => round((float) $rs['rev_egp'], 2),
+            'base_salary_egp'    => $baseSal,
+            'commissions_egp'    => $commEgp,
+            'bonuses_egp'        => $bonEgp,
+            'advances_paid_egp'  => $advEgp,
+            'net_payable_egp'    => $netDue,
+        ];
+
+        $totSummary['headcount']++;
+        $totSummary['total_base_salary_egp']   = round($totSummary['total_base_salary_egp'] + $baseSal, 2);
+        $totSummary['total_commissions_egp']   = round($totSummary['total_commissions_egp'] + $commEgp, 2);
+        $totSummary['total_bonuses_egp']       = round($totSummary['total_bonuses_egp'] + $bonEgp, 2);
+        $totSummary['total_advances_paid_egp'] = round($totSummary['total_advances_paid_egp'] + $advEgp, 2);
+        $totSummary['total_net_payable_egp']   = round($totSummary['total_net_payable_egp'] + $netDue, 2);
+    }
+
+    // 2) Operational Staff, Dive Instructors, Boat Captains, Accounting & Jetty (`payroll_monthly_fact` + `users`)
+    $staffRows = [];
+    $seenPayAr = [];
+    foreach ($pMapAll as $uKey => $pmInfo) {
+        if (!empty($pmInfo['payroll_ar'])) {
+            $CheckU = $pdo->prepare("SELECT role_code FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1");
+            $CheckU->execute([$uKey]);
+            $rc = (string) $CheckU->fetchColumn();
+            if ($rc === 'SALES_REP') {
+                $seenPayAr[$pmInfo['payroll_ar']] = true;
+            }
+        }
+    }
+
+    foreach ($pmRows as $idx => $pr) {
+        $arName = trim((string) $pr['emp_name_ar']);
+        if (isset($seenPayAr[$arName])) {
+            continue;
+        }
+        $seenPayAr[$arName] = true;
+        $entityCode = 'PAY_EMP_' . (int) $pr['id'];
+        foreach ($pMapAll as $uKey => $pmInfo) {
+            if (($pmInfo['payroll_ar'] ?? '') === $arName) {
+                $entityCode = $uKey;
+                break;
+            }
+        }
+        $baseSal = round((float) ($pr['actual_wage_egp'] ?: $pr['base_salary_egp']), 2);
+        $commEgp = round((float) ($pr['commission_egp'] ?? 0.0), 2);
+        $bonEgp  = round((float) ($pr['allowances_egp'] ?? 0.0) + (float) ($pr['bonuses_egp'] ?? 0.0), 2);
+        $advEgp  = round((float) ($pr['advances_deductions_egp'] ?? 0.0), 2);
+
+        // Include live approved bonuses & live party advances in `$month`
+        $bCond = $month !== 'ALL' ? ' AND SUBSTR(tx_date, 1, 7) = ?' : '';
+        $bSt = $pdo->prepare("SELECT ROUND(COALESCE(SUM(amount_egp),0),2) FROM staff_bonuses_allowances WHERE LOWER(emp_username) = ? AND status = 'APPROVED_PAID'{$bCond}");
+        $bSt->execute($month !== 'ALL' ? [strtolower($entityCode), $month] : [strtolower($entityCode)]);
+        $bonEgp = round($bonEgp + (float) $bSt->fetchColumn(), 2);
+
+        $aSt = $pdo->prepare("SELECT ROUND(COALESCE(SUM(amount_egp),0),2) FROM financial_party_transactions WHERE entity_type = 'STAFF' AND LOWER(entity_code) = ? AND tx_kind IN ('DEPOSIT','INSTALLMENT','ADVANCE','ADVANCE_GIVEN','PAYOUT','FULL_SETTLEMENT'){$bCond}");
+        $aSt->execute($month !== 'ALL' ? [strtolower($entityCode), $month] : [strtolower($entityCode)]);
+        $advEgp = round($advEgp + (float) $aSt->fetchColumn(), 2);
+
+        $netDue = round($baseSal + $commEgp + $bonEgp - $advEgp, 2);
+        $staffRows[] = [
+            'entity_type'        => 'STAFF',
+            'entity_code'        => $entityCode,
+            'name_en'            => $arName,
+            'name_ar'            => $arName,
+            'group_label'        => (string) ($pr['job_title_ar'] ?: 'STAFF'),
+            'branch_code'        => (string) ($pr['branch_code'] ?: 'ALL'),
+            'worked_days'        => (int) ($pr['worked_days'] ?? 30),
+            'trips_count'        => 0,
+            'total_pax'          => 0,
+            'sales_revenue_egp'  => 0.0,
+            'base_salary_egp'    => $baseSal,
+            'commissions_egp'    => $commEgp,
+            'bonuses_egp'        => $bonEgp,
+            'advances_paid_egp'  => $advEgp,
+            'net_payable_egp'    => $netDue,
+        ];
+
+        $totSummary['headcount']++;
+        $totSummary['total_base_salary_egp']   = round($totSummary['total_base_salary_egp'] + $baseSal, 2);
+        $totSummary['total_commissions_egp']   = round($totSummary['total_commissions_egp'] + $commEgp, 2);
+        $totSummary['total_bonuses_egp']       = round($totSummary['total_bonuses_egp'] + $bonEgp, 2);
+        $totSummary['total_advances_paid_egp'] = round($totSummary['total_advances_paid_egp'] + $advEgp, 2);
+        $totSummary['total_net_payable_egp']   = round($totSummary['total_net_payable_egp'] + $netDue, 2);
+    }
+
+    return [
+        'ok'           => true,
+        'month'        => $month,
+        'summary'      => $totSummary,
+        'sellers_rows' => $sellersRows,
+        'staff_rows'   => $staffRows,
+    ];
+}

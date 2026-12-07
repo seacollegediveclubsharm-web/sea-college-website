@@ -18,6 +18,8 @@
  */
 declare(strict_types=1);
 
+require_once __DIR__ . '/erp_v314_connected_ops.php';
+
 /**
  * Resolve any catalog/excursion/operational image path to a verified web path on disk.
  */
@@ -457,6 +459,7 @@ function sc_erp_ensure_v3_extensions(PDO $pdo): void
     sc_erp_ensure_online_seller_v37($pdo);
     sc_erp_ensure_admin_portal_v38($pdo);
     sc_erp_ensure_dedup_and_deposit_verification_v310($pdo);
+    sc_erp_ensure_v314_schema($pdo);
 }
 
 /**
@@ -2153,6 +2156,7 @@ function sc_erp_compute_safari_breakdown_financials(PDO $pdo, array $safariSpec,
         'buggy_4pax'         => 'SAF-BUGGY-4PAX',
         'camel_safari'       => 'SAF-CAMEL-WITH-SAFARI',
         'camel_1hr'          => 'SAF-CAMEL-1HR-TOUR',
+        'horse_ride'         => 'SAF-HORSE-RIDE',
         'star_gazing'        => 'SAF-STAR-GAZING',
         'bedouin_dinner'     => 'SAF-BEDOUIN-DINNER',
         'vip_bedouin_dinner' => 'SAF-VIP-BEDOUIN-DINNER',
@@ -2160,7 +2164,7 @@ function sc_erp_compute_safari_breakdown_financials(PDO $pdo, array $safariSpec,
     ];
 
     $rowsByCode = [];
-    $allRows = $pdo->query("SELECT * FROM trip_supplier_cost_items WHERE category_group = 'DESERT_SAFARI'")->fetchAll();
+    $allRows = $pdo->query("SELECT * FROM trip_supplier_cost_items WHERE category_group = 'DESERT_SAFARI' OR item_code = 'SAF-HORSE-RIDE'")->fetchAll();
     foreach ($allRows as $r) {
         $rowsByCode[(string) $r['item_code']] = $r;
     }
@@ -2190,6 +2194,7 @@ function sc_erp_compute_safari_breakdown_financials(PDO $pdo, array $safariSpec,
             'buggy_4pax'         => "{$qty} BUGGY FAMILY 4P",
             'camel_safari'       => "{$qty} CAMEL",
             'camel_1hr'          => "{$qty} CAMEL 1H",
+            'horse_ride'         => "{$qty} HORSE",
             'star_gazing'        => "{$qty} STAR",
             'bedouin_dinner'     => "{$qty} DINNER",
             'vip_bedouin_dinner' => "{$qty} DINNER VIP",
@@ -2210,9 +2215,52 @@ function sc_erp_compute_safari_breakdown_financials(PDO $pdo, array $safariSpec,
         ];
     }
 
+    // Optional custom sub-items (`custom_items` array: `[{name, qty, unit_cost_egp, unit_sell_eur}]`)
+    if (!empty($safariSpec['custom_items']) && is_array($safariSpec['custom_items'])) {
+        foreach ($safariSpec['custom_items'] as $idx => $ci) {
+            if (!is_array($ci)) {
+                continue;
+            }
+            $cName = trim((string) ($ci['name'] ?? ''));
+            $cQty  = max(0, (int) ($ci['qty'] ?? 0));
+            if ($cName === '' || $cQty <= 0) {
+                continue;
+            }
+            $cCost = max(0.0, round((float) ($ci['unit_cost_egp'] ?? 0.0), 2));
+            $cEur  = max(0.0, round((float) ($ci['unit_sell_eur'] ?? 0.0), 2));
+            $lCost = round($cQty * $cCost, 2);
+            $lEur  = round($cQty * $cEur, 2);
+            $totalCostEgp += $lCost;
+            $totalSellEur += $lEur;
+            $summaryParts[] = "{$cQty}x " . strtoupper($cName);
+            $lines[] = [
+                'field'         => 'custom_' . $idx,
+                'item_code'     => 'CUSTOM-ITEM-' . ($idx + 1),
+                'name_en'       => $cName,
+                'name_ar'       => $cName,
+                'qty'           => $cQty,
+                'unit_cost_egp' => $cCost,
+                'line_cost_egp' => $lCost,
+                'unit_sell_eur' => $cEur,
+                'line_sell_eur' => $lEur,
+            ];
+        }
+    }
+
+    $supCode = strtoupper(trim((string) ($safariSpec['supplier_code'] ?? 'AP_BAKAR'))) ?: 'AP_BAKAR';
+    $supName = 'Bakar Desert Safari Center';
+    if ($supCode !== 'AP_BAKAR') {
+        $sSt = $pdo->prepare('SELECT name_en FROM suppliers_directory WHERE UPPER(supplier_code) = UPPER(?) LIMIT 1');
+        $sSt->execute([$supCode]);
+        $foundName = (string) ($sSt->fetchColumn() ?: '');
+        if ($foundName !== '') {
+            $supName = $foundName;
+        }
+    }
+
     // Add $1/Adult Sinai Safari Eco Fee (`1$ PAX` column in BAKAR sheet) when any vehicle/safari is selected unless explicitly disabled
     $includeEco = !array_key_exists('include_eco_tax', $safariSpec) || !empty($safariSpec['include_eco_tax']);
-    if ($lines && $includeEco && $adults > 0 && isset($rowsByCode['SAF-ECO-TICKET-1USD'])) {
+    if ($lines && $includeEco && $supCode === 'AP_BAKAR' && $adults > 0 && isset($rowsByCode['SAF-ECO-TICKET-1USD'])) {
         $eco = $rowsByCode['SAF-ECO-TICKET-1USD'];
         $ecoUnitEgp = (float) ($eco['unit_cost_egp'] > 0 ? $eco['unit_cost_egp'] : round(1.0 * ($fx['USD'] ?? 50.0), 0));
         $ecoLineCost = round($adults * $ecoUnitEgp, 2);
@@ -2237,8 +2285,8 @@ function sc_erp_compute_safari_breakdown_financials(PDO $pdo, array $safariSpec,
         'total_cost_egp'      => round($totalCostEgp, 2),
         'suggested_sell_eur'  => round($totalSellEur, 2),
         'suggested_sell_egp'  => round($totalSellEur * ($fx['EUR'] ?? 57.0), 2),
-        'supplier_code'       => 'AP_BAKAR',
-        'supplier_name'       => 'Bakar Desert Safari Center',
+        'supplier_code'       => $supCode,
+        'supplier_name'       => $supName,
     ];
 }
 
@@ -2922,41 +2970,64 @@ function sc_erp_build_entity_financial_dossier(PDO $pdo, string $entityType, str
             }
         }
 
-        // Add post-Oct (`2026-11+`) historical sheet trips + ALL live mobile/brochure vouchers for this supplier!
+        // Add post-Oct (`2026-11+`) historical sheet trips + ALL live mobile/brochure vouchers for this supplier (and deduct REST collected directly by supplier!)
         $liveVoSt = $pdo->prepare(
             "SELECT voucher_no, trip_date, trip_name, adults, children, infants, total_pax, hotel_name,
                     ROUND(CASE WHEN supplier_cost_egp > 0 THEN supplier_cost_egp ELSE estimated_cogs_egp END, 2) AS sup_cost_egp,
+                    rest_collector_method, rest_collected_by_supplier_code, rest_cut_from_supplier_egp, rest_egp_equiv,
                     source_file
              FROM reservations_fact
-             WHERE LOWER(ap_supplier_code) = LOWER(?)
+             WHERE (LOWER(ap_supplier_code) = LOWER(?) OR LOWER(rest_collected_by_supplier_code) = LOWER(?))
                AND booking_state != 'CANCELLED'
-               AND (trip_date >= '2026-11-01' OR source_file IN ('LIVE_MOBILE_APP', 'SELLER_SHARE_LINK', 'LIVE_WEBSITE_FORM'))
+               AND (trip_date >= '2026-11-01' OR source_file IN ('LIVE_MOBILE_APP', 'SELLER_SHARE_LINK', 'LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB'))
              ORDER BY trip_date ASC, id ASC"
         );
-        $liveVoSt->execute([$canonCode]);
+        $liveVoSt->execute([$canonCode, $canonCode]);
         $postVouchers = $liveVoSt->fetchAll();
         foreach ($postVouchers as $pv) {
             $cEgp = max(0.0, round((float) ($pv['sup_cost_egp'] ?? 0.0), 2));
-            if ($cEgp <= 0.0) {
-                continue;
+            $restCutEgp = max(0.0, round((float) ($pv['rest_cut_from_supplier_egp'] ?? 0.0), 2));
+            if ($restCutEgp <= 0.0 && strtoupper((string) ($pv['rest_collector_method'] ?? '')) === 'EXTERNAL_SUPPLIER') {
+                $restCutEgp = max(0.0, round((float) ($pv['rest_egp_equiv'] ?? 0.0), 2));
             }
-            $rawLines[] = [
-                'tx_date'        => (string) ($pv['trip_date'] ?: '2026-11-01'),
-                'sort_seq'       => 50,
-                'ref_no'         => 'VO-' . (string) $pv['voucher_no'],
-                'line_group'     => 'ACCRUAL',
-                'tx_kind'        => 'TRIP_VOUCHER',
-                'badge_en'       => 'Trip Voucher',
-                'badge_ar'       => 'فوتشر رحلة منفذة',
-                'description_en' => "{$pv['trip_name']} — {$pv['adults']}A+{$pv['children']}C+{$pv['infants']}I ({$pv['hotel_name']})",
-                'description_ar' => "رحلة {$pv['trip_name']} — {$pv['total_pax']} أفراد ({$pv['hotel_name']})",
-                'payment_method' => 'VOUCHER_AP',
-                'orig_currency'  => 'EGP',
-                'orig_amount'    => $cEgp,
-                'plus_egp'       => $cEgp,
-                'minus_egp'      => 0.0,
-                'recorded_by'    => (string) ($pv['source_file'] ?? 'RESERVATIONS'),
-            ];
+            if ($cEgp > 0.0) {
+                $rawLines[] = [
+                    'tx_date'        => (string) ($pv['trip_date'] ?: '2026-11-01'),
+                    'sort_seq'       => 50,
+                    'ref_no'         => 'VO-' . (string) $pv['voucher_no'],
+                    'line_group'     => 'ACCRUAL',
+                    'tx_kind'        => 'TRIP_VOUCHER',
+                    'badge_en'       => 'Trip Voucher Cost',
+                    'badge_ar'       => 'تكلفة فوتشر رحلة منفذة',
+                    'description_en' => "{$pv['trip_name']} — {$pv['adults']}A+{$pv['children']}C+{$pv['infants']}I ({$pv['hotel_name']})",
+                    'description_ar' => "رحلة {$pv['trip_name']} — {$pv['total_pax']} أفراد ({$pv['hotel_name']})",
+                    'payment_method' => 'VOUCHER_AP',
+                    'orig_currency'  => 'EGP',
+                    'orig_amount'    => $cEgp,
+                    'plus_egp'       => $cEgp,
+                    'minus_egp'      => 0.0,
+                    'recorded_by'    => (string) ($pv['source_file'] ?? 'RESERVATIONS'),
+                ];
+            }
+            if ($restCutEgp > 0.5) {
+                $rawLines[] = [
+                    'tx_date'        => (string) ($pv['trip_date'] ?: '2026-11-01'),
+                    'sort_seq'       => 52,
+                    'ref_no'         => 'REST-CUT-' . (string) $pv['voucher_no'],
+                    'line_group'     => 'INSTALLMENT',
+                    'tx_kind'        => 'REST_COLLECTED_BY_SUPPLIER',
+                    'badge_en'       => '✂️ Rest Cut from Invoice',
+                    'badge_ar'       => '✂️ باقي محصل بمعرفة المورد (مخصوم)',
+                    'description_en' => "Less: Guest REST collected directly by supplier on {$pv['voucher_no']} ({$pv['trip_name']}) — cut from supplier invoice",
+                    'description_ar' => "يُخصم: باقي رحلة محصل مباشرة بواسطة المورد من العميل على فوتشر {$pv['voucher_no']} ({$pv['trip_name']})",
+                    'payment_method' => 'EXTERNAL_SUPPLIER_REST',
+                    'orig_currency'  => 'EGP',
+                    'orig_amount'    => $restCutEgp,
+                    'plus_egp'       => 0.0,
+                    'minus_egp'      => $restCutEgp,
+                    'recorded_by'    => (string) ($pv['source_file'] ?? 'RESERVATIONS'),
+                ];
+            }
         }
 
         sc_erp_append_live_party_tx_lines($pdo, 'SUPPLIER', $canonCode, $rawLines);
@@ -2967,12 +3038,14 @@ function sc_erp_build_entity_financial_dossier(PDO $pdo, string $entityType, str
         $ciSt->execute([$canonCode]);
         $rvSt = $pdo->prepare(
             "SELECT voucher_no, trip_date, trip_name, adults, children, infants, total_pax, hotel_name, sales_rep,
-                    ROUND(CASE WHEN supplier_cost_egp > 0 THEN supplier_cost_egp ELSE estimated_cogs_egp END, 2) AS supplier_cost_egp
+                    ROUND(CASE WHEN supplier_cost_egp > 0 THEN supplier_cost_egp ELSE estimated_cogs_egp END, 2) AS supplier_cost_egp,
+                    ROUND(rest_cut_from_supplier_egp, 2) AS rest_cut_from_supplier_egp,
+                    rest_collector_method
              FROM reservations_fact
-             WHERE LOWER(ap_supplier_code) = LOWER(?) AND booking_state != 'CANCELLED'
+             WHERE (LOWER(ap_supplier_code) = LOWER(?) OR LOWER(rest_collected_by_supplier_code) = LOWER(?)) AND booking_state != 'CANCELLED'
              ORDER BY trip_date DESC, id DESC LIMIT 40"
         );
-        $rvSt->execute([$canonCode]);
+        $rvSt->execute([$canonCode, $canonCode]);
 
         $profile = [
             'entity_type'         => 'SUPPLIER',
@@ -6462,6 +6535,12 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
         }
     } elseif ($verStatus === 'REJECTED_TO_REST') {
         $noteBits[] = '↩️ عربون لم يُستلم (حُوّل للباقي)';
+    }
+    $restColMethod = strtoupper(trim((string) ($r['rest_collector_method'] ?? '')));
+    if ($restColMethod === 'EXTERNAL_SUPPLIER' && ((float) ($r['rest_cut_from_supplier_egp'] ?? 0.0) > 0.5 || $rEq > 0.5)) {
+        $noteBits[] = '✂️ باقي محصل بالمورد (مخصوم من الفاتورة)';
+    } elseif ($restColMethod !== '' && $rEq > 0.5 && $restColMethod !== 'SAFE_JETTY') {
+        $noteBits[] = 'Rest→' . $restColMethod;
     }
     if ((float) ($r['discount_egp'] ?? 0.0) > 0.5) {
         $dType = (string) ($r['discount_type'] ?? '');
