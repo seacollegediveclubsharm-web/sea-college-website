@@ -6866,6 +6866,119 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
 
     $totalMatched = (int) ($sheetTotals['total_rows'] ?? 0);
 
+    // Tab 4 (`RESERV ` External Excursions & Safari Vendor Tally: BAKKAR, A.SAAD, SHARMINA, DOLPHIN, SUBMARINE, ONE TOURS, HORSE)
+    $excursionsManifest = [];
+    $vendorTallyMap = [
+        'BAKKAR'    => ['vendor' => 'BAKKAR (Safari)', 'vouchers' => 0, 'adl' => 0, 'ch' => 0, 'inf' => 0, 'pax' => 0, 'rest_egp' => 0.0],
+        'A.SAAD'    => ['vendor' => 'A.SAAD (Cairo/Dahab/Catherine)', 'vouchers' => 0, 'adl' => 0, 'ch' => 0, 'inf' => 0, 'pax' => 0, 'rest_egp' => 0.0],
+        'SHARMINA'  => ['vendor' => 'SHARMINA', 'vouchers' => 0, 'adl' => 0, 'ch' => 0, 'inf' => 0, 'pax' => 0, 'rest_egp' => 0.0],
+        'DOLPHIN'   => ['vendor' => 'DOLPHIN', 'vouchers' => 0, 'adl' => 0, 'ch' => 0, 'inf' => 0, 'pax' => 0, 'rest_egp' => 0.0],
+        'SUBMARINE' => ['vendor' => 'SUBMARINE / SEASCOPE', 'vouchers' => 0, 'adl' => 0, 'ch' => 0, 'inf' => 0, 'pax' => 0, 'rest_egp' => 0.0],
+        'ONE TOURS' => ['vendor' => 'ONE TOURS', 'vouchers' => 0, 'adl' => 0, 'ch' => 0, 'inf' => 0, 'pax' => 0, 'rest_egp' => 0.0],
+        'HORSE'     => ['vendor' => 'HORSE / CAMEL', 'vouchers' => 0, 'adl' => 0, 'ch' => 0, 'inf' => 0, 'pax' => 0, 'rest_egp' => 0.0],
+    ];
+    foreach ($formattedRows as $fr) {
+        if (($fr['row_style'] ?? '') === 'CANCELLED') {
+            continue;
+        }
+        $secKey = strtoupper((string) ($fr['sheet_section_key'] ?? ''));
+        $exUp   = strtoupper((string) ($fr['executor_display'] ?? ''));
+        $trUp   = strtoupper((string) ($fr['trip_name'] ?? ''));
+        $isExc  = in_array($secKey, ['SAFARI', 'OUT_CITY_TRIPS', 'WATER_SPORTS'], true)
+            || preg_match('/BAKK?AR|SAAD|SHARMINA|DOLPH|SUBMARIN|SEASCOPE|ONE\s*TOUR|HORSE|HORS|SAFARI|QUAD|BUGGY|CAIRO|DAHAB|CATHERINE|DINNER|PARASAIL/i', $exUp . ' ' . $trUp);
+        if (!$isExc) {
+            continue;
+        }
+        $excursionsManifest[] = $fr;
+        $vKey = 'OTHER EXCURSIONS';
+        if (preg_match('/BAKK?AR|SAFARI|QUAD|BUGGY|BEDOUIN/i', $exUp . ' ' . $trUp)) {
+            $vKey = 'BAKKAR';
+        } elseif (preg_match('/SAAD|CAIRO|DAHAB|CATHERINE|MOUSSA|MUSEUM/i', $exUp . ' ' . $trUp)) {
+            $vKey = 'A.SAAD';
+        } elseif (str_contains($exUp . ' ' . $trUp, 'SHARMINA')) {
+            $vKey = 'SHARMINA';
+        } elseif (preg_match('/DOLPH/i', $exUp . ' ' . $trUp)) {
+            $vKey = 'DOLPHIN';
+        } elseif (preg_match('/SUBMARIN|SEASCOPE/i', $exUp . ' ' . $trUp)) {
+            $vKey = 'SUBMARINE';
+        } elseif (preg_match('/ONE\s*TOUR/i', $exUp . ' ' . $trUp)) {
+            $vKey = 'ONE TOURS';
+        } elseif (preg_match('/HORSE|HORS|HORAS/i', $exUp . ' ' . $trUp)) {
+            $vKey = 'HORSE';
+        }
+        if (!isset($vendorTallyMap[$vKey])) {
+            $vendorTallyMap[$vKey] = ['vendor' => $vKey, 'vouchers' => 0, 'adl' => 0, 'ch' => 0, 'inf' => 0, 'pax' => 0, 'rest_egp' => 0.0];
+        }
+        $vendorTallyMap[$vKey]['vouchers']++;
+        $vendorTallyMap[$vKey]['adl'] += (int) ($fr['adults'] ?? 0);
+        $vendorTallyMap[$vKey]['ch']  += (int) ($fr['children'] ?? 0);
+        $vendorTallyMap[$vKey]['inf'] += (int) ($fr['infants'] ?? 0);
+        $vendorTallyMap[$vKey]['pax'] += (int) ($fr['total_pax'] ?? 0);
+        $vendorTallyMap[$vKey]['rest_egp'] = round($vendorTallyMap[$vKey]['rest_egp'] + (float) ($fr['rest_egp_equiv'] ?? 0.0), 2);
+    }
+
+    // Tab 2 (`OPERTION` Bottom Tanks & Gear Loadout Summary per Boat)
+    $operationGearLoadout = [];
+    foreach ($executorsList as $exItem) {
+        $dPax  = (int) ($exItem['diver'] ?? 0);
+        $i1Pax = (int) ($exItem['intro1'] ?? 0);
+        $i2Pax = (int) ($exItem['intro2'] ?? 0);
+        $sPax  = (int) ($exItem['snk'] ?? 0);
+        $wetDivers = $dPax + $i1Pax + $i2Pax;
+        if ($wetDivers <= 0 && $sPax <= 0) {
+            continue;
+        }
+        $tanksNeed = ($dPax * 2) + ($i2Pax * 2) + ($i1Pax * 1);
+        $tanksBuffer = $tanksNeed > 0 ? max(2, (int) ceil($tanksNeed * 0.15)) : 0;
+        $operationGearLoadout[] = [
+            'boat'        => (string) $exItem['executor'],
+            'tanks_total' => $tanksNeed + $tanksBuffer,
+            'tanks_used'  => $tanksNeed,
+            'tanks_full'  => $tanksBuffer,
+            'reg'         => $wetDivers,
+            'bcd'         => $wetDivers,
+            'suit'        => $wetDivers,
+            'mask'        => $wetDivers + $sPax,
+            'fins'        => $wetDivers + $sPax,
+            'weight_belt' => $wetDivers,
+            'o2_kit'      => 1,
+            'first_aid'   => 1,
+        ];
+    }
+
+    // Tab 5 (`جياد-هلابر-طقم` Marine Guides, Helpers, Photographers & Boat Crew Roster — Masked IDs Only)
+    $marineCrewCols = [
+        'DIVE_GUIDE'       => [],
+        'SNORKEL_GUIDE'    => [],
+        'HELPER'           => [],
+        'PHOTO_SURFACE'    => [],
+        'PHOTO_UNDERWATER' => [],
+        'BOAT_CREW'        => [],
+    ];
+    if (!in_array(strtoupper((string) ($user['role_code'] ?? '')), ['SALES_REP', 'GUEST_CUSTOMER', 'FLEET_PARTNER'], true)) {
+        try {
+            $mcSt = $pdo->query('SELECT crew_role, name_ar, cdws_or_id_masked, vessel_assigned FROM marine_crew_roster ORDER BY id ASC LIMIT 160');
+            foreach (($mcSt ? $mcSt->fetchAll() : []) as $mc) {
+                $rKey = strtoupper((string) ($mc['crew_role'] ?? 'BOAT_CREW'));
+                $masked = (string) ($mc['cdws_or_id_masked'] ?? '');
+                // Ensure strict masking if any legacy digit sequence exists
+                if (preg_match('/^\d{10,}$/', $masked)) {
+                    $masked = str_repeat('*', max(6, strlen($masked) - 4)) . substr($masked, -4);
+                }
+                $entry = [
+                    'name_ar' => sc_erp_scrub_utf8((string) ($mc['name_ar'] ?? '')),
+                    'code'    => $masked,
+                    'vessel'  => sc_erp_scrub_utf8((string) ($mc['vessel_assigned'] ?? '')),
+                ];
+                if (isset($marineCrewCols[$rKey])) {
+                    $marineCrewCols[$rKey][] = $entry;
+                } else {
+                    $marineCrewCols['BOAT_CREW'][] = array_merge($entry, ['role' => $rKey]);
+                }
+            }
+        } catch (Throwable $e) {}
+    }
+
     return [
         'ok'                       => true,
         'ref_today'                => $refToday,
@@ -6917,7 +7030,11 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
         'rows'                     => $formattedRows,
         'sections_grouped'         => $sectionsGrouped,
         'executors_manifest'       => $executorsList,
+        'operation_gear_loadout'   => $operationGearLoadout,
         'transfers_manifest'       => $transfersList,
+        'excursions_manifest'      => $excursionsManifest,
+        'excursions_vendors'       => array_values($vendorTallyMap),
+        'marine_crew_roster'       => $marineCrewCols,
     ];
 }
 
@@ -7720,5 +7837,339 @@ function sc_erp_build_unverified_deposits_queue(PDO $pdo): array
         'fx_rates'            => sc_erp_fx_rates($pdo),
     ];
 }
+
+/* ==========================================================================================
+ * ERP v3.11 — FAMILIAR EXCEL-WORKBOOK ACCOUNTING & TREASURY SHEETS ENGINE
+ * Mirrors Sea College's real working spreadsheets (`اجمالى الايراد`, `الخزينة`, `أذون الصرف`,
+ * `أرباح وخسائر ACC`, `العملاء والموردين والارصده`, `حسابات المراكب والازق`, `المرتبات SALERY`)
+ * so Owners, Chief Accountant, and Cashiers work in their exact familiar sheet columns.
+ * ========================================================================================== */
+
+/**
+ * Build the complete multi-sheet Accounting & Cashbox Workbook payload for a selected month.
+ *
+ * @param array<string,mixed> $user
+ * @param list<string> $perms
+ * @param array<string,mixed> $query
+ * @return array<string,mixed>
+ */
+function sc_erp_build_workbook_sheets_dashboard(PDO $pdo, array $user, array $perms, array $query = []): array
+{
+    $canFullGl = in_array('gl.view_all_ledgers', $perms, true) || in_array('bi.view_executive', $perms, true);
+    $canSafe   = $canFullGl || in_array('safe.view_balances', $perms, true) || in_array('safe.record_tx', $perms, true);
+    if (!$canSafe) {
+        throw new RuntimeException('FORBIDDEN: Accounting, Treasury, or Owner authority required');
+    }
+
+    // Collect available months across revenue, cashbox, expenses, and reservations
+    $mSet = [];
+    foreach ([
+        "SELECT DISTINCT period_month FROM daily_revenue_fact WHERE period_month != '' ORDER BY period_month DESC LIMIT 24",
+        "SELECT DISTINCT period_month FROM cashbox_daily_fact WHERE period_month != '' ORDER BY period_month DESC LIMIT 24",
+        "SELECT DISTINCT period_month FROM expense_vouchers_fact WHERE period_month != '' ORDER BY period_month DESC LIMIT 24",
+        "SELECT DISTINCT period_month FROM pnl_monthly_lines WHERE period_month != '' ORDER BY period_month DESC LIMIT 24",
+    ] as $mSql) {
+        try {
+            foreach ($pdo->query($mSql)->fetchAll(PDO::FETCH_COLUMN) as $mv) {
+                $ms = trim((string) $mv);
+                if (preg_match('/^\d{4}-\d{2}$/', $ms)) {
+                    $mSet[$ms] = true;
+                }
+            }
+        } catch (Throwable $e) {}
+    }
+    $availMonths = array_keys($mSet);
+    rsort($availMonths);
+    if (!$availMonths) {
+        $availMonths = ['2026-10'];
+    }
+
+    $reqMonth = trim((string) ($query['month'] ?? ''));
+    if ($reqMonth === '' || (!in_array($reqMonth, $availMonths, true) && !preg_match('/^\d{4}-\d{2}$/', $reqMonth))) {
+        $reqMonth = in_array('2026-10', $availMonths, true) ? '2026-10' : $availMonths[0];
+    }
+
+    $costCenterFilter = strtoupper(trim((string) ($query['cost_center'] ?? 'ALL')));
+    $vesselFilter     = strtoupper(trim((string) ($query['vessel'] ?? 'ALL')));
+    $expSearch        = trim((string) ($query['exp_q'] ?? ''));
+    $fx               = sc_erp_fx_rates($pdo);
+
+    // 1) Sheet `اجمالى الايراد` (`daily_revenue_fact` — Cyrene 5-Currency + Jetty 5-Currency + Combined Total)
+    $revRows = [];
+    $revTotals = [
+        'days_count'         => 0,
+        'cyrene_le'          => 0.0, 'cyrene_usd' => 0.0, 'cyrene_eur' => 0.0, 'cyrene_gbp' => 0.0, 'cyrene_visa' => 0.0, 'cyrene_total_egp' => 0.0,
+        'jetty_le'           => 0.0, 'jetty_usd'  => 0.0, 'jetty_eur'  => 0.0, 'jetty_gbp'  => 0.0, 'jetty_visa'  => 0.0, 'jetty_total_egp'  => 0.0,
+        'combined_total_egp' => 0.0,
+    ];
+    if ($canFullGl) {
+        $rSt = $pdo->prepare('SELECT * FROM daily_revenue_fact WHERE period_month = ? ORDER BY rev_date ASC, id ASC');
+        $rSt->execute([$reqMonth]);
+        foreach ($rSt->fetchAll() as $rr) {
+            $rr['weekday_ar'] = sc_erp_arabic_weekday((string) ($rr['rev_date'] ?? ''));
+            $rr['notes']      = sc_erp_scrub_utf8((string) ($rr['notes'] ?? ''));
+            $revRows[]        = $rr;
+            $revTotals['days_count']++;
+            foreach ([
+                'cyrene_le', 'cyrene_usd', 'cyrene_eur', 'cyrene_gbp', 'cyrene_visa', 'cyrene_total_egp',
+                'jetty_le', 'jetty_usd', 'jetty_eur', 'jetty_gbp', 'jetty_visa', 'jetty_total_egp',
+                'combined_total_egp',
+            ] as $rk) {
+                $revTotals[$rk] = round($revTotals[$rk] + (float) ($rr[$rk] ?? 0.0), 2);
+            }
+        }
+    }
+
+    // 2) Sheet `الخزينة وحركة النقدية` (`safes_wallets` + `cashbox_daily_fact` 14-Column Income/Expense/Balance)
+    $safes = [];
+    try {
+        $safes = $pdo->query('SELECT * FROM safes_wallets ORDER BY safe_type ASC, code ASC')->fetchAll();
+    } catch (Throwable $e) {}
+
+    $cbRows = [];
+    $cbTotals = [
+        'days_count'    => 0,
+        'inc_le'        => 0.0, 'inc_usd' => 0.0, 'inc_eur' => 0.0, 'inc_gbp' => 0.0, 'inc_visa' => 0.0,
+        'exp_le'        => 0.0, 'exp_usd' => 0.0, 'exp_eur' => 0.0, 'exp_gbp' => 0.0,
+        'closing_le'    => 0.0, 'closing_usd' => 0.0, 'closing_eur' => 0.0, 'closing_gbp' => 0.0,
+        'net_flow_egp'  => 0.0,
+    ];
+    $cbSt = $pdo->prepare('SELECT * FROM cashbox_daily_fact WHERE period_month = ? ORDER BY tx_date ASC, id ASC');
+    $cbSt->execute([$reqMonth]);
+    foreach ($cbSt->fetchAll() as $cr) {
+        $cr['weekday_ar'] = sc_erp_arabic_weekday((string) ($cr['tx_date'] ?? ''));
+        $cbRows[] = $cr;
+        $cbTotals['days_count']++;
+        foreach (['inc_le', 'inc_usd', 'inc_eur', 'inc_gbp', 'inc_visa', 'exp_le', 'exp_usd', 'exp_eur', 'exp_gbp'] as $ck) {
+            $cbTotals[$ck] = round($cbTotals[$ck] + (float) ($cr[$ck] ?? 0.0), 2);
+        }
+        $cbTotals['closing_le']   = (float) ($cr['bal_le'] ?? 0.0);
+        $cbTotals['closing_usd']  = (float) ($cr['bal_usd'] ?? 0.0);
+        $cbTotals['closing_eur']  = (float) ($cr['bal_eur'] ?? 0.0);
+        $cbTotals['closing_gbp']  = (float) ($cr['bal_gbp'] ?? 0.0);
+        $cbTotals['net_flow_egp'] = round($cbTotals['net_flow_egp'] + (float) ($cr['net_flow_egp_equiv'] ?? 0.0), 2);
+    }
+
+    $unverifiedQueue = sc_erp_build_unverified_deposits_queue($pdo);
+
+    // 3) Sheet `أذون الصرف وتحليل المصروفات` (`expense_vouchers_fact`)
+    $expCenters = [];
+    $expRows    = [];
+    $expTotals  = ['count' => 0, 'amount_le' => 0.0, 'amount_usd' => 0.0, 'amount_eur' => 0.0, 'amount_gbp' => 0.0, 'total_egp' => 0.0];
+    $ccPivotSt  = $pdo->prepare(
+        'SELECT cost_center, COUNT(*) AS cnt, ROUND(SUM(amount_le),2) AS le, ROUND(SUM(amount_usd),2) AS usd,
+                ROUND(SUM(amount_eur),2) AS eur, ROUND(SUM(total_egp),2) AS tot_egp
+         FROM expense_vouchers_fact WHERE period_month = ? GROUP BY cost_center ORDER BY tot_egp DESC'
+    );
+    $ccPivotSt->execute([$reqMonth]);
+    $expCenters = $ccPivotSt->fetchAll();
+
+    $expWhere  = ['period_month = ?'];
+    $expParams = [$reqMonth];
+    if ($costCenterFilter !== '' && $costCenterFilter !== 'ALL') {
+        $expWhere[]  = 'UPPER(cost_center) = ?';
+        $expParams[] = $costCenterFilter;
+    }
+    if ($expSearch !== '') {
+        $expWhere[]  = '(LOWER(description) LIKE LOWER(?) OR LOWER(voucher_seq) LIKE LOWER(?))';
+        $expParams[] = '%' . $expSearch . '%';
+        $expParams[] = '%' . $expSearch . '%';
+    }
+    $expSql = 'SELECT * FROM expense_vouchers_fact WHERE ' . implode(' AND ', $expWhere) . ' ORDER BY exp_date DESC, id DESC LIMIT 350';
+    $eSt    = $pdo->prepare($expSql);
+    $eSt->execute($expParams);
+    foreach ($eSt->fetchAll() as $er) {
+        $er['description'] = sc_erp_scrub_utf8((string) ($er['description'] ?? ''));
+        $expRows[] = $er;
+        $expTotals['count']++;
+        foreach (['amount_le', 'amount_usd', 'amount_eur', 'amount_gbp', 'total_egp'] as $ek) {
+            $expTotals[$ek] = round($expTotals[$ek] + (float) ($er[$ek] ?? 0.0), 2);
+        }
+    }
+
+    // 4) Sheet `أرباح وخسائر ACC` (`pnl_monthly_lines` — Cyrene vs Jetty vs Jaz vs Elimination vs Consolidated)
+    $pnlLines = [];
+    $pnlBranchSummary = [
+        'CYRENE'       => ['rev' => 0.0, 'exp' => 0.0, 'net' => 0.0],
+        'JETTY'        => ['rev' => 0.0, 'exp' => 0.0, 'net' => 0.0],
+        'JAZ'          => ['rev' => 0.0, 'exp' => 0.0, 'net' => 0.0],
+        'ELIMINATION'  => ['rev' => 0.0, 'exp' => 0.0, 'net' => 0.0],
+        'CONSOLIDATED' => ['rev' => 0.0, 'exp' => 0.0, 'net' => 0.0],
+    ];
+    if ($canFullGl) {
+        $pSt = $pdo->prepare('SELECT * FROM pnl_monthly_lines WHERE period_month = ? ORDER BY id ASC');
+        $pSt->execute([$reqMonth]);
+        foreach ($pSt->fetchAll() as $pl) {
+            $pl['line_name_ar'] = sc_erp_scrub_utf8((string) ($pl['line_name_ar'] ?? ''));
+            $pl['line_name_en'] = sc_erp_scrub_utf8((string) ($pl['line_name_en'] ?? ''));
+            $pnlLines[] = $pl;
+            $bc = strtoupper((string) ($pl['branch_code'] ?? ''));
+            $st = strtoupper((string) ($pl['section_type'] ?? ''));
+            $amt = (float) ($pl['amount_egp'] ?? 0.0);
+            if (isset($pnlBranchSummary[$bc])) {
+                if ($st === 'TOTAL_REV') {
+                    $pnlBranchSummary[$bc]['rev'] = round($pnlBranchSummary[$bc]['rev'] + $amt, 2);
+                } elseif ($st === 'TOTAL_EXP') {
+                    $pnlBranchSummary[$bc]['exp'] = round($pnlBranchSummary[$bc]['exp'] + $amt, 2);
+                } elseif ($st === 'NET_PROFIT') {
+                    $pnlBranchSummary[$bc]['net'] = round($pnlBranchSummary[$bc]['net'] + $amt, 2);
+                }
+            }
+        }
+        $pnlBranchSummary['CONSOLIDATED']['rev'] = round(
+            $pnlBranchSummary['CYRENE']['rev'] + $pnlBranchSummary['JETTY']['rev'] + $pnlBranchSummary['JAZ']['rev'] + $pnlBranchSummary['ELIMINATION']['rev'],
+            2
+        );
+        $pnlBranchSummary['CONSOLIDATED']['exp'] = round(
+            $pnlBranchSummary['CYRENE']['exp'] + $pnlBranchSummary['JETTY']['exp'] + $pnlBranchSummary['JAZ']['exp'] + $pnlBranchSummary['ELIMINATION']['exp'],
+            2
+        );
+        $pnlBranchSummary['CONSOLIDATED']['net'] = round(
+            $pnlBranchSummary['CYRENE']['net'] + $pnlBranchSummary['JETTY']['net'] + $pnlBranchSummary['JAZ']['net'],
+            2
+        );
+    }
+
+    // 5) Sheet `العملاء والموردين والأرصدة` (`counterparties` + `open_balances_monthly` + masked `bank_balances_monthly`)
+    $arClients   = [];
+    $apSuppliers = [];
+    $partnersCp  = [];
+    $openBalances = [];
+    $banksMasked  = [];
+    if ($canFullGl) {
+        $cpSt = $pdo->query('SELECT * FROM counterparties ORDER BY ABS(current_balance_egp) DESC, id ASC');
+        foreach (($cpSt ? $cpSt->fetchAll() : []) as $cp) {
+            $cp['name_ar'] = sc_erp_scrub_utf8((string) ($cp['name_ar'] ?? ''));
+            $cp['name_en'] = sc_erp_scrub_utf8((string) ($cp['name_en'] ?? ''));
+            $code = strtoupper((string) ($cp['code'] ?? ''));
+            $pt   = strtoupper((string) ($cp['party_type'] ?? ''));
+            if (str_starts_with($code, 'AP_') || str_contains($pt, 'SUPPLIER')) {
+                $apSuppliers[] = $cp;
+            } elseif (str_starts_with($code, 'PA_') || str_contains($pt, 'PARTNER')) {
+                $partnersCp[] = $cp;
+            } else {
+                $arClients[] = $cp;
+            }
+        }
+        $obSt = $pdo->prepare('SELECT * FROM open_balances_monthly WHERE period_month = ? ORDER BY sort_order ASC, id ASC');
+        $obSt->execute([$reqMonth]);
+        $openBalances = $obSt->fetchAll();
+
+        $bkSt = $pdo->prepare('SELECT period_month, bank_code, bank_name_ar, bank_name_en, account_masked, is_operating_bank, bal_egp, bal_usd, bal_eur, bal_gbp, fx_usd, fx_eur, fx_gbp, total_egp_equiv FROM bank_balances_monthly WHERE period_month = ? ORDER BY id ASC');
+        $bkSt->execute([$reqMonth]);
+        foreach ($bkSt->fetchAll() as $bkr) {
+            $msk = (string) ($bkr['account_masked'] ?? '****');
+            if (!str_contains($msk, '*')) {
+                $msk = substr($msk, 0, 4) . '****';
+            }
+            $bkr['account_masked'] = $msk;
+            $banksMasked[] = $bkr;
+        }
+    }
+
+    // 6) Sheet `حسابات المراكب والازق والشركاء` (`vessel_trips_fact` + `partner_statements_monthly`)
+    $vesselSummary = [];
+    $vesselTrips   = [];
+    $partnerStmts  = [];
+    if ($canFullGl) {
+        $vsSt = $pdo->prepare(
+            'SELECT vessel_code, MAX(vessel_name_ar) AS vessel_name_ar, COUNT(*) AS trips_count,
+                    SUM(adults) AS adl, SUM(children) AS ch, SUM(infants) AS inf, SUM(total_pax) AS total_pax,
+                    ROUND(SUM(launch_fee_egp),2) AS launch_egp, ROUND(SUM(food_catering_egp),2) AS food_egp,
+                    ROUND(SUM(supermarket_egp),2) AS supermarket_egp, ROUND(SUM(total_direct_cost_egp),2) AS direct_cost_egp,
+                    ROUND(SUM(estimated_trip_rev_egp),2) AS est_rev_egp, ROUND(SUM(estimated_trip_net_egp),2) AS est_net_egp
+             FROM vessel_trips_fact WHERE period_month = ? GROUP BY vessel_code ORDER BY total_pax DESC'
+        );
+        $vsSt->execute([$reqMonth]);
+        $vesselSummary = $vsSt->fetchAll();
+
+        $vtWhere = ['period_month = ?'];
+        $vtPar   = [$reqMonth];
+        if ($vesselFilter !== '' && $vesselFilter !== 'ALL') {
+            $vtWhere[] = 'UPPER(vessel_code) = ?';
+            $vtPar[]   = $vesselFilter;
+        }
+        $vtSt = $pdo->prepare('SELECT * FROM vessel_trips_fact WHERE ' . implode(' AND ', $vtWhere) . ' ORDER BY trip_date DESC, id DESC LIMIT 200');
+        $vtSt->execute($vtPar);
+        $vesselTrips = $vtSt->fetchAll();
+
+        $psSt = $pdo->prepare('SELECT * FROM partner_statements_monthly WHERE period_month = ? ORDER BY sort_order ASC, id ASC');
+        $psSt->execute([$reqMonth]);
+        $partnerStmts = $psSt->fetchAll();
+    }
+
+    // 7) Sheet `المرتبات والعمولات` (`payroll_monthly_fact`)
+    $payrollRows = [];
+    $payrollTotals = [
+        'staff_count' => 0, 'base_salary_egp' => 0.0, 'actual_wage_egp' => 0.0,
+        'commission_egp' => 0.0, 'allowances_egp' => 0.0, 'bonuses_egp' => 0.0,
+        'advances_deductions_egp' => 0.0, 'net_pay_egp' => 0.0,
+    ];
+    if ($canFullGl || in_array('hr.manage_payroll', $perms, true)) {
+        $prSt = $pdo->prepare('SELECT * FROM payroll_monthly_fact WHERE period_month = ? ORDER BY branch_code ASC, net_pay_egp DESC, id ASC');
+        $prSt->execute([$reqMonth]);
+        foreach ($prSt->fetchAll() as $pr) {
+            $pr['emp_name_ar']  = sc_erp_scrub_utf8((string) ($pr['emp_name_ar'] ?? ''));
+            $pr['job_title_ar'] = sc_erp_scrub_utf8((string) ($pr['job_title_ar'] ?? ''));
+            $payrollRows[] = $pr;
+            $payrollTotals['staff_count']++;
+            foreach (['base_salary_egp', 'actual_wage_egp', 'commission_egp', 'allowances_egp', 'bonuses_egp', 'advances_deductions_egp', 'net_pay_egp'] as $pk) {
+                $payrollTotals[$pk] = round($payrollTotals[$pk] + (float) ($pr[$pk] ?? 0.0), 2);
+            }
+        }
+    }
+
+    return [
+        'ok'                     => true,
+        'active_month'           => $reqMonth,
+        'available_months'       => $availMonths,
+        'fx_rates'               => $fx,
+        'can_full_gl'            => $canFullGl,
+        'can_record_safe'        => in_array('safe.record_tx', $perms, true) || $canFullGl,
+        'daily_revenue_sheet'    => [
+            'rows'   => $revRows,
+            'totals' => $revTotals,
+        ],
+        'cashbox_sheet'          => [
+            'safes'               => $safes,
+            'rows'                => $cbRows,
+            'totals'              => $cbTotals,
+            'unverified_deposits' => [
+                'pending_count'     => $unverifiedQueue['pending_count'],
+                'pending_total_egp' => $unverifiedQueue['pending_total_egp'],
+                'pending_rows'      => $unverifiedQueue['pending_rows'],
+                'recent_receipts'   => array_slice($unverifiedQueue['recent_receipts'], 0, 20),
+            ],
+        ],
+        'expense_vouchers_sheet' => [
+            'active_cost_center' => $costCenterFilter,
+            'centers_summary'    => $expCenters,
+            'rows'               => $expRows,
+            'totals'             => $expTotals,
+        ],
+        'acc_pnl_sheet'          => [
+            'branch_summary' => $pnlBranchSummary,
+            'lines'          => $pnlLines,
+        ],
+        'ar_ap_balances_sheet'   => [
+            'ar_clients'    => $arClients,
+            'ap_suppliers'  => $apSuppliers,
+            'partners'      => $partnersCp,
+            'open_balances' => $openBalances,
+            'banks_masked'  => $banksMasked,
+        ],
+        'boats_partners_sheet'   => [
+            'active_vessel'      => $vesselFilter,
+            'vessels_summary'    => $vesselSummary,
+            'daily_trips'        => $vesselTrips,
+            'partner_statements' => $partnerStmts,
+        ],
+        'payroll_sheet'          => [
+            'rows'   => $payrollRows,
+            'totals' => $payrollTotals,
+        ],
+    ];
+}
+
 
 

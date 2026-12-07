@@ -3512,6 +3512,18 @@ if ($action === 'unverified_deposits_queue') {
     exit;
 }
 
+if ($action === 'workbook_sheets_dashboard') {
+    erp_require_perm($ctx, 'gl.view_all_ledgers', 'bi.view_executive', 'safe.view_balances', 'safe.record_tx');
+    if (in_array(strtoupper((string) ($ctx['user']['role_code'] ?? '')), ['SALES_REP', 'GUEST_CUSTOMER', 'FLEET_PARTNER'], true)) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Accounting, Treasury, or Owner authority required']);
+        exit;
+    }
+    $wbPayload = sc_erp_build_workbook_sheets_dashboard($pdo, $ctx['user'], $ctx['perms'], $_GET);
+    echo json_encode($wbPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
 /* ---------------- v3.8 MASTER BACKEND CONTROL PORTAL & SQLITE BACKUP (`admin_control_portal` / `admin_download_sqlite_backup`) ---------------- */
 if ($action === 'admin_control_portal') {
     erp_require_perm($ctx, 'bi.view_executive');

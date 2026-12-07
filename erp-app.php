@@ -333,39 +333,190 @@ $csrf = csrf_token();
     .res-date-chip.active {
       background: linear-gradient(135deg, #00d2ff, #0284c7); color: #041322; border-color: transparent;
     }
+    .container { max-width: 1480px; }
     .res-sheet-wrap {
-      overflow-x: auto; border: 1px solid rgba(125,211,252,0.24); border-radius: 12px;
-      background: rgba(4,16,30,0.94);
+      overflow-x: auto; border: 1px solid rgba(125,211,252,0.28); border-radius: 10px;
+      background: rgba(4,16,30,0.96);
     }
     .res-sheet-table {
       width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1080px;
     }
     .res-sheet-table th {
-      background: #082038; color: #bae6fd; font-weight: 900; font-size: 11px;
-      padding: 7px 6px; border: 1px solid rgba(125,211,252,0.18); text-align: center; white-space: nowrap;
+      background: #08223c; color: #e0f2fe; font-weight: 900; font-size: 11px;
+      padding: 7px 6px; border: 1px solid rgba(125,211,252,0.22); text-align: center; white-space: nowrap;
+      position: sticky; top: 0; z-index: 4;
     }
-    .res-sheet-table th.grp-pax { background: rgba(14,165,233,0.22); color: #7dd3fc; }
-    .res-sheet-table th.grp-act { background: rgba(16,185,129,0.20); color: #6ee7b7; }
+    .res-sheet-table th.grp-pax { background: #0c3b5e; color: #7dd3fc; }
+    .res-sheet-table th.grp-act { background: #064e3b; color: #6ee7b7; }
+    .res-sheet-table th.grp-cyr { background: #1e3a5f; color: #93c5fd; }
+    .res-sheet-table th.grp-jet { background: #064e3b; color: #6ee7b7; }
+    .res-sheet-table th.grp-inc { background: #065f46; color: #a7f3d0; }
+    .res-sheet-table th.grp-exp { background: #7f1d1d; color: #fecaca; }
+    .res-sheet-table th.grp-bal { background: #3b2f0c; color: #fde68a; }
     .res-sheet-table td {
-      padding: 6px 6px; border: 1px solid rgba(148,163,184,0.13); vertical-align: middle;
+      padding: 6px 7px; border: 1px solid rgba(148,163,184,0.16); vertical-align: middle;
     }
+    .res-sheet-table tbody tr:nth-child(even) td { background: rgba(15, 39, 66, 0.38); }
+    .res-sheet-table tbody tr:hover td { background: rgba(0, 210, 255, 0.09); }
     .res-sheet-table tr.res-sec-banner td {
-      background: linear-gradient(90deg, rgba(245,158,11,0.22), rgba(0,210,255,0.14));
+      background: linear-gradient(90deg, rgba(245,158,11,0.24), rgba(0,210,255,0.15)) !important;
       color: #fde68a; font-weight: 900; font-size: 12px; padding: 7px 10px;
-      border-top: 2px solid rgba(251,191,36,0.45); border-bottom: 1px solid rgba(251,191,36,0.35);
+      border-top: 2px solid rgba(251,191,36,0.48); border-bottom: 1px solid rgba(251,191,36,0.38);
     }
     .res-sheet-table tr.res-row-cancelled td {
-      background: rgba(239,68,68,0.15) !important; color: #fecaca;
+      background: rgba(239,68,68,0.16) !important; color: #fecaca;
     }
     .res-sheet-table tr.res-row-b2b td:first-child { border-inline-start: 3px solid #38bdf8; }
     .res-sheet-table tr.res-row-online td:first-child { border-inline-start: 3px solid #10b981; }
-    .res-sheet-table tr.res-row-awaiting td { background: rgba(245,158,11,0.14); }
+    .res-sheet-table tr.res-row-awaiting td { background: rgba(245,158,11,0.14) !important; }
     .res-sheet-table td.c-center { text-align: center; font-variant-numeric: tabular-nums; }
+    .res-sheet-table td.c-num { text-align: end; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
     .res-sheet-table td.c-zero { color: rgba(148,163,184,0.35); text-align: center; }
+    .res-sheet-table tfoot tr td {
+      background: #071e36 !important; color: #f8fafc; font-weight: 900;
+      border-top: 2px solid #38bdf8; padding: 8px 7px; font-variant-numeric: tabular-nums;
+    }
+
+    /* ERP v3.11 — Familiar Excel Workbook Desk Bar, Formula Strip & Sheet Tabs */
+    .wb-desk-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin-bottom: 10px;
+    }
+    .wb-desk-btn {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 11px;
+      border: 1px solid var(--border); background: rgba(9, 28, 48, 0.9); color: var(--text);
+      cursor: pointer; text-align: start; transition: 0.15s ease;
+    }
+    .wb-desk-btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    .wb-desk-btn.active {
+      background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(0,210,255,0.16));
+      border: 2px solid #10b981; box-shadow: 0 6px 18px rgba(16,185,129,0.16);
+    }
+    .wb-desk-ico {
+      width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center;
+      background: rgba(0,210,255,0.14); font-size: 18px; flex-shrink: 0;
+    }
+    .excel-formula-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 7px 11px; border-radius: 9px 9px 0 0;
+      background: #071b30; border: 1px solid rgba(125,211,252,0.26); border-bottom: none;
+      font-size: 12px;
+    }
+    .excel-fx-tag {
+      display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 5px;
+      background: rgba(16,185,129,0.18); border: 1px solid rgba(16,185,129,0.4);
+      color: #6ee7b7; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 900; font-size: 11.5px;
+    }
+    .excel-tabs-bar {
+      display: flex; align-items: stretch; gap: 3px; overflow-x: auto;
+      padding: 5px 8px 0; background: #061628;
+      border: 1px solid rgba(125,211,252,0.24); border-radius: 0 0 10px 10px;
+      scrollbar-width: thin;
+    }
+    .excel-tabs-bar.top-attached {
+      border-radius: 0; border-bottom: none; padding-top: 6px;
+    }
+    .excel-sheet-tab {
+      border: 1px solid rgba(148,163,184,0.22); border-bottom: none;
+      background: rgba(15, 38, 64, 0.82); color: #cbd5e1;
+      padding: 7px 13px; border-radius: 8px 8px 0 0;
+      font-size: 12px; font-weight: 800; white-space: nowrap; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.12s;
+    }
+    .excel-sheet-tab:hover { background: rgba(0,210,255,0.14); color: #fff; }
+    .excel-sheet-tab.active {
+      background: #0d3328; color: #6ee7b7;
+      border-color: #10b981; border-top: 3px solid #10b981;
+      font-weight: 900;
+    }
+    .quick-sheet-tiles {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px;
+    }
+    .quick-sheet-tile {
+      padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(6,21,38,0.82); color: var(--text); cursor: pointer;
+      text-align: start; display: flex; flex-direction: column; gap: 3px; transition: 0.14s;
+    }
+    .quick-sheet-tile:hover { border-color: #10b981; background: rgba(16,185,129,0.12); transform: translateY(-1px); }
+
+    /* Classic Light Excel Paper Sheet Theme (`body.sheet-paper-mode`) for Daytime Office Accounting & Reservations */
+    body.sheet-paper-mode {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --cyan: #0369a1;
+      --teal: #047857;
+      background: #eef2f6;
+      color: #0f172a;
+    }
+    body.sheet-paper-mode .topbar {
+      background: #0f3d2e; color: #ffffff; border-bottom: 2px solid #059669;
+    }
+    body.sheet-paper-mode .topbar .btn { background: rgba(255,255,255,0.13); color: #fff; border-color: rgba(255,255,255,0.28); }
+    body.sheet-paper-mode .topbar .btn-primary { background: #38bdf8; color: #041322; }
+    body.sheet-paper-mode .topbar .btn-emerald { background: #10b981; color: #fff; }
+    body.sheet-paper-mode .topbar .btn-amber { background: #f59e0b; color: #0f172a; }
+    body.sheet-paper-mode .card,
+    body.sheet-paper-mode .profile-card,
+    body.sheet-paper-mode .trip-mobile-card,
+    body.sheet-paper-mode .res-horizon-card,
+    body.sheet-paper-mode .wb-desk-btn,
+    body.sheet-paper-mode .quick-sheet-tile {
+      background: #ffffff !important; color: #0f172a !important;
+      border-color: #cbd5e1 !important; box-shadow: 0 2px 8px rgba(15,23,42,0.06);
+    }
+    body.sheet-paper-mode .wb-desk-btn.active,
+    body.sheet-paper-mode .res-horizon-card.active {
+      background: #ecfdf5 !important; border-color: #059669 !important;
+    }
+    body.sheet-paper-mode select,
+    body.sheet-paper-mode input {
+      background: #ffffff; color: #0f172a; border-color: #94a3b8;
+    }
+    body.sheet-paper-mode .pos { color: #047857 !important; }
+    body.sheet-paper-mode .neg { color: #be123c !important; }
+    body.sheet-paper-mode .pill { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+    body.sheet-paper-mode .excel-formula-bar { background: #f1f5f9; border-color: #94a3b8; color: #0f172a; }
+    body.sheet-paper-mode .excel-fx-tag { background: #dcfce7; color: #166534; border-color: #86efac; }
+    body.sheet-paper-mode .excel-tabs-bar { background: #e2e8f0; border-color: #94a3b8; }
+    body.sheet-paper-mode .excel-sheet-tab { background: #cbd5e1; color: #1e293b; border-color: #94a3b8; }
+    body.sheet-paper-mode .excel-sheet-tab.active { background: #ffffff; color: #065f46; border-color: #059669; border-top: 3px solid #059669; }
+    body.sheet-paper-mode .res-sheet-wrap,
+    body.sheet-paper-mode .table-wrap { background: #ffffff; border-color: #94a3b8; }
+    body.sheet-paper-mode .res-sheet-table th,
+    body.sheet-paper-mode table th {
+      background: #14532d; color: #ffffff; border: 1px solid #166534;
+    }
+    body.sheet-paper-mode .res-sheet-table th.grp-pax,
+    body.sheet-paper-mode .res-sheet-table th.grp-cyr { background: #1e3a8a; color: #ffffff; }
+    body.sheet-paper-mode .res-sheet-table th.grp-act,
+    body.sheet-paper-mode .res-sheet-table th.grp-jet,
+    body.sheet-paper-mode .res-sheet-table th.grp-inc { background: #065f46; color: #ffffff; }
+    body.sheet-paper-mode .res-sheet-table th.grp-exp { background: #991b1b; color: #ffffff; }
+    body.sheet-paper-mode .res-sheet-table th.grp-bal { background: #92400e; color: #ffffff; }
+    body.sheet-paper-mode .res-sheet-table td,
+    body.sheet-paper-mode table td {
+      color: #0f172a !important; border: 1px solid #cbd5e1; background: #ffffff;
+    }
+    body.sheet-paper-mode .res-sheet-table tbody tr:nth-child(even) td { background: #f8fafc; }
+    body.sheet-paper-mode .res-sheet-table tbody tr:hover td { background: #e0f2fe !important; }
+    body.sheet-paper-mode .res-sheet-table tr.res-sec-banner td {
+      background: #fef3c7 !important; color: #78350f !important; border-color: #f59e0b;
+    }
+    body.sheet-paper-mode .res-sheet-table tr.res-row-cancelled td {
+      background: #fee2e2 !important; color: #991b1b !important;
+    }
+    body.sheet-paper-mode .res-sheet-table tfoot tr td {
+      background: #dcfce7 !important; color: #064e3b !important; border-top: 2px solid #059669;
+    }
+
     body.role-seller #appSub,
     body.role-seller #permPills,
     body.role-seller #roleBannerExtraBtns,
-    body.role-seller #fabFeedback { display: none !important; }
+    body.role-seller #fabFeedback,
+    body.role-seller #workbookDeskSlot { display: none !important; }
     body.role-seller #roleBanner { padding: 10px 13px; margin-bottom: 10px; }
     @media (max-width: 920px) {
       .bottom-dock.ready { display: flex; }
@@ -390,14 +541,15 @@ $csrf = csrf_token();
     <div>
       <div class="brand-overline">
         <span>⚓ PADI 5★ DIVE RESORT • CDWS SHARM EL SHEIKH</span>
-        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">🚀 v3.9 • CRM v3.7 LIVE</span>
+        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">📗 SHEETS v3.11 LIVE</span>
       </div>
-      <h1 id="appTitle">SEA COLLEGE DIVE CLUB — Ecosystem &amp; Concierge</h1>
-      <p id="appSub">Cyrene • Travco Jetty • Luxury Fleet • Suppliers &amp; Staff Rewards</p>
+      <h1 id="appTitle">SEA COLLEGE DIVE CLUB — Reservations &amp; Accounting Sheets</h1>
+      <p id="appSub">RESERVATION • OPERTION • TRANSFIR • الخزينة • اجمالى الايراد • ACC P&amp;L</p>
     </div>
   </div>
   <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
     <a href="/erp-admin" id="adminPortalTopBtn" class="btn btn-amber" style="display:none;border-color:rgba(251,191,36,0.65);">⚙️ Control Portal</a>
+    <button type="button" id="sheetThemeBtn" class="btn" style="font-weight:800;border-color:rgba(16,185,129,0.5);" onclick="toggleSheetPaperTheme()" title="Switch between Classic Excel Light Sheet & Night Mode">☀️ شيت فاتح / Excel</button>
     <button type="button" id="inboxTopBtn" class="btn" style="display:none;position:relative;border-color:rgba(251,191,36,0.45);" onclick="openCompanyInboxTab()">📨 <span id="inboxTopLbl">Inbox</span> <span id="inboxCountBadge" class="notif-badge" style="display:none;">0</span></button>
     <button type="button" id="notifBtn" class="btn" style="display:none;position:relative;" onclick="openNotificationsModal()">🔔 <span id="notifCountBadge" class="notif-badge" style="display:none;">0</span></button>
     <button type="button" id="userBadge" class="btn" style="display:none;padding:5px 11px;border-radius:999px;" onclick="STATE.activeTab='my_profile';renderApp();"></button>
@@ -461,11 +613,11 @@ $csrf = csrf_token();
 
   <!-- ================= AUTHENTICATED APP SHELL ================= -->
   <section id="appView" style="display:none;">
-    <div id="roleBanner" class="card" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:linear-gradient(90deg,rgba(0,210,255,0.12),rgba(16,185,129,0.08));">
+    <div id="roleBanner" class="card" style="margin-bottom:10px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:linear-gradient(90deg,rgba(0,210,255,0.12),rgba(16,185,129,0.08));">
       <div style="display:flex;align-items:center;gap:11px;flex-wrap:wrap;">
         <div id="welcomeAvatar"></div>
         <div>
-          <div style="font-size:16px;font-weight:800;" id="welcomeName"></div>
+          <div style="font-size:15.5px;font-weight:800;" id="welcomeName"></div>
           <div style="font-size:11.5px;color:var(--muted);margin-top:2px;" id="welcomeScope"></div>
           <div id="welcomeContacts" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;"></div>
         </div>
@@ -485,6 +637,7 @@ $csrf = csrf_token();
 
     <div id="globalSystemAnnouncementSlot"></div>
     <div id="pinnedInboxBannerSlot"></div>
+    <div id="workbookDeskSlot"></div>
     <nav id="navTabs" class="tabs"></nav>
     <div id="tabContent"></div>
   </section>
@@ -1770,6 +1923,15 @@ let STATE = {
   resPage: 1,
   resSubView: 'sheet',
   resDisplayMode: 'auto',
+  sheetPaperMode: false,
+  workbookData: null,
+  wbMonth: '2026-10',
+  wbCostCenter: 'ALL',
+  wbVessel: 'ALL',
+  wbExpQuery: '',
+  accSheetTab: 'all',
+  arApSubFilter: 'ALL',
+  wbLoading: false,
   directory: []
 };
 
@@ -1783,6 +1945,122 @@ function isSalesRepUser() {
     hasPerm('sales.create_voucher', 'sales.view_own_sales') &&
     !hasPerm('bi.view_executive', 'gl.view_all_ledgers', 'ops.view_manifests', 'safe.view_balances', 'bi.view_partner_fleet', 'crew.view_own_manifest')
   );
+}
+
+function syncSheetThemeButton() {
+  const ar = STATE.lang === 'ar';
+  if (document.body) {
+    const cls = [];
+    if (STATE.user && isSalesRepUser()) cls.push('role-seller');
+    if (STATE.sheetPaperMode) cls.push('sheet-paper-mode');
+    document.body.className = cls.join(' ');
+  }
+  const btn = document.getElementById('sheetThemeBtn');
+  if (btn) {
+    btn.innerHTML = STATE.sheetPaperMode
+      ? (ar ? '🌙 وضع ليلي / Dark' : '🌙 Night Mode')
+      : (ar ? '☀️ شيت فاتح / Excel' : '☀️ Paper Sheet Mode');
+  }
+}
+
+function toggleSheetPaperTheme() {
+  STATE.sheetPaperMode = !STATE.sheetPaperMode;
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage) {
+      localStorage.setItem('sc_erp_sheet_paper_mode', STATE.sheetPaperMode ? '1' : '0');
+    }
+  } catch (_) {}
+  syncSheetThemeButton();
+  if (STATE.activeTab === 'exec_bi') drawTrendChart();
+}
+
+function buildWorkbookQueryParams(overrides = {}) {
+  if (overrides.month !== undefined) STATE.wbMonth = overrides.month;
+  if (overrides.cost_center !== undefined) STATE.wbCostCenter = overrides.cost_center;
+  if (overrides.vessel !== undefined) STATE.wbVessel = overrides.vessel;
+  if (overrides.exp_q !== undefined) STATE.wbExpQuery = overrides.exp_q;
+  return {
+    action: 'workbook_sheets_dashboard',
+    month: STATE.wbMonth || '2026-10',
+    cost_center: STATE.wbCostCenter || 'ALL',
+    vessel: STATE.wbVessel || 'ALL',
+    exp_q: STATE.wbExpQuery || ''
+  };
+}
+
+async function reloadWorkbookSheets(overrides = {}) {
+  const qp = buildWorkbookQueryParams(overrides);
+  STATE.wbLoading = true;
+  try {
+    const res = await apiGet(qp);
+    if (res && res.ok) {
+      STATE.workbookData = res;
+      if (res.active_month) STATE.wbMonth = res.active_month;
+    }
+  } catch (_) {}
+  STATE.wbLoading = false;
+  return renderApp();
+}
+
+function ensureWorkbookSheetsLoaded() {
+  if (STATE.workbookData || STATE.wbLoading) return;
+  if (!hasPerm('gl.view_all_ledgers', 'bi.view_executive', 'safe.view_balances', 'safe.record_tx')) return;
+  STATE.wbLoading = true;
+  apiGet(buildWorkbookQueryParams()).then((res) => {
+    STATE.wbLoading = false;
+    if (res && res.ok) {
+      STATE.workbookData = res;
+      if (res.active_month) STATE.wbMonth = res.active_month;
+      if (STATE.activeTab === 'accounting_gl' || STATE.activeTab === 'treasury_safe' || STATE.activeTab === 'exec_bi') {
+        renderApp();
+      }
+    }
+  }).catch(() => { STATE.wbLoading = false; });
+}
+
+function openOfficialWorkbookSheet(workbook, subSheet = '') {
+  if (workbook === 'owners') {
+    STATE.activeTab = 'exec_bi';
+    return renderApp();
+  }
+  if (workbook === 'reservations') {
+    STATE.activeTab = 'vouchers_ops';
+    if (subSheet) {
+      if (subSheet === 'cards') {
+        STATE.resSubView = 'sheet';
+        STATE.resDisplayMode = 'cards';
+      } else {
+        STATE.resSubView = subSheet;
+        STATE.resDisplayMode = 'table';
+      }
+    }
+    return renderApp();
+  }
+  if (workbook === 'accounting') {
+    if (hasPerm('gl.view_all_ledgers')) {
+      STATE.activeTab = 'accounting_gl';
+      if (subSheet) STATE.accSheetTab = subSheet;
+    } else if (hasPerm('safe.view_balances')) {
+      STATE.activeTab = 'treasury_safe';
+    } else if (hasPerm('bi.view_executive')) {
+      STATE.activeTab = 'monthly_reports';
+    }
+    ensureWorkbookSheetsLoaded();
+    return renderApp();
+  }
+  if (workbook === 'online_team') {
+    if (subSheet) {
+      STATE.activeTab = subSheet;
+    } else if (hasPerm('crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers')) {
+      STATE.activeTab = 'website_crm';
+    } else if (hasPerm('ops.view_manifests')) {
+      STATE.activeTab = 'suppliers_costs_hub';
+    } else {
+      STATE.activeTab = 'company_inbox';
+    }
+    return renderApp();
+  }
+  return renderApp();
 }
 
 function fillAccount(uname) {
@@ -1820,8 +2098,9 @@ function toggleLang() {
   root.dir = STATE.lang === 'ar' ? 'rtl' : 'ltr';
   document.getElementById('langBtn').textContent = STATE.lang === 'ar' ? '🇬🇧 English' : '🇪🇬 عربي / AR';
   document.getElementById('appTitle').textContent = STATE.lang === 'ar'
-    ? 'سي كولدج دايف كلوب — التطبيق السريع للمبيعات والإدارة'
-    : 'Sea College Dive Club — Unified Ecosystem App';
+    ? 'سي كولدج دايف كلوب — دفاتر شيتات الحجوزات والحسابات والخزينة'
+    : 'SEA COLLEGE DIVE CLUB — Reservations & Accounting Sheets';
+  syncSheetThemeButton();
   return renderApp();
 }
 
@@ -1841,6 +2120,12 @@ async function apiPost(payload) {
 }
 
 async function boot() {
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage && localStorage.getItem('sc_erp_sheet_paper_mode') === '1') {
+      STATE.sheetPaperMode = true;
+    }
+  } catch (_) {}
+  syncSheetThemeButton();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/assets/erp/sw.js').catch(() => {});
   }
@@ -1933,6 +2218,8 @@ async function doLogin(e) {
   STATE.monthlyPack = null;
   STATE.inboxData = null;
   STATE.resSheetData = null;
+  STATE.workbookData = null;
+  STATE.accSheetTab = 'all';
   STATE.resHorizon = 'auto';
   STATE.resDate = '';
   await loadUserData();
@@ -1950,6 +2237,8 @@ async function doLogout() {
   STATE.monthlyPack = null;
   STATE.inboxData = null;
   STATE.resSheetData = null;
+  STATE.workbookData = null;
+  STATE.accSheetTab = 'all';
   STATE.suppliersHub = null;
   STATE.staffRewards = null;
   STATE.accountsDir = null;
@@ -1957,13 +2246,15 @@ async function doLogout() {
   STATE.notifications = [];
   STATE.unreadNotifs = 0;
   STATE.unreadInbox = 0;
-  if (document.body) document.body.className = '';
+  syncSheetThemeButton();
   document.getElementById('userBadge').style.display = 'none';
   document.getElementById('notifBtn').style.display = 'none';
   const admTop = document.getElementById('adminPortalTopBtn');
   if (admTop) admTop.style.display = 'none';
   const ib = document.getElementById('inboxTopBtn');
   if (ib) ib.style.display = 'none';
+  const wbDesk = document.getElementById('workbookDeskSlot');
+  if (wbDesk) wbDesk.innerHTML = '';
   document.getElementById('logoutBtn').style.display = 'none';
   document.getElementById('fabFeedback').style.display = 'none';
   document.getElementById('mobileBottomNav').className = 'bottom-dock';
@@ -2093,6 +2384,18 @@ async function loadUserData() {
     return;
   }
 
+  // Land each office department directly on their familiar daily Excel sheet workbook!
+  if (!STATE.activeTab && STATE.user) {
+    const rc = String(STATE.user.role_code || '').toUpperCase();
+    if ((rc === 'ACCOUNTANT' || rc === 'CFO') && hasPerm('gl.view_all_ledgers')) {
+      STATE.activeTab = 'accounting_gl';
+    } else if (rc === 'CASHIER_TREASURY' && hasPerm('safe.view_balances')) {
+      STATE.activeTab = 'treasury_safe';
+    } else if ((rc === 'OPERATIONS_MANAGER' || rc === 'JETTY_DISPATCH' || rc === 'BOAT_CAPTAIN_CREW') && hasPerm('ops.view_manifests', 'jetty.scan_boarding_collect_rest', 'crew.view_own_manifest')) {
+      STATE.activeTab = 'vouchers_ops';
+    }
+  }
+
   const jobs = [
     apiGet({ action: 'role_workspace' }).then((r) => {
       if (r && r.ok) {
@@ -2115,6 +2418,14 @@ async function loadUserData() {
   if (hasPerm('bi.view_executive', 'gl.view_all_ledgers')) {
     jobs.push(apiGet({ action: 'monthly_report_pack', month: STATE.reportMonth }).then((r) => { if (r && r.ok) STATE.monthlyPack = r; }));
     jobs.push(apiGet({ action: 'seller_performance_bi', horizon: STATE.sellerBiHorizon, date_from: STATE.sellerBiFrom, date_to: STATE.sellerBiTo }).then((r) => { if (r && r.ok) STATE.sellerBi = r; }));
+  }
+  if (hasPerm('gl.view_all_ledgers', 'bi.view_executive', 'safe.view_balances', 'safe.record_tx') && !isSalesRepUser()) {
+    jobs.push(apiGet(buildWorkbookQueryParams()).then((r) => {
+      if (r && r.ok) {
+        STATE.workbookData = r;
+        if (r.active_month) STATE.wbMonth = r.active_month;
+      }
+    }).catch(() => {}));
   }
   if (hasPerm('sales.create_voucher', 'sales.view_own_sales')) {
     jobs.push(apiGet({ action: 'seller_catalog', lang: STATE.pitchLang }).then((r) => { if (r && r.ok) STATE.sellerCatalog = r; }));
@@ -2375,6 +2686,88 @@ function renderPinnedInboxBanner(ar) {
   `;
 }
 
+function renderWorkbookDeskBar(ar) {
+  const slot = document.getElementById('workbookDeskSlot');
+  if (!slot) return;
+  if (!STATE.user || isSalesRepUser() || isGuestCustomerUser()) {
+    slot.innerHTML = '';
+    return;
+  }
+  const canOwners = hasPerm('bi.view_executive');
+  const canRes    = hasPerm('ops.view_manifests', 'jetty.scan_boarding_collect_rest', 'sales.view_own_sales', 'crew.view_own_manifest');
+  const canAcc    = hasPerm('gl.view_all_ledgers', 'safe.view_balances');
+  const act       = STATE.activeTab || '';
+
+  const isOwnersActive = ['exec_bi', 'profitability', 'monthly_reports'].includes(act);
+  const isResActive    = ['vouchers_ops', 'new_voucher', 'gear_assets'].includes(act);
+  const isAccActive    = ['accounting_gl', 'treasury_safe', 'accounts_hub', 'entity_dossier', 'staff_rewards'].includes(act);
+  const isOtherActive  = !isOwnersActive && !isResActive && !isAccActive;
+
+  const cards = [];
+  if (canOwners) {
+    cards.push(`
+      <button type="button" class="wb-desk-btn ${isOwnersActive ? 'active' : ''}" onclick="openOfficialWorkbookSheet('owners')">
+        <span class="wb-desk-ico">👑</span>
+        <div style="min-width:0;">
+          <div style="font-size:13px;font-weight:900;color:${isOwnersActive ? '#6ee7b7' : 'var(--text)'};">${ar ? 'شيت الملاك والملخص اليومي' : 'Owners Master Sheets Desk'}</div>
+          <div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ar ? 'ملخص الإيرادات • الأرباح • الرحلات الحالية والقادمة' : 'Daily Summary • P&L • Current/Future Trips'}</div>
+        </div>
+      </button>
+    `);
+  }
+  if (canRes) {
+    const unverCnt = Number((STATE.resSheetData && STATE.resSheetData.global_unverified_alert && STATE.resSheetData.global_unverified_alert.count) || 0);
+    cards.push(`
+      <button type="button" class="wb-desk-btn ${isResActive ? 'active' : ''}" onclick="openOfficialWorkbookSheet('reservations', 'sheet')">
+        <span class="wb-desk-ico">📋</span>
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:13px;font-weight:900;color:${isResActive ? '#6ee7b7' : 'var(--text)'};display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span>${ar ? 'دفتر شيتات الحجوزات (5 شيتات)' : 'Reservations Workbook (5 Sheets)'}</span>
+            ${unverCnt > 0 ? `<span class="pill" style="padding:1px 6px;font-size:10px;background:rgba(245,158,11,0.22);color:#fde68a;border-color:#f59e0b;">⚠️ ${unverCnt}</span>` : ''}
+          </div>
+          <div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">RESERVATION • OPERTION • TRANSFIR • RESERV • الطاقم</div>
+        </div>
+      </button>
+    `);
+  }
+  if (canAcc) {
+    cards.push(`
+      <button type="button" class="wb-desk-btn ${isAccActive ? 'active' : ''}" onclick="openOfficialWorkbookSheet('accounting', '${hasPerm('gl.view_all_ledgers') ? (STATE.accSheetTab || 'all') : ''}')">
+        <span class="wb-desk-ico">📗</span>
+        <div style="min-width:0;">
+          <div style="font-size:13px;font-weight:900;color:${isAccActive ? '#6ee7b7' : 'var(--text)'};">${ar ? 'دفتر شيتات الحسابات والخزينة' : 'Accounting & Cashbox Workbook'}</div>
+          <div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ar ? 'اجمالى الايراد • الخزينة • أذون الصرف • ACC • العملاء • المرتبات' : 'Daily Rev • Cashbox • Vouchers • P&L • AR/AP • Payroll'}</div>
+        </div>
+      </button>
+    `);
+  }
+  cards.push(`
+    <button type="button" class="wb-desk-btn ${isOtherActive ? 'active' : ''}" onclick="openOfficialWorkbookSheet('online_team')">
+      <span class="wb-desk-ico">🌐</span>
+      <div style="min-width:0;">
+        <div style="font-size:13px;font-weight:900;color:${isOtherActive ? '#6ee7b7' : 'var(--text)'};">${ar ? 'حجوزات الموقع والموردين والفريق' : 'Website Sales, Suppliers & Team'}</div>
+        <div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ar ? 'مبيعات الأونلاين • مصفوفة تكاليف الموردين • التصدير' : 'Online Seller • Trip Costs • Exports • Inbox'}</div>
+      </div>
+    </button>
+  `);
+
+  slot.innerHTML = `
+    <div style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <div style="font-size:11.5px;font-weight:900;color:var(--cyan);">
+          📗 ${ar ? 'دفاتر العمل الرئيسية (بنفس تصميم وتفاصيل شيتات الإكسيل اليومية للمحاسبة والحجوزات والملاك):' : 'Official Excel Workbooks Desk (Exact Accounting, Cashbox & Reservations Sheets):'}
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn" style="padding:3px 9px;font-size:11px;" onclick="toggleSheetPaperTheme()">
+            ${STATE.sheetPaperMode ? (ar ? '🌙 التبديل للوضع الليلي' : '🌙 Switch to Night Mode') : (ar ? '☀️ وضع شيت الإكسيل الفاتح (Paper Mode)' : '☀️ Classic Light Excel Sheet Mode')}
+          </button>
+        </div>
+      </div>
+      <div class="wb-desk-grid">${cards.join('')}</div>
+    </div>
+  `;
+}
+
 function renderApp() {
   if (!STATE.user) {
     renderDirectory();
@@ -2384,9 +2777,7 @@ function renderApp() {
   const u = STATE.user;
   const sellerMode = isSalesRepUser();
   const guestMode = isGuestCustomerUser();
-  if (document.body) {
-    document.body.className = sellerMode ? 'role-seller' : '';
-  }
+  syncSheetThemeButton();
   syncNotifBadge();
   const isExecAdmin = String(u.role_code || '').toUpperCase() === 'OWNER_ADMIN';
   const admTop = document.getElementById('adminPortalTopBtn');
@@ -2492,6 +2883,7 @@ function renderApp() {
     STATE.activeTab = tabs[0] ? tabs[0].id : '';
   }
   renderPinnedInboxBanner(ar);
+  renderWorkbookDeskBar(ar);
 
   document.getElementById('navTabs').innerHTML = tabs.map((t) => `
     <button type="button" class="tab-btn ${STATE.activeTab === t.id ? 'active' : ''}" onclick="STATE.activeTab='${t.id}';renderApp();">${esc(t.label)}</button>
@@ -2500,7 +2892,20 @@ function renderApp() {
   const dock = document.getElementById('mobileBottomNav');
   if (dock) {
     dock.className = 'bottom-dock ready';
-    dock.innerHTML = tabs.slice(0, 5).map((t) => `
+    let dockTabs = tabs.slice(0, 5);
+    if (!sellerMode && !guestMode && tabs.length > 5) {
+      const preferredIds = ['exec_bi', 'vouchers_ops', 'accounting_gl', 'treasury_safe', 'accounts_hub', 'website_crm', 'company_inbox'];
+      const picked = [];
+      preferredIds.forEach((pid) => {
+        const found = tabs.find((x) => x.id === pid);
+        if (found && picked.length < 5 && !picked.some((p) => p.id === found.id)) picked.push(found);
+      });
+      tabs.forEach((t) => {
+        if (picked.length < 5 && !picked.some((p) => p.id === t.id)) picked.push(t);
+      });
+      dockTabs = picked;
+    }
+    dock.innerHTML = dockTabs.map((t) => `
       <button type="button" class="dock-btn ${STATE.activeTab === t.id ? 'active' : ''}" onclick="STATE.activeTab='${t.id}';renderApp();">
         <span class="ico">${esc(t.ico || '•')}${Number(t.badge || 0) > 0 ? `<span class="notif-badge" style="position:absolute;top:2px;right:14%;font-size:9.5px;padding:0 5px;">${Number(t.badge)}</span>` : ''}</span>
         <span>${esc(t.short || t.label.slice(0, 9))}</span>
@@ -3329,13 +3734,92 @@ function renderOwnerTripsTimelineWidget(ar) {
   `;
 }
 
+function renderOwnerQuickSheetsLauncher(ar) {
+  const wb = STATE.workbookData || {};
+  const revTot = (wb.daily_revenue_sheet && wb.daily_revenue_sheet.totals) || {};
+  const cbTot  = (wb.cashbox_sheet && wb.cashbox_sheet.totals) || {};
+  const expTot = (wb.expense_vouchers_sheet && wb.expense_vouchers_sheet.totals) || {};
+  const pnlCon = (wb.acc_pnl_sheet && wb.acc_pnl_sheet.branch_summary && wb.acc_pnl_sheet.branch_summary.CONSOLIDATED) || {};
+  const resTot = (STATE.resSheetData && STATE.resSheetData.sheet_totals) || {};
+  const activeMo = wb.active_month || STATE.wbMonth || '2026-10';
+
+  return `
+    <div class="card" style="margin-bottom:14px;padding:13px;border-color:rgba(16,185,129,0.45);background:linear-gradient(135deg,rgba(6,78,59,0.18),rgba(8,34,60,0.52));">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h3 style="font-size:15px;color:#6ee7b7;">📗 ${ar ? 'فتح شيتات العمل اليومية مباشرة (بنفس تفاصيل شيتات الحجوزات والمحاسبة)' : 'Official Daily Excel Sheets Launcher — Reservations & Accounting Workbooks'}</h3>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+            ${ar ? 'اضغط على أي شيت لفتحه فوراً بنفس أعمدة وتفاصيل ملفات الإكسيل المعتمدة في الشركة:' : 'Tap any official sheet below to open the exact multi-column spreadsheet familiar to Owners, Accounting & Reservations:'}
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-emerald" style="padding:5px 10px;font-size:11.5px;" onclick="openOfficialWorkbookSheet('reservations','sheet')">📋 ${ar ? 'دفتر الحجوزات (5 شيتات)' : 'Reservations (5 Sheets)'}</button>
+          <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:11.5px;" onclick="openOfficialWorkbookSheet('accounting','daily_rev')">📚 ${ar ? 'دفتر الحسابات (8 شيتات)' : 'Accounting (8 Sheets)'}</button>
+        </div>
+      </div>
+      <div class="quick-sheet-tiles">
+        <button type="button" class="quick-sheet-tile" onclick="openOfficialWorkbookSheet('reservations','sheet')">
+          <div style="font-size:12px;font-weight:900;color:#38bdf8;">📋 RESERVATION (${ar ? 'شيت الحجوزات' : 'Daily Sheet'})</div>
+          <div style="font-size:11px;color:var(--muted);">Vou • PAX • Hotel • Trip • Snk/Intro/Diver • Rest • NOTS</div>
+          <div style="font-size:11.5px;font-weight:800;color:#fde68a;margin-top:2px;">${fmt(resTot.active_vouchers || 0)} Vou • ${fmt(resTot.total_pax || 0)} PAX</div>
+        </button>
+        <button type="button" class="quick-sheet-tile" onclick="openOfficialWorkbookSheet('reservations','operation')">
+          <div style="font-size:12px;font-weight:900;color:#34d399;">🛥️ OPERTION (${ar ? 'المراكب والتنكات' : 'Boats & Tanks'})</div>
+          <div style="font-size:11px;color:var(--muted);">${ar ? 'توزيع المراكب + جدول التنكات والمعدات' : 'Boat PAX + TANKS / BCD / REG / O2'}</div>
+          <div style="font-size:11.5px;font-weight:800;color:#6ee7b7;margin-top:2px;">🤿 Snk:${fmt(resTot.snk || 0)} • Div:${fmt((resTot.intro1 || 0) + (resTot.intro2 || 0) + (resTot.diver || 0))}</div>
+        </button>
+        <button type="button" class="quick-sheet-tile" onclick="openOfficialWorkbookSheet('reservations','transfer')">
+          <div style="font-size:12px;font-weight:900;color:#fcd34d;">🚌 TRANSFIR (${ar ? 'تحرك الباصات' : 'Hotel Pickups'})</div>
+          <div style="font-size:11px;color:var(--muted);">${ar ? 'مواعيد الاستلام من الفنادق والغرف والباقي' : 'Chronological Pick Up • Hotel • Room • Rest'}</div>
+          <div style="font-size:11.5px;font-weight:800;color:#fef08a;margin-top:2px;">Rest: ${fmt(resTot.rest_egp || 0)} LE</div>
+        </button>
+        <button type="button" class="quick-sheet-tile" onclick="openOfficialWorkbookSheet('reservations','excursions')">
+          <div style="font-size:12px;font-weight:900;color:#f472b6;">🏜️ RESERV (${ar ? 'سفاري ورحلات خارجية' : 'Safari & Excursions'})</div>
+          <div style="font-size:11px;color:var(--muted);">BAKKAR • A.SAAD • DOLPHIN • SUBMARINE</div>
+          <div style="font-size:11.5px;font-weight:800;color:#fbcfe8;margin-top:2px;">${ar ? 'ملخص الموردين + كشف الرحلات' : 'Vendor Tally + Excursion Sheet'}</div>
+        </button>
+        <button type="button" class="quick-sheet-tile" onclick="openOfficialWorkbookSheet('accounting','daily_rev')">
+          <div style="font-size:12px;font-weight:900;color:#6ee7b7;">💵 ${ar ? 'اجمالى الايراد (سيرين + السقالة)' : 'Daily Revenue (Cyrene + Jetty)'}</div>
+          <div style="font-size:11px;color:var(--muted);">${ar ? 'مصرى • $ • € • £ • فيزا لكل فرع يومياً' : '5-Currency Cyrene + Jetty Daily Sheet'}</div>
+          <div style="font-size:11.5px;font-weight:800;color:#34d399;margin-top:2px;">${esc(activeMo)}: ${fmt(revTot.combined_total_egp || 0)} LE</div>
+        </button>
+        <button type="button" class="quick-sheet-tile" onclick="openOfficialWorkbookSheet('accounting','cashbox')">
+          <div style="font-size:12px;font-weight:900;color:#38bdf8;">🏦 ${ar ? 'شيت الخزينة والعُهد (5 عملات)' : 'Cashbox & Safe Sheet (5 Currencies)'}</div>
+          <div style="font-size:11px;color:var(--muted);">${ar ? 'الوارد • المنصرف • الرصيد المتبقي يومياً' : 'Daily Inflow • Outflow • Closing Balances'}</div>
+          <div style="font-size:11.5px;font-weight:800;color:#7dd3fc;margin-top:2px;">LE ${fmt(cbTot.closing_le || 0)} • $${fmt(cbTot.closing_usd || 0)} • €${fmt(cbTot.closing_eur || 0)}</div>
+        </button>
+        <button type="button" class="quick-sheet-tile" onclick="openOfficialWorkbookSheet('accounting','expenses')">
+          <div style="font-size:12px;font-weight:900;color:#fda4af;">🧾 ${ar ? 'أذون الصرف والمصروفات' : 'Expense Vouchers Sheet (اذن صرف)'}</div>
+          <div style="font-size:11px;color:var(--muted);">${ar ? 'فلتر مراكز التكلفة: السقالة • سيرين • المراكب' : 'Filter by Jetty • Cyrene • Boats • Jaz'}</div>
+          <div style="font-size:11.5px;font-weight:800;color:#fecdd3;margin-top:2px;">${fmt(expTot.count || 0)} ${ar ? 'إذن' : 'Vou'} • ${fmt(expTot.total_egp || 0)} LE</div>
+        </button>
+        <button type="button" class="quick-sheet-tile" onclick="openOfficialWorkbookSheet('accounting','pnl')">
+          <div style="font-size:12px;font-weight:900;color:#fde68a;">📊 ${ar ? 'أرباح وخسائر الفروع ACC' : 'Branch & Consolidated P&L (ACC)'}</div>
+          <div style="font-size:11px;color:var(--muted);">${ar ? 'سيرين • السقالة • جاز • الموحد + المراكب والمرتبات' : 'Cyrene • Jetty • Jaz • Consolidated P&L'}</div>
+          <div style="font-size:11.5px;font-weight:800;color:#fef08a;margin-top:2px;">Net: ${fmt(pnlCon.net || 0)} LE</div>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 function renderExecBi(ar) {
+  ensureWorkbookSheetsLoaded();
   const k = STATE.bi.kpis || {};
   const wh = STATE.bi.warehouse_counts || {};
   const marginPct = k.total_revenue_egp > 0 ? ((k.net_profit_egp / k.total_revenue_egp) * 100).toFixed(1) : '0.0';
+  const series = STATE.bi.trend_series || [];
+  let sumRev = 0, sumExp = 0, sumNet = 0, sumCyr = 0, sumJet = 0;
+  series.forEach((r) => {
+    sumRev += Number(r.revenue_egp || 0);
+    sumExp += Number(r.expense_egp || 0);
+    sumNet += Number(r.net_profit_egp || 0);
+    sumCyr += Number(r.cyrene_profit_egp || 0);
+    sumJet += Number(r.jetty_profit_egp || 0);
+  });
   return `
+    ${renderOwnerQuickSheetsLauncher(ar)}
     ${renderOwnerTripsTimelineWidget(ar)}
-    ${renderOwnerSellerCommandCenter(ar)}
     ${renderHorizonBar(ar)}
     <div class="grid grid-kpi" style="margin-bottom:14px;">
       <div class="card">
@@ -3367,44 +3851,67 @@ function renderExecBi(ar) {
 
     <div class="card" style="margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-        <h3 style="font-size:14px;">${ar ? 'منحنى اتجاه الإيرادات والمصروفات وصافي الربح' : 'Performance Trend — Revenue vs Expenses vs Net Profit'} (${STATE.horizon.toUpperCase()})</h3>
-        <div style="display:flex;gap:8px;">
+        <h3 style="font-size:14px;">📗 ${ar ? 'شيت ملخص الأداء المالي حسب الفترة والفروع (سيرين + السقالة + الصافي)' : 'Period-by-Period Financial Summary Sheet (Revenue • Expenses • Cyrene • Jetty • Net)'}</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <a class="btn btn-emerald" href="${exportUrl('pnl', 'xlsx')}">⬇ P&L .xlsx</a>
           <a class="btn" href="${exportUrl('cashflow', 'xlsx')}">⬇ Cash Flow .xlsx</a>
         </div>
       </div>
-      <canvas id="trendCanvas" height="230" style="width:100%;height:230px;display:block;"></canvas>
-    </div>
-
-    <div class="card">
-      <h3 style="font-size:14px;margin-bottom:10px;">${ar ? 'جدول الأداء التفصيلي حسب الفترة الزمنية' : 'Period-by-Period Financial Breakdown'}</h3>
-      <div class="table-wrap">
-        <table>
+      <div class="res-sheet-wrap">
+        <table class="res-sheet-table" style="min-width:740px;">
           <thead>
             <tr>
-              <th>${ar ? 'الفترة' : 'Period'}</th>
-              <th>${ar ? 'الإيرادات (EGP)' : 'Revenue (EGP)'}</th>
-              <th>${ar ? 'المصروفات (EGP)' : 'Expenses (EGP)'}</th>
-              <th>${ar ? 'صافي الربح (EGP)' : 'Net Profit (EGP)'}</th>
-              <th>Cyrene</th>
-              <th>Travco Jetty</th>
+              <th>${ar ? 'الفترة / الشهر' : 'Period'}</th>
+              <th class="grp-inc">${ar ? 'إجمالي الإيرادات (EGP)' : 'Revenue (EGP)'}</th>
+              <th class="grp-exp">${ar ? 'إجمالي المصروفات (EGP)' : 'Expenses (EGP)'}</th>
+              <th class="grp-cyr">${ar ? 'ربح فرع سيرين (Cyrene)' : 'Cyrene Profit'}</th>
+              <th class="grp-jet">${ar ? 'ربح السقالة (Travco Jetty)' : 'Travco Jetty Profit'}</th>
+              <th class="grp-bal">${ar ? 'صافي الربح الموحد (EGP)' : 'Consolidated Net Profit'}</th>
+              <th>${ar ? 'فتح شيت الشهر' : 'Open Sheet'}</th>
             </tr>
           </thead>
           <tbody>
-            ${(STATE.bi.trend_series || []).map((r) => `
-              <tr>
-                <td class="num">${esc(r.period_key)}</td>
-                <td class="num">${fmt(r.revenue_egp)}</td>
-                <td class="num">${fmt(r.expense_egp)}</td>
-                <td class="num ${r.net_profit_egp >= 0 ? 'pos' : 'neg'}">${fmt(r.net_profit_egp)}</td>
-                <td class="num">${fmt(r.cyrene_profit_egp)}</td>
-                <td class="num">${fmt(r.jetty_profit_egp)}</td>
-              </tr>
-            `).join('')}
+            ${series.map((r) => {
+              const pk = String(r.period_key || '');
+              const isMonthKey = /^\d{4}-\d{2}$/.test(pk);
+              return `
+                <tr>
+                  <td class="c-center" style="font-weight:900;">${esc(pk)}</td>
+                  <td class="c-num pos">${fmt(r.revenue_egp)}</td>
+                  <td class="c-num neg">${fmt(r.expense_egp)}</td>
+                  <td class="c-num">${fmt(r.cyrene_profit_egp)}</td>
+                  <td class="c-num">${fmt(r.jetty_profit_egp)}</td>
+                  <td class="c-num ${r.net_profit_egp >= 0 ? 'pos' : 'neg'}"><b>${fmt(r.net_profit_egp)}</b></td>
+                  <td class="c-center">
+                    ${isMonthKey
+                      ? `<button type="button" class="btn" style="padding:3px 8px;font-size:11px;" onclick="STATE.wbMonth='${esc(pk)}';STATE.workbookData=null;openOfficialWorkbookSheet('accounting','daily_rev')">📗 ${ar ? 'شيتات الشهر' : 'Open Month'}</button>`
+                      : `<span style="font-size:11px;color:var(--muted);">—</span>`}
+                  </td>
+                </tr>
+              `;
+            }).join('')}
           </tbody>
+          <tfoot>
+            <tr>
+              <td class="c-center">${ar ? 'الإجمالي الكلي' : 'GRAND TOTAL'} (${series.length})</td>
+              <td class="c-num pos">${fmt(sumRev)}</td>
+              <td class="c-num neg">${fmt(sumExp)}</td>
+              <td class="c-num">${fmt(sumCyr)}</td>
+              <td class="c-num">${fmt(sumJet)}</td>
+              <td class="c-num ${sumNet >= 0 ? 'pos' : 'neg'}">${fmt(sumNet)}</td>
+              <td class="c-center">—</td>
+            </tr>
+          </tfoot>
         </table>
       </div>
     </div>
+
+    <div class="card" style="margin-bottom:14px;">
+      <h3 style="font-size:14px;margin-bottom:10px;">📈 ${ar ? 'منحنى اتجاه الإيرادات والمصروفات وصافي الربح' : 'Performance Trend — Revenue vs Expenses vs Net Profit'} (${STATE.horizon.toUpperCase()})</h3>
+      <canvas id="trendCanvas" height="230" style="width:100%;height:230px;display:block;"></canvas>
+    </div>
+
+    ${renderOwnerSellerCommandCenter(ar)}
   `;
 }
 
@@ -3663,8 +4170,779 @@ function renderPartnerFleet(ar) {
   `;
 }
 
-function renderAccountingGl(ar) {
+function fmtSheetNum(n, cls = 'c-num', prefix = '', dec = 0) {
+  const v = Number(n || 0);
+  if (!Number.isFinite(v) || Math.abs(v) < 0.005) {
+    return `<td class="c-zero">·</td>`;
+  }
+  return `<td class="${cls}">${prefix}${fmt(v, dec)}</td>`;
+}
+
+function renderAccWorkbookTabsBar(ar, positionCls = 'top-attached') {
+  const cur = STATE.accSheetTab || 'all';
+  const wb = STATE.workbookData || {};
+  const pendCnt = Number((wb.cashbox_sheet && wb.cashbox_sheet.unverified_deposits && wb.cashbox_sheet.unverified_deposits.pending_count) || 0);
+  const tabs = [
+    ['all',       '🗂️', ar ? 'ملخص المحاسب الشامل' : 'All Sheets Summary'],
+    ['daily_rev', '💵', ar ? 'اجمالى الايراد (سيرين + السقالة)' : 'Daily Revenue (Cyrene + Jetty)'],
+    ['cashbox',   '🏦', (ar ? 'الخزينة والعُهد' : 'Cashbox & Safe') + (pendCnt > 0 ? ` (${pendCnt})` : '')],
+    ['expenses',  '🧾', ar ? 'أذون الصرف والمصروفات' : 'Expense Vouchers (اذن صرف)'],
+    ['pnl',       '📊', ar ? 'أرباح وخسائر ACC' : 'Branch & Consolidated P&L'],
+    ['ar_ap',     '🤝', ar ? 'العملاء والموردين والارصده' : 'AR Clients, AP & Balances'],
+    ['boats',     '🛥️', ar ? 'حسابات المراكب والازق' : 'Boats & Partner Statements'],
+    ['payroll',   '👥', ar ? 'المرتبات والعمولات (SALERY)' : 'Staff Payroll (SALERY)']
+  ];
+  return `
+    <div class="excel-tabs-bar ${positionCls}">
+      ${tabs.map(([id, ico, lbl]) => `
+        <button type="button" class="excel-sheet-tab ${cur === id ? 'active' : ''}" onclick="STATE.accSheetTab='${id}';ensureWorkbookSheetsLoaded();renderApp();">
+          <span>${ico}</span><span>${esc(lbl)}</span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderPendingDepositVerificationCard(ar, unvObj) {
+  if (!unvObj || !hasPerm('gl.view_all_ledgers', 'safe.record_tx', 'bi.view_executive')) return '';
+  const pRows = unvObj.pending_rows || [];
+  const recRows = unvObj.recent_receipts || [];
+  if (!pRows.length && !recRows.length) return '';
+  return `
+    <div class="card" style="margin-bottom:12px;border-color:${pRows.length ? 'rgba(245,158,11,0.55)' : 'rgba(16,185,129,0.4)'};">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="font-size:14px;color:${pRows.length ? '#fde68a' : '#6ee7b7'};">
+          ${pRows.length
+            ? `⚠️ ${ar ? `مبالغ عربون/مدفوع معلنة بانتظار إيصال استلام الخزينة (${pRows.length} حجز — ${fmt(unvObj.pending_total_egp)} ج.م)` : `Claimed Paid Deposits Pending Accountant Treasury Receipt (${pRows.length} — ${fmt(unvObj.pending_total_egp)} EGP)`}`
+            : `✅ ${ar ? 'سجل إيصالات استلام العربون المعتمدة بالخزينة (#TR-...)' : 'Verified Treasury Deposit Receipts Log (#TR-...)'}`}
+        </h3>
+        ${recRows.length ? `<span class="pill" style="color:#6ee7b7;border-color:rgba(16,185,129,0.45);">🧾 ${recRows.length} ${ar ? 'إيصال معتمد' : 'Verified Receipts'}</span>` : ''}
+      </div>
+      ${pRows.length ? `
+        <div class="res-sheet-wrap" style="margin-bottom:${recRows.length ? '10px' : '0'};">
+          <table class="res-sheet-table" style="min-width:820px;">
+            <thead>
+              <tr>
+                <th>Vou</th><th>${ar ? 'التاريخ' : 'Date'}</th><th>${ar ? 'الضيف / الفندق' : 'Guest / Hotel'}</th>
+                <th>${ar ? 'الرحلة' : 'Trip'}</th><th>${ar ? 'البائع / القناة' : 'Seller'}</th>
+                <th class="grp-bal">${ar ? 'العربون المعلن (بدون إيصال)' : 'Claimed Deposit'}</th>
+                <th>${ar ? 'إجمالي الفوتشر' : 'Total EGP'}</th><th>${ar ? 'اعتماد الخزينة' : 'Treasury Action'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${pRows.slice(0, 20).map((r) => `
+                <tr class="res-row-awaiting">
+                  <td class="c-center" style="font-weight:900;color:var(--cyan);">${esc(r.voucher_no)}</td>
+                  <td class="c-center">${esc(r.trip_date)}</td>
+                  <td><b>${esc(r.guest_name || r.divers_names || '—')}</b> ${r.hotel_name ? `• ${esc(r.hotel_name)}` : ''}</td>
+                  <td>${esc(r.trip_name || '—')}</td>
+                  <td class="c-center">${esc(r.sales_rep || '—')}</td>
+                  <td class="c-num" style="color:#fbbf24;font-weight:900;">⚠️ ${fmt(r.claimed_egp || r.paid_egp_equiv)} LE</td>
+                  <td class="c-num">${fmt(r.gross_amount_egp)} LE</td>
+                  <td class="c-center">
+                    <button type="button" class="btn btn-amber" style="padding:4px 9px;font-size:11px;font-weight:900;" onclick="openVerifyDepositModal(${Number(r.id)})">
+                      🧾 ${ar ? 'إصدار إيصال استلام أو رفض' : 'Verify Receipt / Reject'}
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      ` : ''}
+      ${recRows.length ? `
+        <div style="font-size:11.5px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <b>🧾 ${ar ? 'آخر إيصالات الخزينة المعتمدة:' : 'Latest Verified Safe Receipts:'}</b>
+          ${recRows.slice(0, 6).map((rc) => `
+            <span class="pill" style="color:#6ee7b7;border-color:rgba(16,185,129,0.4);">
+              ${esc(rc.receipt_no)} • Vou ${esc(rc.voucher_no)} • ${fmt(rc.amount_egp_equiv)} LE (${esc(rc.safe_code)})
+            </span>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function renderSheetDailyRevenue(ar, wb) {
+  const sheet = wb.daily_revenue_sheet || {};
+  const rows  = sheet.rows || [];
+  const tot   = sheet.totals || {};
+  const mo    = wb.active_month || STATE.wbMonth || '2026-10';
+  if (!rows.length) {
+    return `<div class="card" style="padding:20px;text-align:center;color:var(--muted);">⏳ ${ar ? `لا توجد صفوف مسجلة في شيت اجمالى الايراد لشهر ${esc(mo)} (اختر شهراً من الشريط العلوي).` : `No daily revenue sheet rows for ${esc(mo)} (select another month above).`}</div>`;
+  }
+  return `
+    <div class="card" style="padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h3 style="font-size:15px;color:#6ee7b7;">💵 ${ar ? `شيت اجمالى الايراد اليومي متعدد العملات (فرع سيرين + فرع السقالة) — شهر ${esc(mo)}` : `Daily Multi-Currency Revenue Sheet (Cyrene + Travco Jetty) — ${esc(mo)}`}</h3>
+          <div style="font-size:11.5px;color:var(--muted);">${ar ? 'مطابق تماماً لأعمدة شيت (اجمالى الايراد): مصرى • دولار $ • يورو € • استرليني £ • فيزا VISA • إجمالي كل فرع • الإجمالي اليومي المجمع' : 'Exact 15-Column Excel Layout: FX Rates • Cyrene (LE/$/€/£/VISA/Total) • Jetty (LE/$/€/£/VISA/Total) • Combined Daily Total'}</div>
+        </div>
+        <div style="font-size:12.5px;font-weight:900;color:#34d399;">
+          Σ ${ar ? 'إجمالي الشهر:' : 'Month Total:'} ${fmt(tot.combined_total_egp)} EGP (${tot.days_count || rows.length} ${ar ? 'يوم' : 'Days'})
+        </div>
+      </div>
+      <div class="res-sheet-wrap">
+        <table class="res-sheet-table" style="min-width:1180px;">
+          <thead>
+            <tr>
+              <th rowspan="2">${ar ? 'التاريخ' : 'Date'}</th>
+              <th rowspan="2">${ar ? 'اليوم' : 'Day'}</th>
+              <th rowspan="2">${ar ? 'المعامل $/€/£' : 'FX $/€/£'}</th>
+              <th colspan="6" class="grp-cyr">🏨 ${ar ? 'إيراد فرع سيرين (CYRENE REVENUE)' : 'CYRENE BRANCH REVENUE'}</th>
+              <th colspan="6" class="grp-jet">⚓ ${ar ? 'إيراد فرع السقالة (TRAVCO JETTY REVENUE)' : 'TRAVCO JETTY REVENUE'}</th>
+              <th rowspan="2" class="grp-bal">${ar ? 'الإجمالي اليومي المجمع (EGP)' : 'Combined Daily Total (EGP)'}</th>
+            </tr>
+            <tr>
+              <th class="grp-cyr">${ar ? 'مصرى LE' : 'LE'}</th>
+              <th class="grp-cyr">$ USD</th>
+              <th class="grp-cyr">€ EUR</th>
+              <th class="grp-cyr">£ GBP</th>
+              <th class="grp-cyr">💳 VISA</th>
+              <th class="grp-cyr">${ar ? 'إجمالي سيرين' : 'Cyrene EGP'}</th>
+              <th class="grp-jet">${ar ? 'مصرى LE' : 'LE'}</th>
+              <th class="grp-jet">$ USD</th>
+              <th class="grp-jet">€ EUR</th>
+              <th class="grp-jet">£ GBP</th>
+              <th class="grp-jet">💳 VISA</th>
+              <th class="grp-jet">${ar ? 'إجمالي السقالة' : 'Jetty EGP'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((r) => `
+              <tr>
+                <td class="c-center" style="font-weight:900;">${esc(r.rev_date)}</td>
+                <td class="c-center">${esc(r.weekday_ar || '—')}</td>
+                <td class="c-center" style="font-size:10.5px;color:var(--muted);">${fmt(r.fx_usd || 50)}/${fmt(r.fx_eur || 57)}/${fmt(r.fx_gbp || 65)}</td>
+                ${fmtSheetNum(r.cyrene_le)}
+                ${fmtSheetNum(r.cyrene_usd, 'c-num', '$')}
+                ${fmtSheetNum(r.cyrene_eur, 'c-num', '€')}
+                ${fmtSheetNum(r.cyrene_gbp, 'c-num', '£')}
+                ${fmtSheetNum(r.cyrene_visa)}
+                <td class="c-num" style="font-weight:900;color:#93c5fd;">${fmt(r.cyrene_total_egp)}</td>
+                ${fmtSheetNum(r.jetty_le)}
+                ${fmtSheetNum(r.jetty_usd, 'c-num', '$')}
+                ${fmtSheetNum(r.jetty_eur, 'c-num', '€')}
+                ${fmtSheetNum(r.jetty_gbp, 'c-num', '£')}
+                ${fmtSheetNum(r.jetty_visa)}
+                <td class="c-num" style="font-weight:900;color:#6ee7b7;">${fmt(r.jetty_total_egp)}</td>
+                <td class="c-num pos" style="font-weight:900;">${fmt(r.combined_total_egp)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3" class="c-center">${ar ? 'إجمالي الشهر' : 'MONTHLY TOTAL'} (${rows.length} ${ar ? 'يوم' : 'Days'})</td>
+              <td class="c-num">${fmt(tot.cyrene_le)}</td>
+              <td class="c-num">$${fmt(tot.cyrene_usd)}</td>
+              <td class="c-num">€${fmt(tot.cyrene_eur)}</td>
+              <td class="c-num">£${fmt(tot.cyrene_gbp)}</td>
+              <td class="c-num">${fmt(tot.cyrene_visa)}</td>
+              <td class="c-num" style="color:#93c5fd;">${fmt(tot.cyrene_total_egp)}</td>
+              <td class="c-num">${fmt(tot.jetty_le)}</td>
+              <td class="c-num">$${fmt(tot.jetty_usd)}</td>
+              <td class="c-num">€${fmt(tot.jetty_eur)}</td>
+              <td class="c-num">£${fmt(tot.jetty_gbp)}</td>
+              <td class="c-num">${fmt(tot.jetty_visa)}</td>
+              <td class="c-num" style="color:#6ee7b7;">${fmt(tot.jetty_total_egp)}</td>
+              <td class="c-num pos">${fmt(tot.combined_total_egp)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderSheetCashbox(ar, wb, includeTxForm = true) {
   const ws = STATE.ws || {};
+  const cbSheet = (wb && wb.cashbox_sheet) || {};
+  const safes   = (cbSheet.safes && cbSheet.safes.length) ? cbSheet.safes : (ws.safes || []);
+  const rows    = (cbSheet.rows && cbSheet.rows.length) ? cbSheet.rows : (ws.cashbox_recent || []);
+  const tot     = cbSheet.totals || {};
+  const unv     = cbSheet.unverified_deposits || null;
+  const mo      = (wb && wb.active_month) || STATE.wbMonth || '2026-10';
+
+  return `
+    ${renderPendingDepositVerificationCard(ar, unv)}
+
+    <div class="grid grid-3" style="margin-bottom:12px;">
+      ${safes.map((s) => `
+        <div class="card" style="padding:11px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;"><span class="kpi-label">${esc(s.safe_type)}</span><span class="pill">${esc(s.branch_code)}</span></div>
+          <div style="font-size:14.5px;font-weight:900;margin:5px 0;">🏦 ${esc(ar ? (s.name_ar || s.name_en) : (s.name_en || s.name_ar))}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:12.5px;margin-top:6px;">
+            <div>🇪🇬 LE: <b class="pos">${fmt(s.bal_egp)}</b></div>
+            <div>🇺🇸 USD: <b>$${fmt(s.bal_usd)}</b></div>
+            <div>🇪🇺 EUR: <b>€${fmt(s.bal_eur)}</b></div>
+            <div>🇬🇧 GBP: <b>£${fmt(s.bal_gbp)}</b></div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    ${includeTxForm && hasPerm('safe.record_tx', 'gl.view_all_ledgers') && safes.length ? `
+      <div class="card" style="margin-bottom:12px;padding:12px;border-color:rgba(16,185,129,0.4);">
+        <h3 style="font-size:14px;margin-bottom:8px;color:#34d399;">➕ ${ar ? 'تسجيل حركة خزينة فورية (توريد نقدية / إذن صرف)' : 'Record Live Cashbox Income / Expense Voucher'}</h3>
+        <form onsubmit="submitSafeTx(event)" class="grid grid-kpi" style="align-items:end;">
+          <div><label>${ar ? 'الخزينة / العهدة' : 'Safe'}</label><select id="txSafe">${safes.map((s) => `<option value="${esc(s.code)}">${esc(ar ? (s.name_ar || s.name_en) : s.name_en)}</option>`).join('')}</select></div>
+          <div><label>${ar ? 'نوع الحركة' : 'Type'}</label><select id="txType"><option value="EXPENSE">${ar ? 'إذن صرف (منصرف)' : 'Expense Outflow (إذن صرف)'}</option><option value="INCOME">${ar ? 'توريد نقدية (وارد)' : 'Cash Inflow (توريد نقدية)'}</option></select></div>
+          <div><label>${ar ? 'العملة' : 'Currency'}</label><select id="txCurr"><option>EGP</option><option>USD</option><option>EUR</option><option>GBP</option></select></div>
+          <div><label>${ar ? 'المبلغ' : 'Amount'}</label><input type="number" step="0.01" id="txAmt" required placeholder="1500"></div>
+          <div><label>${ar ? 'البيان / رقم الإذن' : 'Description'}</label><input type="text" id="txDesc" required placeholder="${ar ? 'محمية / سولار / تموين / توريد...' : 'Marine Park / Fuel / Deposit'}"></div>
+          <button type="submit" class="btn btn-primary" style="height:36px;justify-content:center;">💾 ${ar ? 'حفظ بالخزينة' : 'Save Entry'}</button>
+        </form>
+      </div>
+    ` : ''}
+
+    <div class="card" style="padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h3 style="font-size:15px;color:#38bdf8;">🏦 ${ar ? `شيت الخزينة اليومي متعدد العملات (الوارد • المنصرف • الرصيد المتبقي) — ${esc(mo)}` : `Daily 5-Currency Cashbox Sheet (Inflow • Outflow • Running Balance) — ${esc(mo)}`}</h3>
+          <div style="font-size:11.5px;color:var(--muted);">${ar ? 'نفس تقسيمة شيت (الخزينة): الوارد (مصرى / $ / € / £ / فيزا) • المنصرف (مصرى / $ / € / £) • الرصيد الفعلي المتبقي آخر اليوم' : 'Exact 15-Column Cashbox Sheet: Daily Inflow (LE/$/€/£/VISA) • Daily Outflow (LE/$/€/£) • Closing Safe Balance (LE/$/€/£)'}</div>
+        </div>
+      </div>
+      <div class="res-sheet-wrap">
+        <table class="res-sheet-table" style="min-width:1160px;">
+          <thead>
+            <tr>
+              <th rowspan="2">${ar ? 'التاريخ' : 'Date'}</th>
+              <th rowspan="2">${ar ? 'اليوم' : 'Day'}</th>
+              <th colspan="5" class="grp-inc">⬇️ ${ar ? 'الوارد للخزينة (CASH INFLOW)' : 'DAILY INFLOW'}</th>
+              <th colspan="4" class="grp-exp">⬆️ ${ar ? 'المنصرف من الخزينة (CASH OUTFLOW)' : 'DAILY OUTFLOW'}</th>
+              <th colspan="4" class="grp-bal">🏦 ${ar ? 'رصيد الخزينة المتبقي (CLOSING BALANCE)' : 'CLOSING SAFE BALANCE'}</th>
+            </tr>
+            <tr>
+              <th class="grp-inc">${ar ? 'مصرى LE' : 'In LE'}</th>
+              <th class="grp-inc">$ USD</th>
+              <th class="grp-inc">€ EUR</th>
+              <th class="grp-inc">£ GBP</th>
+              <th class="grp-inc">💳 VISA</th>
+              <th class="grp-exp">${ar ? 'مصرى LE' : 'Out LE'}</th>
+              <th class="grp-exp">$ USD</th>
+              <th class="grp-exp">€ EUR</th>
+              <th class="grp-exp">£ GBP</th>
+              <th class="grp-bal">${ar ? 'رصيد LE' : 'Bal LE'}</th>
+              <th class="grp-bal">${ar ? 'رصيد $' : 'Bal $'}</th>
+              <th class="grp-bal">${ar ? 'رصيد €' : 'Bal €'}</th>
+              <th class="grp-bal">${ar ? 'رصيد £' : 'Bal £'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((r) => `
+              <tr>
+                <td class="c-center" style="font-weight:900;">${esc(r.tx_date)}</td>
+                <td class="c-center">${esc(r.weekday_ar || '—')}</td>
+                ${fmtSheetNum(r.inc_le, 'c-num pos')}
+                ${fmtSheetNum(r.inc_usd, 'c-num pos', '$')}
+                ${fmtSheetNum(r.inc_eur, 'c-num pos', '€')}
+                ${fmtSheetNum(r.inc_gbp, 'c-num pos', '£')}
+                ${fmtSheetNum(r.inc_visa, 'c-num pos')}
+                ${fmtSheetNum(r.exp_le, 'c-num neg')}
+                ${fmtSheetNum(r.exp_usd, 'c-num neg', '$')}
+                ${fmtSheetNum(r.exp_eur, 'c-num neg', '€')}
+                ${fmtSheetNum(r.exp_gbp, 'c-num neg', '£')}
+                <td class="c-num" style="font-weight:900;">${fmt(r.bal_le)}</td>
+                <td class="c-num" style="font-weight:800;color:#7dd3fc;">$${fmt(r.bal_usd)}</td>
+                <td class="c-num" style="font-weight:800;color:#6ee7b7;">€${fmt(r.bal_eur)}</td>
+                <td class="c-num" style="font-weight:800;color:#fde68a;">£${fmt(r.bal_gbp)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+          ${cbSheet.totals ? `
+            <tfoot>
+              <tr>
+                <td colspan="2" class="c-center">${ar ? 'إجمالي الحركة / الإقفال' : 'TOTAL FLOW / CLOSING'}</td>
+                <td class="c-num pos">${fmt(tot.inc_le)}</td>
+                <td class="c-num pos">$${fmt(tot.inc_usd)}</td>
+                <td class="c-num pos">€${fmt(tot.inc_eur)}</td>
+                <td class="c-num pos">£${fmt(tot.inc_gbp)}</td>
+                <td class="c-num pos">${fmt(tot.inc_visa)}</td>
+                <td class="c-num neg">${fmt(tot.exp_le)}</td>
+                <td class="c-num neg">$${fmt(tot.exp_usd)}</td>
+                <td class="c-num neg">€${fmt(tot.exp_eur)}</td>
+                <td class="c-num neg">£${fmt(tot.exp_gbp)}</td>
+                <td class="c-num">${fmt(tot.closing_le)}</td>
+                <td class="c-num">$${fmt(tot.closing_usd)}</td>
+                <td class="c-num">€${fmt(tot.closing_eur)}</td>
+                <td class="c-num">£${fmt(tot.closing_gbp)}</td>
+              </tr>
+            </tfoot>
+          ` : ''}
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderSheetExpenses(ar, wb) {
+  const sh = wb.expense_vouchers_sheet || {};
+  const centers = sh.centers_summary || [];
+  const rows    = sh.rows || [];
+  const tot     = sh.totals || {};
+  const curCc   = STATE.wbCostCenter || sh.active_cost_center || 'ALL';
+  const mo      = wb.active_month || STATE.wbMonth || '2026-10';
+
+  return `
+    <div class="card" style="margin-bottom:12px;padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h3 style="font-size:15px;color:#fda4af;">🧾 ${ar ? `شيت أذون الصرف اليومية وتحليل مراكز التكلفة (اذن صرف) — شهر ${esc(mo)}` : `Daily Expense Vouchers & Cost-Center Sheet (اذن صرف) — ${esc(mo)}`}</h3>
+          <div style="font-size:11.5px;color:var(--muted);">${ar ? 'اضغط على أي مركز تكلفة (السقالة • سيرين • المراكب • جاز) لفلترة أذون الصرف فوراً كما في شيتات المصروفات:' : 'Click any cost center chip below (Jetty, Cyrene, Boats, Jaz, Admin) to filter vouchers immediately:'}</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input type="search" value="${esc(STATE.wbExpQuery || '')}" placeholder="🔍 ${ar ? 'بحث في البيان أو رقم الإذن...' : 'Search voucher # or description...'}" style="width:230px;padding:6px 10px;" onkeydown="if(event.key==='Enter')reloadWorkbookSheets({exp_q:this.value})" onchange="reloadWorkbookSheets({exp_q:this.value})">
+          ${STATE.wbCostCenter !== 'ALL' || STATE.wbExpQuery ? `<button type="button" class="btn" onclick="reloadWorkbookSheets({cost_center:'ALL', exp_q:''})">↺ ${ar ? 'عرض الكل' : 'Reset'}</button>` : ''}
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+        <button type="button" class="btn ${curCc === 'ALL' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:11.5px;" onclick="reloadWorkbookSheets({cost_center:'ALL'})">
+          🗂️ ${ar ? 'كل مراكز التكلفة' : 'All Cost Centers'}
+        </button>
+        ${centers.map((c) => {
+          const cc = String(c.cost_center || 'OTHER').toUpperCase();
+          return `
+            <button type="button" class="btn ${curCc === cc ? 'btn-amber' : ''}" style="padding:5px 10px;font-size:11.5px;" onclick="reloadWorkbookSheets({cost_center:'${esc(cc)}'})">
+              🏷️ <b>${esc(cc)}</b> (${c.cnt}) • ${fmt(c.tot_egp)} LE
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      <div class="res-sheet-wrap">
+        <table class="res-sheet-table" style="min-width:960px;">
+          <thead>
+            <tr>
+              <th>${ar ? 'التاريخ' : 'Date'}</th>
+              <th>${ar ? 'رقم الإذن' : 'Voucher #'}</th>
+              <th>${ar ? 'البيان / تفاصيل الصرف' : 'Expense Description (البيان)'}</th>
+              <th>${ar ? 'مركز التكلفة' : 'Cost Center'}</th>
+              <th class="grp-exp">${ar ? 'مصرى LE' : 'LE'}</th>
+              <th class="grp-exp">$ USD</th>
+              <th class="grp-exp">€ EUR</th>
+              <th class="grp-exp">£ GBP</th>
+              <th class="grp-bal">${ar ? 'الإجمالي بالجنيه (EGP)' : 'Total Equiv (EGP)'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((x) => `
+              <tr>
+                <td class="c-center" style="font-weight:800;">${esc(x.exp_date)}</td>
+                <td class="c-center" style="color:var(--cyan);font-weight:900;">${esc(x.voucher_seq || x.id)}</td>
+                <td style="font-weight:700;">${esc(x.description)}</td>
+                <td class="c-center"><span class="pill">${esc(x.cost_center || 'GENERAL')}</span></td>
+                ${fmtSheetNum(x.amount_le, 'c-num')}
+                ${fmtSheetNum(x.amount_usd, 'c-num', '$')}
+                ${fmtSheetNum(x.amount_eur, 'c-num', '€')}
+                ${fmtSheetNum(x.amount_gbp, 'c-num', '£')}
+                <td class="c-num neg" style="font-weight:900;">${fmt(x.total_egp)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4" class="c-center">${ar ? 'إجمالي أذون الصرف المعروضة' : 'DISPLAYED VOUCHERS TOTAL'} (${fmt(tot.count || rows.length)})</td>
+              <td class="c-num">${fmt(tot.amount_le)}</td>
+              <td class="c-num">$${fmt(tot.amount_usd)}</td>
+              <td class="c-num">€${fmt(tot.amount_eur)}</td>
+              <td class="c-num">£${fmt(tot.amount_gbp)}</td>
+              <td class="c-num neg">${fmt(tot.total_egp)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderSheetAccPnl(ar, wb) {
+  const sh = wb.acc_pnl_sheet || {};
+  const bs = sh.branch_summary || {};
+  const lines = sh.lines || [];
+  const mo = wb.active_month || STATE.wbMonth || '2026-10';
+  const cyr = bs.CYRENE || {};
+  const jet = bs.JETTY || {};
+  const jaz = bs.JAZ || {};
+  const elm = bs.ELIMINATION || {};
+  const con = bs.CONSOLIDATED || {};
+
+  return `
+    <div class="card" style="margin-bottom:12px;padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h3 style="font-size:15px;color:#fde68a;">📊 ${ar ? `شيت أرباح وخسائر الفروع والموحد (شيت ACC) — شهر ${esc(mo)}` : `Branch & Consolidated Profit & Loss Sheet (ACC) — ${esc(mo)}`}</h3>
+          <div style="font-size:11.5px;color:var(--muted);">${ar ? 'مقارنة الفروع جنباً إلى جنب كما في شيت ACC (سيرين • السقالة • جاز • استبعاد التحويلات الداخلية • الصافي الموحد):' : 'Side-by-side Branch Matrix matching Nadia & Tarek ACC sheet (Cyrene • Jetty • Jaz • Inter-Branch Elimination • Consolidated):'}</div>
+        </div>
+        <a class="btn btn-emerald" href="${exportUrl('pnl', 'xlsx')}">⬇ Export 18M P&amp;L (.xlsx)</a>
+      </div>
+
+      <div class="res-sheet-wrap" style="margin-bottom:14px;">
+        <table class="res-sheet-table" style="min-width:820px;">
+          <thead>
+            <tr>
+              <th>${ar ? 'البند الرئيسي (ملخص ACC)' : 'P&L Summary Line'}</th>
+              <th class="grp-cyr">🏨 ${ar ? 'فرع سيرين (Cyrene)' : 'Cyrene Branch'}</th>
+              <th class="grp-jet">⚓ ${ar ? 'فرع السقالة (Jetty)' : 'Travco Jetty'}</th>
+              <th>🌴 ${ar ? 'فرع جاز (Jaz)' : 'Jaz Desk'}</th>
+              <th>🔄 ${ar ? 'استبعاد داخلي (Elimination)' : 'Inter-Branch Elim.'}</th>
+              <th class="grp-bal">👑 ${ar ? 'الموحد الصافي (Consolidated)' : 'Consolidated Net'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="font-weight:900;">💵 ${ar ? 'إجمالي الإيرادات (Total Revenue)' : 'Total Revenue'}</td>
+              <td class="c-num pos">${fmt(cyr.rev)}</td>
+              <td class="c-num pos">${fmt(jet.rev)}</td>
+              <td class="c-num pos">${fmt(jaz.rev)}</td>
+              <td class="c-num" style="color:#fcd34d;">${fmt(elm.rev)}</td>
+              <td class="c-num pos" style="font-weight:900;">${fmt(con.rev)}</td>
+            </tr>
+            <tr>
+              <td style="font-weight:900;">🧾 ${ar ? 'إجمالي المصروفات والتشغيل (Total Expenses)' : 'Total Operating Expenses'}</td>
+              <td class="c-num neg">${fmt(cyr.exp)}</td>
+              <td class="c-num neg">${fmt(jet.exp)}</td>
+              <td class="c-num neg">${fmt(jaz.exp)}</td>
+              <td class="c-num" style="color:#fcd34d;">${fmt(elm.exp)}</td>
+              <td class="c-num neg" style="font-weight:900;">${fmt(con.exp)}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>🏆 ${ar ? 'صافي الربح / الخسارة (NET PROFIT)' : 'NET OPERATING PROFIT'}</td>
+              <td class="c-num ${(cyr.net || 0) >= 0 ? 'pos' : 'neg'}">${fmt(cyr.net)}</td>
+              <td class="c-num ${(jet.net || 0) >= 0 ? 'pos' : 'neg'}">${fmt(jet.net)}</td>
+              <td class="c-num ${(jaz.net || 0) >= 0 ? 'pos' : 'neg'}">${fmt(jaz.net)}</td>
+              <td class="c-center">0</td>
+              <td class="c-num ${(con.net || 0) >= 0 ? 'pos' : 'neg'}">${fmt(con.net)} EGP</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <h4 style="font-size:13.5px;margin-bottom:8px;color:var(--cyan);">📋 ${ar ? 'بنود شيت ACC التفصيلية (الإيرادات والمصروفات بنداً بنداً)' : 'Detailed ACC Line Items by Branch'} (${lines.length})</h4>
+      <div class="res-sheet-wrap">
+        <table class="res-sheet-table" style="min-width:780px;">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>${ar ? 'الفرع' : 'Branch'}</th>
+              <th>${ar ? 'التصنيف' : 'Section'}</th>
+              <th>${ar ? 'البند بالعربي (شيت ACC)' : 'Arabic Line Item'}</th>
+              <th>${ar ? 'البند بالإنجليزي' : 'English Line Item'}</th>
+              <th class="grp-bal">${ar ? 'القيمة بالجنيه (EGP)' : 'Amount (EGP)'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${lines.map((l, idx) => {
+              const st = String(l.section_type || '').toUpperCase();
+              const isTot = st.startsWith('TOTAL_') || st === 'NET_PROFIT';
+              return `
+                <tr style="${isTot ? 'font-weight:900;background:rgba(16,185,129,0.12);' : ''}">
+                  <td class="c-center">${idx + 1}</td>
+                  <td class="c-center"><span class="pill">${esc(l.branch_code)}</span></td>
+                  <td class="c-center">${esc(st)}</td>
+                  <td style="font-weight:${isTot ? '900' : '700'};">${esc(l.line_name_ar)}</td>
+                  <td>${esc(l.line_name_en)}</td>
+                  <td class="c-num ${st.includes('EXP') ? 'neg' : 'pos'}">${fmt(l.amount_egp)}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderSheetArApBalances(ar, wb) {
+  const sh = wb.ar_ap_balances_sheet || {};
+  const arList = sh.ar_clients || [];
+  const apList = sh.ap_suppliers || [];
+  const obList = sh.open_balances || [];
+  const bkList = sh.banks_masked || [];
+  const subF   = STATE.arApSubFilter || 'ALL';
+
+  const sumBal = (arr) => arr.reduce((a, x) => a + Number(x.current_balance_egp || 0), 0);
+  const renderCpSheet = (title, list, entityType) => `
+    <div class="card" style="margin-bottom:12px;padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="font-size:14.5px;color:var(--cyan);">${title} (${list.length})</h3>
+        <span style="font-size:12px;font-weight:900;">Σ ${ar ? 'إجمالي الرصيد:' : 'Total Balance:'} <b>${fmt(sumBal(list))} EGP</b></span>
+      </div>
+      <div class="res-sheet-wrap">
+        <table class="res-sheet-table" style="min-width:780px;">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>${ar ? 'اسم الحساب (اضغط لفتح كشف الحساب والدفعات)' : 'Account Name (Click for Statement & Installments)'}</th>
+              <th>${ar ? 'التصنيف' : 'Category'}</th>
+              <th class="grp-inc">${ar ? 'إجمالي المدين (Debit)' : 'Total Debit (EGP)'}</th>
+              <th class="grp-exp">${ar ? 'إجمالي الدائن (Credit)' : 'Total Credit (EGP)'}</th>
+              <th class="grp-bal">${ar ? 'الرصيد النهائي (Balance)' : 'Final Balance (EGP)'}</th>
+              <th>${ar ? 'كشف الحساب' : 'Dossier'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map((c) => `
+              <tr style="cursor:pointer;" onclick="openEntityDossier('${entityType}', '${esc(c.code)}')">
+                <td class="c-center" style="font-family:monospace;font-size:11px;">${esc(c.code)}</td>
+                <td><b style="color:var(--cyan);text-decoration:underline;">${esc(ar ? (c.name_ar || c.name_en) : (c.name_en || c.name_ar))}</b></td>
+                <td class="c-center"><span class="pill">${esc(c.party_type)}</span></td>
+                <td class="c-num">${fmt(c.total_debit_egp)}</td>
+                <td class="c-num">${fmt(c.total_credit_egp)}</td>
+                <td class="c-num ${Number(c.current_balance_egp || 0) >= 0 ? 'pos' : 'neg'}"><b>${fmt(c.current_balance_egp)}</b></td>
+                <td class="c-center"><button type="button" class="btn btn-emerald" style="padding:3px 8px;font-size:11px;">📒 ${ar ? 'فتح الكشف' : 'Open'}</button></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn ${subF === 'ALL' ? 'btn-primary' : ''}" onclick="STATE.arApSubFilter='ALL';renderApp();">🗂️ ${ar ? 'كل شيتات الأرصدة' : 'All AR/AP & Balances'}</button>
+        <button type="button" class="btn ${subF === 'AR' ? 'btn-primary' : ''}" onclick="STATE.arApSubFilter='AR';renderApp();">🏨 ${ar ? 'شيت العملاء وشركات السياحة' : 'AR Clients'} (${arList.length})</button>
+        <button type="button" class="btn ${subF === 'AP' ? 'btn-primary' : ''}" onclick="STATE.arApSubFilter='AP';renderApp();">🏭 ${ar ? 'شيت الموردين' : 'AP Suppliers'} (${apList.length})</button>
+        <button type="button" class="btn ${subF === 'BAL' ? 'btn-primary' : ''}" onclick="STATE.arApSubFilter='BAL';renderApp();">🏦 ${ar ? 'شيت الارصده والبنوك' : 'Liquidity & Masked Banks'}</button>
+      </div>
+      <button type="button" class="btn btn-emerald" onclick="STATE.activeTab='accounts_hub';renderApp();">📒 ${ar ? 'دليل كشوف الحسابات والدفعات (360°)' : 'Open 360° Accounts & Installments Hub'}</button>
+    </div>
+
+    ${(subF === 'ALL' || subF === 'AR') ? renderCpSheet(ar ? '🏨 شيت العملاء وشركات السياحة والفنادق (العملاء AR)' : '🏨 AR Clients & Tour Operators Sub-Ledger', arList, 'CLIENT_AR') : ''}
+    ${(subF === 'ALL' || subF === 'AP') ? renderCpSheet(ar ? '🏭 شيت الموردين والمراكب الخارجية والسفاري (الموردين AP)' : '🏭 AP Suppliers & External Vendors Sub-Ledger', apList, 'SUPPLIER') : ''}
+
+    ${(subF === 'ALL' || subF === 'BAL') ? `
+      <div class="grid grid-2">
+        <div class="card" style="padding:12px;">
+          <h3 style="font-size:14px;margin-bottom:8px;color:#fde68a;">📊 ${ar ? 'شيت الارصده والمركز المالي الشهري' : 'Monthly Open Balances Sheet (الارصده)'}</h3>
+          <div class="res-sheet-wrap">
+            <table class="res-sheet-table" style="min-width:460px;">
+              <thead><tr><th>${ar ? 'التصنيف' : 'Group'}</th><th>${ar ? 'البند' : 'Item'}</th><th class="grp-bal">${ar ? 'الرصيد (EGP)' : 'Amount (EGP)'}</th></tr></thead>
+              <tbody>
+                ${obList.map((o) => `
+                  <tr>
+                    <td class="c-center"><span class="pill">${esc(o.section_group)}</span></td>
+                    <td style="font-weight:800;">${esc(ar ? (o.item_name_ar || o.item_name_en) : (o.item_name_en || o.item_name_ar))}</td>
+                    <td class="c-num ${Number(o.amount_egp || 0) >= 0 ? 'pos' : 'neg'}"><b>${fmt(o.amount_egp)}</b></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="padding:12px;">
+          <h3 style="font-size:14px;margin-bottom:8px;color:#6ee7b7;">🏦 ${ar ? 'أرصدة البنوك المعتمدة (أرقام حسابات مشفرة ****)' : 'Operating Bank Balances (Strictly Masked ****)'}</h3>
+          <div class="res-sheet-wrap">
+            <table class="res-sheet-table" style="min-width:520px;">
+              <thead><tr><th>${ar ? 'البنك' : 'Bank'}</th><th>Account</th><th>LE</th><th>$</th><th>€</th><th class="grp-bal">${ar ? 'الإجمالي EGP' : 'Total EGP'}</th></tr></thead>
+              <tbody>
+                ${bkList.map((b) => `
+                  <tr>
+                    <td style="font-weight:800;">${esc(ar ? (b.bank_name_ar || b.bank_name_en) : (b.bank_name_en || b.bank_name_ar))}</td>
+                    <td class="c-center" style="font-family:monospace;">${esc(b.account_masked)}</td>
+                    ${fmtSheetNum(b.bal_egp)}
+                    ${fmtSheetNum(b.bal_usd, 'c-num', '$')}
+                    ${fmtSheetNum(b.bal_eur, 'c-num', '€')}
+                    <td class="c-num pos"><b>${fmt(b.total_egp_equiv)}</b></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    ` : ''}
+  `;
+}
+
+function renderSheetBoatsPartners(ar, wb) {
+  const sh = wb.boats_partners_sheet || {};
+  const vSum = sh.vessels_summary || [];
+  const trips = sh.daily_trips || [];
+  const pStmts = sh.partner_statements || [];
+  const curV = STATE.wbVessel || sh.active_vessel || 'ALL';
+  const mo = wb.active_month || STATE.wbMonth || '2026-10';
+
+  return `
+    <div class="card" style="margin-bottom:12px;padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <h3 style="font-size:15px;color:#38bdf8;">🛥️ ${ar ? `شيتات حسابات المراكب وحصص الشركاء — شهر ${esc(mo)}` : `Fleet Vessels Operating Sheets & Partner Equity — ${esc(mo)}`}</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn ${curV === 'ALL' ? 'btn-primary' : ''}" onclick="reloadWorkbookSheets({vessel:'ALL'})">${ar ? 'كل المراكب' : 'All Vessels'}</button>
+          ${vSum.map((v) => `<button type="button" class="btn ${curV === String(v.vessel_code).toUpperCase() ? 'btn-amber' : ''}" onclick="reloadWorkbookSheets({vessel:'${esc(v.vessel_code)}'})">🛥️ ${esc(v.vessel_name_ar || v.vessel_code)} (${v.trips_count})</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="res-sheet-wrap" style="margin-bottom:12px;">
+        <table class="res-sheet-table" style="min-width:860px;">
+          <thead>
+            <tr>
+              <th>${ar ? 'المركب' : 'Vessel'}</th><th>${ar ? 'الطلعات' : 'Trips'}</th>
+              <th class="grp-pax">Adl</th><th class="grp-pax">CH</th><th class="grp-pax">Total PAX</th>
+              <th class="grp-exp">${ar ? 'رسوم السروح / الطلعة' : 'Launch Fee'}</th>
+              <th class="grp-exp">${ar ? 'الأكل والتموين' : 'Food & Catering'}</th>
+              <th class="grp-exp">${ar ? 'سوبر ماركت ومشروبات' : 'Supermarket'}</th>
+              <th class="grp-exp">${ar ? 'إجمالي التكلفة المباشرة' : 'Total Direct Cost'}</th>
+              <th class="grp-inc">${ar ? 'الإيراد التقديري' : 'Est. Revenue'}</th>
+              <th class="grp-bal">${ar ? 'صافي التشغيل' : 'Operating Net'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${vSum.map((v) => `
+              <tr>
+                <td style="font-weight:900;color:var(--cyan);">🛥️ ${esc(v.vessel_name_ar || v.vessel_code)} (${esc(v.vessel_code)})</td>
+                <td class="c-center"><b>${fmt(v.trips_count)}</b></td>
+                <td class="c-center">${fmt(v.adl)}</td>
+                <td class="c-center">${fmt(v.ch)}</td>
+                <td class="c-center" style="font-weight:900;color:#fde68a;">${fmt(v.total_pax)}</td>
+                <td class="c-num">${fmt(v.launch_egp)}</td>
+                <td class="c-num">${fmt(v.food_egp)}</td>
+                <td class="c-num">${fmt(v.supermarket_egp)}</td>
+                <td class="c-num neg">${fmt(v.direct_cost_egp)}</td>
+                <td class="c-num pos">${fmt(v.est_rev_egp)}</td>
+                <td class="c-num ${Number(v.est_net_egp || 0) >= 0 ? 'pos' : 'neg'}"><b>${fmt(v.est_net_egp)}</b></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      ${pStmts.length ? `
+        <h4 style="font-size:13.5px;margin-bottom:6px;color:#fde68a;">🤝 ${ar ? 'شيت حسابات الشركاء وحصص المراكب (م درويش / م فريد)' : 'Partner Equity Statements (Eng. Darwish / Mr. Farid)'}</h4>
+        <div class="res-sheet-wrap" style="margin-bottom:12px;">
+          <table class="res-sheet-table" style="min-width:680px;">
+            <thead><tr><th>${ar ? 'الشريك' : 'Partner'}</th><th>${ar ? 'المركب' : 'Vessel'}</th><th>${ar ? 'البيان' : 'Line Item'}</th><th class="grp-bal">${ar ? 'القيمة (EGP)' : 'Amount (EGP)'}</th></tr></thead>
+            <tbody>
+              ${pStmts.map((ps) => `
+                <tr>
+                  <td style="font-weight:800;">${esc(ps.partner_name_ar || ps.partner_code)}</td>
+                  <td class="c-center"><span class="pill">${esc(ps.vessel_code || 'FLEET')}</span></td>
+                  <td>${esc(ps.line_label_ar || ps.line_type)}</td>
+                  <td class="c-num ${Number(ps.amount_egp || 0) >= 0 ? 'pos' : 'neg'}"><b>${fmt(ps.amount_egp)}</b></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      ` : ''}
+
+      <h4 style="font-size:13.5px;margin-bottom:6px;color:#6ee7b7;">📋 ${ar ? 'سجل رحلات المراكب اليومي التفصيلي' : 'Daily Boat Trips Operating Sheet'} (${trips.length})</h4>
+      <div class="res-sheet-wrap">
+        <table class="res-sheet-table" style="min-width:860px;">
+          <thead>
+            <tr>
+              <th>${ar ? 'التاريخ' : 'Date'}</th><th>${ar ? 'المركب' : 'Vessel'}</th>
+              <th class="grp-pax">Adl</th><th class="grp-pax">CH</th><th class="grp-pax">PAX</th>
+              <th>${ar ? 'طلعة المركب' : 'Launch'}</th><th>${ar ? 'الأكل' : 'Food'}</th><th>${ar ? 'سوبر ماركت' : 'Market'}</th>
+              <th class="grp-exp">${ar ? 'التكلفة' : 'Direct Cost'}</th><th class="grp-bal">${ar ? 'صافي الرحلة' : 'Trip Net'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${trips.slice(0, 90).map((t) => `
+              <tr>
+                <td class="c-center">${esc(t.trip_date)}</td>
+                <td class="c-center" style="font-weight:800;color:var(--cyan);">${esc(t.vessel_name_ar || t.vessel_code)}</td>
+                <td class="c-center">${fmt(t.adults)}</td>
+                <td class="c-center">${fmt(t.children)}</td>
+                <td class="c-center" style="font-weight:900;">${fmt(t.total_pax)}</td>
+                ${fmtSheetNum(t.launch_fee_egp)}
+                ${fmtSheetNum(t.food_catering_egp)}
+                ${fmtSheetNum(t.supermarket_egp)}
+                <td class="c-num neg">${fmt(t.total_direct_cost_egp)}</td>
+                <td class="c-num ${Number(t.estimated_trip_net_egp || 0) >= 0 ? 'pos' : 'neg'}"><b>${fmt(t.estimated_trip_net_egp)}</b></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderSheetPayroll(ar, wb) {
+  const ws = STATE.ws || {};
+  const sh = (wb && wb.payroll_sheet) || {};
+  const rows = (sh.rows && sh.rows.length) ? sh.rows : (ws.payroll_recent || []);
+  const tot = sh.totals || {};
+  const mo = (wb && wb.active_month) || STATE.wbMonth || '2026-10';
+
+  return `
+    <div class="card" style="padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h3 style="font-size:15px;color:#6ee7b7;">👥 ${ar ? `شيت المرتبات والأجور والعمولات والسلف (شيت SALERY) — شهر ${esc(mo)}` : `Monthly Staff Payroll, Commissions & Advances Sheet (SALERY) — ${esc(mo)}`}</h3>
+          <div style="font-size:11.5px;color:var(--muted);">${ar ? 'اضغط على اسم أي موظف لفتح كشف حسابه الكامل (المرتب • العمولات • البدلات • المكافآت • السلف والرصيد المتبقي):' : 'Click any staff member row to open their full 360° statement, bonuses, allowances, advances & final balance:'}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-amber" onclick="openStaffRewardsTab()">🎁 ${ar ? 'إضافة مكافأة / بدل / سلفة' : 'Add Bonus / Allowance'}</button>
+          <button type="button" class="btn btn-primary" onclick="STATE.accountsFilterType='STAFF';STATE.accountsDir=null;STATE.activeTab='accounts_hub';renderApp();">👷 ${ar ? 'كشوف حسابات الموظفين' : 'Staff Statements'}</button>
+        </div>
+      </div>
+
+      <div class="res-sheet-wrap">
+        <table class="res-sheet-table" style="min-width:1040px;">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>${ar ? 'الشهر' : 'Month'}</th>
+              <th>${ar ? 'الفرع' : 'Branch'}</th>
+              <th>${ar ? 'اسم الموظف' : 'Employee'}</th>
+              <th>${ar ? 'الوظيفة' : 'Role'}</th>
+              <th>${ar ? 'أيام العمل' : 'Days'}</th>
+              <th>${ar ? 'المرتب الأساسي' : 'Base Salary'}</th>
+              <th>${ar ? 'الأجر الفعلي' : 'Actual Wage'}</th>
+              <th class="grp-inc">${ar ? 'العمولات' : 'Commission'}</th>
+              <th class="grp-inc">${ar ? 'البدلات والمكافآت' : 'Allowances & Bonus'}</th>
+              <th class="grp-exp">${ar ? 'السلف والخصومات' : 'Advances / Deductions'}</th>
+              <th class="grp-bal">${ar ? 'الصافي المستحق (EGP)' : 'Net Pay (EGP)'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((p, idx) => `
+              <tr style="${p.id ? 'cursor:pointer;' : ''}" ${p.id ? `onclick="openPayrollRowDossier(${Number(p.id)}, '${esc(p.emp_name_ar || '')}')"` : ''}>
+                <td class="c-center">${idx + 1}</td>
+                <td class="c-center">${esc(p.period_month)}</td>
+                <td class="c-center"><span class="pill">${esc(p.branch_code || 'HQ')}</span></td>
+                <td><b style="${p.id ? 'color:var(--cyan);text-decoration:underline;' : ''}">${esc(p.emp_name_ar)}</b></td>
+                <td>${esc(p.job_title_ar)}</td>
+                <td class="c-center">${fmt(p.worked_days)}</td>
+                <td class="c-num">${fmt(p.base_salary_egp)}</td>
+                ${fmtSheetNum(p.actual_wage_egp ?? p.base_salary_egp)}
+                ${fmtSheetNum(p.commission_egp, 'c-num pos')}
+                ${fmtSheetNum(Number(p.allowances_egp || 0) + Number(p.bonuses_egp || 0), 'c-num pos')}
+                ${fmtSheetNum(p.advances_deductions_egp, 'c-num neg')}
+                <td class="c-num pos" style="font-weight:900;">${fmt(p.net_pay_egp)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+          ${sh.totals ? `
+            <tfoot>
+              <tr>
+                <td colspan="6" class="c-center">${ar ? 'إجمالي مسير المرتبات' : 'PAYROLL TOTAL'} (${fmt(tot.staff_count || rows.length)})</td>
+                <td class="c-num">${fmt(tot.base_salary_egp)}</td>
+                <td class="c-num">${fmt(tot.actual_wage_egp)}</td>
+                <td class="c-num pos">${fmt(tot.commission_egp)}</td>
+                <td class="c-num pos">${fmt(Number(tot.allowances_egp || 0) + Number(tot.bonuses_egp || 0))}</td>
+                <td class="c-num neg">${fmt(tot.advances_deductions_egp)}</td>
+                <td class="c-num pos">${fmt(tot.net_pay_egp)}</td>
+              </tr>
+            </tfoot>
+          ` : ''}
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderAccountingGl(ar) {
+  ensureWorkbookSheetsLoaded();
+  const ws = STATE.ws || {};
+  const wb = STATE.workbookData || {};
   const sb = STATE.sellerBi || {};
   const cps = ws.counterparties || [];
   const exps = ws.recent_expenses || [];
@@ -3675,320 +4953,360 @@ function renderAccountingGl(ar) {
   const pipeline = sb.live_confirmation_pipeline || (ws.vouchers || []).slice(0, 25);
   const allowances = sb.commission_allowances || [];
   const modLogs = sb.voucher_modifications_audit || ws.voucher_audit_recent || [];
-  return `
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-      <a class="btn btn-primary" href="${exportUrl('res_accounting_2026', 'xlsx')}">🔗 Export May–Nov 2026 Reservations & GL Bridge (.xlsx)</a>
-      <a class="btn btn-emerald" href="${exportUrl('pnl', 'xlsx')}">⬇ Export 18M P&L (.xlsx)</a>
-      <a class="btn btn-emerald" href="${exportUrl('cashflow', 'xlsx')}">⬇ Export Cash Flow & Expenses (.xlsx)</a>
-      <a class="btn" href="${exportUrl('full_data_pack', 'xlsx')}">⬇ Export Master AR/AP & Payroll (.xlsx)</a>
-    </div>
+  const curTab = STATE.accSheetTab || 'all';
+  const availMonths = (wb.available_months && wb.available_months.length)
+    ? wb.available_months
+    : ['2026-11', '2026-10', '2026-09', '2026-08', '2026-07', '2026-06', '2026-05'];
+  const activeMo = wb.active_month || STATE.wbMonth || '2026-10';
+  const fx = wb.fx_rates || { USD: 50, EUR: 57, GBP: 65 };
+  const unvObj = (wb.cashbox_sheet && wb.cashbox_sheet.unverified_deposits) || null;
 
-    <!-- Live Confirmed Reservations Financial & REST Collection Board -->
-    <div class="card" style="margin-bottom:14px;border-color:rgba(16,185,129,0.4);">
-      <h3 style="font-size:15px;margin-bottom:6px;color:#34d399;">📋 ${ar ? 'لوحة متابعة الحجوزات المؤكدة والمحصل الفعلي والباقي (REST) والتعديلات' : 'Confirmed Reservations Financial Board — Actual Total, Paid Deposit & Remaining REST'}</h3>
-      <p style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">
-        Shows reservations confirmed by Sellers &amp; Reservations Manager, actual guest counts (Adults / Kids / Infants), actual collected amounts, remaining pickup/jetty REST, and 1-click flexible settlement.
-      </p>
-      <div class="table-wrap" style="max-height:270px;">
-        <table>
-          <thead>
-            <tr>
-              <th>VO.NO</th><th>Date</th><th>Seller</th><th>Guest / Hotel</th><th>Trip</th>
-              <th>Actual PAX</th><th>Actual Total (EGP)</th><th>Actual Paid</th><th>Remaining REST</th>
-              <th>Workflow / Status</th><th>Settle / Adjust</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${pipeline.map((v) => {
-              const totEgp = Number(v.actual_total_egp || v.gross_amount_egp || (Number(v.paid_egp_equiv || 0) + Number(v.rest_egp_equiv || 0)));
-              const paidEgp = Number(v.paid_egp_equiv || 0);
-              const restEgp = Number(v.rest_egp_equiv || 0);
-              const adl = Number(v.adults ?? v.total_pax ?? 1);
-              const ch = Number(v.children ?? 0);
-              const inf = Number(v.infants ?? 0);
-              const wf = String(v.workflow_status || v.boarding_status || 'CONFIRMED');
-              return `
-                <tr>
-                  <td><b>${esc(v.voucher_no)}</b></td>
-                  <td>${esc(v.trip_date)}</td>
-                  <td><b>${esc(v.sales_rep)}</b></td>
-                  <td>${esc(v.guest_name || v.hotel_name || '—')}</td>
-                  <td>${esc(v.trip_name)}${Number(v.discount_egp || 0) > 0 ? `<div style="font-size:10px;color:#fcd34d;">🎁 Special Discount: -${fmt(v.discount_egp)} EGP (${v.discount_type === 'PERCENT' ? '-' + esc(v.discount_value) + '%' : '-' + esc(v.discount_value) + ' ' + esc(v.discount_currency || 'EUR')})</div>` : ''}</td>
-                  <td class="num">${adl}A + ${ch}C${inf > 0 ? ' + ' + inf + 'I' : ''}</td>
-                  <td class="num">${Number(v.discount_egp || 0) > 0 ? `<s style="opacity:0.6;font-size:10.5px;">${fmt(Number(v.list_total_egp || (totEgp + Number(v.discount_egp))))}</s> ` : ''}<b>${fmt(totEgp)}</b></td>
-                  <td class="num pos">${fmt(paidEgp)}</td>
-                  <td class="num ${restEgp > 0.5 ? 'neg' : 'pos'}"><b>${restEgp > 0.5 ? fmt(restEgp) + ' EGP' : 'PAID 100%'}</b></td>
-                  <td><span class="pill">${esc(wf)}</span></td>
-                  <td>
-                    <button type="button" class="btn btn-amber" onclick='openAdjustVoucherModalById(${Number(v.id)})'>✏️ Adjust / Collect REST</button>
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>
+  let activeSheetHtml = '';
+  if (curTab !== 'all' && !STATE.workbookData) {
+    activeSheetHtml = `<div class="card" style="padding:20px;text-align:center;">⏳ ${ar ? 'جاري تحميل شيتات المحاسبة والخزينة التفصيلية...' : 'Loading official Accounting & Cashbox Excel workbook sheets...'}</div>`;
+  } else if (curTab === 'daily_rev') {
+    activeSheetHtml = renderSheetDailyRevenue(ar, wb);
+  } else if (curTab === 'cashbox') {
+    activeSheetHtml = renderSheetCashbox(ar, wb, true);
+  } else if (curTab === 'expenses') {
+    activeSheetHtml = renderSheetExpenses(ar, wb);
+  } else if (curTab === 'pnl') {
+    activeSheetHtml = renderSheetAccPnl(ar, wb);
+  } else if (curTab === 'ar_ap') {
+    activeSheetHtml = renderSheetArApBalances(ar, wb);
+  } else if (curTab === 'boats') {
+    activeSheetHtml = renderSheetBoatsPartners(ar, wb);
+  } else if (curTab === 'payroll') {
+    activeSheetHtml = renderSheetPayroll(ar, wb);
+  } else {
+    // Default 'all' — Comprehensive Accountant Overview (100% synchronous with STATE.ws + Quick Sheet Tiles)
+    activeSheetHtml = `
+      ${renderPendingDepositVerificationCard(ar, unvObj)}
 
-    ${(allowances.length || modLogs.length) ? `
-      <div class="grid grid-2" style="margin-bottom:14px;">
-        <div class="card">
-          <h3 style="font-size:14px;margin-bottom:8px;color:var(--cyan);">💸 ${ar ? 'طلبات سلف ودفعات عمولات المناديب خلال الشهر' : 'Seller Mid-Month Commission Allowances / Installments'} (${allowances.length})</h3>
-          <div class="table-wrap" style="max-height:240px;">
-            <table>
-              <thead><tr><th>Date</th><th>Seller</th><th>Amount (EGP)</th><th>Status</th><th>Notes</th><th>Action</th></tr></thead>
-              <tbody>
-                ${allowances.length ? allowances.map((a) => `
+      <!-- Live Confirmed Reservations Financial & REST Collection Board -->
+      <div class="card" style="margin-bottom:14px;border-color:rgba(16,185,129,0.4);">
+        <h3 style="font-size:15px;margin-bottom:6px;color:#34d399;">📋 ${ar ? 'لوحة متابعة الحجوزات المؤكدة والمحصل الفعلي والباقي (REST) والتعديلات' : 'Confirmed Reservations Financial Board — Actual Total, Paid Deposit & Remaining REST'}</h3>
+        <p style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">
+          Shows reservations confirmed by Sellers &amp; Reservations Manager, actual guest counts (Adults / Kids / Infants), actual collected amounts, remaining pickup/jetty REST, and 1-click flexible settlement.
+        </p>
+        <div class="res-sheet-wrap" style="max-height:290px;overflow-y:auto;">
+          <table class="res-sheet-table" style="min-width:960px;">
+            <thead>
+              <tr>
+                <th>VO.NO</th><th>Date</th><th>Seller</th><th>Guest / Hotel</th><th>Trip</th>
+                <th class="grp-pax">Actual PAX</th><th>Actual Total (EGP)</th><th class="grp-inc">Actual Paid</th><th class="grp-bal">Remaining REST</th>
+                <th>Workflow / Status</th><th>Settle / Adjust</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${pipeline.map((v) => {
+                const totEgp = Number(v.actual_total_egp || v.gross_amount_egp || (Number(v.paid_egp_equiv || 0) + Number(v.rest_egp_equiv || 0)));
+                const paidEgp = Number(v.paid_egp_equiv || 0);
+                const restEgp = Number(v.rest_egp_equiv || 0);
+                const adl = Number(v.adults ?? v.total_pax ?? 1);
+                const ch = Number(v.children ?? 0);
+                const inf = Number(v.infants ?? 0);
+                const wf = String(v.workflow_status || v.boarding_status || 'CONFIRMED');
+                return `
                   <tr>
-                    <td>${esc(a.request_date)}</td>
-                    <td><b>@${esc(a.seller_username)}</b> (${esc(a.rep_code)})</td>
-                    <td class="num"><b>${fmt(a.amount_egp)} EGP</b></td>
-                    <td><span class="pill">${esc(a.status)}</span></td>
-                    <td>${esc(a.notes || '—')}</td>
-                    <td>
-                      ${a.status === 'REQUESTED' ? `
-                        <button type="button" class="btn btn-emerald" onclick="decideAllowance(${Number(a.id)}, 'PAID')">✅ Pay</button>
-                        <button type="button" class="btn" onclick="decideAllowance(${Number(a.id)}, 'REJECTED')">✕</button>
-                      ` : `<span style="font-size:11px;color:var(--muted);">${esc(a.approved_by || 'Settled')}</span>`}
+                    <td class="c-center"><b>${esc(v.voucher_no)}</b></td>
+                    <td class="c-center">${esc(v.trip_date)}</td>
+                    <td class="c-center"><b>${esc(v.sales_rep)}</b></td>
+                    <td>${esc(v.guest_name || v.hotel_name || '—')}</td>
+                    <td>${esc(v.trip_name)}${Number(v.discount_egp || 0) > 0 ? `<div style="font-size:10px;color:#fcd34d;">🎁 Special Discount: -${fmt(v.discount_egp)} EGP (${v.discount_type === 'PERCENT' ? '-' + esc(v.discount_value) + '%' : '-' + esc(v.discount_value) + ' ' + esc(v.discount_currency || 'EUR')})</div>` : ''}</td>
+                    <td class="c-center">${adl}A + ${ch}C${inf > 0 ? ' + ' + inf + 'I' : ''}</td>
+                    <td class="c-num">${Number(v.discount_egp || 0) > 0 ? `<s style="opacity:0.6;font-size:10.5px;">${fmt(Number(v.list_total_egp || (totEgp + Number(v.discount_egp))))}</s> ` : ''}<b>${fmt(totEgp)}</b></td>
+                    <td class="c-num pos">${fmt(paidEgp)}</td>
+                    <td class="c-num ${restEgp > 0.5 ? 'neg' : 'pos'}"><b>${restEgp > 0.5 ? fmt(restEgp) + ' EGP' : 'PAID 100%'}</b></td>
+                    <td class="c-center"><span class="pill">${esc(wf)}</span></td>
+                    <td class="c-center">
+                      <button type="button" class="btn btn-amber" onclick='openAdjustVoucherModalById(${Number(v.id)})'>✏️ Adjust / Collect REST</button>
                     </td>
                   </tr>
-                `).join('') : `<tr><td colspan="6" style="color:var(--muted);text-align:center;">No mid-month allowance requests yet</td></tr>`}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3 style="font-size:14px;margin-bottom:8px;color:#fcd34d;">🛡️ ${ar ? 'سجل المراجعة لتعديلات الأفراد وفروق الأعمار والإلغاء الجزئي' : 'Audit Log: PAX / Infant-to-Child Upgrades & Partial Cancellations'} (${modLogs.length})</h3>
-          <div class="table-wrap" style="max-height:240px;">
-            <table>
-              <thead><tr><th>VO.NO</th><th>Change</th><th>PAX</th><th>Delta EGP</th><th>Reason</th><th>By</th></tr></thead>
-              <tbody>
-                ${modLogs.length ? modLogs.map((m) => `
-                  <tr>
-                    <td><b>${esc(m.voucher_no)}</b></td>
-                    <td><span class="pill">${esc(m.change_type)}</span></td>
-                    <td>${m.old_adults}A+${m.old_children}C+${m.old_infants}I → <b>${m.new_adults}A+${m.new_children}C+${m.new_infants}I</b></td>
-                    <td class="num ${Number(m.extra_charge_egp || 0) >= 0 ? 'pos' : 'neg'}"><b>${Number(m.extra_charge_egp || 0) >= 0 ? '+' : ''}${fmt(m.extra_charge_egp)}</b></td>
-                    <td>${esc(m.reason)}</td>
-                    <td>@${esc(m.actor_username)}</td>
-                  </tr>
-                `).join('') : `<tr><td colspan="6" style="color:var(--muted);text-align:center;">No voucher modifications recorded yet</td></tr>`}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    ` : ''}
-
-    ${resAudit.length ? `
-    <div class="card" style="margin-bottom:14px;">
-      <h3 style="font-size:15px;margin-bottom:6px;">🔗 ${ar ? 'مطابقة وربط حجوزات 2026 الفعلية (مايو – نوفمبر 2026) بالحسابات والأستاذ العام' : 'Actual 2026 Reservations-to-Accounting & Double-Entry GL Reconciliation (May – Nov 2026)'}</h3>
-      <p style="font-size:11px;color:var(--muted);margin-bottom:10px;">
-        Every executed reservation across Cyrene, Dreams & El Fayrouz, Out Side B2B Agencies, and Discovery is linked 1:1 to Cashbox, VISA POS, B2B AR, Supplier AP, Fleet Boats, and balanced Double-Entry GL Journals (DR == CR = 63,207,105.80 EGP).
-      </p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Month</th><th>Days</th><th>Executed</th><th>&lt;N&gt; Cancelled</th><th>Executed PAX</th>
-              <th>Cyrene</th><th>Dreams/Fayrouz</th><th>Out Side B2B</th><th>Discovery</th>
-              <th>Desk Cash</th><th>Jetty REST</th><th>AR Credit</th><th>Total Revenue</th><th>Direct COGS</th><th>Gross Margin</th><th>GL Journals</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${resAudit.map((m) => `
-              <tr>
-                <td><b>${esc(m.period_month)}</b></td>
-                <td class="num">${m.days_covered}</td>
-                <td class="num pos">${fmt(m.executed_vouchers)}</td>
-                <td class="num neg">${fmt(m.cancelled_vouchers)} (${fmt(m.cancelled_pax)}p)</td>
-                <td class="num"><b>${fmt(m.executed_pax)}</b></td>
-                <td class="num">${fmt(m.cyrene_pax)}</td>
-                <td class="num">${fmt(m.dreams_fayrouz_pax)}</td>
-                <td class="num">${fmt(m.outside_b2b_pax)}</td>
-                <td class="num">${fmt(m.discovery_pax)}</td>
-                <td class="num">${fmt(m.cash_paid_at_desk_egp)}</td>
-                <td class="num">${fmt(m.jetty_rest_cash_egp)}</td>
-                <td class="num" style="color:#fcd34d;">${fmt(m.ar_b2b_credit_egp)}</td>
-                <td class="num"><b>${fmt(m.total_accrued_rev_egp)}</b></td>
-                <td class="num">${fmt(m.direct_trip_cogs_egp)}</td>
-                <td class="num pos"><b>${fmt(m.gross_operating_margin_egp)}</b></td>
-                <td><span class="pill">${m.gl_journal_entries_count} JEs ✓</span></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>` : ''}
-
-    ${glJ.length ? `
-    <div class="card" style="margin-bottom:14px;">
-      <h3 style="font-size:14px;margin-bottom:8px;">⚖️ ${ar ? 'دفتر القيود اليومية المزدوجة المتوازنة (Double-Entry General Ledger)' : 'Balanced Double-Entry General Ledger Journals (DR == CR Verified)'}</h3>
-      <div class="table-wrap" style="max-height:240px;">
-        <table>
-          <thead><tr><th>Journal #</th><th>Date</th><th>Description</th><th>Lines</th><th>Total Debit (EGP)</th><th>Total Credit (EGP)</th></tr></thead>
-          <tbody>
-            ${glJ.map((j) => `
-              <tr>
-                <td><b>${esc(j.entry_no)}</b></td><td>${esc(j.entry_date)}</td><td>${esc(j.description_en)}</td>
-                <td class="num">${j.lines_count}</td>
-                <td class="num pos">${fmt(j.total_debit_egp, 2)}</td>
-                <td class="num pos">${fmt(j.total_credit_egp, 2)}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    </div>` : ''}
-
-    <div class="grid grid-2" style="margin-bottom:14px;">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-          <h3 style="font-size:14px;">🤝 AR Clients &amp; AP Suppliers Sub-Ledgers (63 Accounts)</h3>
-          <button type="button" class="btn btn-emerald" style="padding:4px 9px;font-size:11px;" onclick="STATE.activeTab='accounts_hub';renderApp();">📒 ${ar ? 'فتح دليل الأرصدة والدفعات' : 'All Accounts &amp; Installments'}</button>
-        </div>
-        <div class="table-wrap" style="max-height:310px;">
-          <table>
-            <thead><tr><th>Party</th><th>Type</th><th>Total Debit</th><th>Total Credit</th><th>Balance (EGP)</th></tr></thead>
-            <tbody>
-              ${cps.map((c) => {
-                const cCode = String(c.code || '');
-                const mappedType = cCode.startsWith('AP_') ? 'SUPPLIER' : (cCode.startsWith('PA_') ? 'PARTNER' : 'CLIENT_AR');
-                return `
-                <tr style="cursor:pointer;" onclick="openEntityDossier('${mappedType}', '${esc(cCode)}')" title="Click to open Statement &amp; Installments">
-                  <td><b style="color:#7dd3fc;text-decoration:underline;">${esc(c.name_ar)}</b></td>
-                  <td><span class="pill">${esc(c.party_type)}</span></td>
-                  <td class="num">${fmt(c.total_debit_egp)}</td>
-                  <td class="num">${fmt(c.total_credit_egp)}</td>
-                  <td class="num ${c.current_balance_egp >= 0 ? 'pos' : 'neg'}">${fmt(c.current_balance_egp)}</td>
-                </tr>
-              `;
+                `;
               }).join('')}
             </tbody>
           </table>
         </div>
       </div>
 
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-          <h3 style="font-size:14px;">👥 Monthly Staff Payroll &amp; Commissions (SALERY)</h3>
-          <button type="button" class="btn btn-primary" style="padding:4px 9px;font-size:11px;" onclick="STATE.accountsFilterType='STAFF';STATE.accountsDir=null;STATE.activeTab='accounts_hub';renderApp();">👷 ${ar ? 'كشوف حسابات الموظفين' : 'Staff Statements'}</button>
+      ${(allowances.length || modLogs.length) ? `
+        <div class="grid grid-2" style="margin-bottom:14px;">
+          <div class="card">
+            <h3 style="font-size:14px;margin-bottom:8px;color:var(--cyan);">💸 ${ar ? 'طلبات سلف ودفعات عمولات المناديب خلال الشهر' : 'Seller Mid-Month Commission Allowances / Installments'} (${allowances.length})</h3>
+            <div class="table-wrap" style="max-height:240px;">
+              <table>
+                <thead><tr><th>Date</th><th>Seller</th><th>Amount (EGP)</th><th>Status</th><th>Notes</th><th>Action</th></tr></thead>
+                <tbody>
+                  ${allowances.length ? allowances.map((a) => `
+                    <tr>
+                      <td>${esc(a.request_date)}</td>
+                      <td><b>@${esc(a.seller_username)}</b> (${esc(a.rep_code)})</td>
+                      <td class="num"><b>${fmt(a.amount_egp)} EGP</b></td>
+                      <td><span class="pill">${esc(a.status)}</span></td>
+                      <td>${esc(a.notes || '—')}</td>
+                      <td>
+                        ${a.status === 'REQUESTED' ? `
+                          <button type="button" class="btn btn-emerald" onclick="decideAllowance(${Number(a.id)}, 'PAID')">✅ Pay</button>
+                          <button type="button" class="btn" onclick="decideAllowance(${Number(a.id)}, 'REJECTED')">✕</button>
+                        ` : `<span style="font-size:11px;color:var(--muted);">${esc(a.approved_by || 'Settled')}</span>`}
+                      </td>
+                    </tr>
+                  `).join('') : `<tr><td colspan="6" style="color:var(--muted);text-align:center;">No mid-month allowance requests yet</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:14px;margin-bottom:8px;color:#fcd34d;">🛡️ ${ar ? 'سجل المراجعة لتعديلات الأفراد وفروق الأعمار والإلغاء الجزئي' : 'Audit Log: PAX / Infant-to-Child Upgrades & Partial Cancellations'} (${modLogs.length})</h3>
+            <div class="table-wrap" style="max-height:240px;">
+              <table>
+                <thead><tr><th>VO.NO</th><th>Change</th><th>PAX</th><th>Delta EGP</th><th>Reason</th><th>By</th></tr></thead>
+                <tbody>
+                  ${modLogs.length ? modLogs.map((m) => `
+                    <tr>
+                      <td><b>${esc(m.voucher_no)}</b></td>
+                      <td><span class="pill">${esc(m.change_type)}</span></td>
+                      <td>${m.old_adults}A+${m.old_children}C+${m.old_infants}I → <b>${m.new_adults}A+${m.new_children}C+${m.new_infants}I</b></td>
+                      <td class="num ${Number(m.extra_charge_egp || 0) >= 0 ? 'pos' : 'neg'}"><b>${Number(m.extra_charge_egp || 0) >= 0 ? '+' : ''}${fmt(m.extra_charge_egp)}</b></td>
+                      <td>${esc(m.reason)}</td>
+                      <td>@${esc(m.actor_username)}</td>
+                    </tr>
+                  `).join('') : `<tr><td colspan="6" style="color:var(--muted);text-align:center;">No voucher modifications recorded yet</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
-        <div class="table-wrap" style="max-height:310px;">
-          <table>
+      ` : ''}
+
+      ${resAudit.length ? `
+      <div class="card" style="margin-bottom:14px;">
+        <h3 style="font-size:15px;margin-bottom:6px;">🔗 ${ar ? 'مطابقة وربط حجوزات 2026 الفعلية (مايو – نوفمبر 2026) بالحسابات والأستاذ العام' : 'Actual 2026 Reservations-to-Accounting & Double-Entry GL Reconciliation (May – Nov 2026)'}</h3>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:10px;">
+          Every executed reservation across Cyrene, Dreams &amp; El Fayrouz, Out Side B2B Agencies, and Discovery is linked 1:1 to Cashbox, VISA POS, B2B AR, Supplier AP, Fleet Boats, and balanced Double-Entry GL Journals (DR == CR = 63,207,105.80 EGP).
+        </p>
+        <div class="res-sheet-wrap">
+          <table class="res-sheet-table" style="min-width:1040px;">
             <thead>
               <tr>
-                <th>Month</th><th>Employee</th><th>Role</th><th>Days</th>
-                <th>Base Salary</th><th>Commission</th><th>Advances / Deductions</th><th>Net Pay (EGP)</th>
+                <th>Month</th><th>Days</th><th>Executed</th><th>&lt;N&gt; Cancelled</th><th class="grp-pax">Executed PAX</th>
+                <th>Cyrene</th><th>Dreams/Fayrouz</th><th>Out Side B2B</th><th>Discovery</th>
+                <th class="grp-inc">Desk Cash</th><th class="grp-inc">Jetty REST</th><th>AR Credit</th>
+                <th class="grp-bal">Total Revenue</th><th class="grp-exp">Direct COGS</th><th class="grp-inc">Gross Margin</th><th>GL Journals</th>
               </tr>
             </thead>
             <tbody>
-              ${pay.map((p) => `
-                <tr style="${p.id ? 'cursor:pointer;' : ''}" ${p.id ? `onclick="openPayrollRowDossier(${Number(p.id)}, '${esc(p.emp_name_ar || '')}')"` : ''}>
-                  <td>${esc(p.period_month)}</td>
-                  <td><b style="${p.id ? 'color:#7dd3fc;text-decoration:underline;' : ''}">${esc(p.emp_name_ar)}</b></td>
-                  <td>${esc(p.job_title_ar)}</td>
-                  <td class="num">${fmt(p.worked_days)}</td>
-                  <td class="num">${fmt(p.base_salary_egp)}</td>
-                  <td class="num" style="color:var(--cyan);">${fmt(p.commission_egp)}</td>
-                  <td class="num neg">${fmt(p.advances_deductions_egp)}</td>
-                  <td class="num pos"><b>${fmt(p.net_pay_egp)}</b></td>
+              ${resAudit.map((m) => `
+                <tr>
+                  <td class="c-center"><b style="cursor:pointer;color:var(--cyan);text-decoration:underline;" onclick="STATE.accSheetTab='daily_rev';reloadWorkbookSheets({month:'${esc(m.period_month)}'})">${esc(m.period_month)}</b></td>
+                  <td class="c-center">${m.days_covered}</td>
+                  <td class="c-num pos">${fmt(m.executed_vouchers)}</td>
+                  <td class="c-num neg">${fmt(m.cancelled_vouchers)} (${fmt(m.cancelled_pax)}p)</td>
+                  <td class="c-num"><b>${fmt(m.executed_pax)}</b></td>
+                  <td class="c-num">${fmt(m.cyrene_pax)}</td>
+                  <td class="c-num">${fmt(m.dreams_fayrouz_pax)}</td>
+                  <td class="c-num">${fmt(m.outside_b2b_pax)}</td>
+                  <td class="c-num">${fmt(m.discovery_pax)}</td>
+                  <td class="c-num">${fmt(m.cash_paid_at_desk_egp)}</td>
+                  <td class="c-num">${fmt(m.jetty_rest_cash_egp)}</td>
+                  <td class="c-num" style="color:#fcd34d;">${fmt(m.ar_b2b_credit_egp)}</td>
+                  <td class="c-num"><b>${fmt(m.total_accrued_rev_egp)}</b></td>
+                  <td class="c-num">${fmt(m.direct_trip_cogs_egp)}</td>
+                  <td class="c-num pos"><b>${fmt(m.gross_operating_margin_egp)}</b></td>
+                  <td class="c-center"><span class="pill">${m.gl_journal_entries_count} JEs ✓</span></td>
                 </tr>
               `).join('')}
             </tbody>
           </table>
         </div>
+      </div>` : ''}
+
+      ${glJ.length ? `
+      <div class="card" style="margin-bottom:14px;">
+        <h3 style="font-size:14px;margin-bottom:8px;">⚖️ ${ar ? 'دفتر القيود اليومية المزدوجة المتوازنة (Double-Entry General Ledger)' : 'Balanced Double-Entry General Ledger Journals (DR == CR Verified)'}</h3>
+        <div class="table-wrap" style="max-height:240px;">
+          <table>
+            <thead><tr><th>Journal #</th><th>Date</th><th>Description</th><th>Lines</th><th>Total Debit (EGP)</th><th>Total Credit (EGP)</th></tr></thead>
+            <tbody>
+              ${glJ.map((j) => `
+                <tr>
+                  <td><b>${esc(j.entry_no)}</b></td><td>${esc(j.entry_date)}</td><td>${esc(j.description_en)}</td>
+                  <td class="num">${j.lines_count}</td>
+                  <td class="num pos">${fmt(j.total_debit_egp, 2)}</td>
+                  <td class="num pos">${fmt(j.total_credit_egp, 2)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>` : ''}
+
+      <div class="grid grid-2" style="margin-bottom:14px;">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <h3 style="font-size:14px;">🤝 AR Clients &amp; AP Suppliers Sub-Ledgers (63 Accounts)</h3>
+            <div style="display:flex;gap:5px;">
+              <button type="button" class="btn" style="padding:4px 8px;font-size:11px;" onclick="STATE.accSheetTab='ar_ap';renderApp();">📗 ${ar ? 'شيت العملاء والموردين' : 'Full Sheet'}</button>
+              <button type="button" class="btn btn-emerald" style="padding:4px 9px;font-size:11px;" onclick="STATE.activeTab='accounts_hub';renderApp();">📒 ${ar ? 'دليل الأرصدة' : 'All Accounts'}</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:310px;">
+            <table>
+              <thead><tr><th>Party</th><th>Type</th><th>Total Debit</th><th>Total Credit</th><th>Balance (EGP)</th></tr></thead>
+              <tbody>
+                ${cps.map((c) => {
+                  const cCode = String(c.code || '');
+                  const mappedType = cCode.startsWith('AP_') ? 'SUPPLIER' : (cCode.startsWith('PA_') ? 'PARTNER' : 'CLIENT_AR');
+                  return `
+                  <tr style="cursor:pointer;" onclick="openEntityDossier('${mappedType}', '${esc(cCode)}')" title="Click to open Statement &amp; Installments">
+                    <td><b style="color:var(--cyan);text-decoration:underline;">${esc(c.name_ar)}</b></td>
+                    <td><span class="pill">${esc(c.party_type)}</span></td>
+                    <td class="num">${fmt(c.total_debit_egp)}</td>
+                    <td class="num">${fmt(c.total_credit_egp)}</td>
+                    <td class="num ${c.current_balance_egp >= 0 ? 'pos' : 'neg'}">${fmt(c.current_balance_egp)}</td>
+                  </tr>
+                `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <h3 style="font-size:14px;">👥 Monthly Staff Payroll &amp; Commissions (SALERY)</h3>
+            <div style="display:flex;gap:5px;">
+              <button type="button" class="btn" style="padding:4px 8px;font-size:11px;" onclick="STATE.accSheetTab='payroll';renderApp();">📗 ${ar ? 'شيت المرتبات الكامل' : 'Full SALERY Sheet'}</button>
+              <button type="button" class="btn btn-primary" style="padding:4px 9px;font-size:11px;" onclick="STATE.accountsFilterType='STAFF';STATE.accountsDir=null;STATE.activeTab='accounts_hub';renderApp();">👷 ${ar ? 'كشوف الموظفين' : 'Staff Statements'}</button>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:310px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Month</th><th>Employee</th><th>Role</th><th>Days</th>
+                  <th>Base Salary</th><th>Commission</th><th>Advances / Deductions</th><th>Net Pay (EGP)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${pay.map((p) => `
+                  <tr style="${p.id ? 'cursor:pointer;' : ''}" ${p.id ? `onclick="openPayrollRowDossier(${Number(p.id)}, '${esc(p.emp_name_ar || '')}')"` : ''}>
+                    <td>${esc(p.period_month)}</td>
+                    <td><b style="${p.id ? 'color:var(--cyan);text-decoration:underline;' : ''}">${esc(p.emp_name_ar)}</b></td>
+                    <td>${esc(p.job_title_ar)}</td>
+                    <td class="num">${fmt(p.worked_days)}</td>
+                    <td class="num">${fmt(p.base_salary_egp)}</td>
+                    <td class="num" style="color:var(--cyan);">${fmt(p.commission_egp)}</td>
+                    <td class="num neg">${fmt(p.advances_deductions_egp)}</td>
+                    <td class="num pos"><b>${fmt(p.net_pay_egp)}</b></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="font-size:14px;">🧾 Latest Daily Expense Vouchers (اذن صرف)</h3>
+            <button type="button" class="btn" style="padding:3px 8px;font-size:11px;" onclick="STATE.accSheetTab='expenses';renderApp();">📗 ${ar ? 'شيت أذون الصرف' : 'Open Sheet'}</button>
+          </div>
+          <div class="table-wrap" style="max-height:280px;">
+            <table>
+              <thead><tr><th>Date</th><th>#</th><th>Description</th><th>Total EGP</th></tr></thead>
+              <tbody>
+                ${exps.map((x) => `
+                  <tr><td>${esc(x.exp_date)}</td><td>${esc(x.voucher_seq)}</td><td>${esc(x.description)}</td><td class="num">${fmt(x.total_egp)}</td></tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:14px;margin-bottom:8px;">🗄️ Ingested Google Drive Workbooks Catalog (${etl.length})</h3>
+          <div class="table-wrap" style="max-height:280px;">
+            <table>
+              <thead><tr><th>Workbook</th><th>Category</th><th>Rows</th><th>Status</th></tr></thead>
+              <tbody>
+                ${etl.map((w) => `
+                  <tr>
+                    <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;">${esc(w.rel_path)}</td>
+                    <td>${esc(w.category)}</td>
+                    <td class="num">${fmt(w.rows_ingested)}</td>
+                    <td><span class="pill" style="${w.status.includes('RESTRICTED') ? 'color:#fcd34d;border-color:#f59e0b;' : ''}">${esc(w.status)}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <!-- Excel Workbook Formula & Month Control Header -->
+    <div class="excel-formula-bar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="excel-fx-tag">fx =SUM(ACCOUNTING_WORKBOOK)</span>
+        <label style="margin:0;font-weight:900;color:var(--text);">📅 ${ar ? 'دفتر شهر:' : 'Workbook Month:'}</label>
+        <select style="width:auto;padding:5px 10px;font-weight:900;" onchange="reloadWorkbookSheets({month:this.value})">
+          ${availMonths.map((m) => `<option value="${esc(m)}" ${activeMo === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+        </select>
+        <span style="font-size:11.5px;color:var(--muted);font-weight:700;">
+          💱 1$ = <b>${fmt(fx.USD || 50)}</b> LE • 1€ = <b>${fmt(fx.EUR || 57)}</b> LE • 1£ = <b>${fmt(fx.GBP || 65)}</b> LE
+        </span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <a class="btn btn-primary" style="padding:5px 9px;font-size:11.5px;" href="${exportUrl('res_accounting_2026', 'xlsx')}">🔗 May–Nov GL (.xlsx)</a>
+        <a class="btn btn-emerald" style="padding:5px 9px;font-size:11.5px;" href="${exportUrl('pnl', 'xlsx')}">⬇ P&amp;L (.xlsx)</a>
+        <a class="btn btn-emerald" style="padding:5px 9px;font-size:11.5px;" href="${exportUrl('cashflow', 'xlsx')}">⬇ Cashbox (.xlsx)</a>
+        <a class="btn" style="padding:5px 9px;font-size:11.5px;" href="${exportUrl('full_data_pack', 'xlsx')}">⬇ AR/AP &amp; Payroll (.xlsx)</a>
       </div>
     </div>
 
-    <div class="grid grid-2">
-      <div class="card">
-        <h3 style="font-size:14px;margin-bottom:8px;">🧾 Latest Daily Expense Vouchers (اذن صرف)</h3>
-        <div class="table-wrap" style="max-height:280px;">
-          <table>
-            <thead><tr><th>Date</th><th>#</th><th>Description</th><th>Total EGP</th></tr></thead>
-            <tbody>
-              ${exps.map((x) => `
-                <tr><td>${esc(x.exp_date)}</td><td>${esc(x.voucher_seq)}</td><td>${esc(x.description)}</td><td class="num">${fmt(x.total_egp)}</td></tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card">
-        <h3 style="font-size:14px;margin-bottom:8px;">🗄️ Ingested Google Drive Workbooks Catalog (${etl.length})</h3>
-        <div class="table-wrap" style="max-height:280px;">
-          <table>
-            <thead><tr><th>Workbook</th><th>Category</th><th>Rows</th><th>Status</th></tr></thead>
-            <tbody>
-              ${etl.map((w) => `
-                <tr>
-                  <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;">${esc(w.rel_path)}</td>
-                  <td>${esc(w.category)}</td>
-                  <td class="num">${fmt(w.rows_ingested)}</td>
-                  <td><span class="pill" style="${w.status.includes('RESTRICTED') ? 'color:#fcd34d;border-color:#f59e0b;' : ''}">${esc(w.status)}</span></td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
+    ${renderAccWorkbookTabsBar(ar, 'top-attached')}
+
+    <div style="margin-top:10px;margin-bottom:10px;">
+      ${activeSheetHtml}
     </div>
+
+    ${renderAccWorkbookTabsBar(ar, '')}
   `;
 }
 
 function renderTreasurySafe(ar) {
-  const ws = STATE.ws || {};
-  const safes = ws.safes || [];
-  const cb = ws.cashbox_recent || [];
+  ensureWorkbookSheetsLoaded();
+  const wb = STATE.workbookData || {};
+  const availMonths = (wb.available_months && wb.available_months.length)
+    ? wb.available_months
+    : ['2026-11', '2026-10', '2026-09', '2026-08', '2026-07', '2026-06', '2026-05'];
+  const activeMo = wb.active_month || STATE.wbMonth || '2026-10';
+  const fx = wb.fx_rates || { USD: 50, EUR: 57, GBP: 65 };
+
   return `
-    <div class="grid grid-3" style="margin-bottom:14px;">
-      ${safes.map((s) => `
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;"><span class="kpi-label">${esc(s.safe_type)}</span><span class="pill">${esc(s.branch_code)}</span></div>
-          <div style="font-size:15px;font-weight:800;margin:6px 0;">${esc(ar ? s.name_ar : s.name_en)}</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;margin-top:8px;">
-            <div>🇪🇬 EGP: <b class="pos">${fmt(s.bal_egp)}</b></div>
-            <div>🇺🇸 USD: <b>$${fmt(s.bal_usd)}</b></div>
-            <div>🇪🇺 EUR: <b>€${fmt(s.bal_eur)}</b></div>
-            <div>🇬🇧 GBP: <b>£${fmt(s.bal_gbp)}</b></div>
-          </div>
-        </div>
-      `).join('')}
-    </div>
-
-    ${hasPerm('safe.record_tx') ? `
-    <div class="card" style="margin-bottom:14px;">
-      <h3 style="font-size:14px;margin-bottom:10px;">➕ ${ar ? 'تسجيل حركة خزينة فورية (توريد / إذن صرف)' : 'Record Live Cashbox Income / Expense Voucher'}</h3>
-      <form onsubmit="submitSafeTx(event)" class="grid grid-kpi" style="align-items:end;">
-        <div><label>Safe</label><select id="txSafe">${safes.map((s) => `<option value="${esc(s.code)}">${esc(s.name_en)}</option>`).join('')}</select></div>
-        <div><label>Type</label><select id="txType"><option value="EXPENSE">Expense Outflow (إذن صرف)</option><option value="INCOME">Cash Inflow (توريد نقدية)</option></select></div>
-        <div><label>Currency</label><select id="txCurr"><option>EGP</option><option>USD</option><option>EUR</option><option>GBP</option></select></div>
-        <div><label>Amount</label><input type="number" step="0.01" id="txAmt" required placeholder="1500"></div>
-        <div><label>Description</label><input type="text" id="txDesc" required placeholder="Marine Park / Fuel / Deposit"></div>
-        <button type="submit" class="btn btn-primary" style="height:36px;justify-content:center;">Save Entry</button>
-      </form>
-    </div>` : ''}
-
-    <div class="card">
-      <h3 style="font-size:14px;margin-bottom:8px;">📋 Daily Multi-Currency Cashbox Ledger (الخزينة)</h3>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Date</th><th>In LE</th><th>In $</th><th>In €</th><th>VISA</th><th>Out LE</th><th>Out $</th><th>Balance LE</th><th>Balance $</th><th>Balance €</th></tr></thead>
-          <tbody>
-            ${cb.map((r) => `
-              <tr>
-                <td>${esc(r.tx_date)}</td>
-                <td class="num pos">${fmt(r.inc_le)}</td><td class="num">${fmt(r.inc_usd)}</td><td class="num">${fmt(r.inc_eur)}</td><td class="num">${fmt(r.inc_visa)}</td>
-                <td class="num neg">${fmt(r.exp_le)}</td><td class="num">${fmt(r.exp_usd)}</td>
-                <td class="num">${fmt(r.bal_le)}</td><td class="num">${fmt(r.bal_usd)}</td><td class="num">${fmt(r.bal_eur)}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
+    <div class="excel-formula-bar" style="border-radius:9px;border-bottom:1px solid rgba(125,211,252,0.26);margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="excel-fx-tag">fx =CASHBOX_SAFE(${esc(activeMo)})</span>
+        <label style="margin:0;font-weight:900;color:var(--text);">📅 ${ar ? 'شيت خزينة شهر:' : 'Cashbox Month:'}</label>
+        <select style="width:auto;padding:5px 10px;font-weight:900;" onchange="reloadWorkbookSheets({month:this.value})">
+          ${availMonths.map((m) => `<option value="${esc(m)}" ${activeMo === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+        </select>
+        <span style="font-size:11.5px;color:var(--muted);font-weight:700;">
+          💱 1$ = <b>${fmt(fx.USD || 50)}</b> LE • 1€ = <b>${fmt(fx.EUR || 57)}</b> LE • 1£ = <b>${fmt(fx.GBP || 65)}</b> LE
+        </span>
       </div>
+      ${hasPerm('gl.view_all_ledgers') ? `
+        <button type="button" class="btn btn-emerald" style="padding:5px 10px;font-size:11.5px;" onclick="openOfficialWorkbookSheet('accounting','daily_rev')">
+          📗 ${ar ? 'فتح باقي شيتات المحاسبة (8 شيتات)' : 'Open Full 8-Sheet Accounting Workbook'}
+        </button>
+      ` : ''}
     </div>
+    ${renderSheetCashbox(ar, wb, true)}
   `;
 }
 
@@ -4003,6 +5321,7 @@ async function submitSafeTx(e) {
     description: document.getElementById('txDesc').value
   });
   if (res.ok) {
+    STATE.workbookData = null;
     showToast('Safe balance & expense ledger updated!');
     await loadUserData();
   }
@@ -4410,9 +5729,23 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
 
 function renderBoatOperationManifest(data, ar) {
   const list = data.executors_manifest || [];
+  const gearList = data.operation_gear_loadout || [];
   if (!list.length) {
     return `<div class="card" style="text-align:center;padding:22px;color:var(--muted);">🛥️ ${ar ? 'لا توجد مراكب أو جهات منفذة في هذا الفلتر.' : 'No boat/executor manifest rows in this filter.'}</div>`;
   }
+  let gTotTanks = 0, gUsed = 0, gFull = 0, gReg = 0, gBcd = 0, gSuit = 0, gMask = 0, gFins = 0, gBelt = 0;
+  gearList.forEach((g) => {
+    gTotTanks += Number(g.tanks_total || 0);
+    gUsed += Number(g.tanks_used || 0);
+    gFull += Number(g.tanks_full || 0);
+    gReg += Number(g.reg || 0);
+    gBcd += Number(g.bcd || 0);
+    gSuit += Number(g.suit || 0);
+    gMask += Number(g.mask || 0);
+    gFins += Number(g.fins || 0);
+    gBelt += Number(g.weight_belt || 0);
+  });
+
   return `
     <div class="card" style="margin-bottom:12px;">
       <h3 style="font-size:14px;margin-bottom:10px;">🛥️ ${ar ? 'شيت التشغيل وتوزيع المراكب والأنشطة (OPERATION Sheet — إجمالي كل مركب ومنفذ)' : 'OPERATION Sheet — Boat & Executor PAX + Activity Breakdown'}</h3>
@@ -4453,6 +5786,70 @@ function renderBoatOperationManifest(data, ar) {
         </table>
       </div>
     </div>
+
+    ${gearList.length ? `
+      <div class="card" style="margin-bottom:12px;border-color:rgba(16,185,129,0.42);">
+        <h3 style="font-size:14px;margin-bottom:8px;color:#6ee7b7;">🤿 ${ar ? 'جدول تحميل التنكات ومعدات الغوص لكل مركب (أسفل شيت OPERTION الأصلي)' : 'OPERTION Bottom Table — Boat Tanks & Dive Equipment Loadout (TANKS / REG / B.C.D / SUIT / O2)'}</h3>
+        <div class="res-sheet-wrap">
+          <table class="res-sheet-table" style="min-width:860px;">
+            <thead>
+              <tr>
+                <th rowspan="2">BOAT (${ar ? 'المركب' : 'Vessel'})</th>
+                <th colspan="3" class="grp-pax">TANKS (${ar ? 'التنكات' : 'Cylinders'})</th>
+                <th rowspan="2" class="grp-act">REG</th>
+                <th rowspan="2" class="grp-act">B.C.D</th>
+                <th rowspan="2" class="grp-act">SUIT</th>
+                <th rowspan="2" class="grp-act">MASK</th>
+                <th rowspan="2" class="grp-act">FINS</th>
+                <th rowspan="2" class="grp-act">WIGHT / BELT</th>
+                <th rowspan="2">O2 KIT</th>
+                <th rowspan="2">FIRST AID (MID)</th>
+              </tr>
+              <tr>
+                <th class="grp-pax">TOTAL</th>
+                <th class="grp-pax">USED</th>
+                <th class="grp-pax">FULL (SPARE)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${gearList.map((g) => `
+                <tr>
+                  <td style="font-weight:900;color:var(--cyan);">⚓ ${esc(g.boat)}</td>
+                  <td class="c-center" style="font-weight:900;">${fmt(g.tanks_total)}</td>
+                  <td class="c-center">${fmt(g.tanks_used)}</td>
+                  <td class="c-center pos">${fmt(g.tanks_full)}</td>
+                  <td class="c-center">${fmt(g.reg)}</td>
+                  <td class="c-center">${fmt(g.bcd)}</td>
+                  <td class="c-center">${fmt(g.suit)}</td>
+                  <td class="c-center">${fmt(g.mask)}</td>
+                  <td class="c-center">${fmt(g.fins)}</td>
+                  <td class="c-center">${fmt(g.weight_belt)}</td>
+                  <td class="c-center">✅ ${fmt(g.o2_kit)}</td>
+                  <td class="c-center">➕ ${fmt(g.first_aid)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>${ar ? 'إجمالي المعدات المحملة' : 'TOTAL GEAR LOADOUT'}</td>
+                <td class="c-center">${fmt(gTotTanks)}</td>
+                <td class="c-center">${fmt(gUsed)}</td>
+                <td class="c-center">${fmt(gFull)}</td>
+                <td class="c-center">${fmt(gReg)}</td>
+                <td class="c-center">${fmt(gBcd)}</td>
+                <td class="c-center">${fmt(gSuit)}</td>
+                <td class="c-center">${fmt(gMask)}</td>
+                <td class="c-center">${fmt(gFins)}</td>
+                <td class="c-center">${fmt(gBelt)}</td>
+                <td class="c-center">${gearList.length}</td>
+                <td class="c-center">${gearList.length}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    ` : ''}
+
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:10px;">
       ${list.map((ex) => `
         <div class="card" style="padding:12px;">
@@ -4507,7 +5904,7 @@ function renderBusTransferManifest(data, ar) {
             ${list.map((v) => `
               <tr>
                 <td class="c-center" style="font-weight:900;color:#fde68a;font-size:13px;">🚌 ${esc(v.pickup_time || '—')}</td>
-                <td style="font-weight:800;color:#fff;">${esc(v.hotel_name || '—')}</td>
+                <td style="font-weight:800;">${esc(v.hotel_name || '—')}</td>
                 <td>${esc(v.room_no || '—')}${v.guest_name && v.guest_name !== v.room_no ? ` · ${esc(v.guest_name)}` : ''}</td>
                 <td style="font-weight:900;color:var(--cyan);">${esc(v.voucher_no)}</td>
                 <td class="c-center"><b>${Number(v.adults || 0)}</b></td>
@@ -4523,6 +5920,177 @@ function renderBusTransferManifest(data, ar) {
           </tbody>
         </table>
       </div>
+    </div>
+  `;
+}
+
+function renderExcursionsReservSheet(data, ar) {
+  const rows = data.excursions_manifest || [];
+  const vendors = data.excursions_vendors || [];
+  let totV = 0, totPax = 0, totRest = 0;
+  vendors.forEach((v) => {
+    totV += Number(v.vouchers || 0);
+    totPax += Number(v.pax || 0);
+    totRest += Number(v.rest_egp || 0);
+  });
+
+  return `
+    <div style="display:grid;grid-template-columns:2.1fr 1fr;gap:12px;align-items:start;" class="grid">
+      <div class="card" style="padding:12px;">
+        <h3 style="font-size:14.5px;margin-bottom:8px;color:#f472b6;">🏜️ ${ar ? 'شيت الرحلات الخارجية والسفاري والغواصة والدولفين (شيت RESERV)' : 'RESERV Sheet — Safari, Cairo, Submarine, Dolphin & Water Excursions'} (${rows.length})</h3>
+        ${rows.length ? `
+          <div class="res-sheet-wrap">
+            <table class="res-sheet-table" style="min-width:820px;">
+              <thead>
+                <tr>
+                  <th>Vou</th>
+                  <th class="grp-pax">Adl</th><th class="grp-pax">CH</th><th class="grp-pax">Inf</th>
+                  <th>Hotel</th><th>Trip (${ar ? 'الرحلة / السفاري' : 'Excursion'})</th>
+                  <th>Room / Guest</th><th>Nat</th><th>Pick Up</th>
+                  <th>Rest</th><th>EXCUTER (${ar ? 'المورد' : 'Vendor'})</th><th>Sales</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map((r) => `
+                  <tr>
+                    <td class="c-center" style="font-weight:900;color:var(--cyan);">${esc(r.voucher_no)}</td>
+                    <td class="c-center"><b>${Number(r.adults || 0)}</b></td>
+                    <td class="c-center">${Number(r.children || 0) || '·'}</td>
+                    <td class="c-center">${Number(r.infants || 0) || '·'}</td>
+                    <td style="font-weight:800;">${esc(r.hotel_name || '—')}</td>
+                    <td><b>${esc(r.trip_name || '—')}</b></td>
+                    <td>${esc(r.room_no || r.guest_name || '—')}</td>
+                    <td class="c-center">${esc(r.nat_short || '—')}</td>
+                    <td class="c-center" style="color:#fde68a;font-weight:800;">${esc(r.pickup_time || '—')}</td>
+                    <td class="c-center ${r.rest_sheet_display === 'PAID' ? 'pos' : 'neg'}"><b>${esc(r.rest_sheet_display || 'PAID')}</b></td>
+                    <td class="c-center" style="font-weight:900;color:#f472b6;">${esc(r.executor_display || '—')}</td>
+                    <td class="c-center">${esc(r.sales_display || '—')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : `<div style="padding:18px;text-align:center;color:var(--muted);">🏜️ ${ar ? 'لا توجد رحلات سفاري أو خارجية في هذا التاريخ — اختر تاريخاً آخر أو (كل التواريخ).' : 'No external excursion/safari bookings in this date filter.'}</div>`}
+      </div>
+
+      <div class="card" style="padding:12px;border-color:rgba(244,114,182,0.45);">
+        <h3 style="font-size:14px;margin-bottom:8px;color:#fbcfe8;">📊 ${ar ? 'ملخص موردي السفاري والخارجي (صندوق شيت RESERV)' : 'Vendor Summary Tally Box (RESERV)'}</h3>
+        <div class="res-sheet-wrap">
+          <table class="res-sheet-table" style="min-width:340px;">
+            <thead>
+              <tr>
+                <th>VENDOR (${ar ? 'المورد' : 'Supplier'})</th>
+                <th>Vou</th>
+                <th class="grp-pax">PAX</th>
+                <th class="grp-bal">Rest (LE)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${vendors.map((v) => `
+                <tr>
+                  <td style="font-weight:900;">${esc(v.vendor)}</td>
+                  <td class="c-center">${v.vouchers || '·'}</td>
+                  <td class="c-center" style="font-weight:900;color:#fde68a;">${v.pax || '·'}</td>
+                  <td class="c-num ${Number(v.rest_egp || 0) > 0.5 ? 'neg' : 'c-zero'}">${Number(v.rest_egp || 0) > 0.5 ? fmt(v.rest_egp) : '·'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>${ar ? 'الإجمالي' : 'TOTAL'}</td>
+                <td class="c-center">${fmt(totV)}</td>
+                <td class="c-center">${fmt(totPax)}</td>
+                <td class="c-num">${fmt(totRest)} LE</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        ${hasPerm('gl.view_all_ledgers', 'bi.view_executive', 'ops.view_manifests') ? `
+          <button type="button" class="btn btn-emerald" style="width:100%;justify-content:center;margin-top:8px;" onclick="STATE.activeTab='suppliers_costs_hub';renderApp();">
+            🏭 ${ar ? 'فتح مصفوفة أسعار وتكلفة الموردين والسفاري' : 'Open Suppliers & Safari Cost Matrix'}
+          </button>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderMarineCrewRosterSheet(data, ar) {
+  const mc = data.marine_crew_roster || {};
+  const cols = [
+    ['DIVE_GUIDE',       '🤿 DIVER (مرشدين غطس)'],
+    ['SNORKEL_GUIDE',    '🏊 SNK (مرشدين سنوركل)'],
+    ['HELPER',           '🛟 HALPER (هلابر مساعدة)'],
+    ['PHOTO_SURFACE',    '📸 مصورين سيرفس'],
+    ['PHOTO_UNDERWATER', '🎥 مصورين اندر ووتر'],
+    ['BOAT_CREW',        '⚓ طاقم المراكب والبحرية']
+  ];
+  const maxLen = Math.max(1, ...cols.map(([k]) => (mc[k] || []).length));
+  const rowIndices = Array.from({ length: maxLen }, (_, i) => i);
+
+  return `
+    <div class="card" style="padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h3 style="font-size:15px;color:#6ee7b7;">🤿 ${ar ? 'شيت الجياد والهلابر والمصورين وطاقم المراكب المعتمد (شيت جياد-هلابر-طقم)' : 'Marine Dive Guides, Snorkel Guides, Helpers, Photographers & Boat Crew Sheet (جياد-هلابر-طقم)'}</h3>
+          <div style="font-size:11.5px;color:var(--muted);">${ar ? 'مطابق تماماً لتبويب (جياد-هلابر-طقم) في شيت الحجوزات مع تشفير أرقام البطاقات وتصاريح CDWS لحماية الخصوصية:' : 'Exact 6-Column Roster matching Tab 5 of the Reservations Workbook (IDs/CDWS numbers strictly masked):'}</div>
+        </div>
+      </div>
+      <div class="res-sheet-wrap">
+        <table class="res-sheet-table" style="min-width:1060px;">
+          <thead>
+            <tr>
+              <th>#</th>
+              ${cols.map(([, title]) => `<th>${esc(title)}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${rowIndices.map((idx) => `
+              <tr>
+                <td class="c-center" style="font-weight:800;color:var(--muted);">${idx + 1}</td>
+                ${cols.map(([k]) => {
+                  const item = (mc[k] || [])[idx];
+                  if (!item) return `<td class="c-zero">·</td>`;
+                  return `
+                    <td>
+                      <div style="font-weight:800;">${esc(item.name_ar)}</div>
+                      <div style="font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;gap:4px;">
+                        ${item.code ? `<span style="font-family:monospace;">${esc(item.code)}</span>` : ''}
+                        ${item.vessel ? `<span style="color:var(--cyan);font-weight:800;">🛥️ ${esc(item.vessel)}</span>` : ''}
+                      </div>
+                    </td>
+                  `;
+                }).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderResWorkbookTabsBar(ar, data, sellerOnlyView, subView, dispMode, positionCls = 'top-attached') {
+  if (sellerOnlyView) return '';
+  const tot = data.sheet_totals || {};
+  const exCnt = (data.executors_manifest || []).length;
+  const trCnt = (data.transfers_manifest || []).length;
+  const excCnt = (data.excursions_manifest || []).length;
+  const tabs = [
+    ['sheet',      '📋', `${ar ? 'RESERVATION (شيت الحجوزات)' : 'RESERVATION Sheet'} (${fmt(tot.active_vouchers || 0)})`, subView === 'sheet' && dispMode !== 'cards'],
+    ['operation',  '🛥️', `${ar ? 'OPERTION (المراكب والتنكات)' : 'OPERTION (Boats & Tanks)'} (${exCnt})`, subView === 'operation'],
+    ['transfer',   '🚌', `${ar ? 'TRANSFIR (كشف الباصات)' : 'TRANSFIR (Bus Pickups)'} (${trCnt})`, subView === 'transfer'],
+    ['excursions', '🏜️', `${ar ? 'RESERV (سفاري وخارجي)' : 'RESERV (Safari & Excursions)'} (${excCnt})`, subView === 'excursions'],
+    ['crew',       '🤿', ar ? 'جياد-هلابر-طقم (الطاقم البحري)' : 'Marine Crew (جياد-هلابر-طقم)', subView === 'crew'],
+    ['cards',      '📱', ar ? 'بطاقات الموبايل' : 'Mobile Cards', subView === 'sheet' && dispMode === 'cards']
+  ];
+  return `
+    <div class="excel-tabs-bar ${positionCls}">
+      ${tabs.map(([id, ico, lbl, isAct]) => `
+        <button type="button" class="excel-sheet-tab ${isAct ? 'active' : ''}" onclick="openOfficialWorkbookSheet('reservations','${id}')">
+          <span>${ico}</span><span>${esc(lbl)}</span>
+        </button>
+      `).join('')}
     </div>
   `;
 }
@@ -4558,6 +6126,21 @@ function renderVouchersOps(ar) {
 
   const waitingConfirm = (ws.vouchers || []).filter((v) => String(v.workflow_status || '') === 'AWAITING_SELLER_CONFIRM').length;
 
+  let activeSheetBody = '';
+  if (subView === 'operation') {
+    activeSheetBody = renderBoatOperationManifest(data, ar);
+  } else if (subView === 'transfer') {
+    activeSheetBody = renderBusTransferManifest(data, ar);
+  } else if (subView === 'excursions') {
+    activeSheetBody = renderExcursionsReservSheet(data, ar);
+  } else if (subView === 'crew') {
+    activeSheetBody = renderMarineCrewRosterSheet(data, ar);
+  } else if (dispMode === 'cards') {
+    activeSheetBody = renderSheetMobileCardsGrid(data.rows || [], ar, canOpsConfirm, canAdjust);
+  } else {
+    activeSheetBody = renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust);
+  }
+
   return `
     ${sellerOnlyView ? `
       <div class="grid grid-3" style="margin-bottom:10px;">
@@ -4590,7 +6173,7 @@ function renderVouchersOps(ar) {
       <button type="button" class="res-horizon-card ${hz === 'day_sheet' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.active_date || past.latest_date || data.ref_today || '')}', page:1})">
         <div style="font-size:11.5px;font-weight:900;color:#f472b6;">📋 ${ar ? 'شيت الحجوزات ليوم محدد' : 'Daily Reservation Sheet'}</div>
         <div style="font-size:18px;font-weight:900;">${esc(data.active_date || past.latest_date || data.ref_today || '—')} ${data.active_weekday_ar ? `<span style="font-size:12px;color:#fbcfe8;">(${esc(data.active_weekday_ar)})</span>` : ''}</div>
-        <div style="font-size:11px;color:#fbcfe8;">${ar ? 'نفس تصميم شيت الإكسيل اليومي' : 'Exact Excel Daily Sheet Layout'}</div>
+        <div style="font-size:11px;color:#fbcfe8;">${ar ? 'نفس تصميم شيت الإكسيل اليومي (5 شيتات)' : 'Exact 5-Tab Excel Daily Workbook'}</div>
       </button>
     </div>
 
@@ -4621,10 +6204,11 @@ function renderVouchersOps(ar) {
       </div>
     ` : ''}
 
-    <!-- Date Navigator, Recent Operating Dates Strip & Sheet Mode Toolbar -->
-    <div class="card" style="margin-bottom:12px;padding:12px;">
+    <!-- Date Navigator, Recent Operating Dates Strip & Sheet Filters -->
+    <div class="card" style="margin-bottom:10px;padding:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          ${!sellerOnlyView ? `<span class="excel-fx-tag">fx =RESERVATION_SHEET(${esc(data.active_date || hz)})</span>` : ''}
           ${data.prev_active_date ? `<button type="button" class="btn" style="padding:6px 10px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.prev_active_date)}', page:1})">◀ ${ar ? 'اليوم السابق' : 'Prev Day'} (${esc(data.prev_active_date.slice(5))})</button>` : ''}
           <input type="date" value="${esc(data.active_date || '')}" style="width:auto;padding:6px 10px;font-weight:800;" onchange="if(this.value)reloadReservationsSheet({horizon:'day_sheet', date:this.value, page:1})">
           ${data.next_active_date ? `<button type="button" class="btn" style="padding:6px 10px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.next_active_date)}', page:1})">${ar ? 'اليوم التالي' : 'Next Day'} (${esc(data.next_active_date.slice(5))}) ▶</button>` : ''}
@@ -4632,10 +6216,9 @@ function renderVouchersOps(ar) {
         </div>
 
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn ${subView === 'sheet' && dispMode === 'table' ? 'btn-primary' : ''}" onclick="STATE.resSubView='sheet';STATE.resDisplayMode='table';renderApp();">📋 ${ar ? 'شيت الحجوزات (RESERVATION)' : 'RESERVATION Sheet'}</button>
-          <button type="button" class="btn ${subView === 'operation' ? 'btn-primary' : ''}" onclick="STATE.resSubView='operation';renderApp();">🛥️ ${ar ? 'المراكب والأنشطة (OPERATION)' : 'OPERATION (Boats)'}</button>
-          <button type="button" class="btn ${subView === 'transfer' ? 'btn-primary' : ''}" onclick="STATE.resSubView='transfer';renderApp();">🚌 ${ar ? 'الباصات (TRANSFER)' : 'TRANSFER (Pickups)'}</button>
-          <button type="button" class="btn ${subView === 'sheet' && dispMode === 'cards' ? 'btn-amber' : ''}" onclick="STATE.resSubView='sheet';STATE.resDisplayMode=(STATE.resDisplayMode==='cards'?'table':'cards');renderApp();">📱 ${ar ? 'بطاقات الموبايل' : 'Mobile Cards'}</button>
+          ${sellerOnlyView ? `
+            <button type="button" class="btn ${dispMode === 'cards' ? 'btn-amber' : ''}" onclick="STATE.resSubView='sheet';STATE.resDisplayMode=(STATE.resDisplayMode==='cards'?'table':'cards');renderApp();">📱 ${ar ? 'بطاقات / جدول' : 'Cards / Sheet'}</button>
+          ` : ''}
           <button type="button" class="btn btn-emerald" onclick="exportCurrentResSheetCsv()">⬇️ ${ar ? 'تصدير الشيت Excel/CSV' : 'Export Sheet CSV'}</button>
           ${hasPerm('sales.create_voucher') ? `<button type="button" class="btn btn-primary" onclick="STATE.activeTab='${sellerOnlyView ? 'seller_pitch' : 'new_voucher'}';renderApp();">➕ ${ar ? 'حجز جديد' : 'New Booking'}</button>` : ''}
         </div>
@@ -4683,7 +6266,7 @@ function renderVouchersOps(ar) {
 
       <!-- Live Sheet Totals Strip matching Excel Top Summary -->
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:8px 11px;border-radius:10px;background:rgba(4,16,30,0.72);border:1px solid rgba(125,211,252,0.18);font-size:12px;">
-        <div>
+        <div style="color:#f8fafc;">
           🎫 <b>${fmt(tot.active_vouchers)}</b> ${ar ? 'حجز نشط' : 'Active Vouchers'}
           ${Number(tot.cancelled_vouchers || 0) > 0 ? `<span style="color:#fca5a5;"> • ❌ ${fmt(tot.cancelled_vouchers)} ${ar ? 'ملغي' : 'Cancelled'}</span>` : ''}
         </div>
@@ -4693,21 +6276,21 @@ function renderVouchersOps(ar) {
         <div style="color:#6ee7b7;font-weight:800;">
           🤿 Snk: <b>${fmt(tot.snk)}</b> | 1-Intro: <b>${fmt(tot.intro1)}</b> | 2-Intro: <b>${fmt(tot.intro2)}</b> | Diver: <b>${fmt(tot.diver)}</b>
         </div>
-        <div>
-          ✅ ${ar ? 'مؤكد بالخزينة:' : 'Verified Safe:'} <b class="pos">${fmt(tot.verified_paid_egp ?? tot.paid_egp)} LE</b>
+        <div style="color:#f8fafc;">
+          ✅ ${ar ? 'مؤكد بالخزينة:' : 'Verified Safe:'} <b style="color:#34d399;">${fmt(tot.verified_paid_egp ?? tot.paid_egp)} LE</b>
           ${Number(tot.unverified_deposit_egp || 0) > 0.5 ? ` • <span style="color:#fbbf24;font-weight:900;">⚠️ ${ar ? 'عربون بدون إيصال:' : 'Unverified:'} ${fmt(tot.unverified_deposit_egp)} LE</span>` : ''}
-          • Rest: <b class="${Number(tot.rest_egp || 0) > 0.5 ? 'neg' : 'pos'}">${fmt(tot.rest_egp)} LE</b>
+          • Rest: <b style="color:${Number(tot.rest_egp || 0) > 0.5 ? '#fda4af' : '#34d399'};">${fmt(tot.rest_egp)} LE</b>
         </div>
       </div>
     </div>
 
-    ${subView === 'operation'
-      ? renderBoatOperationManifest(data, ar)
-      : (subView === 'transfer'
-        ? renderBusTransferManifest(data, ar)
-        : (dispMode === 'cards'
-          ? renderSheetMobileCardsGrid(data.rows || [], ar, canOpsConfirm, canAdjust)
-          : renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust)))}
+    ${renderResWorkbookTabsBar(ar, data, sellerOnlyView, subView, dispMode, 'top-attached')}
+
+    <div style="margin-top:8px;margin-bottom:8px;">
+      ${activeSheetBody}
+    </div>
+
+    ${renderResWorkbookTabsBar(ar, data, sellerOnlyView, subView, dispMode, '')}
 
     ${Number(data.total_pages || 1) > 1 ? `
       <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px;">
@@ -4723,11 +6306,12 @@ let CURRENT_VERIFY_DEP_VOUCHER = null;
 function openVerifyDepositModal(id) {
   const sheetList = (STATE.resSheetData && STATE.resSheetData.rows) || [];
   const wsList = (STATE.ws && STATE.ws.vouchers) || [];
-  const onlList = (STATE.onlineHub && STATE.onlineHub.confirmed_sales) || [];
-  const v = [...sheetList, ...wsList, ...onlList].find((x) => Number(x.id) === Number(id));
+  const onlList = (STATE.onlineSalesHub && STATE.onlineSalesHub.confirmed_sales) || (STATE.onlineHub && STATE.onlineHub.confirmed_sales) || [];
+  const wbPendList = (STATE.workbookData && STATE.workbookData.cashbox_sheet && STATE.workbookData.cashbox_sheet.unverified_deposits && STATE.workbookData.cashbox_sheet.unverified_deposits.pending_rows) || [];
+  const v = [...sheetList, ...wbPendList, ...wsList, ...onlList].find((x) => Number(x.id) === Number(id));
   if (!v) return;
   CURRENT_VERIFY_DEP_VOUCHER = v;
-  const claimedEgp = Math.round(Number(v.deposit_claimed_egp || v.paid_egp_equiv || v.deposit_egp_equiv || 0));
+  const claimedEgp = Math.round(Number(v.deposit_claimed_egp || v.claimed_egp || v.paid_egp_equiv || v.deposit_egp_equiv || 0));
   document.getElementById('depVerVid').value = String(v.id);
   document.getElementById('depVerDecision').value = 'VERIFY_SAFE';
   document.getElementById('depVerAmount').value = String(claimedEgp > 0 ? claimedEgp : Number(v.gross_amount_egp || 0));
@@ -4782,6 +6366,7 @@ async function submitVerifyDepositForm(e) {
     return;
   }
   document.getElementById('depositVerifyModal').style.display = 'none';
+  STATE.workbookData = null;
   if (res.decision === 'REJECT_TO_REST') {
     showToast(`⚠️ Deposit on ${res.voucher_no} marked NOT received — ${fmt(res.new_rest_egp)} EGP moved back to Rest!`);
   } else {
