@@ -3421,7 +3421,7 @@ if ($action === 'export_reservations_sheet_csv') {
         exit;
     }
     $qExport = $_GET;
-    $qExport['per_page'] = 500;
+    $qExport['per_page'] = 2000;
     $qExport['page']     = 1;
     $payload = sc_erp_build_reservations_sheet_hub($pdo, $ctx['user'], $ctx['perms'], $qExport);
     $csvSafe = static function ($val): string {

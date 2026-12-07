@@ -5476,6 +5476,17 @@ function sc_erp_admin_query_vouchers(PDO $pdo, array $q): array
 
     $where  = ['1=1'];
     $params = [];
+    $hasExplicitMonth = ($month !== '' && $month !== 'ALL' && preg_match('/^\d{4}-\d{2}$/', $month));
+    $curMonthIso      = substr($refToday, 0, 7);
+
+    if ($hasExplicitMonth && (
+        $horizon === 'month_sheet'
+        || ($horizon === 'current' && $month !== $curMonthIso)
+        || ($horizon === 'future' && $month < $curMonthIso)
+        || ($horizon === 'past' && $month > $curMonthIso)
+    )) {
+        $horizon = 'month_sheet';
+    }
 
     if ($horizon === 'current') {
         $where[]  = 'trip_date = ?';
@@ -5491,14 +5502,15 @@ function sc_erp_admin_query_vouchers(PDO $pdo, array $q): array
         $params[] = $reqDate;
     }
 
-    if ($horizon !== 'current' && $horizon !== 'day_sheet' && $month !== '' && $month !== 'ALL' && preg_match('/^\d{4}-\d{2}$/', $month)) {
-        $where[]  = 'period_month = ?';
+    if ($horizon !== 'current' && $horizon !== 'day_sheet' && $hasExplicitMonth) {
+        $where[]  = '(period_month = ? OR SUBSTR(trip_date, 1, 7) = ?)';
+        $params[] = $month;
         $params[] = $month;
     }
     $unverSqlCond = "(source_file IN ('LIVE_MOBILE_APP','LIVE_WEBSITE_FORM','LIVE_ONLINE_HUB','SELLER_SHARE_LINK') AND booking_state = 'EXECUTED' AND (deposit_egp_equiv > 0.5 OR desk_paid_egp > 0.5 OR (actual_paid_total_egp > 0.5 AND rest_egp_equiv <= 0.5)) AND deposit_verification_status != 'VERIFIED_SAFE' AND deposit_receipt_no = '')";
 
     if ($search === '') {
-        $where[] = "NOT (booking_state = 'EXECUTED' AND total_pax = 0 AND adults = 0 AND children = 0 AND infants = 0 AND estimated_revenue_egp <= 0 AND rest_egp_equiv <= 0 AND desk_paid_egp <= 0 AND deposit_egp_equiv <= 0)";
+        $where[] = "NOT (booking_state = 'EXECUTED' AND total_pax = 0 AND adults = 0 AND children = 0 AND infants = 0 AND estimated_revenue_egp <= 0 AND rest_egp_equiv <= 0 AND desk_paid_egp <= 0 AND deposit_egp_equiv <= 0 AND TRIM(COALESCE(trip_name, '')) = '' AND TRIM(COALESCE(hotel_name, '')) = '')";
     }
 
     if ($state === 'EXECUTED') {
@@ -6628,17 +6640,62 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
         ];
     }
 
-    // Available months
-    $moSt = $pdo->prepare("SELECT DISTINCT period_month FROM reservations_fact WHERE {$scopeSql} AND period_month != '' ORDER BY period_month DESC");
+    // Available months with full trip & operating-day counts (so November 2026 shows all 1,073+ trips & 28+ days!)
+    $moSt = $pdo->prepare(
+        "SELECT period_month,
+                COUNT(*) AS rows_cnt,
+                COUNT(DISTINCT trip_date) AS days_cnt,
+                COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN total_pax ELSE 0 END), 0) AS pax_cnt
+         FROM reservations_fact
+         WHERE {$scopeSql} AND period_month != ''
+           AND NOT (booking_state = 'EXECUTED' AND total_pax = 0 AND adults = 0 AND children = 0 AND infants = 0 AND estimated_revenue_egp <= 0 AND rest_egp_equiv <= 0 AND desk_paid_egp <= 0 AND deposit_egp_equiv <= 0 AND TRIM(COALESCE(trip_name, '')) = '' AND TRIM(COALESCE(hotel_name, '')) = '')
+         GROUP BY period_month
+         ORDER BY period_month DESC"
+    );
     $moSt->execute($scopeParams);
-    $availMonths = array_column($moSt->fetchAll(), 'period_month');
+    $availMonthsSummary = [];
+    $availMonths        = [];
+    $latestFullSheetMonth = '';
+    foreach ($moSt->fetchAll() as $mr) {
+        $mCode = (string) $mr['period_month'];
+        $rCnt  = (int) $mr['rows_cnt'];
+        $availMonths[] = $mCode;
+        $availMonthsSummary[] = [
+            'month'      => $mCode,
+            'rows_count' => $rCnt,
+            'days_count' => (int) $mr['days_cnt'],
+            'pax_count'  => (int) $mr['pax_cnt'],
+        ];
+        if ($latestFullSheetMonth === '' && $rCnt >= 30) {
+            $latestFullSheetMonth = $mCode;
+        }
+    }
+    if ($latestFullSheetMonth === '' && !empty($availMonths)) {
+        $latestFullSheetMonth = (string) $availMonths[0];
+    }
 
-    // Determine requested horizon (`day_sheet` | `current` | `future` | `past` | `all`)
+    $monthFilter      = strtoupper(trim((string) ($q['month'] ?? 'ALL')));
+    $hasExplicitMonth = ($monthFilter !== '' && $monthFilter !== 'ALL' && preg_match('/^\d{4}-\d{2}$/', $monthFilter));
+    $curMonthIso      = substr($refToday, 0, 7);
+
+    // Determine requested horizon (`day_sheet` | `month_sheet` | `current` | `future` | `past` | `all`)
     $reqHorizon = strtolower(trim((string) ($q['horizon'] ?? 'auto')));
     $reqDate    = trim((string) ($q['date'] ?? ''));
     if ($reqHorizon === 'auto' || $reqHorizon === '') {
         if ($reqDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $reqDate)) {
             $horizon = 'day_sheet';
+        } elseif ($hasExplicitMonth) {
+            $horizon = 'month_sheet';
+            $reqDate = '';
+        } elseif ($curVouchers >= 3) {
+            $horizon = 'current';
+            $reqDate = $refToday;
+        } elseif ($latestFullSheetMonth !== '') {
+            // When today has 0 trips (or only 1 isolated online lead), open the complete latest Month Reservation Sheet (e.g. November 2026 all-month sheet!)
+            $horizon          = 'month_sheet';
+            $monthFilter      = $latestFullSheetMonth;
+            $hasExplicitMonth = true;
+            $reqDate          = '';
         } elseif ($curVouchers > 0) {
             $horizon = 'current';
             $reqDate = $refToday;
@@ -6649,7 +6706,22 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
             $reqDate = $lastPastDate !== '' ? $lastPastDate : $refToday;
         }
     } else {
-        $horizon = in_array($reqHorizon, ['day_sheet', 'current', 'future', 'past', 'all'], true) ? $reqHorizon : 'day_sheet';
+        $horizon = in_array($reqHorizon, ['day_sheet', 'month_sheet', 'current', 'future', 'past', 'all'], true) ? $reqHorizon : 'day_sheet';
+        if ($horizon === 'month_sheet' && !$hasExplicitMonth) {
+            $monthFilter = ($reqDate !== '' && preg_match('/^\d{4}-\d{2}/', $reqDate))
+                ? substr($reqDate, 0, 7)
+                : ($latestFullSheetMonth !== '' ? $latestFullSheetMonth : ($availMonths[0] ?? $curMonthIso));
+            $hasExplicitMonth = ($monthFilter !== '' && preg_match('/^\d{4}-\d{2}$/', $monthFilter));
+            $reqDate = '';
+        } elseif ($hasExplicitMonth && (
+            ($horizon === 'current' && $monthFilter !== $curMonthIso)
+            || ($horizon === 'future' && $monthFilter < $curMonthIso)
+            || ($horizon === 'past' && $monthFilter > $curMonthIso)
+        )) {
+            // Prevent impossible intersections like `future` (`trip_date > 2026-12-07`) + `month=2026-11` returning 0 trips!
+            $horizon = 'month_sheet';
+            $reqDate = '';
+        }
     }
 
     if ($horizon === 'day_sheet' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $reqDate))) {
@@ -6657,6 +6729,41 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
     }
     if ($horizon === 'current') {
         $reqDate = $refToday;
+    }
+
+    $activeMonth = $hasExplicitMonth
+        ? $monthFilter
+        : (($reqDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $reqDate))
+            ? substr($reqDate, 0, 7)
+            : ($latestFullSheetMonth !== '' ? $latestFullSheetMonth : ($availMonths[0] ?? $curMonthIso)));
+
+    // Complete Day-by-Day Strip (`01` .. `31`) for `$activeMonth` so ALL days of November/October appear as 1-tap Excel Day Tabs!
+    $monthDaysStrip = [];
+    if ($activeMonth !== '' && preg_match('/^\d{4}-\d{2}$/', $activeMonth)) {
+        $mdSt = $pdo->prepare(
+            "SELECT trip_date,
+                    COUNT(*) AS rows_cnt,
+                    COALESCE(SUM(CASE WHEN booking_state = 'EXECUTED' THEN total_pax ELSE 0 END), 0) AS pax_cnt
+             FROM reservations_fact
+             WHERE {$scopeSql}
+               AND (period_month = ? OR SUBSTR(trip_date, 1, 7) = ?)
+               AND trip_date != ''
+               AND NOT (booking_state = 'EXECUTED' AND total_pax = 0 AND adults = 0 AND children = 0 AND infants = 0 AND estimated_revenue_egp <= 0 AND rest_egp_equiv <= 0 AND desk_paid_egp <= 0 AND deposit_egp_equiv <= 0 AND TRIM(COALESCE(trip_name, '')) = '' AND TRIM(COALESCE(hotel_name, '')) = '')
+             GROUP BY trip_date
+             ORDER BY trip_date ASC"
+        );
+        $mdSt->execute(array_merge($scopeParams, [$activeMonth, $activeMonth]));
+        foreach ($mdSt->fetchAll() as $mdr) {
+            $dIso = (string) $mdr['trip_date'];
+            $monthDaysStrip[] = [
+                'date'        => $dIso,
+                'day_num'     => substr($dIso, 8, 2),
+                'weekday_ar'  => sc_erp_arabic_weekday($dIso),
+                'rows_count'  => (int) $mdr['rows_cnt'],
+                'pax_count'   => (int) $mdr['pax_cnt'],
+                'time_bucket' => $dIso < $refToday ? 'PAST' : ($dIso > $refToday ? 'FUTURE' : 'CURRENT'),
+            ];
+        }
     }
 
     // Prev / Next active date navigation for Daily Sheet mode
@@ -6676,7 +6783,6 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
     $where  = [$scopeSql];
     $params = $scopeParams;
 
-    $monthFilter    = strtoupper(trim((string) ($q['month'] ?? 'ALL')));
     $stateFilter    = strtoupper(trim((string) ($q['state'] ?? 'ALL')));
     $executorFilter = trim((string) ($q['executor'] ?? 'ALL'));
     $sellerFilter   = trim((string) ($q['seller'] ?? 'ALL'));
@@ -6693,14 +6799,16 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
         $params[] = $refToday;
     }
 
-    if ($horizon !== 'day_sheet' && $horizon !== 'current' && $monthFilter !== '' && $monthFilter !== 'ALL' && preg_match('/^\d{4}-\d{2}$/', $monthFilter)) {
-        $where[]  = 'period_month = ?';
+    if ($horizon !== 'day_sheet' && $horizon !== 'current' && $hasExplicitMonth) {
+        $where[]  = '(period_month = ? OR SUBSTR(trip_date, 1, 7) = ?)';
+        $params[] = $monthFilter;
         $params[] = $monthFilter;
     }
     $unverCond = "(source_file IN ('LIVE_MOBILE_APP','LIVE_WEBSITE_FORM','LIVE_ONLINE_HUB','SELLER_SHARE_LINK') AND booking_state = 'EXECUTED' AND (deposit_egp_equiv > 0.5 OR desk_paid_egp > 0.5 OR (actual_paid_total_egp > 0.5 AND rest_egp_equiv <= 0.5)) AND deposit_verification_status != 'VERIFIED_SAFE' AND deposit_receipt_no = '')";
 
     if ($searchQ === '') {
-        $where[] = "NOT (booking_state = 'EXECUTED' AND total_pax = 0 AND adults = 0 AND children = 0 AND infants = 0 AND estimated_revenue_egp <= 0 AND rest_egp_equiv <= 0 AND desk_paid_egp <= 0 AND deposit_egp_equiv <= 0)";
+        // Only exclude completely blank placeholder rows — preserve pre-scheduled B2B rows like `OS-ODEON | WHITE ISLAND SEA FOOD`!
+        $where[] = "NOT (booking_state = 'EXECUTED' AND total_pax = 0 AND adults = 0 AND children = 0 AND infants = 0 AND estimated_revenue_egp <= 0 AND rest_egp_equiv <= 0 AND desk_paid_egp <= 0 AND deposit_egp_equiv <= 0 AND TRIM(COALESCE(trip_name, '')) = '' AND TRIM(COALESCE(hotel_name, '')) = '')";
     }
 
     if ($stateFilter === 'EXECUTED') {
@@ -6734,7 +6842,13 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
 
     $wSql = implode(' AND ', $where);
     $page = max(1, (int) ($q['page'] ?? 1));
-    $perPage = ($horizon === 'day_sheet' || $horizon === 'current') ? 250 : max(30, min(150, (int) ($q['per_page'] ?? 80)));
+    if ($horizon === 'month_sheet' || ($hasExplicitMonth && !isset($q['per_page']))) {
+        $perPage = max(250, min(2000, (int) ($q['per_page'] ?? 2000)));
+    } elseif ($horizon === 'day_sheet' || $horizon === 'current') {
+        $perPage = max(250, min(2000, (int) ($q['per_page'] ?? 300)));
+    } else {
+        $perPage = max(30, min(2000, (int) ($q['per_page'] ?? 120)));
+    }
     $offset  = ($page - 1) * $perPage;
 
     // Totals across ALL matching rows in this filter/horizon (separating Verified Safe Paid vs Unverified Claimed Deposits!)
@@ -6779,8 +6893,11 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
 
     $orderBy = match ($horizon) {
         'future' => 'trip_date ASC, pickup_time ASC, id ASC',
+        'month_sheet' => 'trip_date ASC, id ASC',
         'day_sheet', 'current' => 'id ASC',
-        default => "CASE WHEN source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK' THEN 0 ELSE 1 END, trip_date DESC, id DESC",
+        default => $hasExplicitMonth
+            ? 'trip_date ASC, id ASC'
+            : "CASE WHEN source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK' THEN 0 ELSE 1 END, trip_date DESC, id DESC",
     };
 
     $rowsSt = $pdo->prepare("SELECT * FROM reservations_fact WHERE {$wSql} ORDER BY {$orderBy} LIMIT {$perPage} OFFSET {$offset}");
@@ -6789,6 +6906,7 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
 
     $formattedRows = [];
     $sectionsMap   = [];
+    $daysMap       = [];
     $executorsMap  = [];
     $sectionFilter = strtoupper(trim((string) ($q['section'] ?? 'ALL')));
 
@@ -6798,6 +6916,41 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
             continue;
         }
         $formattedRows[] = $fr;
+
+        $dKey = (string) ($fr['trip_date'] ?? '—');
+        if (!isset($daysMap[$dKey])) {
+            $daysMap[$dKey] = [
+                'date'         => $dKey,
+                'weekday_ar'   => (string) ($fr['weekday_ar'] ?? ''),
+                'active_count' => 0,
+                'cancel_count' => 0,
+                'adl'          => 0,
+                'ch'           => 0,
+                'inf'          => 0,
+                'total_pax'    => 0,
+                'snk'          => 0,
+                'intro1'       => 0,
+                'intro2'       => 0,
+                'diver'        => 0,
+                'rest_egp'     => 0.0,
+                'rows'         => [],
+            ];
+        }
+        $daysMap[$dKey]['rows'][] = $fr;
+        if ($fr['row_style'] === 'CANCELLED') {
+            $daysMap[$dKey]['cancel_count']++;
+        } else {
+            $daysMap[$dKey]['active_count']++;
+            $daysMap[$dKey]['adl']       += (int) $fr['adults'];
+            $daysMap[$dKey]['ch']        += (int) $fr['children'];
+            $daysMap[$dKey]['inf']       += (int) $fr['infants'];
+            $daysMap[$dKey]['total_pax'] += (int) $fr['total_pax'];
+            $daysMap[$dKey]['snk']       += (int) $fr['snork_pax'];
+            $daysMap[$dKey]['intro1']    += (int) $fr['intro1_pax'];
+            $daysMap[$dKey]['intro2']    += (int) $fr['intro2_pax'];
+            $daysMap[$dKey]['diver']     += (int) $fr['dives_pax'];
+            $daysMap[$dKey]['rest_egp']  = round($daysMap[$dKey]['rest_egp'] + (float) $fr['rest_egp_equiv'], 2);
+        }
 
         $sKey = $fr['sheet_section_key'];
         if (!isset($sectionsMap[$sKey])) {
@@ -7018,6 +7171,8 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
         'ok'                       => true,
         'ref_today'                => $refToday,
         'horizon'                  => $horizon,
+        'active_month'             => $activeMonth,
+        'latest_full_sheet_month'  => $latestFullSheetMonth,
         'active_date'              => $reqDate,
         'active_weekday_ar'        => $reqDate !== '' ? sc_erp_arabic_weekday($reqDate) : '',
         'prev_active_date'         => $prevActiveDate,
@@ -7060,10 +7215,13 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
         ],
         'sheet_totals'             => $sheetTotals,
         'recent_dates'             => $recentDates,
+        'month_days_strip'         => $monthDaysStrip,
         'available_months'         => $availMonths,
+        'available_months_summary' => $availMonthsSummary,
         'available_executors'      => $availExecutors,
         'rows'                     => $formattedRows,
         'sections_grouped'         => $sectionsGrouped,
+        'days_grouped'             => array_values($daysMap),
         'executors_manifest'       => $executorsList,
         'operation_gear_loadout'   => $operationGearLoadout,
         'transfers_manifest'       => $transfersList,

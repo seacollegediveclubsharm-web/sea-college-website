@@ -541,7 +541,7 @@ $csrf = csrf_token();
     <div>
       <div class="brand-overline">
         <span>⚓ PADI 5★ DIVE RESORT • CDWS SHARM EL SHEIKH</span>
-        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">📗 SHEETS v3.12 LIVE</span>
+        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">📗 SHEETS v3.13 LIVE</span>
       </div>
       <h1 id="appTitle">SEA COLLEGE DIVE CLUB — Reservations &amp; Accounting Sheets</h1>
       <p id="appSub">RESERVATION • OPERTION • TRANSFIR • الخزينة • اجمالى الايراد • ACC P&amp;L</p>
@@ -2387,11 +2387,11 @@ async function loadUserData() {
   // Land each office department directly on their familiar daily Excel sheet workbook!
   if (!STATE.activeTab && STATE.user) {
     const rc = String(STATE.user.role_code || '').toUpperCase();
-    if ((rc === 'ACCOUNTANT' || rc === 'CFO') && hasPerm('gl.view_all_ledgers')) {
+    if ((rc === 'CHIEF_ACCOUNTANT' || rc === 'ACCOUNTANT' || rc === 'CFO') && hasPerm('gl.view_all_ledgers')) {
       STATE.activeTab = 'accounting_gl';
     } else if (rc === 'CASHIER_TREASURY' && hasPerm('safe.view_balances')) {
       STATE.activeTab = 'treasury_safe';
-    } else if ((rc === 'OPERATIONS_MANAGER' || rc === 'JETTY_DISPATCH' || rc === 'BOAT_CAPTAIN_CREW') && hasPerm('ops.view_manifests', 'jetty.scan_boarding_collect_rest', 'crew.view_own_manifest')) {
+    } else if ((rc === 'OPERATIONS_MANAGER' || rc === 'JETTY_SUPERVISOR' || rc === 'JETTY_DISPATCH' || rc === 'BOAT_CAPTAIN_CREW' || rc === 'DIVE_INSTRUCTOR') && hasPerm('ops.view_manifests', 'jetty.scan_boarding_collect_rest', 'crew.view_own_manifest')) {
       STATE.activeTab = 'vouchers_ops';
     }
   }
@@ -2446,7 +2446,8 @@ async function loadUserData() {
     if (r && r.ok) {
       STATE.resSheetData = r;
       if (r.horizon) STATE.resHorizon = r.horizon;
-      if (r.active_date) STATE.resDate = r.active_date;
+      if (r.active_date !== undefined) STATE.resDate = r.active_date || '';
+      if (r.active_month && r.horizon === 'month_sheet') STATE.resMonth = r.active_month;
     }
   }));
   await Promise.all(jobs);
@@ -3706,7 +3707,10 @@ function renderOwnerTripsTimelineWidget(ar) {
           <div style="font-size:14.5px;font-weight:900;color:var(--cyan);">📋 ${ar ? 'متابعة الرحلات للملاك (الحالية • القادمة • السابقة) وشيت الحجوزات اليومي' : 'Owner Trips Timeline (Current • Future • Past) & Official Daily Reservation Sheet'}</div>
           <div style="font-size:11.5px;color:var(--muted);">${ar ? 'اضغط على أي بطاقة لفتح شيت الحجوزات الكامل (Vou • PAX • Hotel • Trip • Room • Nat • Pick Up • Activity • Rest • EXCUTER • Sales • NOTS)' : 'Tap any card to open the exact 17-column Sea College Reservation, Boat Operation & Bus Transfer Sheet'}</div>
         </div>
-        <button type="button" class="btn btn-primary" onclick="jumpToReservationsHorizon('day_sheet', '${esc(lastSheetDt)}')">📋 ${ar ? 'افتح شيت الحجوزات اليومي' : 'Open Daily Reservation Sheet'}</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-emerald" onclick="openFullMonthReservationSheet('2026-11')">📗 ${ar ? 'شيت شهر نوفمبر 2026 بالكامل' : 'November 2026 Full Month Sheet'}</button>
+          <button type="button" class="btn btn-primary" onclick="jumpToReservationsHorizon('day_sheet', '${esc(lastSheetDt)}')">📋 ${ar ? 'افتح شيت الحجوزات اليومي' : 'Open Daily Reservation Sheet'}</button>
+        </div>
       </div>
       <div class="res-horizon-grid" style="margin-bottom:0;">
         <button type="button" class="res-horizon-card" onclick="jumpToReservationsHorizon('current', '${esc(cur.date || '')}')">
@@ -3724,10 +3728,10 @@ function renderOwnerTripsTimelineWidget(ar) {
           <div style="font-size:21px;font-weight:900;">${fmt(past.vouchers_count)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(past.total_pax)} PAX</span></div>
           <div style="font-size:11px;color:#fde68a;">${ar ? 'إجمالي الإيراد:' : 'Executed Rev:'} <b>${fmt(past.rev_egp)} EGP</b></div>
         </button>
-        <button type="button" class="res-horizon-card" onclick="jumpToReservationsHorizon('day_sheet', '${esc(lastSheetDt)}')">
-          <div style="font-size:11.5px;font-weight:900;color:#f472b6;">📅 ${ar ? 'آخر شيت يومي معتمد' : 'Latest Daily Sheet'}</div>
-          <div style="font-size:19px;font-weight:900;">${esc(lastSheetDt || '—')}</div>
-          <div style="font-size:11px;color:#fbcfe8;">${ar ? 'عرض الشيت + المراكب + الباصات' : 'RESERVATION • OPERATION • TRANSFER'}</div>
+        <button type="button" class="res-horizon-card" onclick="openFullMonthReservationSheet('2026-11')">
+          <div style="font-size:11.5px;font-weight:900;color:#6ee7b7;">📗 ${ar ? 'شيت شهر نوفمبر 2026 بالكامل' : 'November 2026 Full Month Sheet'}</div>
+          <div style="font-size:19px;font-weight:900;">2026-11 (1 → 30)</div>
+          <div style="font-size:11px;color:#a7f3d0;">${ar ? 'كل رحلات شهر نوفمبر يومياً + المراكب والباصات' : 'All November Trips • Boats • Transfers'}</div>
         </button>
       </div>
     </div>
@@ -3753,6 +3757,7 @@ function renderOwnerQuickSheetsLauncher(ar) {
           </div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-amber" style="padding:5px 10px;font-size:11.5px;font-weight:900;" onclick="openFullMonthReservationSheet('2026-11')">📅 ${ar ? 'شيت حجوزات نوفمبر 2026 بالكامل' : 'Nov 2026 All-Month Sheet'}</button>
           <button type="button" class="btn btn-emerald" style="padding:5px 10px;font-size:11.5px;" onclick="openOfficialWorkbookSheet('reservations','sheet')">📋 ${ar ? 'دفتر الحجوزات (5 شيتات)' : 'Reservations (5 Sheets)'}</button>
           <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:11.5px;" onclick="openOfficialWorkbookSheet('accounting','daily_rev')">📚 ${ar ? 'دفتر الحسابات (8 شيتات)' : 'Accounting (8 Sheets)'}</button>
         </div>
@@ -5360,6 +5365,7 @@ async function reloadReservationsSheet(overrides = {}) {
     STATE.resSheetData = res;
     if (res.horizon) STATE.resHorizon = res.horizon;
     if (res.active_date !== undefined) STATE.resDate = res.active_date || '';
+    if (res.active_month && res.horizon === 'month_sheet') STATE.resMonth = res.active_month;
   }
   renderApp();
 }
@@ -5369,6 +5375,13 @@ function jumpToReservationsHorizon(horizon, dateStr = '') {
   STATE.resPage = 1;
   STATE.resSubView = 'sheet';
   return reloadReservationsSheet({ horizon, date: dateStr, page: 1 });
+}
+
+function openFullMonthReservationSheet(monthCode = '2026-11') {
+  STATE.activeTab = 'vouchers_ops';
+  STATE.resPage = 1;
+  STATE.resSubView = 'sheet';
+  return reloadReservationsSheet({ horizon: 'month_sheet', month: monthCode, date: '', page: 1 });
 }
 
 function exportCurrentResSheetCsv() {
@@ -5604,10 +5617,32 @@ function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust) {
 function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
   const rows = data.rows || [];
   if (!rows.length) {
-    return `<div class="card" style="text-align:center;padding:24px;color:var(--muted);">📋 ${ar ? 'لا توجد حجوزات في هذا الشيت / الفلتر — اختر يوماً آخر من الأعلى أو أضف حجزاً جديداً.' : 'No reservations found for this sheet/filter — pick another date above or add a new voucher.'}</div>`;
+    const fallbackMo = data.active_month || data.latest_full_sheet_month || '2026-11';
+    const prevDt = data.prev_active_date || (data.timeline_summary && data.timeline_summary.past_completed && data.timeline_summary.past_completed.latest_date) || '2026-11-01';
+    return `
+      <div class="card" style="text-align:center;padding:24px;color:var(--muted);">
+        <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:10px;">
+          📋 ${ar ? 'لا توجد حجوزات مسجلة في هذا اليوم / الفلتر المحدد.' : 'No reservations recorded on this specific day/filter.'}
+        </div>
+        <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-emerald" onclick="openFullMonthReservationSheet('${esc(fallbackMo)}')">
+            📗 ${ar ? `افتح شيت شهر ${esc(fallbackMo)} بالكامل (كل الأيام)` : `Open Full ${esc(fallbackMo)} Month Sheet (All Days)`}
+          </button>
+          <button type="button" class="btn btn-primary" onclick="openFullMonthReservationSheet('2026-11')">
+            📅 ${ar ? 'شيت شهر نوفمبر 2026 بالكامل' : 'Open November 2026 Full Month'}
+          </button>
+          ${prevDt ? `
+            <button type="button" class="btn" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(prevDt)}', page:1})">
+              📋 ${ar ? `افتح يوم ${esc(prevDt)}` : `Open Day ${esc(prevDt)}`}
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
   }
   const showDateCol = !(data.horizon === 'day_sheet' || data.horizon === 'current');
   const useSectionBanners = (data.horizon === 'day_sheet' || data.horizon === 'current') && (data.sections_grouped || []).length > 0;
+  const useDayBanners = data.horizon === 'month_sheet' && (data.days_grouped || []).length > 0;
   const colSpanTotal = showDateCol ? 19 : 18;
   const numCell = (val, cls = '') => {
     const n = Number(val || 0);
@@ -5655,7 +5690,31 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
   };
 
   let tbodyHtml = '';
-  if (useSectionBanners) {
+  if (useDayBanners) {
+    tbodyHtml = (data.days_grouped || []).map((dy) => `
+      <tr class="res-sec-banner">
+        <td colspan="${colSpanTotal}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:12.5px;font-weight:900;">
+              📅 DATE : ${esc(dy.date)} ${dy.weekday_ar ? `— ${esc(dy.weekday_ar)}` : ''}
+            </span>
+            <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:#e0f2fe;">
+              <span>
+                <b>${fmt(dy.active_count)}</b> ${ar ? 'حجز نشط' : 'Active'}${dy.cancel_count > 0 ? ` (${dy.cancel_count} ${ar ? 'ملغي' : 'Cancel'})` : ''}
+                • PAX: <b>${dy.adl} Adl + ${dy.ch} CH + ${dy.inf} Inf = ${dy.total_pax}</b>
+                ${(dy.snk + dy.intro1 + dy.intro2 + dy.diver) > 0 ? ` • 🤿 Snk:${dy.snk} | 1-Int:${dy.intro1} | 2-Int:${dy.intro2} | Div:${dy.diver}` : ''}
+                ${Number(dy.rest_egp || 0) > 0.5 ? ` • Rest: <b>${fmt(dy.rest_egp)} LE</b>` : ''}
+              </span>
+              <button type="button" class="btn btn-emerald" style="padding:2px 8px;font-size:10.5px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(dy.date)}', page:1})">
+                📋 ${ar ? 'فتح شيت اليوم منفرداً' : 'Open Day Sheet'}
+              </button>
+            </span>
+          </div>
+        </td>
+      </tr>
+      ${(dy.rows || []).map(renderTr).join('')}
+    `).join('');
+  } else if (useSectionBanners) {
     tbodyHtml = (data.sections_grouped || []).map((sec) => `
       <tr class="res-sec-banner">
         <td colspan="${colSpanTotal}">
@@ -6141,6 +6200,14 @@ function renderVouchersOps(ar) {
     activeSheetBody = renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust);
   }
 
+  const activeMo = data.active_month || (STATE.resMonth && STATE.resMonth !== 'ALL' ? STATE.resMonth : '') || data.latest_full_sheet_month || '2026-11';
+  const monthsSum = (data.available_months_summary && data.available_months_summary.length)
+    ? data.available_months_summary
+    : ((data.available_months || []).map((m) => ({ month: m, rows_count: 0, days_count: 0, pax_count: 0 })));
+  const activeMoMeta = monthsSum.find((x) => x.month === activeMo) || { month: activeMo, rows_count: Number(tot.total_rows || 0), days_count: (data.month_days_strip || []).length, pax_count: Number(tot.total_pax || 0) };
+  const quickMonths = monthsSum.filter((x) => Number(x.rows_count || 0) >= 10 || x.month === '2026-11' || x.month === '2026-10' || x.month === '2026-12').slice(0, 5);
+  const daysStrip = (data.month_days_strip && data.month_days_strip.length) ? data.month_days_strip : (data.recent_dates || []);
+
   return `
     ${sellerOnlyView ? `
       <div class="grid grid-3" style="margin-bottom:10px;">
@@ -6150,29 +6217,35 @@ function renderVouchersOps(ar) {
       </div>
     ` : ''}
 
-    <!-- Past / Current / Future & Daily Sheet Horizon Cards -->
+    <!-- Full Month / Current / Future / Past & Daily Sheet Horizon Cards -->
     <div class="res-horizon-grid">
-      <button type="button" class="res-horizon-card ${hz === 'current' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'current', date:'${esc(cur.date || data.ref_today || '')}', page:1})">
+      <button type="button" class="res-horizon-card ${hz === 'month_sheet' ? 'active' : ''}" onclick="openFullMonthReservationSheet('${esc(activeMo)}')">
+        <div style="font-size:11.5px;font-weight:900;color:#6ee7b7;">📗 ${ar ? `شيت شهر ${esc(activeMo)} بالكامل (كل الأيام)` : `Full Month Sheet (${esc(activeMo)})`}</div>
+        <div style="font-size:20px;font-weight:900;">${fmt(activeMoMeta.rows_count || tot.total_rows || 0)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(activeMoMeta.pax_count || tot.total_pax || 0)} PAX</span></div>
+        <div style="font-size:11px;color:#a7f3d0;">📅 ${ar ? `كل رحلات الشهر (${fmt(activeMoMeta.days_count || daysStrip.length)} يوم تشغيل)` : `All Month Trips (${fmt(activeMoMeta.days_count || daysStrip.length)} Operating Days)`}</div>
+      </button>
+
+      <button type="button" class="res-horizon-card ${hz === 'current' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'current', date:'${esc(cur.date || data.ref_today || '')}', month:'ALL', page:1})">
         <div style="font-size:11.5px;font-weight:900;color:#34d399;">🟢 ${ar ? 'رحلات اليوم (الحالية)' : 'Current / Today Trips'}</div>
         <div style="font-size:20px;font-weight:900;">${fmt(cur.vouchers_count)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(cur.total_pax)} PAX</span></div>
         <div style="font-size:11px;color:#a7f3d0;">📅 ${esc(cur.date || data.ref_today || '')} • Rest: <b>${fmt(cur.rest_egp)} LE</b></div>
       </button>
 
-      <button type="button" class="res-horizon-card ${hz === 'future' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'future', date:'', page:1})">
+      <button type="button" class="res-horizon-card ${hz === 'future' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'future', date:'', month:'ALL', page:1})">
         <div style="font-size:11.5px;font-weight:900;color:#38bdf8;">🔵 ${ar ? 'الرحلات القادمة والمستقبلية' : 'Future & Upcoming Trips'}</div>
         <div style="font-size:20px;font-weight:900;">${fmt(fut.vouchers_count)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(fut.total_pax)} PAX</span></div>
         <div style="font-size:11px;color:#bae6fd;">${fut.next_date ? `${ar ? 'أقرب موعد:' : 'Next Date:'} <b>${esc(fut.next_date)}</b>` : (ar ? 'حجوزات الأيام القادمة' : 'Upcoming scheduled trips')}</div>
       </button>
 
-      <button type="button" class="res-horizon-card ${hz === 'past' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'past', date:'', page:1})">
+      <button type="button" class="res-horizon-card ${hz === 'past' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'past', date:'', month:'ALL', page:1})">
         <div style="font-size:11.5px;font-weight:900;color:#fcd34d;">⚪ ${ar ? 'الرحلات السابقة والأرشيف' : 'Past & Completed Trips'}</div>
         <div style="font-size:20px;font-weight:900;">${fmt(past.vouchers_count)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(past.total_pax)} PAX</span></div>
         <div style="font-size:11px;color:#fde68a;">${past.latest_date ? `${ar ? 'آخر شيت:' : 'Latest:'} <b>${esc(past.latest_date)}</b>` : ''} • ${fmt(past.rev_egp)} LE</div>
       </button>
 
-      <button type="button" class="res-horizon-card ${hz === 'day_sheet' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.active_date || past.latest_date || data.ref_today || '')}', page:1})">
+      <button type="button" class="res-horizon-card ${hz === 'day_sheet' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.active_date || past.latest_date || '2026-11-01')}', page:1})">
         <div style="font-size:11.5px;font-weight:900;color:#f472b6;">📋 ${ar ? 'شيت الحجوزات ليوم محدد' : 'Daily Reservation Sheet'}</div>
-        <div style="font-size:18px;font-weight:900;">${esc(data.active_date || past.latest_date || data.ref_today || '—')} ${data.active_weekday_ar ? `<span style="font-size:12px;color:#fbcfe8;">(${esc(data.active_weekday_ar)})</span>` : ''}</div>
+        <div style="font-size:18px;font-weight:900;">${esc(data.active_date || past.latest_date || '2026-11-01')} ${data.active_weekday_ar ? `<span style="font-size:12px;color:#fbcfe8;">(${esc(data.active_weekday_ar)})</span>` : ''}</div>
         <div style="font-size:11px;color:#fbcfe8;">${ar ? 'نفس تصميم شيت الإكسيل اليومي (5 شيتات)' : 'Exact 5-Tab Excel Daily Workbook'}</div>
       </button>
     </div>
@@ -6204,15 +6277,26 @@ function renderVouchersOps(ar) {
       </div>
     ` : ''}
 
-    <!-- Date Navigator, Recent Operating Dates Strip & Sheet Filters -->
+    <!-- Month Workbook Bar, Complete 1..30 Day Strip & Sheet Filters -->
     <div class="card" style="margin-bottom:10px;padding:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          ${!sellerOnlyView ? `<span class="excel-fx-tag">fx =RESERVATION_SHEET(${esc(data.active_date || hz)})</span>` : ''}
-          ${data.prev_active_date ? `<button type="button" class="btn" style="padding:6px 10px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.prev_active_date)}', page:1})">◀ ${ar ? 'اليوم السابق' : 'Prev Day'} (${esc(data.prev_active_date.slice(5))})</button>` : ''}
+          ${!sellerOnlyView ? `<span class="excel-fx-tag">fx =RESERVATION_SHEET(${esc(hz === 'month_sheet' ? (activeMo + '_ALL_MONTH') : (data.active_date || hz))})</span>` : ''}
+          ${monthsSum.length ? `
+            <select style="width:auto;padding:6px 10px;font-weight:900;border-color:rgba(16,185,129,0.55);" onchange="if(this.value==='ALL'){reloadReservationsSheet({horizon:'all',month:'ALL',date:'',page:1});}else{openFullMonthReservationSheet(this.value);}">
+              <option value="ALL" ${hz === 'all' && STATE.resMonth === 'ALL' ? 'selected' : ''}>📅 ${ar ? 'كل الشهور' : 'All Months'}</option>
+              ${monthsSum.map((ms) => `<option value="${esc(ms.month)}" ${(hz === 'month_sheet' && activeMo === ms.month) || (STATE.resMonth === ms.month && hz !== 'all') ? 'selected' : ''}>📅 ${esc(ms.month)}${ms.rows_count ? ` (${fmt(ms.rows_count)} ${ar ? 'حجز' : 'Trips'})` : ''}</option>`).join('')}
+            </select>
+          ` : ''}
+          ${quickMonths.map((qm) => `
+            <button type="button" class="btn ${(hz === 'month_sheet' && activeMo === qm.month) ? 'btn-emerald' : ''}" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="openFullMonthReservationSheet('${esc(qm.month)}')">
+              📗 ${esc(qm.month)} ${ar ? 'كل الشهر' : 'Full Month'}${qm.rows_count ? ` (${fmt(qm.rows_count)})` : ''}
+            </button>
+          `).join('')}
+          ${data.prev_active_date ? `<button type="button" class="btn" style="padding:6px 10px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.prev_active_date)}', page:1})">◀ ${ar ? 'السابق' : 'Prev'} (${esc(data.prev_active_date.slice(5))})</button>` : ''}
           <input type="date" value="${esc(data.active_date || '')}" style="width:auto;padding:6px 10px;font-weight:800;" onchange="if(this.value)reloadReservationsSheet({horizon:'day_sheet', date:this.value, page:1})">
-          ${data.next_active_date ? `<button type="button" class="btn" style="padding:6px 10px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.next_active_date)}', page:1})">${ar ? 'اليوم التالي' : 'Next Day'} (${esc(data.next_active_date.slice(5))}) ▶</button>` : ''}
-          <button type="button" class="btn ${hz === 'all' ? 'btn-primary' : ''}" style="padding:6px 10px;" onclick="reloadReservationsSheet({horizon:'all', date:'', page:1})">🗂️ ${ar ? 'كل التواريخ' : 'All Dates'}</button>
+          ${data.next_active_date ? `<button type="button" class="btn" style="padding:6px 10px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.next_active_date)}', page:1})">${ar ? 'التالي' : 'Next'} (${esc(data.next_active_date.slice(5))}) ▶</button>` : ''}
+          <button type="button" class="btn ${hz === 'all' ? 'btn-primary' : ''}" style="padding:6px 10px;" onclick="reloadReservationsSheet({horizon:'all', month:'ALL', date:'', page:1})">🗂️ ${ar ? 'كل التواريخ' : 'All Dates'}</button>
         </div>
 
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -6224,9 +6308,13 @@ function renderVouchersOps(ar) {
         </div>
       </div>
 
-      ${(data.recent_dates || []).length ? `
+      ${daysStrip.length ? `
         <div class="res-date-strip">
-          ${data.recent_dates.map((d) => {
+          <button type="button" class="res-date-chip ${hz === 'month_sheet' ? 'active' : ''}" style="border-color:rgba(16,185,129,0.55);" onclick="openFullMonthReservationSheet('${esc(activeMo)}')">
+            <span>📗 ${ar ? `كل أيام ${esc(activeMo)} بالكامل` : `All ${esc(activeMo)} Days`}</span>
+            <span style="font-size:10px;opacity:0.9;">${fmt(activeMoMeta.rows_count || tot.total_rows || 0)} ${ar ? 'حجز' : 'Vou'} • ${fmt(activeMoMeta.pax_count || tot.total_pax || 0)} PAX</span>
+          </button>
+          ${daysStrip.map((d) => {
             const isAct = (hz === 'day_sheet' || hz === 'current') && data.active_date === d.date;
             const dot = d.time_bucket === 'CURRENT' ? '🟢' : (d.time_bucket === 'FUTURE' ? '🔵' : '📋');
             return `
@@ -6239,7 +6327,7 @@ function renderVouchersOps(ar) {
         </div>
       ` : ''}
 
-      <!-- Search, Section, Executor, Status & Month Filters -->
+      <!-- Search, Section, Executor & Status Filters -->
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:6px;">
         <input type="search" placeholder="🔍 ${ar ? 'ابحث برقم الفوتشر، الفندق، الرحلة، الغرفة، الضيف، البائع...' : 'Search Vou, Hotel, Trip, Room, Guest, Sales...'}" value="${esc(STATE.resSearch || '')}" onkeydown="if(event.key==='Enter'){reloadReservationsSheet({q:this.value, page:1});}" onchange="reloadReservationsSheet({q:this.value, page:1})">
         <select onchange="reloadReservationsSheet({section:this.value, page:1})">
@@ -6256,12 +6344,6 @@ function renderVouchersOps(ar) {
           <option value="UNVERIFIED_DEPOSIT" ${STATE.resState === 'UNVERIFIED_DEPOSIT' ? 'selected' : ''}>⚠️ ${ar ? 'عربون بدون إيصال محاسب' : 'Unverified Deposit (No Receipt)'}</option>
           <option value="CANCELLED" ${STATE.resState === 'CANCELLED' ? 'selected' : ''}>❌ ${ar ? 'الملغي فقط (CANCEL)' : 'Cancelled Only'}</option>
         </select>
-        ${(hz === 'past' || hz === 'all' || hz === 'future') && (data.available_months || []).length ? `
-          <select onchange="reloadReservationsSheet({month:this.value, page:1})">
-            <option value="ALL">${ar ? '📅 كل الشهور' : '📅 All Months'}</option>
-            ${data.available_months.map((m) => `<option value="${esc(m)}" ${STATE.resMonth === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
-          </select>
-        ` : ''}
       </div>
 
       <!-- Live Sheet Totals Strip matching Excel Top Summary -->
