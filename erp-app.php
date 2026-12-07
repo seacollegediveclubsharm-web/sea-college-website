@@ -541,7 +541,7 @@ $csrf = csrf_token();
     <div>
       <div class="brand-overline">
         <span>⚓ PADI 5★ DIVE RESORT • CDWS SHARM EL SHEIKH</span>
-        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">📗 SHEETS v3.11 LIVE</span>
+        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">📗 SHEETS v3.12 LIVE</span>
       </div>
       <h1 id="appTitle">SEA COLLEGE DIVE CLUB — Reservations &amp; Accounting Sheets</h1>
       <p id="appSub">RESERVATION • OPERTION • TRANSFIR • الخزينة • اجمالى الايراد • ACC P&amp;L</p>
@@ -6375,16 +6375,21 @@ async function submitVerifyDepositForm(e) {
   await loadUserData();
 }
 
-async function runDeduplicateReservations() {
+async function runDeduplicateReservations(resetUnpaidOnline = true) {
   const ar = STATE.lang === 'ar';
-  const res = await apiPost({ action: 'deduplicate_reservations' });
+  const res = await apiPost({
+    action: 'deduplicate_reservations',
+    reset_unverified_online_paid: resetUnpaidOnline ? 1 : 0
+  });
   if (!res || !res.ok) {
     alert((res && res.error) || 'Deduplication failed');
     return;
   }
+  STATE.workbookData = null;
+  STATE.onlineSalesHub = null;
   showToast(ar
-    ? `🧹 تم فحص الحجوزات: دمج ${res.merged_count || 0} حجز مكرر وتحديث حالة العربون!`
-    : `🧹 Deduplication complete: merged ${res.merged_count || 0} duplicate reservation(s)!`);
+    ? `🧹 تم التنظيف: دمج ${res.merged_count || 0} حجز مكرر وتصحيح ${res.unpaid_online_fixed_count || 0} حجز أونلاين غير مدفوع إلى REST!`
+    : `🧹 Audit complete: merged ${res.merged_count || 0} duplicate(s) & moved ${res.unpaid_online_fixed_count || 0} unpaid online booking(s) to Open REST!`);
   await loadUserData();
 }
 
@@ -6846,8 +6851,8 @@ function openOnlineSaleModal(presetHub = 'WEBSITE_DIRECT') {
   document.getElementById('osmCurr').value = 'EUR';
   document.getElementById('osmTotalAmt').value = '90';
   document.getElementById('osmPaidCurr').value = 'EUR';
-  document.getElementById('osmPaidAmt').value = '90';
-  document.getElementById('osmFullPaidChk').checked = true;
+  document.getElementById('osmPaidAmt').value = '0';
+  document.getElementById('osmFullPaidChk').checked = false;
   recalcOnlineSalePreview();
   document.getElementById('onlineSaleModal').style.display = 'flex';
 }
@@ -6875,7 +6880,7 @@ function openConfirmLeadByEventId(evId) {
   document.getElementById('osmEmail').value = String(lead.email || '');
   document.getElementById('osmLang').value = String(lead.lang || 'en').toLowerCase();
   document.getElementById('osmProdSelect').value = '';
-  document.getElementById('osmTripName').value = String(lead.interest_items || 'Website Booking');
+  document.getElementById('osmTripName').value = String(lead.interest_items || 'Website Booking').replace(/^(?:(?:re|fwd?|aw)\s*:\s*)+/i, '').trim();
   const pCnt = Math.max(1, Number(lead.adults || lead.people || 1));
   document.getElementById('osmAdults').value = String(pCnt);
   document.getElementById('osmChildren').value = String(lead.children || 0);
@@ -6885,9 +6890,10 @@ function openConfirmLeadByEventId(evId) {
   const estEur = Number(lead.estimated_eur || 0) > 0 ? Number(lead.estimated_eur) : (45 * pCnt);
   document.getElementById('osmCurr').value = 'EUR';
   document.getElementById('osmTotalAmt').value = String(estEur);
+  // Website & email bookings are NOT paid online — default Paid = 0 (100% Open REST due on trip day)!
   document.getElementById('osmPaidCurr').value = 'EUR';
-  document.getElementById('osmPaidAmt').value = String(estEur);
-  document.getElementById('osmFullPaidChk').checked = true;
+  document.getElementById('osmPaidAmt').value = '0';
+  document.getElementById('osmFullPaidChk').checked = false;
   recalcOnlineSalePreview();
   document.getElementById('onlineSaleModal').style.display = 'flex';
 }
@@ -6899,8 +6905,8 @@ function openUpdateOnlineVoucherModal(voNo) {
   populateOnlineSaleModalLists();
   const ar = STATE.lang === 'ar';
   document.getElementById('osmTitle').textContent = ar
-    ? `✏️ تحديث وتحصل بيعة الأونلاين (${row.voucher_no})`
-    : `✏️ Update Online Sale & Payment (${row.voucher_no})`;
+    ? `✏️ تحديث حجز الأونلاين (${row.voucher_no})`
+    : `✏️ Update Online Booking (${row.voucher_no})`;
   document.getElementById('osmEventId').value = '';
   document.getElementById('osmVoucherNo').value = String(row.voucher_no || '');
   document.getElementById('osmHub').value = String(row.online_hub_code || row.online_hub_source || 'WEBSITE_DIRECT');
@@ -6916,11 +6922,13 @@ function openUpdateOnlineVoucherModal(voNo) {
   document.getElementById('osmInfants').value = String(Number(row.infants || 0));
   document.getElementById('osmHotel').value = String(row.hotel_name || 'Online Direct');
   document.getElementById('osmRoom').value = String(row.room_no || '');
+  const grossVal = Math.round(Number(row.gross_egp || 0));
+  const verifiedPaidVal = Math.round(Number(row.paid_egp || 0));
   document.getElementById('osmCurr').value = 'EGP';
-  document.getElementById('osmTotalAmt').value = String(Math.round(Number(row.gross_egp || 0)));
+  document.getElementById('osmTotalAmt').value = String(grossVal);
   document.getElementById('osmPaidCurr').value = 'EGP';
-  document.getElementById('osmPaidAmt').value = String(Math.round(Number(row.gross_egp || 0)));
-  document.getElementById('osmFullPaidChk').checked = true;
+  document.getElementById('osmPaidAmt').value = String(verifiedPaidVal);
+  document.getElementById('osmFullPaidChk').checked = Boolean(verifiedPaidVal > 0 && verifiedPaidVal >= grossVal - 1 && !row.is_deposit_unverified);
   recalcOnlineSalePreview();
   document.getElementById('onlineSaleModal').style.display = 'flex';
 }
@@ -6960,6 +6968,7 @@ async function submitOnlineSaleForm(e) {
   document.getElementById('onlineSaleModal').style.display = 'none';
   STATE.accountsDir = null;
   STATE.activeDossier = null;
+  STATE.workbookData = null;
   showToast(`🌐 Confirmed Online Sale ${res.voucher_no} (${fmt(res.gross_egp)} EGP) registered under Seller WEBSITE!`);
   await loadUserData();
 }
@@ -6975,6 +6984,7 @@ function renderWebsiteCrm(ar) {
     gross_revenue_egp: 0,
     gross_revenue_eur_equiv: 0,
     collected_paid_egp: 0,
+    unverified_claimed_egp: 0,
     open_rest_egp: 0,
     net_company_margin_egp: 0,
     pending_leads_count: fallbackLeads.length,
@@ -6984,6 +6994,7 @@ function renderWebsiteCrm(ar) {
   const confirmedSales = (hubData && hubData.confirmed_sales) || [];
   const leads = (hubData && hubData.website_leads) || fallbackLeads;
   const canConfirm = !hubData || hubData.can_confirm_online_sales !== false;
+  const canVerifyDep = hasPerm('gl.view_all_ledgers', 'safe.record_tx', 'bi.view_executive');
   const curMonth = STATE.onlineHubMonth || 'ALL';
   const curHub = STATE.onlineHubFilter || 'ALL';
   const subView = STATE.onlineSubView || 'all';
@@ -7001,15 +7012,16 @@ function renderWebsiteCrm(ar) {
           </h3>
           <p style="font-size:12px;color:#cbd5e1;margin-top:3px;">
             ${ar
-              ? 'أي حجز مؤكد من الموقع (8 لغات) أو الواتساب أو انستجرام/فيسبوك أو جوجل أو تريب أدفايزور أو فياتور أو جيت يور جايد يُسجل تحت بائع واحد موحد (WEBSITE) بدون عمولة مندوب.'
-              : 'Every confirmed booking on seacollegediveclub.com (8 languages), WhatsApp, Instagram/Facebook, Google Ads, Tripadvisor, Viator &amp; GetYourGuide registers under ONE seller: WEBSITE (0% rep comm — 100% Company Direct).'}
+              ? 'أي حجز مؤكد من الموقع (8 لغات) أو الواتساب أو انستجرام/فيسبوك أو جوجل أو تريب أدفايزور أو فياتور أو جيت يور جايد يُسجل تحت بائع واحد موحد (WEBSITE) بدون عمولة مندوب — ولا يُحتسب أي مبلغ مدفوع إلا بإيصال خزينة معتمد من المحاسب.'
+              : 'Every confirmed booking on seacollegediveclub.com (8 languages), WhatsApp, Instagram/Facebook, Google Ads, Tripadvisor, Viator &amp; GetYourGuide registers under ONE seller: WEBSITE (0% rep comm — Paid requires verified Accountant Treasury Receipt).'}
           </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           ${canConfirm ? `<button type="button" class="btn btn-emerald" style="padding:10px 16px;font-weight:900;" onclick="openOnlineSaleModal('WEBSITE_DIRECT')">➕ ${ar ? 'تسجيل بيعة أونلاين مؤكدة' : 'Register Confirmed Online Sale'}</button>` : ''}
+          ${canConfirm ? `<button type="button" class="btn btn-amber" style="padding:10px 14px;font-weight:900;" onclick="runDeduplicateReservations(true)">🧹 ${ar ? 'دمج التكرارات وتصحيح غير المدفوع' : 'Merge Duplicates &amp; Fix Unpaid REST'}</button>` : ''}
           <button type="button" class="btn" style="padding:10px 14px;font-weight:900;border-color:rgba(0,210,255,0.55);" onclick="STATE.activeTab='omnichannel_crm';renderApp();">🤖 ${ar ? 'منظومة CRM والذكاء الاصطناعي' : 'Omnichannel CRM &amp; AI Hub'}</button>
           <button type="button" class="btn btn-primary" style="padding:10px 14px;font-weight:900;" onclick="openEntityDossier('SALES_REP', 'website.online')">📒 ${ar ? 'كشف حساب مبيعات الأونلاين والرصيد' : 'Online Seller Statement &amp; Balance'}</button>
-          <a class="btn btn-amber" style="padding:10px 13px;font-weight:800;" href="https://seacollegediveclub.com/s/website" target="_blank" rel="noopener">📲 ${ar ? 'كتالوج الأونلاين (/s/website)' : 'Online Brochure (/s/website)'}</a>
+          <a class="btn" style="padding:10px 13px;font-weight:800;" href="https://seacollegediveclub.com/s/website" target="_blank" rel="noopener">📲 ${ar ? 'كتالوج الأونلاين (/s/website)' : 'Online Brochure (/s/website)'}</a>
         </div>
       </div>
     </div>
@@ -7026,14 +7038,14 @@ function renderWebsiteCrm(ar) {
         <div class="kpi-sub">≈ €${fmt(k.gross_revenue_eur_equiv, 0)} EUR Unified</div>
       </div>
       <div class="card">
-        <div class="kpi-label">💳 ${ar ? 'المحصل والمورد للشركة' : 'Collected &amp; Settled'}</div>
+        <div class="kpi-label">💳 ${ar ? 'المحصل الفعلي المؤكد بالخزينة' : 'Verified Collected &amp; Settled'}</div>
         <div class="kpi-val" style="color:#34d399;">${fmt(k.collected_paid_egp)} EGP</div>
-        <div class="kpi-sub">${ar ? 'أونلاين + فيزا + خزينة' : 'Online + POS + Safe'}</div>
+        <div class="kpi-sub">${Number(k.unverified_claimed_egp || 0) > 0.5 ? `<span style="color:#fbbf24;font-weight:800;">⚠️ ${fmt(k.unverified_claimed_egp)} EGP ${ar ? 'بانتظار إيصال محاسب' : 'Pending Receipt'}</span>` : (ar ? 'مؤكد بإيصالات الخزينة / فيزا' : 'Verified Safe + POS')}</div>
       </div>
       <div class="card">
         <div class="kpi-label">⏳ ${ar ? 'متبقي REST للتحصيل عند التنفيذ' : 'Open Uncollected REST'}</div>
         <div class="kpi-val" style="color:${Number(k.open_rest_egp || 0) > 0 ? '#fde68a' : '#94a3b8'};">${fmt(k.open_rest_egp)} EGP</div>
-        <div class="kpi-sub">${ar ? 'يُحصل بالسقالة أو الفندق' : 'Collect at Jetty / Pickup'}</div>
+        <div class="kpi-sub">${ar ? 'يُحصل بالسقالة أو الفندق يوم الرحلة' : 'Collect at Jetty / Pickup on Trip Day'}</div>
       </div>
       <div class="card">
         <div class="kpi-label">🏆 ${ar ? 'صافي ربح الشركة المباشر (0% عمولة)' : 'Net Direct Margin (0% Rep Comm)'}</div>
@@ -7054,6 +7066,7 @@ function renderWebsiteCrm(ar) {
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <select style="width:auto;padding:5px 10px;" onchange="reloadOnlineSalesHub(this.value, null)">
               <option value="ALL" ${curMonth === 'ALL' ? 'selected' : ''}>📅 ${ar ? 'كل الشهور' : 'All Months'}</option>
+              <option value="2026-12" ${curMonth === '2026-12' ? 'selected' : ''}>2026-12</option>
               <option value="2026-11" ${curMonth === '2026-11' ? 'selected' : ''}>2026-11</option>
               <option value="2026-10" ${curMonth === '2026-10' ? 'selected' : ''}>2026-10</option>
               <option value="2026-09" ${curMonth === '2026-09' ? 'selected' : ''}>2026-09</option>
@@ -7082,7 +7095,7 @@ function renderWebsiteCrm(ar) {
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
           <div>
             <h3 style="font-size:14.5px;">✅ ${ar ? `حجوزات ومبيعات الأونلاين المؤكدة المسجلة تحت البائع WEBSITE (${confirmedSales.length})` : `Confirmed Website &amp; Online Hub Sales Registered Under Seller WEBSITE (${confirmedSales.length})`}</h3>
-            <p style="font-size:11.5px;color:var(--muted);">${ar ? 'تشمل الحجوزات التلقائية من الموقع + المبيعات المؤكدة من الواتساب والسوشيال ومنصات السياحة الأونلاين' : 'Includes automatic seacollegediveclub.com bookings + confirmed WhatsApp, Social &amp; OTA sales.'}</p>
+            <p style="font-size:11.5px;color:var(--muted);">${ar ? 'تشمل الحجوزات المؤكدة فقط (حجز واحد لكل عميل بدون تكرار) • المبلغ يبقى في المتبقي REST حتى يتم التحصيل الفعلي وإصدار إيصال خزينة' : 'Deduplicated confirmed online bookings • Unpaid/future trips stay in Open REST until verified with an Accountant Treasury Receipt.'}</p>
           </div>
           ${canConfirm ? `
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -7103,13 +7116,17 @@ function renderWebsiteCrm(ar) {
                 <th>${ar ? 'الفندق والباص' : 'Hotel &amp; Pickup'}</th>
                 <th>${ar ? 'الرحلة والأفراد' : 'Trip &amp; PAX'}</th>
                 <th class="num">${ar ? 'الإجمالي' : 'Gross Sale'}</th>
-                <th class="num">${ar ? 'المدفوع' : 'Paid'}</th>
+                <th class="num">${ar ? 'المدفوع (بإيصال)' : 'Verified Paid'}</th>
                 <th class="num">${ar ? 'المتبقي REST' : 'Open REST'}</th>
                 <th>${ar ? 'تحديث' : 'Action'}</th>
               </tr>
             </thead>
             <tbody>
-              ${!confirmedSales.length ? `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:18px;">${ar ? 'لا توجد مبيعات أونلاين في هذا الفلتر حالياً.' : 'No confirmed online sales in this filter yet.'}</td></tr>` : confirmedSales.map((s) => `
+              ${!confirmedSales.length ? `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:18px;">${ar ? 'لا توجد مبيعات أونلاين في هذا الفلتر حالياً.' : 'No confirmed online sales in this filter yet.'}</td></tr>` : confirmedSales.map((s) => {
+                const verPaid = Number(s.paid_egp || 0);
+                const unvClaim = Number(s.claimed_unverified_egp || 0);
+                const openRest = Number(s.open_rest_egp || 0);
+                return `
                 <tr>
                   <td><b style="color:var(--cyan);">${esc(s.voucher_no)}</b><div style="font-size:10px;color:var(--muted);">SELLER: WEBSITE</div></td>
                   <td>${esc(s.trip_date)}</td>
@@ -7122,13 +7139,22 @@ function renderWebsiteCrm(ar) {
                   <td>${esc(s.hotel_name || 'Online Direct')}${s.pickup_time ? `<div style="font-size:10.5px;color:#fde68a;">🚐 ${esc(s.pickup_time)}</div>` : ''}</td>
                   <td style="max-width:210px;overflow:hidden;text-overflow:ellipsis;"><b>${esc(s.trip_name)}</b><div style="font-size:11px;color:var(--muted);">${Number(s.total_pax || 1)} PAX</div></td>
                   <td class="num pos"><b>${fmt(s.gross_egp)} EGP</b><div style="font-size:10.5px;color:var(--muted);">≈ €${fmt(s.gross_eur_equiv, 0)}</div></td>
-                  <td class="num" style="color:#34d399;">${fmt(s.paid_egp)} EGP</td>
-                  <td class="num" style="color:${Number(s.open_rest_egp || 0) > 0.5 ? '#fde68a' : '#94a3b8'};font-weight:800;">${fmt(s.open_rest_egp)} EGP</td>
+                  <td class="num" style="color:${verPaid > 0.5 ? '#34d399' : 'var(--muted)'};">
+                    ${verPaid > 0.5
+                      ? `<b>${fmt(verPaid)} EGP</b>${s.deposit_receipt_no ? `<div style="font-size:10px;color:#6ee7b7;">🧾 #${esc(s.deposit_receipt_no)}</div>` : ''}`
+                      : `0 EGP`}
+                    ${unvClaim > 0.5 ? `<div style="font-size:10px;color:#fbbf24;font-weight:800;margin-top:2px;">⚠️ ${ar ? `معلن ${fmt(unvClaim)} بدون إيصال` : `Claimed ${fmt(unvClaim)} (No Receipt)`}</div>` : ''}
+                  </td>
+                  <td class="num" style="color:${openRest > 0.5 ? '#fde68a' : '#94a3b8'};font-weight:900;">${fmt(openRest)} EGP</td>
                   <td>
-                    ${canConfirm ? `<button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick="openUpdateOnlineVoucherModal('${esc(s.voucher_no)}')">✏️ ${ar ? 'تحصيل / تعديل' : 'Edit / Mark Paid'}</button>` : '—'}
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                      ${unvClaim > 0.5 && canVerifyDep ? `<button type="button" class="btn btn-amber" style="padding:4px 8px;font-size:11px;font-weight:900;" onclick="openVerifyDepositModal(${Number(s.id)})">🧾 ${ar ? 'اعتماد / رفض' : 'Verify / Reject'}</button>` : ''}
+                      ${canConfirm ? `<button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick="openUpdateOnlineVoucherModal('${esc(s.voucher_no)}')">✏️ ${ar ? 'تعديل' : 'Edit'}</button>` : '—'}
+                    </div>
                   </td>
                 </tr>
-              `).join('')}
+              `;
+              }).join('')}
             </tbody>
           </table>
         </div>

@@ -681,13 +681,27 @@ function lara_extract_email_lead_fields(array $parsed, float $aiEur = 0.0, strin
         $name = explode('@', (string) ($parsed['from_email'] ?? 'Guest'))[0];
     }
 
-    // 2. Phone (digits only so Google Sheets never parses +27... as a formula)
+    // 2. Phone (digits only; strip quoted Lara reply blocks & exclude Sea College's own numbers!)
+    $unquotedBody = preg_replace('/^>.*$/m', '', $body) ?? $body;
+    $unquotedBody = preg_split('/(?:\r?\nOn\s+.+wrote:|\r?\n--\s*\r?\nLara\s+[—\-]|Lara\s+[—\-]\s*Diver)/iu', $unquotedBody)[0] ?? $unquotedBody;
+    $isOwnCompanyPhone = static function (string $d): bool {
+        if ($d === '') {
+            return true;
+        }
+        $waOwn = defined('WHATSAPP_NUMBER') ? (preg_replace('/\D/', '', (string) WHATSAPP_NUMBER) ?? '') : '201114567886';
+        return $d === $waOwn
+            || str_ends_with($d, '114567886')
+            || str_ends_with($d, '1001106266');
+    };
     $phone = '';
-    if (preg_match('/(?:cell|tel|phone|mobile|whatsapp|واتساب|هاتف)\s*[:.]?\s*(\+?[0-9][0-9 ()\-]{7,22})/iu', $body, $pm)) {
-        $phone = preg_replace('/\D/', '', $pm[1]) ?? '';
-    } elseif (preg_match('/(\+[1-9][0-9 ()\-]{8,20})/', $body, $pm)) {
+    if (preg_match('/(?:cell|tel|phone|mobile|whatsapp|واتساب|هاتف)\s*[:.]?\s*(\+?[0-9][0-9 ()\-]{7,22})/iu', $unquotedBody, $pm)) {
         $cand = preg_replace('/\D/', '', $pm[1]) ?? '';
-        if ($cand !== WHATSAPP_NUMBER && strlen($cand) >= 9 && strlen($cand) <= 15) {
+        if (!$isOwnCompanyPhone($cand) && strlen($cand) >= 8 && strlen($cand) <= 15) {
+            $phone = $cand;
+        }
+    } elseif (preg_match('/(\+[1-9][0-9 ()\-]{8,20})/', $unquotedBody, $pm)) {
+        $cand = preg_replace('/\D/', '', $pm[1]) ?? '';
+        if (!$isOwnCompanyPhone($cand) && strlen($cand) >= 9 && strlen($cand) <= 15) {
             $phone = $cand;
         }
     }

@@ -1372,13 +1372,29 @@ function sc_erp_fetch_inbox_for_user(PDO $pdo, array $user, array $perms, string
 }
 
 /**
- * Normalize phone number to digits (minimum 7 digits for deduplication).
+ * Return true if a phone number belongs to Sea College Dive Club's own WhatsApp/office lines
+ * (+20 11 14567886 / +20 100 110 6266) so quoted email signatures never pollute guest records.
+ */
+function sc_erp_is_company_self_phone(string $phone): bool
+{
+    $digits = (string) preg_replace('/\D+/', '', $phone);
+    if ($digits === '') {
+        return false;
+    }
+    return str_ends_with($digits, '114567886') || str_ends_with($digits, '1001106266');
+}
+
+/**
+ * Normalize phone number to digits (minimum 7 digits for deduplication, excluding Sea College's own numbers).
  */
 function sc_erp_normalize_guest_phone(string $phone): string
 {
     $digits = (string) preg_replace('/\D+/', '', $phone);
     if (str_starts_with($digits, '00')) {
         $digits = substr($digits, 2);
+    }
+    if ($digits === '' || sc_erp_is_company_self_phone($digits)) {
+        return '';
     }
     return strlen($digits) >= 7 ? $digits : '';
 }
@@ -4639,9 +4655,19 @@ function sc_erp_build_online_sales_hub(PDO $pdo, string $monthFilter = 'ALL', st
         $verSt = strtoupper((string) ($r['deposit_verification_status'] ?? 'NONE'));
         $isUnver = $isLive && $paid > 0.5 && $verSt !== 'VERIFIED_SAFE' && empty($r['deposit_receipt_no']);
         if ($isUnver) {
-            $totUnverDep = round($totUnverDep + $paid, 2);
+            $totUnverDep  = round($totUnverDep + $paid, 2);
+            $verifiedPaid = 0.0;
+            $effectiveRest = $gross;
+            $claimedUnver  = $paid;
         } else {
-            $totVerPaid = round($totVerPaid + $paid, 2);
+            $totVerPaid    = round($totVerPaid + $paid, 2);
+            $verifiedPaid  = $paid;
+            $effectiveRest = $rest;
+            $claimedUnver  = 0.0;
+        }
+
+        if (!empty($r['guest_phone']) && sc_erp_is_company_self_phone((string) $r['guest_phone'])) {
+            $r['guest_phone'] = '';
         }
 
         $cost = round((float) (($r['supplier_cost_egp'] ?? 0) > 0 ? $r['supplier_cost_egp'] : ($r['estimated_cogs_egp'] ?? 0.0)), 2);
@@ -4655,29 +4681,30 @@ function sc_erp_build_online_sales_hub(PDO $pdo, string $monthFilter = 'ALL', st
         }
         $totPax     += $pax;
         $totRevEgp   = round($totRevEgp + $gross, 2);
-        $totPaidEgp  = round($totPaidEgp + $paid, 2);
-        $totRestEgp  = round($totRestEgp + $rest, 2);
+        $totPaidEgp  = round($totPaidEgp + $verifiedPaid, 2);
+        $totRestEgp  = round($totRestEgp + $effectiveRest, 2);
         $totCostEgp  = round($totCostEgp + $cost, 2);
 
         $hubBuckets[$hCode]['vouchers_count']++;
         $hubBuckets[$hCode]['total_pax']         += $pax;
         $hubBuckets[$hCode]['gross_revenue_egp']  = round($hubBuckets[$hCode]['gross_revenue_egp'] + $gross, 2);
-        $hubBuckets[$hCode]['collected_egp']      = round($hubBuckets[$hCode]['collected_egp'] + $paid, 2);
-        $hubBuckets[$hCode]['open_rest_egp']      = round($hubBuckets[$hCode]['open_rest_egp'] + $rest, 2);
+        $hubBuckets[$hCode]['collected_egp']      = round($hubBuckets[$hCode]['collected_egp'] + $verifiedPaid, 2);
+        $hubBuckets[$hCode]['open_rest_egp']      = round($hubBuckets[$hCode]['open_rest_egp'] + $effectiveRest, 2);
 
         if (count($confirmedOut) < 200) {
-            $r['online_hub_code']       = $hCode;
-            $r['online_hub_icon']       = $hMeta['icon'];
-            $r['online_hub_en']         = $hMeta['short_en'];
-            $r['online_hub_ar']         = $hMeta['short_ar'];
-            $r['guest_name']            = (string) ($r['divers_names'] ?? '');
-            $r['gross_egp']             = $gross;
-            $r['gross_eur_equiv']       = round($gross / $eurRate, 2);
-            $r['paid_egp']              = $paid;
-            $r['open_rest_egp']         = $rest;
-            $r['is_live_online']        = $isLive;
-            $r['is_deposit_unverified'] = $isUnver;
-            $confirmedOut[]             = $r;
+            $r['online_hub_code']        = $hCode;
+            $r['online_hub_icon']        = $hMeta['icon'];
+            $r['online_hub_en']          = $hMeta['short_en'];
+            $r['online_hub_ar']          = $hMeta['short_ar'];
+            $r['guest_name']             = (string) ($r['divers_names'] ?? '');
+            $r['gross_egp']              = $gross;
+            $r['gross_eur_equiv']        = round($gross / $eurRate, 2);
+            $r['paid_egp']               = $verifiedPaid;
+            $r['claimed_unverified_egp'] = $claimedUnver;
+            $r['open_rest_egp']          = $effectiveRest;
+            $r['is_live_online']         = $isLive;
+            $r['is_deposit_unverified']  = $isUnver;
+            $confirmedOut[]              = $r;
         }
     }
 
@@ -4701,6 +4728,9 @@ function sc_erp_build_online_sales_hub(PDO $pdo, string $monthFilter = 'ALL', st
     $confirmedLeadsCnt = 0;
     $leadsOut          = [];
     foreach ($rawLeads as $l) {
+        if (!empty($l['phone']) && sc_erp_is_company_self_phone((string) $l['phone'])) {
+            $l['phone'] = '';
+        }
         $lhCode = sc_erp_detect_online_hub($l);
         if ($normHub !== 'ALL' && $lhCode !== $normHub) {
             continue;
@@ -4738,6 +4768,7 @@ function sc_erp_build_online_sales_hub(PDO $pdo, string $monthFilter = 'ALL', st
             'gross_revenue_egp'          => $totRevEgp,
             'gross_revenue_eur_equiv'    => round($totRevEgp / $eurRate, 2),
             'collected_paid_egp'         => $totPaidEgp,
+            'unverified_claimed_egp'     => $totUnverDep,
             'open_rest_egp'              => $totRestEgp,
             'supplier_cost_egp'          => $totCostEgp,
             'net_company_margin_egp'     => round($totRevEgp - $totCostEgp, 2),
@@ -4786,6 +4817,9 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
         $guestName = trim((string) ($in['guest_name'] ?? '')) !== '' ? trim((string) $in['guest_name']) : 'Online Confirmed Guest';
     }
     $guestPhone = trim((string) ($in['guest_phone'] ?? $in['phone'] ?? ($existingLead['phone'] ?? '')));
+    if ($guestPhone !== '' && sc_erp_is_company_self_phone($guestPhone)) {
+        $guestPhone = '';
+    }
     $guestEmail = strtolower(trim((string) ($in['guest_email'] ?? $in['email'] ?? ($existingLead['email'] ?? ''))));
     $lang       = strtolower(trim((string) ($in['lang'] ?? ($existingLead['lang'] ?? 'en'))));
     if (!in_array($lang, ['en', 'ar', 'ru', 'it', 'pl', 'de', 'fr', 'zh'], true)) {
@@ -4805,7 +4839,8 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
     $totalPax = $adults + $children + $infants;
 
     $prodCodeInput = trim((string) ($in['product_code'] ?? $in['trip_code'] ?? ''));
-    $tripTextInput = trim((string) ($in['trip_name'] ?? ($existingLead['interest_items'] ?? '')));
+    $tripTextInput = sc_erp_scrub_utf8(trim((string) ($in['trip_name'] ?? ($existingLead['interest_items'] ?? ''))));
+    $tripTextInput = trim((string) preg_replace('/^(?:(?:re|fwd?|aw)\s*:\s*)+/iu', '', $tripTextInput));
     $masterTrip    = sc_erp_lookup_unified_trip($pdo, $prodCodeInput !== '' ? $prodCodeInput : $tripTextInput);
 
     if ($masterTrip) {
@@ -4817,7 +4852,7 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
         $autoCostEgp     = round($adults * (float) $masterTrip['adult_cost_egp'] + $children * (float) $masterTrip['child_cost_egp'] + $infants * (float) $masterTrip['infant_cost_egp'], 2);
         $apSupCode       = (string) ($masterTrip['supplier_code'] ?? 'SEA_COLLEGE');
     } else {
-        $tripName        = $tripTextInput !== '' ? substr($tripTextInput, 0, 120) : 'Website & Online Trip';
+        $tripName        = $tripTextInput !== '' ? mb_substr($tripTextInput, 0, 120, 'UTF-8') : 'Website & Online Trip';
         $unifiedTripCode = $prodCodeInput;
         $prodCat         = 'WEBSITE_ONLINE_BOOKING';
         $adlUnitEur      = max(0.0, (float) ($in['adult_price_eur'] ?? 45.0));
@@ -7058,10 +7093,10 @@ function sc_erp_scrub_utf8(string $s): string
 }
 
 /**
- * Normalize client identity keys (`email_key`, `phone_key`, `name_key`, `surname_prefix_key`)
- * so repeated/reply online bookings from the same guest match reliably.
+ * Normalize client identity keys (`email_key`, `phone_key`, `name_key`, `surname_prefix_key`, `first_word`)
+ * so repeated/reply online bookings from the same guest match reliably while never matching Sea College's own phone/email.
  *
- * @return array{email_key:string, phone_key:string, name_key:string, surname_prefix_key:string}
+ * @return array{email_key:string, phone_key:string, name_key:string, surname_prefix_key:string, first_word:string, words_count:int}
  */
 function sc_erp_normalize_guest_identity(string $name, string $phone = '', string $email = ''): array
 {
@@ -7077,7 +7112,7 @@ function sc_erp_normalize_guest_identity(string $name, string $phone = '', strin
     $nameLower   = mb_strtolower($nameNoParen, 'UTF-8');
     $words       = preg_split('/[^\p{L}\p{N}]+/u', $nameLower, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
-    $genericNames = ['guest', 'online', 'website', 'client', 'diver', 'tourist'];
+    $genericNames = ['guest', 'online', 'website', 'client', 'diver', 'tourist', 'confirmed', 'visitor', 'whatsapp'];
     $words = array_values(array_filter($words, static fn(string $w): bool => !in_array($w, $genericNames, true)));
     $nameKey = implode(' ', $words);
 
@@ -7089,23 +7124,71 @@ function sc_erp_normalize_guest_identity(string $name, string $phone = '', strin
             $surnamePrefixKey = $firstPref . ':' . $lastWord;
         }
     }
+    $firstWord = (count($words) >= 1 && mb_strlen($words[0], 'UTF-8') >= 4) ? $words[0] : '';
 
     $digits = preg_replace('/\D+/', '', $phoneClean) ?? '';
-    $phoneKey = strlen($digits) >= 8 ? substr($digits, -9) : '';
-    $emailKey = ($emailClean !== '' && filter_var($emailClean, FILTER_VALIDATE_EMAIL)) ? $emailClean : '';
+    $phoneKey = (strlen($digits) >= 8 && !sc_erp_is_company_self_phone($digits)) ? substr($digits, -9) : '';
+
+    $isSelfEmail = str_ends_with($emailClean, '@seacollegediveclub.com') || $emailClean === 'seacollegediveclubsharm@gmail.com';
+    $emailKey = ($emailClean !== '' && !$isSelfEmail && filter_var($emailClean, FILTER_VALIDATE_EMAIL)) ? $emailClean : '';
 
     return [
         'email_key'          => $emailKey,
         'phone_key'          => $phoneKey,
         'name_key'           => mb_strlen($nameKey, 'UTF-8') >= 2 ? $nameKey : '',
         'surname_prefix_key' => $surnamePrefixKey,
+        'first_word'         => $firstWord,
+        'words_count'        => count($words),
     ];
+}
+
+/**
+ * Infer broad diving/excursion family so website form titles (`PADI Open Water Diver Course`) and
+ * email subjects (`Re: PADI Open Water Diver – Mandarin instructor, 29–31 December 2026`) match cleanly.
+ */
+function sc_erp_infer_activity_family(string $normText, string $canCode = ''): string
+{
+    $hay = trim($canCode . ' ' . $normText);
+    if ($hay === '') {
+        return '';
+    }
+    if (preg_match('/\b(advanced open water|aowd)\b/iu', $hay)) {
+        return 'advanced_ow';
+    }
+    if (preg_match('/\b(open water|owd|padi owd|scuba diver course)\b/iu', $hay)) {
+        return 'open_water';
+    }
+    if (preg_match('/\b(private.*(boat|yacht|charter|speedboat)|omar 4|oceano|nizar)\b/iu', $hay)) {
+        return 'private_charter';
+    }
+    if (preg_match('/\b(discover scuba|dsd|intro dive|try scuba|try dive|bubblemaker)\b/iu', $hay)) {
+        return 'intro_dive';
+    }
+    if (preg_match('/\b(dives by boat|diving package|dive package|guided dive|\d+\s+dives)\b/iu', $hay)) {
+        return 'dive_package';
+    }
+    if (preg_match('/\b(ras mohamm?ed|white island)\b/iu', $hay)) {
+        return 'ras_white_island';
+    }
+    if (preg_match('/\b(tiran)\b/iu', $hay)) {
+        return 'tiran';
+    }
+    if (preg_match('/\b(safari|quad|buggy|bedouin|camel)\b/iu', $hay)) {
+        return 'safari';
+    }
+    if (preg_match('/\b(dolphin)\b/iu', $hay)) {
+        return 'dolphin';
+    }
+    if (preg_match('/\b(submarine|seascope)\b/iu', $hay)) {
+        return 'submarine';
+    }
+    return '';
 }
 
 /**
  * Normalize trip/activity signature & extract any referenced voucher code (`WEB-*`, `ONL-*`, `VIP-*`, `SLB-*`).
  *
- * @return array{referenced_voucher:string, canonical_code:string, clean_title:string, activity_key:string}
+ * @return array{referenced_voucher:string, canonical_code:string, clean_title:string, activity_key:string, norm_text:string, family:string}
  */
 function sc_erp_normalize_activity_key(?PDO $pdo, string $tripName, string $tripCode = ''): array
 {
@@ -7128,12 +7211,12 @@ function sc_erp_normalize_activity_key(?PDO $pdo, string $tripName, string $trip
         }
     }
 
-    // Build normalized stem (strip `— By Boat` / `— House Reef` / `— Adult` suffixes for family stem)
     $lower = mb_strtolower($clean, 'UTF-8');
     $lower = (string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', $lower);
     $lower = trim((string) preg_replace('/\s+/u', ' ', $lower));
 
     $actKey = $canCode !== '' ? ('code:' . $canCode) : ('txt:' . mb_substr($lower, 0, 80, 'UTF-8'));
+    $family = sc_erp_infer_activity_family($lower, $canCode);
 
     return [
         'referenced_voucher' => $refVo,
@@ -7141,6 +7224,7 @@ function sc_erp_normalize_activity_key(?PDO $pdo, string $tripName, string $trip
         'clean_title'        => $clean !== '' ? $clean : $raw,
         'activity_key'       => $actKey,
         'norm_text'          => $lower,
+        'family'             => $family,
     ];
 }
 
@@ -7152,14 +7236,23 @@ function sc_erp_identities_match(array $a, array $b, bool $sameDate = false): bo
     if ($a['email_key'] !== '' && $b['email_key'] !== '' && $a['email_key'] === $b['email_key']) {
         return true;
     }
+    // If both rows have distinct non-empty emails, do not merge by first-name coincidence unless phone matches
+    $conflictingEmails = ($a['email_key'] !== '' && $b['email_key'] !== '' && $a['email_key'] !== $b['email_key']);
+
     if ($a['phone_key'] !== '' && $b['phone_key'] !== '' && $a['phone_key'] === $b['phone_key']) {
         return true;
     }
-    if ($a['name_key'] !== '' && $b['name_key'] !== '' && $a['name_key'] === $b['name_key']) {
+    if (!$conflictingEmails && $a['name_key'] !== '' && $b['name_key'] !== '' && $a['name_key'] === $b['name_key']) {
         return true;
     }
-    if ($sameDate && $a['surname_prefix_key'] !== '' && $b['surname_prefix_key'] !== '' && $a['surname_prefix_key'] === $b['surname_prefix_key']) {
+    if (!$conflictingEmails && $sameDate && $a['surname_prefix_key'] !== '' && $b['surname_prefix_key'] !== '' && $a['surname_prefix_key'] === $b['surname_prefix_key']) {
         return true;
+    }
+    // Single given-name match on the exact same date (e.g. `Maxwell` on website + `Maxwell Chen` in email on 2026-12-29)
+    if (!$conflictingEmails && $sameDate && ($a['first_word'] ?? '') !== '' && ($a['first_word'] === ($b['first_word'] ?? ''))) {
+        if (($a['words_count'] ?? 0) === 1 || ($b['words_count'] ?? 0) === 1) {
+            return true;
+        }
     }
     return false;
 }
@@ -7173,7 +7266,6 @@ function sc_erp_activities_match(array $a, array $b, bool $sameDate = false): bo
         if ($a['canonical_code'] === $b['canonical_code']) {
             return true;
         }
-        // e.g. `dsd-2-boat` vs `dsd-2-shore` on the exact same date for the same diver (`Discover Scuba Diving 2 Intro Dives`)
         if ($sameDate) {
             $stemA = preg_replace('/-(boat|shore|beach|adult|child)$/i', '', $a['canonical_code']);
             $stemB = preg_replace('/-(boat|shore|beach|adult|child)$/i', '', $b['canonical_code']);
@@ -7188,12 +7280,12 @@ function sc_erp_activities_match(array $a, array $b, bool $sameDate = false): bo
         if ($ta === $tb) {
             return true;
         }
-        if (mb_strlen($ta, 'UTF-8') >= 12 && mb_strlen($tb, 'UTF-8') >= 12 && (str_contains($ta, $tb) || str_contains($tb, $ta))) {
+        if (mb_strlen($ta, 'UTF-8') >= 10 && mb_strlen($tb, 'UTF-8') >= 10 && (str_contains($ta, $tb) || str_contains($tb, $ta))) {
             return true;
         }
-        if ($sameDate && str_contains($ta, 'discover scuba') && str_contains($tb, 'discover scuba')) {
-            return true;
-        }
+    }
+    if ($sameDate && ($a['family'] ?? '') !== '' && ($a['family'] === ($b['family'] ?? ''))) {
+        return true;
     }
     return false;
 }
@@ -7233,27 +7325,21 @@ function sc_erp_find_existing_client_activity_reservation(PDO $pdo, array $crite
 
     $actClean = sc_erp_normalize_activity_key($pdo, $tripName, $tripCode);
 
-    // Fetch active live reservations (small bounded set of live app/online rows)
     $candSt = $pdo->query(
         "SELECT * FROM reservations_fact
          WHERE source_file IN ('LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB', 'LIVE_MOBILE_APP', 'SELLER_SHARE_LINK')
            AND booking_state = 'EXECUTED'
-         ORDER BY id ASC"
+         ORDER BY id DESC"
     );
     $candidates = $candSt ? $candSt->fetchAll() : [];
 
     foreach ($candidates as $cand) {
         $cDate = (string) ($cand['trip_date'] ?? '');
         $sameDate = ($tripDate !== '' && $cDate === $tripDate);
+        $dDiff = ($tripDate !== '' && $cDate !== '') ? abs((strtotime($tripDate) ?: 0) - (strtotime($cDate) ?: 0)) / 86400 : 999;
 
-        // For non-online manual staff bookings, only deduplicate on the exact same trip_date
         if (!$sameDate) {
-            if (!$isOnline) {
-                continue;
-            }
-            // For online bookings / email threads where date shifted across replies, allow matching within 35 days if subject text is identical >= 14 chars
-            $dDiff = ($tripDate !== '' && $cDate !== '') ? abs((strtotime($tripDate) ?: 0) - (strtotime($cDate) ?: 0)) / 86400 : 999;
-            if ($dDiff > 35) {
+            if (!$isOnline || $dDiff > 400) {
                 continue;
             }
         }
@@ -7263,15 +7349,16 @@ function sc_erp_find_existing_client_activity_reservation(PDO $pdo, array $crite
             (string) ($cand['guest_phone'] ?? ''),
             (string) ($cand['guest_email'] ?? '')
         );
-        if (!sc_erp_identities_match($idA, $idB, $sameDate)) {
+        if (!sc_erp_identities_match($idA, $idB, $sameDate || $dDiff <= 14)) {
             continue;
         }
 
         $actB = sc_erp_normalize_activity_key($pdo, (string) ($cand['trip_name'] ?? ''), (string) ($cand['unified_trip_code'] ?? ''));
-        if ($sameDate && sc_erp_activities_match($actClean, $actB, true)) {
+        if (($sameDate || ($isOnline && $dDiff <= 14)) && sc_erp_activities_match($actClean, $actB, true)) {
             return $cand;
         }
-        if (!$sameDate && $isOnline && mb_strlen($actClean['norm_text'], 'UTF-8') >= 14 && $actClean['norm_text'] === $actB['norm_text']) {
+        if (!$sameDate && $isOnline && mb_strlen($actClean['norm_text'], 'UTF-8') >= 10
+            && ($actClean['norm_text'] === $actB['norm_text'] || str_contains($actClean['norm_text'], $actB['norm_text']) || str_contains($actB['norm_text'], $actClean['norm_text']))) {
             return $cand;
         }
     }
@@ -7281,14 +7368,150 @@ function sc_erp_find_existing_client_activity_reservation(PDO $pdo, array $crite
 
 /**
  * Clean up existing duplicate `LIVE_*` / `SELLER_SHARE_LINK` reservations for the same client & activity,
- * scrub truncated UTF-8 strings, strip `Re:` email prefixes from `trip_name`, and backfill `PENDING_ACCOUNTANT`
- * on unverified live deposit claims.
+ * scrub Sea College self-phone pollution (`201114567886` / `201001106266`) & cross-linked VIP guest accounts,
+ * reset unverified/unpaid online bookings (especially future trips like `WEB-87C102A4` on `2026-12-29`) to `0 Paid / Full Open REST`,
+ * merge repeated online/email client bookings so only the single confirmed trip remains, and deduplicate CRM email threads.
  * Never touches historical audited Excel rows (`source_file NOT IN ('LIVE_*', 'SELLER_SHARE_LINK')`).
  *
+ * @param array<string,mixed> $opts
  * @return array<string,mixed>
  */
-function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo): array
+function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo, array $opts = []): array
 {
+    $forceResetUnpaidOnline = !empty($opts['reset_unverified_online_paid']);
+    $todayIso = gmdate('Y-m-d');
+    $fx       = sc_erp_fx_rates($pdo);
+    $eurFx    = max(1.0, (float) ($fx['EUR'] ?? 57.0));
+
+    // 1) Scrub Sea College's own WhatsApp/office numbers (+201114567886 / +201001106266) from guest columns!
+    $selfPhoneCleaned = 0;
+    $selfPhoneCleaned += (int) $pdo->exec(
+        "UPDATE reservations_fact
+         SET guest_phone = ''
+         WHERE source_file IN ('LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB', 'LIVE_MOBILE_APP', 'SELLER_SHARE_LINK')
+           AND (guest_phone LIKE '%114567886%' OR guest_phone LIKE '%1001106266%')"
+    );
+    $pdo->exec("UPDATE website_leads_crm SET phone = '' WHERE phone LIKE '%114567886%' OR phone LIKE '%1001106266%'");
+    try {
+        $pdo->exec("UPDATE guest_customer_accounts SET guest_phone = '', guest_phone_norm = '' WHERE guest_phone_norm LIKE '%114567886%' OR guest_phone_norm LIKE '%1001106266%'");
+    } catch (Throwable $e) {}
+
+    // Unlink cross-contaminated `guest_account_username` (e.g. `DJ DJ` pointing to `@guest.maxwell.8380` due to shared self-phone)
+    try {
+        $gaMap = [];
+        foreach ($pdo->query('SELECT username, guest_name, guest_email FROM guest_customer_accounts')->fetchAll() as $ga) {
+            $gaMap[(string) $ga['username']] = $ga;
+        }
+        $chkLinkSt = $pdo->query(
+            "SELECT id, voucher_no, divers_names, guest_email, guest_account_username
+             FROM reservations_fact
+             WHERE source_file IN ('LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB', 'LIVE_MOBILE_APP', 'SELLER_SHARE_LINK')
+               AND guest_account_username != ''"
+        );
+        foreach (($chkLinkSt ? $chkLinkSt->fetchAll() : []) as $rl) {
+            $gUser = (string) $rl['guest_account_username'];
+            if (!isset($gaMap[$gUser])) {
+                continue;
+            }
+            $acc = $gaMap[$gUser];
+            $rIdNorm = sc_erp_normalize_guest_identity((string) ($rl['divers_names'] ?? ''), '', (string) ($rl['guest_email'] ?? ''));
+            $aIdNorm = sc_erp_normalize_guest_identity((string) ($acc['guest_name'] ?? ''), '', (string) ($acc['guest_email'] ?? ''));
+            $emailConflict = ($rIdNorm['email_key'] !== '' && $aIdNorm['email_key'] !== '' && $rIdNorm['email_key'] !== $aIdNorm['email_key']);
+            $nameMismatch  = ($rIdNorm['email_key'] === '' && $rIdNorm['first_word'] !== '' && $aIdNorm['first_word'] !== '' && $rIdNorm['first_word'] !== $aIdNorm['first_word']);
+            if ($emailConflict || $nameMismatch) {
+                $pdo->prepare("UPDATE reservations_fact SET guest_account_username = '' WHERE id = ?")->execute([(int) $rl['id']]);
+            }
+        }
+    } catch (Throwable $e) {}
+
+    // 2) Load CRM lead metadata by `linked_voucher_no` & `email` so we distinguish confirmed bookings vs unconfirmed email quotes
+    $leadByVo = [];
+    try {
+        $lSt = $pdo->query('SELECT * FROM website_leads_crm ORDER BY id DESC');
+        foreach (($lSt ? $lSt->fetchAll() : []) as $ld) {
+            $lvo = strtoupper(trim((string) ($ld['linked_voucher_no'] ?? '')));
+            if ($lvo !== '' && !isset($leadByVo[$lvo])) {
+                $leadByVo[$lvo] = $ld;
+            }
+        }
+    } catch (Throwable $e) {}
+
+    // 3) Reset false "Paid" amounts on unexecuted future trips & unverified online/website bookings (e.g. `WEB-87C102A4` on 2026-12-29!)
+    $unpaidFixedCount = 0;
+    $onlPaidSt = $pdo->query(
+        "SELECT * FROM reservations_fact
+         WHERE source_file IN ('LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB')
+           AND booking_state = 'EXECUTED'
+           AND deposit_receipt_no = ''
+           AND UPPER(deposit_verification_status) != 'VERIFIED_SAFE'
+           AND (deposit_egp_equiv > 0.5 OR desk_paid_egp > 0.5 OR collected_rest_egp > 0.5 OR actual_paid_total_egp > 0.5 OR UPPER(payment_status) IN ('PAID', 'SETTLED'))"
+    );
+    foreach (($onlPaidSt ? $onlPaidSt->fetchAll() : []) as $opRow) {
+        $evidRef   = trim((string) ($opRow['deposit_evidence_ref'] ?? ''));
+        $payMethod = strtoupper(trim((string) ($opRow['deposit_payment_method'] ?? '')));
+        $tDate     = (string) ($opRow['trip_date'] ?? '');
+        $isFuture  = ($tDate !== '' && $tDate > $todayIso);
+
+        // Preserve intentional runtime audit claims (`ONLINE_GATEWAY` / `HELD_BY_SELLER` or rows with explicit evidence_ref) unless forced repair
+        $isAutoModalPaidBug = ($evidRef === '' && !in_array($payMethod, ['ONLINE_GATEWAY', 'HELD_BY_SELLER'], true)
+            && ($isFuture || in_array($payMethod, ['', 'ONLINE_UNVERIFIED', 'ONLINE_PAYMENT', 'CRM_MARKED_PAID'], true)));
+
+        if (!$forceResetUnpaidOnline && !$isAutoModalPaidBug) {
+            continue;
+        }
+        if ($evidRef !== '' && !$forceResetUnpaidOnline) {
+            continue;
+        }
+
+        $grossEgp = round(max(
+            (float) ($opRow['estimated_revenue_egp'] ?? 0.0),
+            (float) ($opRow['actual_paid_total_egp'] ?? 0.0),
+            (float) ($opRow['deposit_egp_equiv'] ?? 0.0) + (float) ($opRow['rest_egp_equiv'] ?? 0.0)
+        ), 2);
+        $restEur = round($grossEgp / $eurFx, 2);
+        $voCode  = (string) $opRow['voucher_no'];
+
+        $pdo->prepare(
+            "UPDATE reservations_fact
+             SET deposit_egp_equiv = 0,
+                 desk_paid_egp = 0,
+                 collected_rest_egp = 0,
+                 actual_paid_total_egp = 0,
+                 rest_egp = 0, rest_usd = 0, rest_gbp = 0,
+                 rest_eur = ?,
+                 rest_egp_equiv = ?,
+                 estimated_revenue_egp = CASE WHEN estimated_revenue_egp > 0 THEN estimated_revenue_egp ELSE ? END,
+                 payment_status = 'OPEN_REST',
+                 deposit_verification_status = 'NONE',
+                 deposit_payment_method = ''
+             WHERE id = ?"
+        )->execute([$restEur, $grossEgp, $grossEgp, (int) $opRow['id']]);
+
+        $pdo->prepare("DELETE FROM reservation_payment_legs WHERE voucher_no = ? AND leg_source = 'ONLINE_HUB_DEPOSIT'")->execute([$voCode]);
+        $pdo->prepare(
+            "UPDATE website_leads_crm
+             SET final_paid_eur = 0,
+                 paid_deposit_egp = 0,
+                 rest_due_egp = ?,
+                 status = CASE WHEN UPPER(status) = 'PAID' THEN 'CONFIRMED_SALE' ELSE status END,
+                 pipeline_stage = CASE WHEN pipeline_stage = 'Paid' THEN 'Confirmed' ELSE pipeline_stage END
+             WHERE linked_voucher_no = ?"
+        )->execute([$grossEgp, $voCode]);
+
+        if (!empty($opRow['guest_account_username'])) {
+            try {
+                $pdo->prepare(
+                    "UPDATE guest_customer_accounts
+                     SET lifetime_paid_egp = 0,
+                         latest_booking_status = 'CONFIRMED_UNPAID'
+                     WHERE username = ? AND lifetime_paid_egp > 0"
+                )->execute([(string) $opRow['guest_account_username']]);
+            } catch (Throwable $e) {}
+        }
+        $unpaidFixedCount++;
+    }
+
+    // 4) Fetch refreshed active live reservations to scrub UTF-8 / `Re:` prefixes & cluster duplicates
     $st = $pdo->query(
         "SELECT * FROM reservations_fact
          WHERE source_file IN ('LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB', 'LIVE_MOBILE_APP', 'SELLER_SHARE_LINK')
@@ -7299,20 +7522,33 @@ function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo): array
 
     $utf8FixedCount = 0;
     foreach ($liveRows as &$lr) {
-        $origTrip  = (string) ($lr['trip_name'] ?? '');
-        $origGuest = (string) ($lr['divers_names'] ?? '');
-        $origHotel = (string) ($lr['hotel_name'] ?? '');
-        $cleanTrip = sc_erp_scrub_utf8($origTrip);
-        $cleanTrip = trim((string) preg_replace('/^(?:(?:re|fwd?|aw)\s*:\s*)+/iu', '', $cleanTrip));
+        $origTrip   = (string) ($lr['trip_name'] ?? '');
+        $origGuest  = (string) ($lr['divers_names'] ?? '');
+        $origHotel  = (string) ($lr['hotel_name'] ?? '');
+        $cleanTrip  = sc_erp_scrub_utf8($origTrip);
+        $cleanTrip  = trim((string) preg_replace('/^(?:(?:re|fwd?|aw)\s*:\s*)+/iu', '', $cleanTrip));
         $cleanGuest = sc_erp_scrub_utf8($origGuest);
         $cleanHotel = sc_erp_scrub_utf8($origHotel);
 
-        if ($cleanTrip !== $origTrip || $cleanGuest !== $origGuest || $cleanHotel !== $origHotel) {
-            $pdo->prepare('UPDATE reservations_fact SET trip_name = ?, divers_names = ?, hotel_name = ? WHERE id = ?')
-                ->execute([$cleanTrip, $cleanGuest, $cleanHotel, (int) $lr['id']]);
-            $lr['trip_name']    = $cleanTrip;
-            $lr['divers_names'] = $cleanGuest;
-            $lr['hotel_name']   = $cleanHotel;
+        // Backfill `EMAIL_CONCIERGE` online_hub_source if linked lead was an email thread (`DIRECT_EMAIL_LEAD`)
+        $voUp = strtoupper((string) ($lr['voucher_no'] ?? ''));
+        $linkedLead = $leadByVo[$voUp] ?? null;
+        $origHub = (string) ($lr['online_hub_source'] ?? '');
+        $nextHub = $origHub;
+        if (($origHub === '' || $origHub === 'WEBSITE_DIRECT') && $linkedLead) {
+            $lt = strtoupper((string) ($linkedLead['lead_type'] ?? ''));
+            if (str_contains($lt, 'EMAIL') || strtolower((string) ($linkedLead['utm_source'] ?? '')) === 'email') {
+                $nextHub = 'EMAIL_CONCIERGE';
+            }
+        }
+
+        if ($cleanTrip !== $origTrip || $cleanGuest !== $origGuest || $cleanHotel !== $origHotel || $nextHub !== $origHub) {
+            $pdo->prepare('UPDATE reservations_fact SET trip_name = ?, divers_names = ?, hotel_name = ?, online_hub_source = ? WHERE id = ?')
+                ->execute([$cleanTrip, $cleanGuest, $cleanHotel, $nextHub, (int) $lr['id']]);
+            $lr['trip_name']         = $cleanTrip;
+            $lr['divers_names']      = $cleanGuest;
+            $lr['hotel_name']        = $cleanHotel;
+            $lr['online_hub_source'] = $nextHub;
             $utf8FixedCount++;
         }
     }
@@ -7339,6 +7575,7 @@ function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo): array
 
     $identities = [];
     $activities = [];
+    $rowMeta    = [];
     for ($i = 0; $i < $n; $i++) {
         $r = $liveRows[$i];
         $identities[$i] = sc_erp_normalize_guest_identity(
@@ -7351,6 +7588,25 @@ function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo): array
         if ($refVo !== '' && isset($byVo[$refVo])) {
             $union($byVo[$refVo], $i);
         }
+        $voUp = strtoupper((string) ($r['voucher_no'] ?? ''));
+        $ld   = $leadByVo[$voUp] ?? null;
+        $lt   = strtoupper((string) ($ld['lead_type'] ?? ''));
+        $lSts = strtoupper((string) ($ld['status'] ?? ''));
+        $cBy  = strtoupper(trim((string) ($ld['confirmed_by'] ?? '')));
+        $recDate = $ld && !empty($ld['received_at']) ? substr((string) $ld['received_at'], 0, 10) : '';
+        $isStaffConfirmed = ((string) ($r['source_file'] ?? '') === 'LIVE_ONLINE_HUB')
+            || in_array($lSts, ['CONFIRMED_SALE', 'PAID'], true)
+            || ($cBy !== '' && $cBy !== 'WEBSITE_AUTO');
+        $isEmailOrContactQuote = str_contains($lt, 'EMAIL') || str_contains($lt, 'CONTACT')
+            || strtoupper((string) ($r['online_hub_source'] ?? '')) === 'EMAIL_CONCIERGE';
+        $isFallbackUndated = ($recDate !== '' && (string) ($r['trip_date'] ?? '') === $recDate && $isEmailOrContactQuote);
+
+        $rowMeta[$i] = [
+            'is_staff_confirmed' => $isStaffConfirmed,
+            'is_email_thread'    => $isEmailOrContactQuote,
+            'is_unconfirmed_msg' => ($isEmailOrContactQuote && !$isStaffConfirmed && ($lSts === 'NEW' || $lSts === '')),
+            'is_fallback_date'   => $isFallbackUndated,
+        ];
     }
 
     for ($i = 0; $i < $n; $i++) {
@@ -7360,48 +7616,87 @@ function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo): array
             $di = (string) ($ri['trip_date'] ?? '');
             $dj = (string) ($rj['trip_date'] ?? '');
             $sameDate = ($di !== '' && $di === $dj);
+            $dDiff = ($di !== '' && $dj !== '') ? abs((strtotime($di) ?: 0) - (strtotime($dj) ?: 0)) / 86400 : 999;
             $bothOnline = in_array((string) $ri['source_file'], ['LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB'], true)
                 && in_array((string) $rj['source_file'], ['LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB'], true);
 
             if (!$sameDate && !$bothOnline) {
                 continue;
             }
-            if (!$sameDate) {
-                $dDiff = ($di !== '' && $dj !== '') ? abs((strtotime($di) ?: 0) - (strtotime($dj) ?: 0)) / 86400 : 999;
-                if ($dDiff > 35) {
-                    continue;
-                }
-            }
-            if (!sc_erp_identities_match($identities[$i], $identities[$j], $sameDate)) {
+            if (!$sameDate && $dDiff > 400) {
                 continue;
             }
-            if ($sameDate && sc_erp_activities_match($activities[$i], $activities[$j], true)) {
+            if (!sc_erp_identities_match($identities[$i], $identities[$j], $sameDate || $dDiff <= 14)) {
+                continue;
+            }
+
+            $actMatch = sc_erp_activities_match($activities[$i], $activities[$j], true);
+            $mi = $rowMeta[$i];
+            $mj = $rowMeta[$j];
+
+            if ($sameDate && $actMatch) {
                 $union($i, $j);
-            } elseif (!$sameDate && $bothOnline && mb_strlen($activities[$i]['norm_text'], 'UTF-8') >= 14 && $activities[$i]['norm_text'] === $activities[$j]['norm_text']) {
-                $union($i, $j);
+                continue;
+            }
+            if ($bothOnline) {
+                // Multi-day course / holiday window (<= 14 days) for the same activity or email thread
+                if ($dDiff <= 14 && ($actMatch || $mi['is_email_thread'] || $mj['is_email_thread'])) {
+                    // Do not merge if the client explicitly booked two distinct non-matching catalog SKUs (e.g. Boat + Safari) via website cart
+                    $codeI = $activities[$i]['canonical_code'];
+                    $codeJ = $activities[$j]['canonical_code'];
+                    $distinctCartSkus = (!$mi['is_email_thread'] && !$mj['is_email_thread'] && $codeI !== '' && $codeJ !== '' && $codeI !== $codeJ && !$actMatch);
+                    if (!$distinctCartSkus) {
+                        $union($i, $j);
+                        continue;
+                    }
+                }
+                // Identical / substring normalized email or booking subject across any date shift (e.g. March 2027 trip discussed in Dec 2026!)
+                $ti = $activities[$i]['norm_text'];
+                $tj = $activities[$j]['norm_text'];
+                if (mb_strlen($ti, 'UTF-8') >= 10 && mb_strlen($tj, 'UTF-8') >= 10 && ($ti === $tj || str_contains($ti, $tj) || str_contains($tj, $ti))) {
+                    $union($i, $j);
+                    continue;
+                }
+                // Same client where one row is an undated fallback email quote or unconfirmed email quote and the other is their confirmed trip
+                if (($mi['is_fallback_date'] || $mj['is_fallback_date'] || $mi['is_unconfirmed_msg'] || $mj['is_unconfirmed_msg'])
+                    && ($actMatch || ($activities[$i]['family'] === '' || $activities[$j]['family'] === '' || $activities[$i]['family'] === $activities[$j]['family']))) {
+                    $union($i, $j);
+                    continue;
+                }
             }
         }
     }
 
     $clusters = [];
     for ($i = 0; $i < $n; $i++) {
-        $clusters[$find($i)][] = $liveRows[$i];
+        $clusters[$find($i)][] = ['row' => $liveRows[$i], 'meta' => $rowMeta[$i]];
     }
 
     $mergedDuplicates = [];
-    foreach ($clusters as $grp) {
-        if (count($grp) <= 1) {
+    foreach ($clusters as $grpWrap) {
+        if (count($grpWrap) <= 1) {
             continue;
         }
-        // Score each row in cluster to pick the best authoritative reservation to keep
-        usort($grp, static function (array $a, array $b): int {
-            $score = static function (array $x): int {
+        // Score each row in cluster so the single confirmed / authoritative reservation always wins!
+        usort($grpWrap, static function (array $wa, array $wb): int {
+            $score = static function (array $w): int {
+                $x = $w['row'];
+                $m = $w['meta'];
                 $s = 0;
                 if (!empty($x['deposit_receipt_no']) || ($x['deposit_verification_status'] ?? '') === 'VERIFIED_SAFE') {
-                    $s += 1000;
+                    $s += 2000;
+                }
+                if (!empty($m['is_staff_confirmed'])) {
+                    $s += 500;
+                }
+                if (empty($m['is_unconfirmed_msg'])) {
+                    $s += 200;
+                }
+                if (empty($m['is_fallback_date'])) {
+                    $s += 150;
                 }
                 if ((string) ($x['hotel_name'] ?? '') !== '' && strtoupper((string) $x['hotel_name']) !== 'ONLINE DIRECT') {
-                    $s += 40;
+                    $s += 50;
                 }
                 if ((string) ($x['guest_phone'] ?? '') !== '') {
                     $s += 25;
@@ -7412,17 +7707,14 @@ function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo): array
                 if (!preg_match('/switch to|enquiry/i', (string) ($x['trip_name'] ?? ''))) {
                     $s += 20;
                 }
-                if ((float) ($x['deposit_egp_equiv'] ?? 0) > 0) {
-                    $s += 15;
-                }
                 return $s;
             };
-            $sa = $score($a);
-            $sb = $score($b);
-            return $sb !== $sa ? ($sb <=> $sa) : ((int) $b['id'] <=> (int) $a['id']);
+            $sa = $score($wa);
+            $sb = $score($wb);
+            return $sb !== $sa ? ($sb <=> $sa) : ((int) $wb['row']['id'] <=> (int) $wa['row']['id']);
         });
 
-        $keep = $grp[0];
+        $keep   = $grpWrap[0]['row'];
         $keepId = (int) $keep['id'];
         $keepVo = (string) $keep['voucher_no'];
 
@@ -7432,12 +7724,12 @@ function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo): array
         $bestRoom  = (string) ($keep['room_no'] ?? '');
         $bestAcct  = (string) ($keep['guest_account_username'] ?? '');
 
-        for ($k = 1, $m = count($grp); $k < $m; $k++) {
-            $dup   = $grp[$k];
+        for ($k = 1, $mCnt = count($grpWrap); $k < $mCnt; $k++) {
+            $dup   = $grpWrap[$k]['row'];
             $dupId = (int) $dup['id'];
             $dupVo = (string) $dup['voucher_no'];
 
-            if ($bestPhone === '' && !empty($dup['guest_phone'])) {
+            if ($bestPhone === '' && !empty($dup['guest_phone']) && !sc_erp_is_company_self_phone((string) $dup['guest_phone'])) {
                 $bestPhone = (string) $dup['guest_phone'];
             }
             if ($bestEmail === '' && !empty($dup['guest_email'])) {
@@ -7457,6 +7749,7 @@ function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo): array
             try {
                 $pdo->prepare('UPDATE omnichannel_crm_threads SET linked_voucher_no = ? WHERE linked_voucher_no = ?')->execute([$keepVo, $dupVo]);
             } catch (Throwable $e) {}
+            $pdo->prepare("DELETE FROM reservation_payment_legs WHERE voucher_no = ?")->execute([$dupVo]);
             $pdo->prepare('DELETE FROM seller_commissions_ledger WHERE voucher_no = ?')->execute([$dupVo]);
             $pdo->prepare('DELETE FROM reservations_fact WHERE id = ?')->execute([$dupId]);
 
@@ -7477,10 +7770,39 @@ function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo): array
         )->execute([$bestPhone, $bestEmail, $bestHotel, $bestRoom, $bestAcct, $keepId]);
     }
 
+    // 5) Deduplicate repeated `DIRECT_EMAIL_LEAD` rows in `website_leads_crm` for the same client thread/voucher
+    $crmMergedCount = 0;
+    try {
+        $emLeads = $pdo->query(
+            "SELECT id, event_id, email, guest_name, interest_items, linked_voucher_no, status
+             FROM website_leads_crm
+             WHERE lead_type IN ('DIRECT_EMAIL_LEAD', 'CONTACT_LEAD')
+             ORDER BY CASE WHEN status IN ('CONFIRMED_SALE', 'CONFIRMED_WEBSITE_BOOKING', 'PAID') THEN 0 ELSE 1 END, id DESC"
+        )->fetchAll();
+        $seenThreadKeys = [];
+        foreach ($emLeads as $el) {
+            $emKey = strtolower(trim((string) ($el['email'] ?? '')));
+            $voLnk = strtoupper(trim((string) ($el['linked_voucher_no'] ?? '')));
+            $subjClean = mb_strtolower(trim((string) preg_replace('/^(?:(?:re|fwd?|aw)\s*:\s*)+/iu', '', (string) ($el['interest_items'] ?? ''))), 'UTF-8');
+            $tKey = $voLnk !== ''
+                ? ('vo:' . $voLnk)
+                : ($emKey !== '' && $subjClean !== '' ? ('em:' . $emKey . '|' . mb_substr($subjClean, 0, 45, 'UTF-8')) : '');
+            if ($tKey === '') {
+                continue;
+            }
+            if (isset($seenThreadKeys[$tKey])) {
+                $pdo->prepare('DELETE FROM website_leads_crm WHERE id = ?')->execute([(int) $el['id']]);
+                $crmMergedCount++;
+            } else {
+                $seenThreadKeys[$tKey] = (int) $el['id'];
+            }
+        }
+    } catch (Throwable $e) {}
+
     // Normalize `ONLINE_WEBSITE` -> `WEBSITE` on remaining live rows
     $pdo->exec("UPDATE reservations_fact SET sales_rep = 'WEBSITE' WHERE source_file = 'LIVE_WEBSITE_FORM' AND sales_rep = 'ONLINE_WEBSITE'");
 
-    // Backfill `deposit_verification_status = 'PENDING_ACCOUNTANT'` on live bookings claiming deposits without a Treasury Receipt
+    // Backfill `deposit_verification_status = 'PENDING_ACCOUNTANT'` on remaining live bookings claiming deposits without a Treasury Receipt
     $unverBackfilled = $pdo->exec(
         "UPDATE reservations_fact
          SET deposit_verification_status = 'PENDING_ACCOUNTANT'
@@ -7494,14 +7816,18 @@ function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo): array
     return [
         'merged_count'             => count($mergedDuplicates),
         'merged_duplicates'        => $mergedDuplicates,
+        'crm_leads_merged_count'   => $crmMergedCount,
+        'unpaid_online_fixed_count'=> $unpaidFixedCount,
+        'self_phone_cleaned_count' => $selfPhoneCleaned,
         'utf8_fixed_count'         => $utf8FixedCount,
         'unverified_flagged_count' => (int) $unverBackfilled,
     ];
 }
 
 /**
- * Automatic idempotent startup check for ERP v3.10:
- * ONLY runs when `LIVE_*` / `SELLER_SHARE_LINK` rows exist in the DB (so canonical Oct/Nov baseline DB is never touched!).
+ * Automatic idempotent startup audit & repair for ERP v3.12:
+ * Uses `app_system_settings` (`setting_key`, `setting_val`) so it runs reliably on Hostinger when `LIVE_*` rows exist,
+ * while exiting immediately (`$liveCnt <= 0`) on the untouched canonical Oct/Nov baseline DB!
  */
 function sc_erp_ensure_dedup_and_deposit_verification_v310(PDO $pdo): void
 {
@@ -7512,16 +7838,16 @@ function sc_erp_ensure_dedup_and_deposit_verification_v310(PDO $pdo): void
         if ($liveCnt <= 0) {
             return;
         }
-        $chkSt = $pdo->prepare("SELECT setting_value FROM system_settings_kv WHERE setting_key = 'v310_live_dedup_done' LIMIT 1");
+        $chkSt = $pdo->prepare("SELECT setting_val FROM app_system_settings WHERE setting_key = 'v312_live_online_audit_done' LIMIT 1");
         $chkSt->execute();
         if ((string) $chkSt->fetchColumn() === '1') {
             return;
         }
-        sc_erp_cleanup_duplicate_online_reservations($pdo);
-        $pdo->prepare("INSERT OR REPLACE INTO system_settings_kv (setting_key, setting_value, updated_by, updated_at) VALUES ('v310_live_dedup_done', '1', 'SYSTEM', ?)")
+        sc_erp_cleanup_duplicate_online_reservations($pdo, ['reset_unverified_online_paid' => true]);
+        $pdo->prepare("INSERT OR REPLACE INTO app_system_settings (setting_key, setting_val, updated_by, updated_at) VALUES ('v312_live_online_audit_done', '1', 'SYSTEM', ?)")
             ->execute([gmdate('Y-m-d\TH:i:s\Z')]);
     } catch (Throwable $e) {
-        error_log('SC_ERP v3.10 startup dedup notice: ' . $e->getMessage());
+        error_log('SC_ERP v3.12 startup online audit notice: ' . $e->getMessage());
     }
 }
 

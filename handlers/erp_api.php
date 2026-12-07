@@ -6580,10 +6580,11 @@ if ($method === 'POST') {
             echo json_encode(['ok' => false, 'error' => 'Management, Accounting, or Operations authority required']);
             exit;
         }
-        $dedupRes = sc_erp_cleanup_duplicate_online_reservations($pdo);
+        $dedupRes = sc_erp_cleanup_duplicate_online_reservations($pdo, is_array($rawIn) ? $rawIn : []);
         sc_erp_audit($pdo, (string) $ctx['user']['username'], (string) $ctx['user']['role_code'], 'DEDUPLICATE_RESERVATIONS', 'RESERVATIONS_FACT', 'LIVE_ONLINE', [
-            'merged_count' => $dedupRes['merged_count'] ?? 0,
-            'utf8_fixed'   => $dedupRes['utf8_fixed_count'] ?? 0,
+            'merged_count'      => $dedupRes['merged_count'] ?? 0,
+            'unpaid_fixed'      => $dedupRes['unpaid_online_fixed_count'] ?? 0,
+            'utf8_fixed'        => $dedupRes['utf8_fixed_count'] ?? 0,
         ]);
         echo json_encode(array_merge(['ok' => true], $dedupRes), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;

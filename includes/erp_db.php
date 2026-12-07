@@ -650,6 +650,14 @@ function sc_erp_ingest_website_lead(array $lead): void
         $formType = strtolower(trim((string) ($lead['form'] ?? '')));
         $isBookingForm = ($formType === 'booking');
 
+        // Never store Sea College's own WhatsApp/phone numbers (+201114567886 / +201001106266) as a client's phone!
+        $leadPhoneRaw = trim((string) ($lead['phone'] ?? ''));
+        if ($leadPhoneRaw !== '' && function_exists('sc_erp_is_company_self_phone') && sc_erp_is_company_self_phone($leadPhoneRaw)) {
+            $leadPhoneRaw = '';
+            $lead['phone'] = '';
+        }
+        $leadEmailClean = strtolower(trim((string) ($lead['email'] ?? '')));
+
         $cartArr   = is_array($lead['cart'] ?? null) ? $lead['cart'] : [];
         $firstSku  = isset($cartArr[0]['id']) ? (string) $cartArr[0]['id'] : '';
         $lookupKey = $firstSku !== '' ? $firstSku : (string) ($lead['interest'] ?? '');
@@ -666,14 +674,35 @@ function sc_erp_ingest_website_lead(array $lead): void
             ? sc_erp_find_existing_client_activity_reservation($pdo, [
                 'trip_date'   => $tripDt,
                 'guest_name'  => (string) ($lead['name'] ?? ''),
-                'guest_phone' => (string) ($lead['phone'] ?? ''),
-                'guest_email' => (string) ($lead['email'] ?? ''),
+                'guest_phone' => $leadPhoneRaw,
+                'guest_email' => $leadEmailClean,
                 'trip_name'   => (string) ($lead['interest'] ?? $tripTitle),
                 'trip_code'   => $uniCode,
                 'notes'       => (string) ($lead['message'] ?? ''),
                 'is_online'   => true,
             ])
             : null;
+
+        // Deduplicate multi-message email threads (`direct_email` / `contact`) in `website_leads_crm` so 1 client conversation = 1 CRM lead
+        $existingCrmLead = null;
+        if (!$isBookingForm && $leadEmailClean !== '' && str_starts_with($eventId, 'email_uid')) {
+            $exLeadSt = $pdo->prepare('SELECT * FROM website_leads_crm WHERE LOWER(email) = ? ORDER BY id DESC LIMIT 10');
+            $exLeadSt->execute([$leadEmailClean]);
+            foreach ($exLeadSt->fetchAll() as $candLead) {
+                $candSubj = trim((string) preg_replace('/^(?:(?:re|fwd?|aw)\s*:\s*)+/iu', '', (string) ($candLead['interest_items'] ?? '')));
+                if ($candSubj !== '' && $rawTitle !== '' && mb_strtolower($candSubj, 'UTF-8') === mb_strtolower($rawTitle, 'UTF-8')) {
+                    $existingCrmLead = $candLead;
+                    break;
+                }
+                if (($candLead['lead_type'] ?? '') === 'DIRECT_EMAIL_LEAD' && ($candLead['trip_date'] ?? '') === $tripDt) {
+                    $existingCrmLead = $candLead;
+                    break;
+                }
+            }
+            if ($existingCrmLead) {
+                $eventId = (string) $existingCrmLead['event_id'];
+            }
+        }
 
         if ($isBookingForm) {
             $voNo = $existingRes
@@ -682,7 +711,9 @@ function sc_erp_ingest_website_lead(array $lead): void
         } else {
             // Email quotes/replies (`direct_email`) and `contact` inquiries NEVER spawn a new `reservations_fact` row,
             // though if the client already has an active reservation for that activity we link it in CRM.
-            $voNo = $existingRes ? (string) $existingRes['voucher_no'] : '';
+            $voNo = $existingRes
+                ? (string) $existingRes['voucher_no']
+                : (string) ($existingCrmLead['linked_voucher_no'] ?? '');
         }
 
         $rawSeller  = (string) ($lead['seller_username'] ?? $lead['seller'] ?? $lead['rep'] ?? '');
@@ -691,12 +722,26 @@ function sc_erp_ingest_website_lead(array $lead): void
         $sellerRep  = $seller ? (string) $seller['rep_scope'] : 'WEBSITE';
         $onlineHub  = function_exists('sc_erp_detect_online_hub') ? sc_erp_detect_online_hub($lead) : 'WEBSITE_DIRECT';
         $onlineAcc  = $seller ? '' : 'website.online';
-        $leadStatus = ($isBookingForm && !$seller) ? 'CONFIRMED_WEBSITE_BOOKING' : 'NEW';
-        $leadStage  = ($isBookingForm && !$seller) ? 'Confirmed' : 'New';
-        $confAt     = ($isBookingForm && !$seller) ? $now : '';
-        $confBy     = ($isBookingForm && !$seller) ? 'WEBSITE_AUTO' : '';
+        $leadStatus = $existingCrmLead && in_array((string) ($existingCrmLead['status'] ?? ''), ['CONFIRMED_SALE', 'CONFIRMED_WEBSITE_BOOKING', 'PAID'], true)
+            ? (string) $existingCrmLead['status']
+            : (($isBookingForm && !$seller) ? 'CONFIRMED_WEBSITE_BOOKING' : 'NEW');
+        $leadStage  = $existingCrmLead && !empty($existingCrmLead['pipeline_stage']) && $existingCrmLead['pipeline_stage'] !== 'New'
+            ? (string) $existingCrmLead['pipeline_stage']
+            : (($isBookingForm && !$seller) ? 'Confirmed' : 'New');
+        $confAt     = $existingCrmLead && !empty($existingCrmLead['confirmed_at'])
+            ? (string) $existingCrmLead['confirmed_at']
+            : (($isBookingForm && !$seller) ? $now : '');
+        $confBy     = $existingCrmLead && !empty($existingCrmLead['confirmed_by'])
+            ? (string) $existingCrmLead['confirmed_by']
+            : (($isBookingForm && !$seller) ? 'WEBSITE_AUTO' : '');
         $channel    = function_exists('sc_crm_infer_omnichannel') ? sc_crm_infer_omnichannel($lead) : 'WEBSITE_FORM';
         $ownerAgent = $sellerUser !== '' ? $sellerUser : 'lara';
+        $effPhone   = $leadPhoneRaw !== '' ? $leadPhoneRaw : (string) ($existingCrmLead['phone'] ?? '');
+        if ($effPhone !== '' && function_exists('sc_erp_is_company_self_phone') && sc_erp_is_company_self_phone($effPhone)) {
+            $effPhone = '';
+        }
+        $effHotel   = trim((string) ($lead['hotel'] ?? '')) !== '' ? (string) $lead['hotel'] : (string) ($existingCrmLead['hotel'] ?? '');
+        $effEur     = $eur > 0 ? $eur : (float) ($existingCrmLead['estimated_eur'] ?? 0.0);
 
         $stmt = $pdo->prepare(
             'INSERT OR REPLACE INTO website_leads_crm
@@ -710,21 +755,21 @@ function sc_erp_ingest_website_lead(array $lead): void
         );
         $stmt->execute([
             $eventId,
-            $now,
+            $existingCrmLead && !empty($existingCrmLead['received_at']) ? (string) $existingCrmLead['received_at'] : $now,
             strtoupper((string) ($lead['form'] ?? 'BOOKING')) . '_LEAD',
             (string) ($lead['lang'] ?? 'en'),
             function_exists('sc_erp_scrub_utf8') ? sc_erp_scrub_utf8((string) ($lead['name'] ?? '')) : (string) ($lead['name'] ?? ''),
-            (string) ($lead['phone'] ?? ''),
-            (string) ($lead['email'] ?? ''),
-            function_exists('sc_erp_scrub_utf8') ? sc_erp_scrub_utf8((string) ($lead['interest'] ?? '')) : (string) ($lead['interest'] ?? ''),
+            $effPhone,
+            $leadEmailClean,
+            $tripTitle,
             $people,
             $people,
             $tripDt,
-            function_exists('sc_erp_scrub_utf8') ? sc_erp_scrub_utf8((string) ($lead['hotel'] ?? '')) : (string) ($lead['hotel'] ?? ''),
-            '',
+            function_exists('sc_erp_scrub_utf8') ? sc_erp_scrub_utf8($effHotel) : $effHotel,
+            (string) ($existingCrmLead['room_no'] ?? ''),
             (string) ($lead['level'] ?? ''),
             json_encode($lead['cart'] ?? [], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]',
-            $eur,
+            $effEur,
             $leadStatus,
             (string) ($lead['gclid'] ?? ''),
             (string) ($lead['fbclid'] ?? ''),
