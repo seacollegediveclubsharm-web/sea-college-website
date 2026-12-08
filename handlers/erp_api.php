@@ -200,6 +200,12 @@ function erp_snapshot_live_state(PDO $pdo): array
     try {
         $snap['live_hotels'] = $pdo->query('SELECT * FROM hotels_directory')->fetchAll();
     } catch (Throwable $e) {}
+    try {
+        $snap['live_b2b_clients'] = $pdo->query("SELECT * FROM b2b_clients_directory WHERE updated_by != 'SYSTEM'")->fetchAll();
+    } catch (Throwable $e) {}
+    try {
+        $snap['live_executors'] = $pdo->query("SELECT * FROM executors_directory WHERE created_by != 'SYSTEM'")->fetchAll();
+    } catch (Throwable $e) {}
     return $snap;
 }
 
@@ -367,6 +373,8 @@ function erp_restore_live_state(PDO $impPdo, array $snap): void
     $insertDynamic($impPdo, 'currencies_fx', $snap['live_fx_rates'] ?? [], 'OR REPLACE', []);
     $insertDynamic($impPdo, 'master_trips_catalog', $snap['live_mtc_overrides'] ?? [], 'OR REPLACE', []);
     $insertDynamic($impPdo, 'hotels_directory', $snap['live_hotels'] ?? [], 'OR REPLACE', []);
+    $insertDynamic($impPdo, 'b2b_clients_directory', $snap['live_b2b_clients'] ?? [], 'OR REPLACE', []);
+    $insertDynamic($impPdo, 'executors_directory', $snap['live_executors'] ?? [], 'OR REPLACE', []);
 }
 
 /* ---------------- PUBLIC / AUTH ACTIONS ---------------- */
@@ -2518,6 +2526,7 @@ if ($action === 'role_workspace') {
         $out['collector_places']      = sc_erp_collector_places_catalog();
         $out['excursion_subitems']    = sc_erp_get_excursion_subitems_catalog($pdo, $perms);
         $out['suppliers_list']        = $pdo->query("SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name FROM suppliers_directory WHERE is_active = 1 ORDER BY CASE WHEN supplier_code = 'SEA_COLLEGE' THEN 0 ELSE 1 END, name_en ASC")->fetchAll();
+        $out['b2b_clients_directory'] = sc_erp_get_b2b_clients_directory($pdo);
     }
 
     if (in_array('bi.view_executive', $perms, true) || in_array('gl.view_all_ledgers', $perms, true)) {
@@ -3695,6 +3704,160 @@ if ($action === 'salaries_commissions_report' || $action === 'export_salaries_co
     exit;
 }
 
+if ($action === 'b2b_clients_list') {
+    erp_require_perm($ctx, 'sales.create_voucher', 'ops.view_manifests', 'gl.view_all_ledgers', 'bi.view_executive', 'safe.view_balances');
+    $b2bDir = sc_erp_get_b2b_clients_directory($pdo);
+    echo json_encode([
+        'ok'                    => true,
+        'b2b_clients_directory' => $b2bDir,
+        'clients'               => $b2bDir,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+if ($action === 'b2b_client_period_invoice' || $action === 'export_b2b_client_invoice_csv') {
+    erp_require_perm($ctx, 'gl.view_all_ledgers', 'bi.view_executive', 'ops.view_manifests', 'safe.view_balances', 'sales.create_voucher');
+    try {
+        $b2bInv = sc_erp_build_b2b_client_period_invoice(
+            $pdo,
+            (string) ($_GET['client_code'] ?? 'AR_DARWISH'),
+            (string) ($_GET['month'] ?? 'ALL'),
+            (string) ($_GET['date_from'] ?? ''),
+            (string) ($_GET['date_to'] ?? '')
+        );
+    } catch (Throwable $b2bErr) {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => $b2bErr->getMessage()]);
+        exit;
+    }
+    if ($action === 'export_b2b_client_invoice_csv') {
+        $csvSafe = static function ($v): string {
+            $s = (string) $v;
+            return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
+        };
+        $fnCli = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) ($b2bInv['client']['client_code'] ?? 'B2B_CLIENT'));
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="SeaCollege_B2B_Receivable_Invoice_' . $fnCli . '.csv"');
+        $outFp = fopen('php://output', 'wb');
+        fwrite($outFp, "\xEF\xBB\xBF");
+        fputcsv($outFp, ['Date', 'Voucher #', 'Guest', 'Hotel', 'Room', 'Trip Executed by Sea College', 'Adl', 'CH', 'Inf', 'PAX', 'Executor', 'Gross Billed to B2B Client (EGP)', 'Less: Direct Guest Cash Collected (EGP)', 'Net Receivable Owed TO Sea College (EGP)']);
+        foreach ($b2bInv['invoice_lines'] as $ln) {
+            fputcsv($outFp, [
+                $csvSafe($ln['trip_date']), $csvSafe($ln['voucher_no']), $csvSafe($ln['guest_name']),
+                $csvSafe($ln['hotel_name']), $csvSafe($ln['room_no']), $csvSafe($ln['trip_name']),
+                $ln['adults'], $ln['children'], $ln['infants'], $ln['total_pax'],
+                $csvSafe($ln['executor']), $ln['gross_b2b_billed_egp'],
+                $ln['direct_guest_collected_egp'], $ln['net_client_receivable_egp'],
+            ]);
+        }
+        $sm = $b2bInv['summary'];
+        fputcsv($outFp, []);
+        fputcsv($outFp, [
+            'RECEIVABLE SUMMARY (WE COLLECT FROM B2B CLIENT)',
+            'Invoice #', $csvSafe($b2bInv['invoice_no']),
+            'Gross Executed EGP', $sm['gross_executed_billed_egp'],
+            'Direct Guest Cash EGP', $sm['direct_guest_cash_deducted_egp'],
+            'Collections Received from B2B Client EGP', $sm['collections_received_egp'],
+            'NET RECEIVABLE DUE TO SEA COLLEGE (EGP)', $sm['net_receivable_due_to_sc_egp'],
+        ]);
+        fclose($outFp);
+        exit;
+    }
+    echo json_encode($b2bInv, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+if ($action === 'report_schedule_ledger_detail' || $action === 'export_report_schedule_ledger_csv') {
+    erp_require_perm($ctx, 'gl.view_all_ledgers', 'bi.view_executive', 'safe.view_balances');
+    $led = sc_erp_build_report_schedule_ledger_detail($pdo, $_GET);
+    if ($action === 'export_report_schedule_ledger_csv') {
+        $csvSafe = static function ($v): string {
+            $s = (string) $v;
+            return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
+        };
+        $fnSch = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) ($led['schedule'] ?? 'ledger')) . '_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($led['month'] ?? '2026-10'));
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="SeaCollege_Ledger_' . $fnSch . '.csv"');
+        $outFp = fopen('php://output', 'wb');
+        fwrite($outFp, "\xEF\xBB\xBF");
+        fputcsv($outFp, ['REPORT LEDGER', $csvSafe($led['title_en'] ?? ''), $csvSafe($led['title_ar'] ?? '')]);
+        fputcsv($outFp, []);
+
+        if (!empty($led['primary_rows'])) {
+            fputcsv($outFp, ['Branch', 'Section Type', 'Arabic Line', 'English Line', 'Group', 'Amount (EGP)']);
+            foreach ($led['primary_rows'] as $pr) {
+                fputcsv($outFp, [$csvSafe($pr['branch_code']), $csvSafe($pr['section_type']), $csvSafe($pr['line_name_ar']), $csvSafe($pr['line_name_en']), $csvSafe($pr['group_code']), $pr['amount_egp']]);
+            }
+            fputcsv($outFp, []);
+        }
+        if (!empty($led['daily_rev_rows'])) {
+            fputcsv($outFp, ['Date', 'Cyrene LE', 'Cyrene USD', 'Cyrene EUR', 'Cyrene GBP', 'Cyrene VISA', 'Cyrene Total EGP', 'Jetty LE', 'Jetty USD', 'Jetty EUR', 'Jetty GBP', 'Jetty VISA', 'Jetty Total EGP', 'Combined Total EGP']);
+            foreach ($led['daily_rev_rows'] as $dr) {
+                fputcsv($outFp, [
+                    $csvSafe($dr['rev_date']), $dr['cyrene_le'], $dr['cyrene_usd'], $dr['cyrene_eur'], $dr['cyrene_gbp'], $dr['cyrene_visa'], $dr['cyrene_total_egp'],
+                    $dr['jetty_le'], $dr['jetty_usd'], $dr['jetty_eur'], $dr['jetty_gbp'], $dr['jetty_visa'], $dr['jetty_total_egp'], $dr['combined_total_egp'],
+                ]);
+            }
+            fputcsv($outFp, []);
+        }
+        if (!empty($led['commissions_rows'])) {
+            fputcsv($outFp, ['Date', 'Voucher #', 'Rep', 'Branch', 'Guest', 'Trip', 'PAX', 'Comm Mode', 'Gross Sales (EGP)', 'Supplier Cost (EGP)', 'Commission (EGP)', 'Status']);
+            foreach ($led['commissions_rows'] as $cr) {
+                fputcsv($outFp, [
+                    $csvSafe($cr['tx_date']), $csvSafe($cr['voucher_no']), $csvSafe($cr['rep_scope'] ?: $cr['seller_username']),
+                    $csvSafe($cr['branch_code']), $csvSafe($cr['guest_name']), $csvSafe($cr['product_name']),
+                    $cr['pax'], $csvSafe($cr['commission_type']), $cr['gross_amount_egp'], $cr['supplier_cost_egp'],
+                    $cr['commission_egp'], $csvSafe($cr['status']),
+                ]);
+            }
+            fputcsv($outFp, []);
+        }
+        if (!empty($led['cashbox_rows'])) {
+            fputcsv($outFp, ['Date', 'In LE', 'In USD', 'In EUR', 'In GBP', 'In VISA', 'Out LE', 'Out USD', 'Out EUR', 'Out GBP', 'Closing Bal LE', 'Closing Bal USD', 'Closing Bal EUR', 'Closing Bal GBP']);
+            foreach ($led['cashbox_rows'] as $cb) {
+                fputcsv($outFp, [
+                    $csvSafe($cb['tx_date']), $cb['inc_le'], $cb['inc_usd'], $cb['inc_eur'], $cb['inc_gbp'], $cb['inc_visa'],
+                    $cb['exp_le'], $cb['exp_usd'], $cb['exp_eur'], $cb['exp_gbp'],
+                    $cb['bal_le'], $cb['bal_usd'], $cb['bal_eur'], $cb['bal_gbp'],
+                ]);
+            }
+            fputcsv($outFp, []);
+        }
+        if (!empty($led['bank_rows'])) {
+            fputcsv($outFp, ['Bank', 'Masked Account', 'Bal EGP', 'Bal USD', 'Bal EUR', 'Bal GBP', 'Total EGP Equiv']);
+            foreach ($led['bank_rows'] as $bk) {
+                fputcsv($outFp, [$csvSafe($bk['bank_name_en'] ?: $bk['bank_code']), $csvSafe($bk['account_masked']), $bk['bal_egp'], $bk['bal_usd'], $bk['bal_eur'], $bk['bal_gbp'], $bk['total_egp_equiv']]);
+            }
+            fputcsv($outFp, []);
+        }
+        if (!empty($led['vouchers_drilldown'])) {
+            fputcsv($outFp, ['Trip Date', 'Voucher #', 'Hotel', 'Trip', 'Guest', 'PAX', 'Executor', 'Sales / Agency', 'Amount (EGP)', 'Rest (EGP)']);
+            foreach ($led['vouchers_drilldown'] as $vr) {
+                fputcsv($outFp, [
+                    $csvSafe($vr['trip_date']), $csvSafe($vr['voucher_no']), $csvSafe($vr['hotel_name'] ?? ''),
+                    $csvSafe($vr['trip_name'] ?? ''), $csvSafe($vr['divers_names'] ?? ''), $vr['total_pax'] ?? 0,
+                    $csvSafe($vr['executor'] ?? ''), $csvSafe($vr['sales_rep'] ?? ''),
+                    $vr['amount_egp'] ?? 0, $vr['rest_egp_equiv'] ?? 0,
+                ]);
+            }
+            fputcsv($outFp, []);
+        }
+        if (!empty($led['expenses_drilldown'])) {
+            fputcsv($outFp, ['Expense Date', 'Voucher #', 'Description', 'Cost Center', 'LE', 'USD', 'EUR', 'GBP', 'Total EGP']);
+            foreach ($led['expenses_drilldown'] as $er) {
+                fputcsv($outFp, [
+                    $csvSafe($er['exp_date']), $csvSafe($er['voucher_seq']), $csvSafe($er['description']),
+                    $csvSafe($er['cost_center']), $er['amount_le'], $er['amount_usd'], $er['amount_eur'], $er['amount_gbp'], $er['total_egp'],
+                ]);
+            }
+        }
+        fclose($outFp);
+        exit;
+    }
+    echo json_encode($led, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
 if ($action === 'admin_vouchers_list') {
     erp_require_perm($ctx, 'bi.view_executive');
     if (strtoupper((string) ($ctx['user']['role_code'] ?? '')) !== 'OWNER_ADMIN') {
@@ -4469,6 +4632,50 @@ if ($method === 'POST') {
             $restCutEgp      = $restSupCode !== '' ? round($restEq, 2) : 0.0;
         }
 
+        // Optional B2B Business Client (`عميل تجاري / شركة B2B ننفذ لها الرحلات ونُصدر لها فاتورة تحصيل لسي كولاج — مثل درويش / شرم جيت / رد سي مارين`)
+        $rawB2bCodeIn = trim((string) ($rawIn['b2b_client_code'] ?? ($rawIn['ar_client_code'] ?? '')));
+        $b2bClientRow = ($rawB2bCodeIn !== '' && strtoupper($rawB2bCodeIn) !== 'NONE' && strtoupper($rawB2bCodeIn) !== 'DIRECT')
+            ? sc_erp_resolve_b2b_client($pdo, $rawB2bCodeIn)
+            : null;
+        $arClientCodeVal = '';
+        $b2bClientNameOut = '';
+        $b2bDirectCashEgp = 0.0;
+
+        if ($b2bClientRow) {
+            $arClientCodeVal  = (string) $b2bClientRow['client_code'];
+            $b2bClientNameOut = (string) ($b2bClientRow['name_en'] ?: $arClientCodeVal);
+            // Optional custom B2B agreed execution price (EUR or EGP)
+            $agreedB2bEgp = max(0.0, (float) ($rawIn['b2b_agreed_total_egp'] ?? 0.0));
+            $agreedB2bEur = max(0.0, (float) ($rawIn['b2b_agreed_total_eur'] ?? 0.0));
+            if ($agreedB2bEgp > 0.0) {
+                $grossEgp     = round($agreedB2bEgp, 2);
+                $listTotalEgp = $grossEgp;
+            } elseif ($agreedB2bEur > 0.0) {
+                $grossEgp     = round($agreedB2bEur * $fx['EUR'], 2);
+                $listTotalEgp = $grossEgp;
+            }
+            $profEgp = round($grossEgp - $cogsEgp, 2);
+
+            if (array_key_exists('b2b_direct_collected_egp', $rawIn)) {
+                $b2bDirectCashEgp = min($grossEgp, max(0.0, round((float) $rawIn['b2b_direct_collected_egp'], 2)));
+            } elseif ($depositEgp > 0.5) {
+                $b2bDirectCashEgp = min($grossEgp, round($depositEgp, 2));
+            }
+            // Remaining receivable owed TO Sea College by the B2B Client
+            $restEq = round(max(0.0, $grossEgp - $b2bDirectCashEgp), 2);
+            if ($restEq > 0.5 && $restCollector === '') {
+                $restCollector = 'B2B_AGENCY_INVOICE';
+            }
+
+            // Canonical B2B sheet label (e.g. DARWISH, SHARM GATE, RED SEA MARINE, OS-ODEON)
+            $firstAlias = trim(explode(',', (string) ($b2bClientRow['aliases_csv'] ?? ''))[0] ?? '');
+            $repName    = $firstAlias !== '' && !str_starts_with($firstAlias, 'AR_')
+                ? strtoupper(substr($firstAlias, 0, 32))
+                : strtoupper(substr($b2bClientNameOut, 0, 32));
+            $sellerType = 'B2B_AGENCY';
+            $resolvedSeller = null; // B2B agencies never accrue human sales rep commissions (`T2_F8_03`)
+        }
+
         $safariBreakdownJson = !empty($safariCalc['has_items'])
             ? (json_encode($safariCalc, JSON_UNESCAPED_UNICODE) ?: '')
             : '';
@@ -4477,6 +4684,9 @@ if ($method === 'POST') {
             : (is_array($rawIn['excursion_items'] ?? null) ? (json_encode($rawIn['excursion_items'], JSON_UNESCAPED_UNICODE) ?: '') : '');
 
         $commNote = $notes;
+        if ($b2bClientRow) {
+            $commNote = trim($commNote . ($commNote !== '' ? ' | ' : '') . "B2B Client Receivable: {$b2bClientNameOut} ({$arClientCodeVal})");
+        }
         if (!empty($safariCalc['has_items'])) {
             $commNote = trim($commNote . ($commNote !== '' ? ' | ' : '') . 'Safari/Add-ons: ' . $safariCalc['sheet_activity_code']);
         }
@@ -4491,7 +4701,7 @@ if ($method === 'POST') {
         // Commission starts as PENDING_EXECUTION on ACTUAL NET DISCOUNTED AMOUNT ($grossEgp) until BOTH trip is done AND 100% paid!
         $commRes = sc_erp_record_seller_commission($pdo, [
             'seller_token'     => $resolvedSeller ? (string) $resolvedSeller['username'] : '',
-            'sale_mode'        => $isOnlineDirectVoucher ? 'NONE' : $saleModeRaw,
+            'sale_mode'        => ($isOnlineDirectVoucher || $b2bClientRow) ? 'NONE' : $saleModeRaw,
             'tx_date'          => $tripDt,
             'voucher_no'       => $voNo,
             'guest_name'       => $guest,
@@ -4515,7 +4725,7 @@ if ($method === 'POST') {
 
         $secBannerVal = trim((string) ($rawIn['section_banner'] ?? '')) !== ''
             ? clean_line($rawIn['section_banner'], 60)
-            : $inferredSheet['section_banner'];
+            : ($b2bClientRow ? 'OUT SIDE (B2B)' : $inferredSheet['section_banner']);
 
         $depVerStatus = $depositEgp > 0.5 ? 'PENDING_ACCOUNTANT' : 'NONE';
         $depPayMethod = $depositEgp > 0.5 ? strtoupper(clean_line($rawIn['deposit_payment_method'] ?? 'HELD_BY_SELLER', 32)) : '';
@@ -4564,6 +4774,10 @@ if ($method === 'POST') {
             }
         }
 
+        $clientAgencyColVal = $arClientCodeVal !== ''
+            ? $arClientCodeVal
+            : ($isOnlineDirectVoucher ? $onlineHubSrc : 'DIRECT');
+
         $ins = $pdo->prepare(
             'INSERT INTO reservations_fact
              (voucher_no, qr_token, trip_date, period_week, period_month, period_quarter, period_year,
@@ -4573,7 +4787,7 @@ if ($method === 'POST') {
               booked_adults, booked_children, booked_infants, booked_total_egp,
               list_total_egp, discount_type, discount_value, discount_currency, discount_egp, discount_reason,
               snork_pax, intro1_pax, intro2_pax, dives_pax, divers_names, guest_phone, guest_email, safari_breakdown_json,
-              sales_rep, executor, ap_supplier_code, client_agency,
+              sales_rep, executor, ap_supplier_code, ar_client_code, client_agency,
               rest_egp, rest_usd, rest_eur, rest_gbp, rest_egp_equiv,
               desk_paid_egp, deposit_egp_equiv, actual_paid_total_egp, supplier_cost_egp,
               estimated_revenue_egp, estimated_cogs_egp, estimated_profit_egp, vessel_code,
@@ -4581,8 +4795,8 @@ if ($method === 'POST') {
               seller_type, seller_username, seller_commission_egp, commission_type, commission_status,
               online_hub_source, online_seller_account, modification_summary,
               deposit_verification_status, deposit_payment_method, deposit_evidence_ref,
-              rest_collector_method, rest_collected_by_supplier_code, rest_cut_from_supplier_egp, excursion_items_json)
-             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?, ?,?,?,?,?, ?,?,?,?, ?,?,?, ?,?,?,?,?,?, ?,?,?,?,?, ?,?,?, ?,?,?, ?,?,?,?)'
+              rest_collector_method, rest_collected_by_supplier_code, rest_cut_from_supplier_egp, excursion_items_json, b2b_direct_collected_egp)
+             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?, ?,?,?, ?,?,?,?,?,?, ?,?,?,?,?, ?,?,?, ?,?,?, ?,?,?,?,?)'
         );
         $ins->execute([
             $voNo, $qrTok, $tripDt, $wk, $mo, $qr, $yr,
@@ -4592,11 +4806,11 @@ if ($method === 'POST') {
             $adults, $children, $infants, $grossEgp,
             $listTotalEgp, $discTypeOut, $discValOut, $discCurrOut, $discEgpOut, $reqDiscReason,
             $snkPaxVal, $int1PaxVal, $int2PaxVal, $divPaxVal, $guest, $guestPh, $guestEm, $safariBreakdownJson,
-            $repName, $executorVal, $supCode !== 'SEA_COLLEGE' ? $supCode : '', $isOnlineDirectVoucher ? $onlineHubSrc : 'DIRECT',
+            $repName, $executorVal, $supCode !== 'SEA_COLLEGE' ? $supCode : '', $arClientCodeVal, $clientAgencyColVal,
             $rEgp, $rUsd, $rEur, $rGbp, $restEq,
             $depositEgp, $depositEgp, $depositEgp, $supplierCostEgp,
             $grossEgp, $cogsEgp, $profEgp,
-            $vesselInVal, $isOnlineDirectVoucher ? 'CONFIRMED' : 'BOOKED', $restEq > 0 ? 'OPEN_REST' : 'PAID', 'EXECUTED', $isOnlineDirectVoucher ? 'CONFIRMED_OPS' : 'SELLER_CONFIRMED_PENDING_OPS', $isOnlineDirectVoucher ? 'LIVE_ONLINE_HUB' : 'LIVE_MOBILE_APP',
+            $vesselInVal, $isOnlineDirectVoucher ? 'CONFIRMED' : 'BOOKED', $restEq > 0 ? 'OPEN_REST' : 'PAID', 'EXECUTED', ($isOnlineDirectVoucher || $b2bClientRow) ? 'CONFIRMED_OPS' : 'SELLER_CONFIRMED_PENDING_OPS', $isOnlineDirectVoucher ? 'LIVE_ONLINE_HUB' : 'LIVE_MOBILE_APP',
             $sellerType,
             $commRes['seller_username'],
             $commRes['commission_egp'],
@@ -4612,6 +4826,7 @@ if ($method === 'POST') {
             $restSupCode,
             $restCutEgp,
             $excursionItemsJson,
+            $b2bDirectCashEgp,
         ]);
         $createdVid = (int) $pdo->lastInsertId();
 
@@ -4663,6 +4878,8 @@ if ($method === 'POST') {
             'hotel_was_autocorrected'  => !empty($hotelFix['was_corrected']),
             'nationality'              => $nat,
             'executor'                 => $executorVal,
+            'b2b_client_code'          => $arClientCodeVal,
+            'b2b_direct_collected_egp' => $b2bDirectCashEgp,
             'list_total_egp'           => $listTotalEgp,
             'discount_type'            => $discTypeOut,
             'discount_value'           => $discValOut,
@@ -4709,6 +4926,10 @@ if ($method === 'POST') {
             'rest_collector_method'           => $restCollector,
             'rest_collected_by_supplier_code' => $restSupCode,
             'rest_cut_from_supplier_egp'      => $restCutEgp,
+            'b2b_client_code'                 => $arClientCodeVal,
+            'b2b_client_name'                 => $b2bClientNameOut,
+            'b2b_direct_collected_egp'        => $b2bDirectCashEgp,
+            'b2b_net_receivable_egp'          => $b2bClientRow ? round(max(0.0, $grossEgp - $b2bDirectCashEgp), 2) : 0.0,
             'commission_egp'                  => $commRes['commission_egp'],
             'commission_type'                 => $commRes['commission_type'],
             'commission_status'               => $commRes['commission_status'],
@@ -6947,12 +7168,23 @@ if ($method === 'POST') {
     // =========================================================================
     // ERP v3.14 — Quick-Add Hotels, Boats/Executors, External Suppliers & Connected Trips
     // =========================================================================
-    if (in_array($action, ['quick_add_hotel', 'quick_add_executor', 'quick_add_external_supplier', 'quick_add_catalog_trip'], true)) {
+    if (in_array($action, ['quick_add_hotel', 'quick_add_executor', 'quick_add_external_supplier', 'quick_add_catalog_trip', 'quick_add_b2b_client'], true)) {
         erp_require_perm($ctx, 'sales.create_voucher', 'ops.assign_boat_driver', 'gl.view_all_ledgers', 'bi.view_executive');
         $actorUser = $ctx['user'];
         $actorName = (string) $actorUser['username'];
         $actorRole = (string) $actorUser['role_code'];
         try {
+            if ($action === 'quick_add_b2b_client') {
+                $b2bCreated = sc_erp_quick_add_b2b_client($pdo, $rawIn, $actorUser);
+                sc_erp_audit($pdo, $actorName, $actorRole, 'QUICK_ADD_B2B_CLIENT', 'CLIENT_AR', (string) $b2bCreated['client_code'], $b2bCreated);
+                echo json_encode([
+                    'ok'                    => true,
+                    'b2b_client'            => $b2bCreated,
+                    'b2b_clients_directory' => sc_erp_get_b2b_clients_directory($pdo),
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+                exit;
+            }
+
             if ($action === 'quick_add_hotel') {
                 $hotelCreated = sc_erp_quick_add_hotel($pdo, $rawIn, $actorUser);
                 sc_erp_audit($pdo, $actorName, $actorRole, 'QUICK_ADD_HOTEL', 'HOTEL', (string) $hotelCreated['code'], $hotelCreated);

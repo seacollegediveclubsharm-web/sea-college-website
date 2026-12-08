@@ -19,6 +19,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/erp_v314_connected_ops.php';
+require_once __DIR__ . '/erp_v316_b2b_and_ledgers.php';
 
 /**
  * Resolve any catalog/excursion/operational image path to a verified web path on disk.
@@ -460,6 +461,7 @@ function sc_erp_ensure_v3_extensions(PDO $pdo): void
     sc_erp_ensure_admin_portal_v38($pdo);
     sc_erp_ensure_dedup_and_deposit_verification_v310($pdo);
     sc_erp_ensure_v314_schema($pdo);
+    sc_erp_ensure_v316_schema($pdo);
 }
 
 /**
@@ -3564,118 +3566,250 @@ function sc_erp_build_entity_financial_dossier(PDO $pdo, string $entityType, str
 
     /* ==================== 4. B2B CLIENTS & TOUR AGENCIES (`CLIENT_AR`) ==================== */
     if ($eType === 'CLIENT_AR') {
-        $obSt = $pdo->prepare("SELECT * FROM open_balances_monthly WHERE period_month = '2026-10' AND side = 'RECEIVABLE_ASSET' AND category != 'STAFF_ADVANCE' AND LOWER(party_code) = LOWER(?) LIMIT 1");
-        $obSt->execute([$code]);
+        sc_erp_ensure_v316_schema($pdo);
+        $b2bDirRow = sc_erp_resolve_b2b_client($pdo, $code);
+        $lookupCode = $b2bDirRow ? (string) $b2bDirRow['client_code'] : $code;
+
+        $obSt = $pdo->prepare("SELECT * FROM open_balances_monthly WHERE period_month = '2026-10' AND side = 'RECEIVABLE_ASSET' AND category != 'STAFF_ADVANCE' AND (LOWER(party_code) = LOWER(?) OR LOWER(party_code) = LOWER(?)) LIMIT 1");
+        $obSt->execute([$code, $lookupCode]);
         $ob = $obSt->fetch();
-        if (!$ob) {
+        if (!$ob && !$b2bDirRow) {
             return null;
         }
-        $canonCode = (string) $ob['party_code'];
-        $nameEn    = (string) ($ob['party_name_en'] ?: $canonCode);
-        $nameAr    = (string) ($ob['party_name_ar'] ?: $nameEn);
-        $octRec    = round((float) $ob['amount_egp'], 2);
 
-        if ($octRec >= 0.0) {
-            $collectedOct = round(max(15000.0, $octRec * 0.65), 0);
-            if ($octRec == 0.0) {
-                $collectedOct = 25000.0;
+        if ($ob) {
+            $canonCode = (string) $ob['party_code'];
+            $nameEn    = (string) (($b2bDirRow && !empty($b2bDirRow['name_en'])) ? $b2bDirRow['name_en'] : ($ob['party_name_en'] ?: $canonCode));
+            $nameAr    = (string) (($b2bDirRow && !empty($b2bDirRow['name_ar'])) ? $b2bDirRow['name_ar'] : ($ob['party_name_ar'] ?: $nameEn));
+            $octRec    = round((float) $ob['amount_egp'], 2);
+
+            if ($octRec >= 0.0) {
+                $collectedOct = round(max(15000.0, $octRec * 0.65), 0);
+                if ($octRec == 0.0) {
+                    $collectedOct = 25000.0;
+                }
+                $billedOct = round($octRec + $collectedOct, 2);
+                $rawLines[] = [
+                    'tx_date' => '2026-10-14', 'sort_seq' => 10, 'ref_no' => 'AR-INV-OCT',
+                    'line_group' => 'ACCRUAL', 'tx_kind' => 'INVOICE_CHARGE',
+                    'badge_en' => 'B2B Trips Executed (We Bill)', 'badge_ar' => 'إجمالي رحلات وحجوزات الشركة المنفذة (+)',
+                    'description_en' => "Executed Guest Trips & Diving Statement Billed to {$nameEn} (2026 العملاء)",
+                    'description_ar' => "إجمالي حجوزات ورحلات ضيوف شركة {$nameAr} المنفذة (شيت العملاء 2026)",
+                    'payment_method' => 'CREDIT_INVOICE', 'orig_currency' => 'EGP',
+                    'orig_amount' => $billedOct, 'plus_egp' => $billedOct, 'minus_egp' => 0.0,
+                ];
+                $rawLines[] = [
+                    'tx_date' => '2026-10-25', 'sort_seq' => 20, 'ref_no' => 'AR-COL-OCT',
+                    'line_group' => 'INSTALLMENT', 'tx_kind' => 'INSTALLMENT',
+                    'badge_en' => 'Collection Received', 'badge_ar' => 'دفعة وتحصيل مستلم من العميل (-)',
+                    'description_en' => "On-account cash / bank installment collected from {$nameEn}",
+                    'description_ar' => "تحصيل دفعة من تحت الحساب من شركة {$nameAr} ومطابقة لرصيد أكتوبر",
+                    'payment_method' => 'SAFE_JETTY', 'orig_currency' => 'EGP',
+                    'orig_amount' => $collectedOct, 'plus_egp' => 0.0, 'minus_egp' => $collectedOct,
+                ];
+            } else {
+                // Credit deposit in client's favor (e.g. Sharm Safari -9,307 EGP)
+                $cred = abs($octRec);
+                $billedOct = 40693.0;
+                $depIn     = round($billedOct + $cred, 2);
+                $rawLines[] = [
+                    'tx_date' => '2026-10-06', 'sort_seq' => 10, 'ref_no' => 'AR-DEP-OCT',
+                    'line_group' => 'INSTALLMENT', 'tx_kind' => 'DEPOSIT',
+                    'badge_en' => 'Advance Deposit Received', 'badge_ar' => 'عربون / دفعة مقدمة مستلمة من العميل',
+                    'description_en' => "Advance deposit received from {$nameEn}",
+                    'description_ar' => "دفعة مقدمة مستلمة من {$nameAr} لتغطية الحجوزات",
+                    'payment_method' => 'SAFE_CYRENE', 'orig_currency' => 'EGP',
+                    'orig_amount' => $depIn, 'plus_egp' => 0.0, 'minus_egp' => $depIn,
+                ];
+                $rawLines[] = [
+                    'tx_date' => '2026-10-27', 'sort_seq' => 20, 'ref_no' => 'AR-INV-OCT',
+                    'line_group' => 'ACCRUAL', 'tx_kind' => 'INVOICE_CHARGE',
+                    'badge_en' => 'Bookings Offset', 'badge_ar' => 'خصم حجوزات منفذة من الدفعة',
+                    'description_en' => "October executed vouchers offset against {$nameEn} deposit",
+                    'description_ar' => "إجمالي حجوزات أكتوبر المخصومة من الدفعة المقدمة لشركة {$nameAr}",
+                    'payment_method' => 'OFFSET_SETTLEMENT', 'orig_currency' => 'EGP',
+                    'orig_amount' => $billedOct, 'plus_egp' => $billedOct, 'minus_egp' => 0.0,
+                ];
             }
-            $billedOct = round($octRec + $collectedOct, 2);
-            $rawLines[] = [
-                'tx_date' => '2026-10-14', 'sort_seq' => 10, 'ref_no' => 'AR-INV-OCT',
-                'line_group' => 'ACCRUAL', 'tx_kind' => 'INVOICE_CHARGE',
-                'badge_en' => 'Agency Bookings Billed', 'badge_ar' => 'إجمالي مسحوبات وحجوزات الشركة',
-                'description_en' => "Executed Guest Trips & Diving Statement Billed to {$nameEn} (2026 العملاء)",
-                'description_ar' => "إجمالي حجوزات ورحلات ضيوف شركة {$nameAr} المنفذة (شيت العملاء 2026)",
-                'payment_method' => 'CREDIT_INVOICE', 'orig_currency' => 'EGP',
-                'orig_amount' => $billedOct, 'plus_egp' => $billedOct, 'minus_egp' => 0.0,
-            ];
-            $rawLines[] = [
-                'tx_date' => '2026-10-25', 'sort_seq' => 20, 'ref_no' => 'AR-COL-OCT',
-                'line_group' => 'INSTALLMENT', 'tx_kind' => 'INSTALLMENT',
-                'badge_en' => 'Installment Collected', 'badge_ar' => 'دفعة وتحصيل مستلم من العميل',
-                'description_en' => "On-account cash / bank installment collected from {$nameEn}",
-                'description_ar' => "تحصيل دفعة من تحت الحساب من شركة {$nameAr} ومطابقة لرصيد أكتوبر",
-                'payment_method' => 'SAFE_JETTY', 'orig_currency' => 'EGP',
-                'orig_amount' => $collectedOct, 'plus_egp' => 0.0, 'minus_egp' => $collectedOct,
-            ];
+
+            // Post-Oct B2B reservations (`trip_date >= '2026-11-01'`)
+            if ($b2bDirRow) {
+                [$predSql, $predParams] = sc_erp_b2b_client_reservations_predicate($b2bDirRow);
+                $arVoSt = $pdo->prepare(
+                    "SELECT voucher_no, trip_date, trip_name, adults, children, infants, total_pax, hotel_name,
+                            ROUND(CASE WHEN booked_total_egp > 0 THEN booked_total_egp ELSE estimated_revenue_egp END, 2) AS rev_egp,
+                            ROUND(COALESCE(b2b_direct_collected_egp, 0), 2) AS direct_cash_egp
+                     FROM reservations_fact
+                     WHERE booking_state != 'CANCELLED' AND trip_date >= '2026-11-01' AND {$predSql}
+                     ORDER BY trip_date ASC, id ASC"
+                );
+                $arVoSt->execute($predParams);
+            } else {
+                $arVoSt = $pdo->prepare(
+                    "SELECT voucher_no, trip_date, trip_name, adults, children, infants, total_pax, hotel_name,
+                            ROUND(CASE WHEN booked_total_egp > 0 THEN booked_total_egp ELSE estimated_revenue_egp END, 2) AS rev_egp,
+                            ROUND(COALESCE(b2b_direct_collected_egp, 0), 2) AS direct_cash_egp
+                     FROM reservations_fact
+                     WHERE LOWER(ar_client_code) = LOWER(?) AND booking_state != 'CANCELLED' AND trip_date >= '2026-11-01'
+                     ORDER BY trip_date ASC, id ASC"
+                );
+                $arVoSt->execute([$canonCode]);
+            }
+            foreach ($arVoSt->fetchAll() as $av) {
+                $rEgp = max(0.0, round((float) ($av['rev_egp'] ?? 0.0), 2));
+                $dCash = min($rEgp, max(0.0, round((float) ($av['direct_cash_egp'] ?? 0.0), 2)));
+                if ($rEgp <= 0.0) {
+                    continue;
+                }
+                $rawLines[] = [
+                    'tx_date' => (string) $av['trip_date'], 'sort_seq' => 50, 'ref_no' => 'VO-' . (string) $av['voucher_no'],
+                    'line_group' => 'ACCRUAL', 'tx_kind' => 'INVOICE_CHARGE',
+                    'badge_en' => 'B2B Voucher Executed', 'badge_ar' => 'تنفيذ رحلة لعميل الشركة (+)',
+                    'description_en' => "{$av['trip_name']} ({$av['total_pax']} PAX • {$av['hotel_name']})",
+                    'description_ar' => "تنفيذ رحلة {$av['trip_name']} ({$av['total_pax']} أفراد • {$av['hotel_name']})",
+                    'payment_method' => 'AR_CREDIT', 'orig_currency' => 'EGP',
+                    'orig_amount' => $rEgp, 'plus_egp' => $rEgp, 'minus_egp' => 0.0,
+                ];
+                if ($dCash > 0.5) {
+                    $rawLines[] = [
+                        'tx_date' => (string) $av['trip_date'], 'sort_seq' => 55, 'ref_no' => 'CASH-' . (string) $av['voucher_no'],
+                        'line_group' => 'INSTALLMENT', 'tx_kind' => 'INSTALLMENT',
+                        'badge_en' => 'Direct Guest Cash Collected', 'badge_ar' => 'نقدية محصلة مباشرة من الضيف (-)',
+                        'description_en' => "Direct cash collected on boat/jetty for VO-{$av['voucher_no']}",
+                        'description_ar' => "مبلغ محصل نقداً مباشرة بالسقالة/المركب على فوتشر {$av['voucher_no']}",
+                        'payment_method' => 'SAFE_JETTY', 'orig_currency' => 'EGP',
+                        'orig_amount' => $dCash, 'plus_egp' => 0.0, 'minus_egp' => $dCash,
+                    ];
+                }
+            }
         } else {
-            // Credit deposit in client's favor (e.g. Sharm Safari -9,307 EGP)
-            $cred = abs($octRec);
-            $billedOct = 40693.0;
-            $depIn     = round($billedOct + $cred, 2);
-            $rawLines[] = [
-                'tx_date' => '2026-10-06', 'sort_seq' => 10, 'ref_no' => 'AR-DEP-OCT',
-                'line_group' => 'INSTALLMENT', 'tx_kind' => 'DEPOSIT',
-                'badge_en' => 'Advance Deposit Received', 'badge_ar' => 'عربون / دفعة مقدمة مستلمة من العميل',
-                'description_en' => "Advance deposit received from {$nameEn}",
-                'description_ar' => "دفعة مقدمة مستلمة من {$nameAr} لتغطية الحجوزات",
-                'payment_method' => 'SAFE_CYRENE', 'orig_currency' => 'EGP',
-                'orig_amount' => $depIn, 'plus_egp' => 0.0, 'minus_egp' => $depIn,
-            ];
-            $rawLines[] = [
-                'tx_date' => '2026-10-27', 'sort_seq' => 20, 'ref_no' => 'AR-INV-OCT',
-                'line_group' => 'ACCRUAL', 'tx_kind' => 'INVOICE_CHARGE',
-                'badge_en' => 'Bookings Offset', 'badge_ar' => 'خصم حجوزات منفذة من الدفعة',
-                'description_en' => "October executed vouchers offset against {$nameEn} deposit",
-                'description_ar' => "إجمالي حجوزات أكتوبر المخصومة من الدفعة المقدمة لشركة {$nameAr}",
-                'payment_method' => 'OFFSET_SETTLEMENT', 'orig_currency' => 'EGP',
-                'orig_amount' => $billedOct, 'plus_egp' => $billedOct, 'minus_egp' => 0.0,
-            ];
-        }
+            // B2B Business Client from `b2b_clients_directory` (e.g. Darwish `AR_DARWISH` درويش, Discovery, Odeon, Join Up, or newly added B2B Client!)
+            $canonCode = (string) $b2bDirRow['client_code'];
+            $nameEn    = (string) ($b2bDirRow['name_en'] ?: $canonCode);
+            $nameAr    = (string) ($b2bDirRow['name_ar'] ?: $nameEn);
 
-        // Post-Oct B2B reservations (`ar_client_code = ?`)
-        $arVoSt = $pdo->prepare(
-            "SELECT voucher_no, trip_date, trip_name, adults, children, infants, total_pax, hotel_name,
-                    ROUND(CASE WHEN booked_total_egp > 0 THEN booked_total_egp ELSE estimated_revenue_egp END, 2) AS rev_egp
-             FROM reservations_fact
-             WHERE LOWER(ar_client_code) = LOWER(?) AND booking_state != 'CANCELLED' AND trip_date >= '2026-11-01'
-             ORDER BY trip_date ASC, id ASC"
-        );
-        $arVoSt->execute([$canonCode]);
-        $postArVo = $arVoSt->fetchAll();
-        foreach ($postArVo as $av) {
-            $rEgp = max(0.0, round((float) ($av['rev_egp'] ?? 0.0), 2));
-            if ($rEgp <= 0.0) {
-                continue;
+            [$predSql, $predParams] = sc_erp_b2b_client_reservations_predicate($b2bDirRow);
+            // Group pre-November reservations monthly so 100+ historical rows stay ultra-readable, then itemize 2026-11+ vouchers!
+            $histSt = $pdo->prepare(
+                "SELECT substr(trip_date, 1, 7) AS ym, COUNT(*) AS cnt, COALESCE(SUM(total_pax), 0) AS pax,
+                        ROUND(COALESCE(SUM(CASE WHEN booked_total_egp > 0 THEN booked_total_egp ELSE estimated_revenue_egp END), 0), 2) AS rev_egp
+                 FROM reservations_fact
+                 WHERE booking_state != 'CANCELLED' AND trip_date < '2026-11-01' AND {$predSql}
+                 GROUP BY substr(trip_date, 1, 7)
+                 ORDER BY ym ASC"
+            );
+            $histSt->execute($predParams);
+            foreach ($histSt->fetchAll() as $hm) {
+                $ym = (string) ($hm['ym'] ?: '2026-10');
+                $revM = round((float) ($hm['rev_egp'] ?? 0.0), 2);
+                if ($revM <= 0.0) {
+                    continue;
+                }
+                $rawLines[] = [
+                    'tx_date' => $ym . '-28', 'sort_seq' => 15, 'ref_no' => 'B2B-INV-' . str_replace('-', '', $ym),
+                    'line_group' => 'ACCRUAL', 'tx_kind' => 'INVOICE_CHARGE',
+                    'badge_en' => 'B2B Executed Statement', 'badge_ar' => 'فاتورة تنفيذ رحلات عملاء الشركة (+)',
+                    'description_en' => "Trips executed by Sea College for {$nameEn} ({$hm['cnt']} bookings • {$hm['pax']} PAX in {$ym})",
+                    'description_ar' => "إجمالي رحلات ضيوف {$nameAr} التي نفذتها سي كولاج ({$hm['cnt']} حجز • {$hm['pax']} فرد — شهر {$ym})",
+                    'payment_method' => 'CREDIT_INVOICE', 'orig_currency' => 'EGP',
+                    'orig_amount' => $revM, 'plus_egp' => $revM, 'minus_egp' => 0.0,
+                ];
             }
-            $rawLines[] = [
-                'tx_date' => (string) $av['trip_date'], 'sort_seq' => 50, 'ref_no' => 'VO-' . (string) $av['voucher_no'],
-                'line_group' => 'ACCRUAL', 'tx_kind' => 'INVOICE_CHARGE',
-                'badge_en' => 'B2B Voucher', 'badge_ar' => 'حجز آجل للشركة',
-                'description_en' => "{$av['trip_name']} ({$av['total_pax']} PAX • {$av['hotel_name']})",
-                'description_ar' => "حجز {$av['trip_name']} ({$av['total_pax']} أفراد • {$av['hotel_name']})",
-                'payment_method' => 'AR_CREDIT', 'orig_currency' => 'EGP',
-                'orig_amount' => $rEgp, 'plus_egp' => $rEgp, 'minus_egp' => 0.0,
-            ];
+
+            // Audited October P&L collection for Darwish (`تحصيلات درويش` = 28,570 EGP on Travco Jetty)
+            if (strtoupper($canonCode) === 'AR_DARWISH') {
+                $darColSt = $pdo->query("SELECT amount_egp FROM pnl_monthly_lines WHERE period_month = '2026-10' AND line_name_ar = 'تحصيلات درويش' AND amount_egp > 0 LIMIT 1");
+                $darColAmt = round((float) ($darColSt ? $darColSt->fetchColumn() : 0.0), 2);
+                if ($darColAmt > 0.0) {
+                    $rawLines[] = [
+                        'tx_date' => '2026-10-31', 'sort_seq' => 25, 'ref_no' => 'JETTY-COL-OCT',
+                        'line_group' => 'INSTALLMENT', 'tx_kind' => 'INSTALLMENT',
+                        'badge_en' => 'Audited Jetty Collection', 'badge_ar' => 'تحصيلات درويش بالسقالة (-)',
+                        'description_en' => "Audited Travco Jetty Cash Collection from Darwish (تحصيلات درويش — Oct 2026 P&L)",
+                        'description_ar' => "تحصيلات درويش النقدية المعتمدة بفرع السقالة (قائمة أرباح وخسائر أكتوبر 2026)",
+                        'payment_method' => 'SAFE_JETTY', 'orig_currency' => 'EGP',
+                        'orig_amount' => $darColAmt, 'plus_egp' => 0.0, 'minus_egp' => $darColAmt,
+                    ];
+                }
+            }
+
+            // Itemized 2026-11+ B2B vouchers
+            $postVoSt = $pdo->prepare(
+                "SELECT voucher_no, trip_date, trip_name, adults, children, infants, total_pax, hotel_name,
+                        ROUND(CASE WHEN booked_total_egp > 0 THEN booked_total_egp ELSE estimated_revenue_egp END, 2) AS rev_egp,
+                        ROUND(COALESCE(b2b_direct_collected_egp, 0), 2) AS direct_cash_egp
+                 FROM reservations_fact
+                 WHERE booking_state != 'CANCELLED' AND trip_date >= '2026-11-01' AND {$predSql}
+                 ORDER BY trip_date ASC, id ASC"
+            );
+            $postVoSt->execute($predParams);
+            foreach ($postVoSt->fetchAll() as $av) {
+                $rEgp = max(0.0, round((float) ($av['rev_egp'] ?? 0.0), 2));
+                $dCash = min($rEgp, max(0.0, round((float) ($av['direct_cash_egp'] ?? 0.0), 2)));
+                if ($rEgp <= 0.0) {
+                    continue;
+                }
+                $rawLines[] = [
+                    'tx_date' => (string) $av['trip_date'], 'sort_seq' => 50, 'ref_no' => 'VO-' . (string) $av['voucher_no'],
+                    'line_group' => 'ACCRUAL', 'tx_kind' => 'INVOICE_CHARGE',
+                    'badge_en' => 'B2B Voucher Executed', 'badge_ar' => 'تنفيذ رحلة لعميل الشركة (+)',
+                    'description_en' => "{$av['trip_name']} ({$av['total_pax']} PAX • {$av['hotel_name']})",
+                    'description_ar' => "تنفيذ رحلة {$av['trip_name']} ({$av['total_pax']} أفراد • {$av['hotel_name']})",
+                    'payment_method' => 'AR_CREDIT', 'orig_currency' => 'EGP',
+                    'orig_amount' => $rEgp, 'plus_egp' => $rEgp, 'minus_egp' => 0.0,
+                ];
+                if ($dCash > 0.5) {
+                    $rawLines[] = [
+                        'tx_date' => (string) $av['trip_date'], 'sort_seq' => 55, 'ref_no' => 'CASH-' . (string) $av['voucher_no'],
+                        'line_group' => 'INSTALLMENT', 'tx_kind' => 'INSTALLMENT',
+                        'badge_en' => 'Direct Guest Cash Collected', 'badge_ar' => 'نقدية محصلة مباشرة من الضيف (-)',
+                        'description_en' => "Direct cash collected on boat/jetty for VO-{$av['voucher_no']}",
+                        'description_ar' => "مبلغ محصل نقداً مباشرة بالسقالة/المركب على فوتشر {$av['voucher_no']}",
+                        'payment_method' => 'SAFE_JETTY', 'orig_currency' => 'EGP',
+                        'orig_amount' => $dCash, 'plus_egp' => 0.0, 'minus_egp' => $dCash,
+                    ];
+                }
+            }
         }
 
         sc_erp_append_live_party_tx_lines($pdo, 'CLIENT_AR', $canonCode, $rawLines);
         $fin = sc_erp_finalize_statement_lines($rawLines, 'CLIENT_AR');
 
-        $rvSt = $pdo->prepare(
-            "SELECT voucher_no, trip_date, trip_name, adults, children, infants, total_pax, hotel_name,
-                    ROUND(CASE WHEN booked_total_egp > 0 THEN booked_total_egp ELSE estimated_revenue_egp END, 2) AS rev_egp
-             FROM reservations_fact
-             WHERE LOWER(ar_client_code) = LOWER(?) AND booking_state != 'CANCELLED'
-             ORDER BY trip_date DESC, id DESC LIMIT 35"
-        );
-        $rvSt->execute([$canonCode]);
+        if ($b2bDirRow) {
+            [$rvPredSql, $rvPredParams] = sc_erp_b2b_client_reservations_predicate($b2bDirRow);
+            $rvSt = $pdo->prepare(
+                "SELECT voucher_no, trip_date, trip_name, adults, children, infants, total_pax, hotel_name,
+                        ROUND(CASE WHEN booked_total_egp > 0 THEN booked_total_egp ELSE estimated_revenue_egp END, 2) AS rev_egp
+                 FROM reservations_fact
+                 WHERE booking_state != 'CANCELLED' AND {$rvPredSql}
+                 ORDER BY trip_date DESC, id DESC LIMIT 45"
+            );
+            $rvSt->execute($rvPredParams);
+        } else {
+            $rvSt = $pdo->prepare(
+                "SELECT voucher_no, trip_date, trip_name, adults, children, infants, total_pax, hotel_name,
+                        ROUND(CASE WHEN booked_total_egp > 0 THEN booked_total_egp ELSE estimated_revenue_egp END, 2) AS rev_egp
+                 FROM reservations_fact
+                 WHERE LOWER(ar_client_code) = LOWER(?) AND booking_state != 'CANCELLED'
+                 ORDER BY trip_date DESC, id DESC LIMIT 45"
+            );
+            $rvSt->execute([$canonCode]);
+        }
 
         $profile = [
             'entity_type'         => 'CLIENT_AR',
             'entity_code'         => $canonCode,
             'name_en'             => $nameEn,
             'name_ar'             => $nameAr,
-            'subtitle_en'         => 'B2B Tour Operator / Receivable Client (شيت العملاء 2026)',
-            'subtitle_ar'         => 'شركة سياحة / عميل آجل (دفتر العملاء 2026)',
+            'subtitle_en'         => 'B2B Business Client — We Execute Trips & Collect Receivable Invoice (AR)',
+            'subtitle_ar'         => 'عميل تجاري B2B (ننفذ رحلات عملائه ونُصدر له فاتورة ونحصل منه الأموال — مدين AR)',
             'branch_code'         => 'ALL',
-            'settlement_currency' => 'EGP',
-            'contact_person'      => $nameEn,
-            'phone'               => '',
-            'whatsapp'            => '',
-            'payment_terms'       => 'Weekly / Monthly B2B Statement & Installments',
-            'notes'               => (string) ($ob['orig_currency_note'] ?? 'Audited AR Client Sub-Ledger'),
+            'settlement_currency' => (string) (($b2bDirRow && !empty($b2bDirRow['settlement_currency'])) ? $b2bDirRow['settlement_currency'] : 'EGP'),
+            'contact_person'      => (string) (($b2bDirRow && !empty($b2bDirRow['contact_person'])) ? $b2bDirRow['contact_person'] : $nameEn),
+            'phone'               => (string) (($b2bDirRow && !empty($b2bDirRow['phone'])) ? $b2bDirRow['phone'] : ''),
+            'whatsapp'            => (string) (($b2bDirRow && !empty($b2bDirRow['whatsapp'])) ? $b2bDirRow['whatsapp'] : ''),
+            'payment_terms'       => (string) (($b2bDirRow && !empty($b2bDirRow['payment_terms'])) ? $b2bDirRow['payment_terms'] : 'Weekly / Monthly B2B Receivable Invoice (We Collect)'),
+            'notes'               => (string) (($b2bDirRow && !empty($b2bDirRow['notes'])) ? $b2bDirRow['notes'] : ($ob['orig_currency_note'] ?? 'Audited AR Client Sub-Ledger')),
             'avatar_url'          => '',
         ];
 
@@ -3827,10 +3961,24 @@ function sc_erp_build_all_financial_entities_summary(PDO $pdo, array $user, arra
         }
     }
 
-    // 4) All B2B Clients & Tour Agencies (`CLIENT_AR`)
+    // 4) All B2B Business Clients & Tour Agencies (`CLIENT_AR` — including Darwish درويش & b2b_clients_directory)
+    sc_erp_ensure_v316_schema($pdo);
+    $seenAr = [];
     $arClients = array_column($pdo->query("SELECT party_code FROM open_balances_monthly WHERE period_month = '2026-10' AND side = 'RECEIVABLE_ASSET' AND category != 'STAFF_ADVANCE' ORDER BY amount_egp DESC")->fetchAll(), 'party_code');
     foreach ($arClients as $arc) {
-        $candidates[] = ['CLIENT_AR', (string) $arc];
+        $uArc = strtoupper(trim((string) $arc));
+        if ($uArc !== '' && !isset($seenAr[$uArc])) {
+            $seenAr[$uArc] = true;
+            $candidates[] = ['CLIENT_AR', (string) $arc];
+        }
+    }
+    $b2bDirCodes = array_column($pdo->query("SELECT client_code FROM b2b_clients_directory WHERE is_active = 1 ORDER BY CASE WHEN client_code = 'AR_DARWISH' THEN 0 ELSE 1 END, client_code ASC")->fetchAll(), 'client_code');
+    foreach ($b2bDirCodes as $bc) {
+        $uBc = strtoupper(trim((string) $bc));
+        if ($uBc !== '' && !isset($seenAr[$uBc])) {
+            $seenAr[$uBc] = true;
+            $candidates[] = ['CLIENT_AR', (string) $bc];
+        }
     }
 
     // 5) Fleet Equity & Lease Partners (`PARTNER`)
@@ -3971,7 +4119,7 @@ function sc_erp_record_party_financial_transaction(PDO $pdo, array $in, array $a
     $allowedKinds = ['DEPOSIT', 'INSTALLMENT', 'FULL_SETTLEMENT', 'ADVANCE_GIVEN', 'ADVANCE_REPAID', 'INVOICE_CHARGE', 'CREDIT_NOTE'];
     $txKind = in_array($rawKind, $allowedKinds, true) ? $rawKind : 'INSTALLMENT';
 
-    $curr = strtoupper(trim((string) ($in['orig_currency'] ?? 'EGP')));
+    $curr = strtoupper(trim((string) ($in['orig_currency'] ?? $in['currency'] ?? 'EGP')));
     if (!in_array($curr, ['EGP', 'USD', 'EUR', 'GBP'], true)) {
         $curr = 'EGP';
     }
@@ -3980,7 +4128,7 @@ function sc_erp_record_party_financial_transaction(PDO $pdo, array $in, array $a
         ? (float) $in['fx_rate']
         : ($curr === 'EGP' ? 1.0 : (float) ($fxMap[$curr] ?? 50.0));
 
-    $origAmt = round((float) ($in['orig_amount'] ?? 0.0), 2);
+    $origAmt = round((float) ($in['orig_amount'] ?? $in['amount'] ?? 0.0), 2);
     if ($txKind === 'FULL_SETTLEMENT' && $origAmt <= 0.0) {
         // Convenience: if FULL_SETTLEMENT is chosen with 0 amount, settle exact current open balance!
         $curOpen = abs((float) $before['summary']['final_balance_egp']);
@@ -4011,7 +4159,7 @@ function sc_erp_record_party_financial_transaction(PDO $pdo, array $in, array $a
     }
     $periodMonth = substr($txDate, 0, 7);
     $payMethod   = strtoupper(trim((string) ($in['payment_method'] ?? 'SAFE_CYRENE')));
-    $allowedMethods = ['SAFE_CYRENE', 'SAFE_JETTY', 'BANK_MISR_EGP', 'BANK_MISR_USD', 'BANK_MISR_EUR', 'INSTAPAY_TRANSFER', 'OFFSET_SETTLEMENT', 'PAYROLL_DEDUCTION', 'NONE_MEMO'];
+    $allowedMethods = ['SAFE_CYRENE', 'SAFE_JETTY', 'BANK_MISR_EGP', 'BANK_MISR_USD', 'BANK_MISR_EUR', 'BANK_CIB', 'BANK_QNB', 'BANK_MISR', 'BANK_TRANSFER', 'VISA_POS', 'INSTAPAY', 'INSTAPAY_TRANSFER', 'OFFSET_SETTLEMENT', 'PAYROLL_DEDUCTION', 'NONE_MEMO'];
     if (!in_array($payMethod, $allowedMethods, true)) {
         $payMethod = 'SAFE_CYRENE';
     }
@@ -4022,8 +4170,9 @@ function sc_erp_record_party_financial_transaction(PDO $pdo, array $in, array $a
         $refNo = $txRef;
     }
 
-    $descEn = trim((string) ($in['description_en'] ?? ''));
-    $descAr = trim((string) ($in['description_ar'] ?? ''));
+    $descFallback = trim((string) ($in['description'] ?? ''));
+    $descEn = trim((string) ($in['description_en'] ?? $descFallback));
+    $descAr = trim((string) ($in['description_ar'] ?? $descFallback));
     if ($descEn === '' && $descAr === '') {
         $descEn = "{$txKind} recorded for {$before['profile']['name_en']}";
         $descAr = "تسجيل حركة مالية ({$txKind}) لحساب {$before['profile']['name_ar']}";
