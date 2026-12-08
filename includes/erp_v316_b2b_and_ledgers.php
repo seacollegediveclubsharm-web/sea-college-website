@@ -54,7 +54,7 @@ function sc_erp_ensure_v316_schema(PDO $pdo): void
             'B2B_OPERATOR_PARTNER',
             'Eng. Darwish Desk',
             'Weekly / Monthly B2B Receivable Invoice (Sea College Collects)',
-            'DARWISH,درويش,م درويش,PA_م_درويش,DARWISH-CYRENE,تحصيلات درويش',
+            'DARWISH,DARWEISH,AR_DARWEISH,درويش,م درويش,PA_م_درويش,DARWISH-CYRENE,تحصيلات درويش',
             'Sea College executes diving, intro, snorkeling & boat trips for Darwish clients and collects receivable invoices from Darwish.',
         ],
         [
@@ -64,7 +64,7 @@ function sc_erp_ensure_v316_schema(PDO $pdo): void
             'B2B_OPERATOR_PARTNER',
             'Ayman — Sharm Gate',
             'Weekly / Monthly B2B Receivable Invoice (Sea College Collects)',
-            'SHARM GATE,AR_SH_G_AYMAN,SHARM GATE - AYMAN,شرم جيت,شرم جيت ايمن,تحصيلات شرم جيت ايمن',
+            'SHARM GATE,AR_SH_G_AYMAN,AR_SHARM_GATE_AYMAN,SHARM GATE-AYMAN,SHARM GATE - AYMAN,شرم جيت,شرم جيت ايمن,تحصيلات شرم جيت ايمن',
             'Audited B2B partner operator — Sea College executes trips and collects receivable invoices.',
         ],
         [
@@ -84,7 +84,7 @@ function sc_erp_ensure_v316_schema(PDO $pdo): void
             'DIVE_CENTER_B2B',
             'I-Dive Desk',
             'Monthly B2B Receivable Invoice',
-            'I DIVE,I-DIVE,AR_I_DIVE,BLUE DREAM',
+            'I DIVE,I-DIVE,AR_I_DIVE,BLUE DREAM,AR_BLUE_DREAM',
             'B2B dive club client — receivable account owed to Sea College.',
         ],
         [
@@ -104,7 +104,7 @@ function sc_erp_ensure_v316_schema(PDO $pdo): void
             'HOTEL_DESK_B2B',
             'Jaz / Sharm Diver Desk',
             'Monthly B2B Receivable Statement',
-            'SHARM DIVER,AR_SHARM_DIVER,شرم دايفر,JAZ- BEACH,JAZ BEACH',
+            'SHARM DIVER,AR_SHARM_DIVER,شرم دايفر,JAZ- BEACH,JAZ BEACH,JAZ,AR_JAZ,جاز,AR_جاز',
             'Hotel & dive desk B2B receivable client.',
         ],
         [
@@ -194,8 +194,12 @@ function sc_erp_ensure_v316_schema(PDO $pdo): void
          (client_code, name_en, name_ar, business_type, contact_person, payment_terms, aliases_csv, notes, is_active, updated_by, updated_at)
          VALUES (?,?,?,?,?,?,?,?, 1, 'SYSTEM', ?)"
     );
+    $updAliases = $pdo->prepare(
+        "UPDATE b2b_clients_directory SET aliases_csv = ? WHERE client_code = ? AND updated_by = 'SYSTEM' AND aliases_csv != ?"
+    );
     foreach ($seeds as $s) {
         $ins->execute([...$s, $now]);
+        $updAliases->execute([$s[6], $s[0], $s[6]]);
     }
 
     // Also ensure every audited `open_balances_monthly` RECEIVABLE_ASSET (non-staff) exists in `b2b_clients_directory`
@@ -212,6 +216,8 @@ function sc_erp_ensure_v316_schema(PDO $pdo): void
         }
         $pEn = trim((string) ($ob['party_name_en'] ?: $pCode));
         $pAr = trim((string) ($ob['party_name_ar'] ?: $pEn));
+        $extraAl = $pCode === 'AR_EDWARD' ? ',AR_EDY,EDY' : '';
+        $alCsv = strtoupper($pCode . ',' . $pEn . ',' . $pAr . $extraAl);
         $ins->execute([
             $pCode,
             $pEn,
@@ -219,29 +225,33 @@ function sc_erp_ensure_v316_schema(PDO $pdo): void
             'B2B_OPERATOR_PARTNER',
             $pEn,
             'Weekly / Monthly B2B Receivable Statement',
-            strtoupper($pCode . ',' . $pEn . ',' . $pAr),
+            $alCsv,
             (string) ($ob['orig_currency_note'] ?? 'Audited AR Client Sub-Ledger'),
             $now,
         ]);
+        if ($extraAl !== '') {
+            $updAliases->execute([$alCsv, $pCode, $alCsv]);
+        }
     }
 }
 
 /**
- * Resolve any B2B client code or alias (e.g. `DARWISH`, `درويش`, `PA_م_درويش`, `AR_SH_G_AYMAN`, `OS-ODEON`)
- * to its canonical `b2b_clients_directory` row.
+ * Resolve any B2B client code or alias (e.g. `DARWISH`, `DARWEISH`, `AR_DARWEISH`, `درويش`, `PA_م_درويش`, `AR_SH_G_AYMAN`, `OS-ODEON`)
+ * to its canonical `b2b_clients_directory` row (or historical `counterparties` `AGENCY_AR` row).
  */
 function sc_erp_resolve_b2b_client(PDO $pdo, string $rawToken): ?array
 {
     sc_erp_ensure_v316_schema($pdo);
-    $tok = strtoupper(trim($rawToken));
+    $trimRaw = trim($rawToken);
+    $tok = mb_strtoupper($trimRaw, 'UTF-8');
     if ($tok === '' || $tok === 'NONE' || $tok === 'DIRECT' || $tok === 'CENTER') {
         return null;
     }
 
     $st = $pdo->prepare(
-        'SELECT * FROM b2b_clients_directory WHERE UPPER(client_code) = ? OR UPPER(name_en) = ? OR UPPER(name_ar) = ? LIMIT 1'
+        'SELECT * FROM b2b_clients_directory WHERE UPPER(client_code) = UPPER(?) OR UPPER(name_en) = UPPER(?) OR name_ar = ? LIMIT 1'
     );
-    $st->execute([$tok, $tok, trim($rawToken)]);
+    $st->execute([$trimRaw, $trimRaw, $trimRaw]);
     $direct = $st->fetch();
     if ($direct) {
         return $direct;
@@ -253,10 +263,46 @@ function sc_erp_resolve_b2b_client(PDO $pdo, string $rawToken): ?array
             static fn(string $x): string => mb_strtoupper(trim($x), 'UTF-8'),
             explode(',', (string) ($row['aliases_csv'] ?? ''))
         ));
-        if (in_array(mb_strtoupper(trim($rawToken), 'UTF-8'), $aliases, true)) {
+        if (in_array($tok, $aliases, true)) {
             return $row;
         }
     }
+
+    // Fallback to historical `counterparties` `AR_*` / `AGENCY_AR` sub-ledger accounts (e.g. AR_PALMA_TOURS, AR_SAMAHA, AR_SPEED, AR_كريزى)
+    try {
+        $cpSt = $pdo->prepare(
+            "SELECT * FROM counterparties
+             WHERE (code = ? OR LOWER(code) = LOWER(?) OR name_ar = ? OR LOWER(name_en) = LOWER(?))
+               AND (code LIKE 'AR_%' OR UPPER(party_type) LIKE '%AR%' OR UPPER(party_type) LIKE '%CLIENT%' OR UPPER(party_type) LIKE '%AGENCY%')
+             LIMIT 1"
+        );
+        $cpSt->execute([$trimRaw, $trimRaw, $trimRaw, $trimRaw]);
+        $cp = $cpSt->fetch();
+        if ($cp) {
+            $cCode = (string) $cp['code'];
+            $cEn   = (string) ($cp['name_en'] ?: $cCode);
+            $cAr   = (string) ($cp['name_ar'] ?: $cEn);
+            return [
+                'client_code'           => $cCode,
+                'name_en'               => $cEn,
+                'name_ar'               => $cAr,
+                'business_type'         => 'B2B_OPERATOR_PARTNER',
+                'contact_person'        => $cEn,
+                'phone'                 => '',
+                'whatsapp'              => '',
+                'settlement_currency'   => 'EGP',
+                'payment_terms'         => 'Audited B2B Sub-Ledger Account',
+                'aliases_csv'           => $cCode . ',' . $cEn . ',' . $cAr,
+                'notes'                 => 'Historical GL Sub-Ledger (' . (string) ($cp['source_file'] ?? 'counterparties') . ')',
+                'is_active'             => 1,
+                '_from_counterparties'  => true,
+                '_cp_debit_egp'         => (float) ($cp['total_debit_egp'] ?? 0.0),
+                '_cp_credit_egp'        => (float) ($cp['total_credit_egp'] ?? 0.0),
+                '_cp_balance_egp'       => (float) ($cp['current_balance_egp'] ?? 0.0),
+            ];
+        }
+    } catch (Throwable $e) {}
+
     return null;
 }
 

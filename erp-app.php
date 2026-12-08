@@ -3136,7 +3136,8 @@ function renderApp() {
         STATE.activeDossier = res;
         box.innerHTML = renderEntityDossierTab(STATE.lang === 'ar');
       } else {
-        box.innerHTML = `<div class="card" style="color:#fda4af;">⚠️ ${esc((res && res.error) || 'Unable to load financial dossier')}</div>`;
+        const backT = STATE.prevTabBeforeDossier || 'accounting_gl';
+        box.innerHTML = `<div class="card" style="color:#fda4af;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><span>⚠️ ${esc((res && res.error) || 'Unable to load financial dossier')}</span><button type="button" class="btn" onclick="STATE.activeTab='${esc(backT)}';renderApp();">← ${STATE.lang === 'ar' ? 'رجوع' : 'Back'}</button></div>`;
       }
     });
   } else if (STATE.activeTab === 'suppliers_costs_hub') {
@@ -4978,6 +4979,7 @@ function renderSheetArApBalances(ar, wb) {
   const sh = wb.ar_ap_balances_sheet || {};
   const arList = sh.ar_clients || [];
   const apList = sh.ap_suppliers || [];
+  const paList = sh.partners || [];
   const obList = sh.open_balances || [];
   const bkList = sh.banks_masked || [];
   const subF   = STATE.arApSubFilter || 'ALL';
@@ -5007,20 +5009,24 @@ function renderSheetArApBalances(ar, wb) {
             </tr>
           </thead>
           <tbody>
-            ${list.map((c) => `
-              <tr class="clickable-report-row" onclick="openEntityDossier('${entityType}', '${esc(c.code)}')">
-                <td class="c-center" style="font-family:monospace;font-size:11px;">${esc(c.code)}</td>
+            ${list.map((c) => {
+              const codeStr = String(c.code || '');
+              const isDarwishPa = entityType === 'PARTNER' && (codeStr.includes('درويش') || codeStr.toUpperCase().includes('DARW'));
+              return `
+              <tr class="clickable-report-row" onclick="openEntityDossier('${entityType}', '${esc(codeStr)}')">
+                <td class="c-center" style="font-family:monospace;font-size:11px;">${esc(codeStr)}</td>
                 <td><b style="color:var(--cyan);text-decoration:underline;">${esc(ar ? (c.name_ar || c.name_en) : (c.name_en || c.name_ar))}</b></td>
                 <td class="c-center"><span class="pill">${esc(c.party_type)}</span></td>
                 <td class="c-num">${fmt(c.total_debit_egp)}</td>
                 <td class="c-num">${fmt(c.total_credit_egp)}</td>
                 <td class="c-num ${Number(c.current_balance_egp || 0) >= 0 ? 'pos' : 'neg'}"><b>${fmt(c.current_balance_egp)}</b></td>
-                <td class="c-center" onclick="event.stopPropagation();" style="display:flex;gap:4px;justify-content:center;">
-                  <button type="button" class="btn btn-emerald" style="padding:3px 8px;font-size:11px;" onclick="openEntityDossier('${entityType}', '${esc(c.code)}')">📒 ${ar ? 'الكشف' : 'Ledger'}</button>
-                  ${entityType === 'CLIENT_AR' ? `<button type="button" class="btn btn-primary" style="padding:3px 8px;font-size:11px;" onclick="openB2bClientInvoiceModal('${esc(c.code)}', 'ALL')">🧾 ${ar ? 'فاتورة تحصيل' : 'Invoice'}</button>` : `<button type="button" class="btn btn-amber" style="padding:3px 8px;font-size:11px;" onclick="openSupplierInvoiceModal('${esc(c.code)}', 'ALL')">🧾 ${ar ? 'فاتورة' : 'Invoice'}</button>`}
+                <td class="c-center" onclick="event.stopPropagation();" style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-emerald" style="padding:3px 8px;font-size:11px;" onclick="openEntityDossier('${entityType}', '${esc(codeStr)}')">📒 ${ar ? 'الكشف' : 'Ledger'}</button>
+                  ${entityType === 'CLIENT_AR' ? `<button type="button" class="btn btn-primary" style="padding:3px 8px;font-size:11px;" onclick="openB2bClientInvoiceModal('${esc(codeStr)}', 'ALL')">🧾 ${ar ? 'فاتورة تحصيل' : 'Invoice'}</button>` : (entityType === 'SUPPLIER' ? `<button type="button" class="btn btn-amber" style="padding:3px 8px;font-size:11px;" onclick="openSupplierInvoiceModal('${esc(codeStr)}', 'ALL')">🧾 ${ar ? 'فاتورة' : 'Invoice'}</button>` : (isDarwishPa ? `<button type="button" class="btn btn-primary" style="padding:3px 8px;font-size:11px;" onclick="openB2bClientInvoiceModal('AR_DARWISH', 'ALL')">🏢 ${ar ? 'فاتورة رحلات B2B' : 'B2B Invoice'}</button>` : ''))}
                 </td>
               </tr>
-            `).join('')}
+              `;
+            }).join('')}
           </tbody>
         </table>
       </div>
@@ -5033,6 +5039,7 @@ function renderSheetArApBalances(ar, wb) {
         <button type="button" class="btn ${subF === 'ALL' ? 'btn-primary' : ''}" onclick="STATE.arApSubFilter='ALL';renderApp();">🗂️ ${ar ? 'كل شيتات الأرصدة' : 'All AR/AP & Balances'}</button>
         <button type="button" class="btn ${subF === 'AR' ? 'btn-primary' : ''}" onclick="STATE.arApSubFilter='AR';renderApp();">🏢 ${ar ? 'عملاء الشركات وشركات السياحة (مدينون AR)' : 'B2B Receivable Clients (AR)'} (${arList.length})</button>
         <button type="button" class="btn ${subF === 'AP' ? 'btn-primary' : ''}" onclick="STATE.arApSubFilter='AP';renderApp();">🏭 ${ar ? 'شيت الموردين (دائنون AP)' : 'AP Suppliers'} (${apList.length})</button>
+        ${paList.length ? `<button type="button" class="btn ${subF === 'PA' ? 'btn-primary' : ''}" onclick="STATE.arApSubFilter='PA';renderApp();">⚓ ${ar ? 'حسابات الشركاء (م درويش / م فريد)' : 'Fleet Partners'} (${paList.length})</button>` : ''}
         <button type="button" class="btn ${subF === 'BAL' ? 'btn-primary' : ''}" onclick="STATE.arApSubFilter='BAL';renderApp();">🏦 ${ar ? 'شيت الارصده والبنوك' : 'Liquidity & Masked Banks'}</button>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -5043,6 +5050,7 @@ function renderSheetArApBalances(ar, wb) {
 
     ${(subF === 'ALL' || subF === 'AR') ? renderCpSheet(ar ? '🏢 شيت عملاء الشركات والوكلاء B2B (ننفذ رحلات عملائهم ونحصل منهم الفواتير — مدينون AR)' : '🏢 B2B Business Clients & Tour Operators Sub-Ledger (We Execute Trips & Collect Invoices — AR)', arList, 'CLIENT_AR') : ''}
     ${(subF === 'ALL' || subF === 'AP') ? renderCpSheet(ar ? '🏭 شيت الموردين الخارجيين والسفاري (نسدد لهم الفواتير بعد خصم الباقي المحصل — دائنون AP)' : '🏭 External Suppliers & Vendors Sub-Ledger (We Pay Invoices Less Rest Cut — AP)', apList, 'SUPPLIER') : ''}
+    ${paList.length && (subF === 'ALL' || subF === 'PA') ? renderCpSheet(ar ? '⚓ شيت حسابات الشركاء وحصص المراكب (م درويش / م فريد)' : '⚓ Fleet Equity & Yacht Lease Partners Sub-Ledger (Eng. Darwish / Mr. Farid)', paList, 'PARTNER') : ''}
 
     ${(subF === 'ALL' || subF === 'BAL') ? `
       <div class="grid grid-2">
@@ -5143,19 +5151,24 @@ function renderSheetBoatsPartners(ar, wb) {
       </div>
 
       ${pStmts.length ? `
-        <h4 style="font-size:13.5px;margin-bottom:6px;color:#fde68a;">🤝 ${ar ? 'شيت حسابات الشركاء وحصص المراكب (م درويش / م فريد)' : 'Partner Equity Statements (Eng. Darwish / Mr. Farid)'}</h4>
+        <h4 class="clickable-schedule-title" onclick="openEntityDossier('PARTNER', 'PA_م_درويش')" style="font-size:13.5px;margin-bottom:6px;color:#fde68a;">🤝 ${ar ? 'شيت حسابات الشركاء وحصص المراكب (م درويش / م فريد)' : 'Partner Equity Statements (Eng. Darwish / Mr. Farid)'} <span class="ledger-open-hint">📒 ${ar ? 'كشف الشركاء' : 'Ledger'}</span></h4>
         <div class="res-sheet-wrap" style="margin-bottom:12px;">
           <table class="res-sheet-table" style="min-width:680px;">
-            <thead><tr><th>${ar ? 'الشريك' : 'Partner'}</th><th>${ar ? 'المركب' : 'Vessel'}</th><th>${ar ? 'البيان' : 'Line Item'}</th><th class="grp-bal">${ar ? 'القيمة (EGP)' : 'Amount (EGP)'}</th></tr></thead>
+            <thead><tr><th>${ar ? 'الشريك / الكشف' : 'Partner / Schedule'}</th><th>${ar ? 'الكود' : 'Code'}</th><th>${ar ? 'البيان' : 'Line Item'}</th><th class="grp-bal">${ar ? 'القيمة / الرصيد (EGP)' : 'Amount / Balance (EGP)'}</th></tr></thead>
             <tbody>
-              ${pStmts.map((ps) => `
-                <tr>
-                  <td style="font-weight:800;">${esc(ps.partner_name_ar || ps.partner_code)}</td>
-                  <td class="c-center"><span class="pill">${esc(ps.vessel_code || 'FLEET')}</span></td>
-                  <td>${esc(ps.line_label_ar || ps.line_type)}</td>
-                  <td class="c-num ${Number(ps.amount_egp || 0) >= 0 ? 'pos' : 'neg'}"><b>${fmt(ps.amount_egp)}</b></td>
+              ${pStmts.map((ps) => {
+                const rawSched = String(ps.schedule_code || ps.partner_code || '').toUpperCase();
+                const pTarget = rawSched.includes('FARID') || String(ps.schedule_title_ar || '').includes('فريد') ? 'PA_FARID_LEASE' : 'PA_DARWISH_LEASE';
+                const pVal = Number(ps.balance_egp ?? ps.amount_egp ?? ps.credit_egp ?? 0);
+                return `
+                <tr class="clickable-report-row" onclick="openEntityDossier('PARTNER', '${pTarget}')">
+                  <td style="font-weight:800;color:var(--cyan);text-decoration:underline;">${esc(ps.schedule_title_ar || ps.partner_name_ar || ps.schedule_code || ps.partner_code || '—')}</td>
+                  <td class="c-center"><span class="pill">${esc(ps.schedule_code || ps.vessel_code || 'FLEET')}</span></td>
+                  <td>${esc(ar ? (ps.line_description_ar || ps.line_label_ar || ps.line_description_en || ps.line_type || '—') : (ps.line_description_en || ps.line_description_ar || ps.line_label_ar || ps.line_type || '—'))}</td>
+                  <td class="c-num ${pVal >= 0 ? 'pos' : 'neg'}"><b>${fmt(pVal)}</b></td>
                 </tr>
-              `).join('')}
+                `;
+              }).join('')}
             </tbody>
           </table>
         </div>
@@ -12748,6 +12761,8 @@ function renderEntityDossierTab(ar) {
       <div style="display:flex;gap:7px;flex-wrap:wrap;">
         ${p.entity_type === 'SUPPLIER' ? `<button type="button" class="btn btn-primary" style="font-weight:900;" onclick="openSupplierInvoiceModal('${esc(p.entity_code)}', '2026-11')">🧾 ${ar ? 'فاتورة المورد الشهرية (خصم الباقي المحصل)' : 'Monthly Supplier Invoice (Less Rest Cut)'}</button>` : ''}
         ${p.entity_type === 'CLIENT_AR' ? `<button type="button" class="btn btn-emerald" style="font-weight:900;" onclick="openB2bClientInvoiceModal('${esc(p.entity_code)}', 'ALL')">🧾 ${ar ? 'فاتورة المطالبة والتحصيل لصالح سي كولاج (B2B Invoice)' : 'B2B Receivable Period Invoice (Collect from Client)'}</button>` : ''}
+        ${p.entity_type === 'CLIENT_AR' && String(p.entity_code || '').toUpperCase() === 'AR_DARWISH' && (hasPerm('bi.view_executive') || hasPerm('gl.view_all_ledgers')) ? `<button type="button" class="btn" style="font-weight:800;border-color:rgba(56,189,248,0.45);color:#7dd3fc;" onclick="openEntityDossier('PARTNER', 'PA_م_درويش')">⚓ ${ar ? 'كشف شراكة المراكب (م درويش)' : 'Darwish Yacht Partner Account'}</button>` : ''}
+        ${p.entity_type === 'PARTNER' && (String(p.entity_code || '').includes('درويش') || String(p.entity_code || '').toUpperCase().includes('DARW')) && (hasPerm('bi.view_executive') || hasPerm('gl.view_all_ledgers') || hasPerm('safe.record_tx') || hasPerm('res.view_all_branches')) ? `<button type="button" class="btn btn-emerald" style="font-weight:900;" onclick="openB2bClientInvoiceModal('AR_DARWISH', 'ALL')">🏢 ${ar ? 'فاتورة رحلات عملاء درويش B2B (نحصل منه)' : 'Darwish B2B Receivable Trips Invoice'}</button><button type="button" class="btn btn-primary" style="font-weight:800;" onclick="openEntityDossier('CLIENT_AR', 'AR_DARWISH')">📒 ${ar ? 'كشف حساب عملاء درويش (AR)' : 'Darwish B2B Client Ledger'}</button>` : ''}
         ${p.phone ? `<a class="btn" href="tel:${esc(p.phone)}">📞 ${esc(p.phone)}</a>` : ''}
         ${wd.length >= 8 ? `<a class="btn btn-emerald" href="https://wa.me/${esc(wd)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}
         ${canRec ? `<button type="button" class="btn btn-amber" style="font-weight:900;padding:8px 14px;" onclick="openPartyTxModal('${encParty}')">➕ ${ar ? (p.entity_type === 'CLIENT_AR' ? 'تسجيل تحصيل مبلغ مستلم من العميل التجاري' : 'تسجيل عربون / قسط / دفعة / تسوية') : (p.entity_type === 'CLIENT_AR' ? 'Record Collection Received from B2B Client' : 'Record Deposit / Installment / Payout')}</button>` : ''}

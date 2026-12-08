@@ -3332,9 +3332,16 @@ if ($action === 'entity_financial_dossier') {
         echo json_encode(['ok' => false, 'error' => 'Financial account not found']);
         exit;
     }
+    $resType = (string) ($dossier['profile']['entity_type'] ?? $eType);
+    $resCode = (string) ($dossier['profile']['entity_code'] ?? $eCode);
+    if ($resType !== $eType && !sc_erp_can_access_entity_dossier($ctx['user'], $ctx['perms'], $resType, $resCode)) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Access denied to requested financial statement']);
+        exit;
+    }
     echo json_encode([
         'ok'                 => true,
-        'can_record_payment' => sc_erp_can_record_party_tx($ctx['user'], $ctx['perms'], $eType),
+        'can_record_payment' => sc_erp_can_record_party_tx($ctx['user'], $ctx['perms'], $resType),
         'fx_rates'           => sc_erp_fx_rates($pdo),
         'dossier'            => $dossier,
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
@@ -3358,6 +3365,13 @@ if ($action === 'export_entity_statement_csv') {
     if (!$dossier) {
         http_response_code(404);
         echo json_encode(['ok' => false, 'error' => 'Account not found']);
+        exit;
+    }
+    $resTypeCsv = (string) ($dossier['profile']['entity_type'] ?? $eType);
+    $resCodeCsv = (string) ($dossier['profile']['entity_code'] ?? $eCode);
+    if ($resTypeCsv !== $eType && !sc_erp_can_access_entity_dossier($ctx['user'], $ctx['perms'], $resTypeCsv, $resCodeCsv)) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Access denied']);
         exit;
     }
     $csvSafe = static function ($val): string {

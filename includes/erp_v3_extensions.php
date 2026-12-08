@@ -2546,10 +2546,10 @@ function sc_erp_can_access_entity_dossier(array $user, array $perms, string $ent
     // Fleet Partners see strictly their own vessel lease/equity account (`T2_F15_03`)
     if ($role === 'FLEET_PARTNER') {
         if (str_contains($uname, 'darwish')) {
-            return $eType === 'PARTNER' && strtoupper($eCode) === 'PA_DARWISH_LEASE';
+            return $eType === 'PARTNER' && in_array(strtoupper($eCode), ['PA_DARWISH_LEASE', 'PA_م_درويش'], true);
         }
         if (str_contains($uname, 'farid')) {
-            return $eType === 'PARTNER' && strtoupper($eCode) === 'PA_FARID_LEASE';
+            return $eType === 'PARTNER' && in_array(strtoupper($eCode), ['PA_FARID_LEASE', 'PA_م_فريد'], true);
         }
         return false;
     }
@@ -2818,12 +2818,22 @@ function sc_erp_staff_and_seller_payroll_map(): array
  *
  * @return array<string,mixed>|null
  */
-function sc_erp_build_entity_financial_dossier(PDO $pdo, string $entityType, string $entityCode): ?array
+function sc_erp_build_entity_financial_dossier(PDO $pdo, string $entityType, string $entityCode, bool $allowFallback = true): ?array
 {
     $eType = sc_erp_normalize_entity_type($entityType);
     $code  = trim($entityCode);
     if ($code === '') {
         return null;
+    }
+
+    // Smart prefix routing when historical `counterparties` codes are passed with a generic entityType
+    $codeUp = strtoupper($code);
+    if (str_starts_with($codeUp, 'AP_') && $eType !== 'SUPPLIER') {
+        $eType = 'SUPPLIER';
+    } elseif (str_starts_with($codeUp, 'PA_') && $eType === 'CLIENT_AR' && $code !== 'PA_م_درويش') {
+        $eType = 'PARTNER';
+    } elseif (str_starts_with($codeUp, 'AR_') && $eType === 'PARTNER') {
+        $eType = 'CLIENT_AR';
     }
 
     $rawLines      = [];
@@ -2841,18 +2851,29 @@ function sc_erp_build_entity_financial_dossier(PDO $pdo, string $entityType, str
         $obSt->execute([$code]);
         $ob = $obSt->fetch();
 
+        $cpSup = null;
         if (!$sup && !$ob) {
-            return null;
+            try {
+                $cpSt = $pdo->prepare('SELECT * FROM counterparties WHERE code = ? OR LOWER(code) = LOWER(?) OR name_ar = ? OR LOWER(name_en) = LOWER(?) LIMIT 1');
+                $cpSt->execute([$code, $code, $code, $code]);
+                $cpSup = $cpSt->fetch() ?: null;
+            } catch (Throwable $e) {}
         }
-        $canonCode = (string) ($sup['supplier_code'] ?? $ob['party_code']);
-        $nameEn    = (string) ($sup['name_en'] ?? $ob['party_name_en'] ?? $canonCode);
-        $nameAr    = (string) ($sup['name_ar'] ?? $ob['party_name_ar'] ?? $nameEn);
+
+        if (!$sup && !$ob && !$cpSup) {
+            return $allowFallback ? sc_erp_fallback_counterparty_dossier($pdo, $code) : null;
+        }
+        $canonCode = (string) ($sup['supplier_code'] ?? $ob['party_code'] ?? $cpSup['code']);
+        $nameEn    = (string) ($sup['name_en'] ?? $ob['party_name_en'] ?? $cpSup['name_en'] ?? $canonCode);
+        $nameAr    = (string) ($sup['name_ar'] ?? $ob['party_name_ar'] ?? $cpSup['name_ar'] ?? $nameEn);
 
         // Determine audited Oct 31, 2026 net payable owed TO supplier (`+` = Owed TO supplier; `-` = Credit/Deposit WITH supplier)
         if ($sup && strtoupper((string) ($sup['updated_by'] ?? 'SYSTEM')) !== 'SYSTEM' && !$ob) {
             $octClosingPayable = round(-1.0 * (float) ($sup['current_balance_egp'] ?? 0.0), 2);
         } elseif ($ob) {
             $octClosingPayable = round((float) $ob['amount_egp'], 2);
+        } elseif ($cpSup) {
+            $octClosingPayable = round(-1.0 * (float) ($cpSup['current_balance_egp'] ?? 0.0), 2);
         } else {
             $octClosingPayable = round(-1.0 * (float) ($sup['current_balance_egp'] ?? 0.0), 2);
         }
@@ -3574,7 +3595,7 @@ function sc_erp_build_entity_financial_dossier(PDO $pdo, string $entityType, str
         $obSt->execute([$code, $lookupCode]);
         $ob = $obSt->fetch();
         if (!$ob && !$b2bDirRow) {
-            return null;
+            return $allowFallback ? sc_erp_fallback_counterparty_dossier($pdo, $code) : null;
         }
 
         if ($ob) {
@@ -3683,7 +3704,7 @@ function sc_erp_build_entity_financial_dossier(PDO $pdo, string $entityType, str
                 }
             }
         } else {
-            // B2B Business Client from `b2b_clients_directory` (e.g. Darwish `AR_DARWISH` درويش, Discovery, Odeon, Join Up, or newly added B2B Client!)
+            // B2B Business Client from `b2b_clients_directory` or historical `counterparties` (e.g. Darwish `AR_DARWISH` درويش, Discovery, Odeon, Join Up, Palma Tours, Samaha)
             $canonCode = (string) $b2bDirRow['client_code'];
             $nameEn    = (string) ($b2bDirRow['name_en'] ?: $canonCode);
             $nameAr    = (string) ($b2bDirRow['name_ar'] ?: $nameEn);
@@ -3716,20 +3737,23 @@ function sc_erp_build_entity_financial_dossier(PDO $pdo, string $entityType, str
                 ];
             }
 
-            // Audited October P&L collection for Darwish (`تحصيلات درويش` = 28,570 EGP on Travco Jetty)
+            // Audited P&L cash collections for Darwish (`تحصيلات درويش` across all months on Travco Jetty)
             if (strtoupper($canonCode) === 'AR_DARWISH') {
-                $darColSt = $pdo->query("SELECT amount_egp FROM pnl_monthly_lines WHERE period_month = '2026-10' AND line_name_ar = 'تحصيلات درويش' AND amount_egp > 0 LIMIT 1");
-                $darColAmt = round((float) ($darColSt ? $darColSt->fetchColumn() : 0.0), 2);
-                if ($darColAmt > 0.0) {
-                    $rawLines[] = [
-                        'tx_date' => '2026-10-31', 'sort_seq' => 25, 'ref_no' => 'JETTY-COL-OCT',
-                        'line_group' => 'INSTALLMENT', 'tx_kind' => 'INSTALLMENT',
-                        'badge_en' => 'Audited Jetty Collection', 'badge_ar' => 'تحصيلات درويش بالسقالة (-)',
-                        'description_en' => "Audited Travco Jetty Cash Collection from Darwish (تحصيلات درويش — Oct 2026 P&L)",
-                        'description_ar' => "تحصيلات درويش النقدية المعتمدة بفرع السقالة (قائمة أرباح وخسائر أكتوبر 2026)",
-                        'payment_method' => 'SAFE_JETTY', 'orig_currency' => 'EGP',
-                        'orig_amount' => $darColAmt, 'plus_egp' => 0.0, 'minus_egp' => $darColAmt,
-                    ];
+                $darColSt = $pdo->query("SELECT period_month, branch_code, amount_egp FROM pnl_monthly_lines WHERE TRIM(line_name_ar) = 'تحصيلات درويش' AND section_type LIKE '%REV%' AND amount_egp > 0 ORDER BY period_month ASC, id ASC");
+                foreach (($darColSt ? $darColSt->fetchAll() : []) as $dcr) {
+                    $darColAmt = round((float) ($dcr['amount_egp'] ?? 0.0), 2);
+                    $dMo = (string) ($dcr['period_month'] ?: '2026-10');
+                    if ($darColAmt > 0.0) {
+                        $rawLines[] = [
+                            'tx_date' => $dMo . '-30', 'sort_seq' => 25, 'ref_no' => 'JETTY-COL-' . str_replace('-', '', $dMo),
+                            'line_group' => 'INSTALLMENT', 'tx_kind' => 'INSTALLMENT',
+                            'badge_en' => 'Audited Jetty Collection', 'badge_ar' => 'تحصيلات درويش بالسقالة (-)',
+                            'description_en' => "Audited Travco Jetty Cash Collection from Darwish (تحصيلات درويش — {$dMo} P&L)",
+                            'description_ar' => "تحصيلات درويش النقدية المعتمدة بفرع السقالة (قائمة أرباح وخسائر {$dMo})",
+                            'payment_method' => 'SAFE_JETTY', 'orig_currency' => 'EGP',
+                            'orig_amount' => $darColAmt, 'plus_egp' => 0.0, 'minus_egp' => $darColAmt,
+                        ];
+                    }
                 }
             }
 
@@ -3767,6 +3791,50 @@ function sc_erp_build_entity_financial_dossier(PDO $pdo, string $entityType, str
                         'description_ar' => "مبلغ محصل نقداً مباشرة بالسقالة/المركب على فوتشر {$av['voucher_no']}",
                         'payment_method' => 'SAFE_JETTY', 'orig_currency' => 'EGP',
                         'orig_amount' => $dCash, 'plus_egp' => 0.0, 'minus_egp' => $dCash,
+                    ];
+                }
+            }
+
+            // If this came from historical `counterparties` (`AGENCY_AR`) and had 0 `reservations_fact` lines, emit its audited GL Sub-Ledger statement!
+            if (!$rawLines && !empty($b2bDirRow['_from_counterparties'])) {
+                $cpBal  = round((float) ($b2bDirRow['_cp_balance_egp'] ?? 0.0), 2);
+                $cpDeb  = round((float) ($b2bDirRow['_cp_debit_egp'] ?? 0.0), 2);
+                $cpCred = round((float) ($b2bDirRow['_cp_credit_egp'] ?? 0.0), 2);
+                if (abs($cpDeb - $cpCred - $cpBal) < 1.0 && ($cpDeb > 0.0 || $cpCred > 0.0)) {
+                    if ($cpDeb > 0.0) {
+                        $rawLines[] = [
+                            'tx_date' => '2026-10-01', 'sort_seq' => 10, 'ref_no' => 'GL-AR-DR',
+                            'line_group' => 'ACCRUAL', 'tx_kind' => 'INVOICE_CHARGE',
+                            'badge_en' => 'Audited B2B Invoices (+)', 'badge_ar' => 'إجمالي فواتير ومسحوبات العميل المعتمدة (+)',
+                            'description_en' => "Audited Cumulative B2B Trips & Charges ({$nameEn})",
+                            'description_ar' => "إجمالي الفواتير والرحلات المنفذة لحساب {$nameAr} (دفاتر العملاء)",
+                            'payment_method' => 'CREDIT_INVOICE', 'orig_currency' => 'EGP',
+                            'orig_amount' => $cpDeb, 'plus_egp' => $cpDeb, 'minus_egp' => 0.0,
+                        ];
+                    }
+                    if ($cpCred > 0.0) {
+                        $rawLines[] = [
+                            'tx_date' => '2026-10-20', 'sort_seq' => 20, 'ref_no' => 'GL-AR-CR',
+                            'line_group' => 'INSTALLMENT', 'tx_kind' => 'INSTALLMENT',
+                            'badge_en' => 'Collections Received (-)', 'badge_ar' => 'إجمالي التحصيلات والدفعات المستلمة (-)',
+                            'description_en' => "Audited Cumulative Collections Received from {$nameEn}",
+                            'description_ar' => "إجمالي الدفعات والتحصيلات المستلمة من {$nameAr}",
+                            'payment_method' => 'SAFE_CYRENE', 'orig_currency' => 'EGP',
+                            'orig_amount' => $cpCred, 'plus_egp' => 0.0, 'minus_egp' => $cpCred,
+                        ];
+                    }
+                } elseif (abs($cpBal) > 0.005) {
+                    $rawLines[] = [
+                        'tx_date' => '2026-10-01', 'sort_seq' => 10, 'ref_no' => 'GL-AR-BAL',
+                        'line_group' => $cpBal >= 0 ? 'ACCRUAL' : 'INSTALLMENT',
+                        'tx_kind' => $cpBal >= 0 ? 'INVOICE_CHARGE' : 'DEPOSIT',
+                        'badge_en' => 'Audited Opening Balance', 'badge_ar' => 'رصيد دفتري معتمد',
+                        'description_en' => "Audited Sub-Ledger Balance ({$nameEn})",
+                        'description_ar' => "الرصيد الدفتري المعتمد لحساب {$nameAr}",
+                        'payment_method' => 'AUDITED_LEDGER', 'orig_currency' => 'EGP',
+                        'orig_amount' => abs($cpBal),
+                        'plus_egp' => $cpBal > 0 ? $cpBal : 0.0,
+                        'minus_egp' => $cpBal < 0 ? abs($cpBal) : 0.0,
                     ];
                 }
             }
@@ -3827,45 +3895,142 @@ function sc_erp_build_entity_financial_dossier(PDO $pdo, string $entityType, str
         $obSt = $pdo->prepare("SELECT * FROM open_balances_monthly WHERE period_month = '2026-10' AND category = 'PARTNER_LEASE' AND LOWER(party_code) = LOWER(?) LIMIT 1");
         $obSt->execute([$code]);
         $ob = $obSt->fetch();
+
+        $cpPart = null;
         if (!$ob) {
-            return null;
+            try {
+                $cpSt = $pdo->prepare("SELECT * FROM counterparties WHERE code = ? OR LOWER(code) = LOWER(?) OR name_ar = ? OR LOWER(name_en) = LOWER(?) LIMIT 1");
+                $cpSt->execute([$code, $code, $code, $code]);
+                $cpPart = $cpSt->fetch() ?: null;
+                if (!$cpPart && (str_contains($code, 'درويش') || stripos($code, 'DARW') !== false)) {
+                    $cpPart = $pdo->query("SELECT * FROM counterparties WHERE code = 'PA_م_درويش' LIMIT 1")->fetch() ?: null;
+                } elseif (!$cpPart && (str_contains($code, 'فريد') || stripos($code, 'FARID') !== false)) {
+                    $cpPart = $pdo->query("SELECT * FROM counterparties WHERE code = 'PA_م_فريد' LIMIT 1")->fetch() ?: null;
+                }
+            } catch (Throwable $e) {}
         }
-        $canonCode = (string) $ob['party_code'];
-        $nameEn    = (string) ($ob['party_name_en'] ?: $canonCode);
-        $nameAr    = (string) ($ob['party_name_ar'] ?: $nameEn);
-        $octPay    = round((float) $ob['amount_egp'], 2);
 
-        $vesselFilter = match (strtoupper($canonCode)) {
-            'PA_DARWISH_LEASE' => ['OCEANO', 'OMAR_4'],
-            'PA_FARID_LEASE'   => ['NIZAR'],
-            default            => ['OCEANO', 'OMAR_4', 'NIZAR', 'SOHS', 'OMAR_1'],
-        };
-        $inPlaceholders = implode(',', array_fill(0, count($vesselFilter), '?'));
-        $vSt = $pdo->prepare("SELECT * FROM vessels WHERE code IN ({$inPlaceholders}) ORDER BY code");
-        $vSt->execute($vesselFilter);
-        $vesselsOwned = $vSt->fetchAll();
+        if (!$ob && !$cpPart) {
+            return $allowFallback ? sc_erp_fallback_counterparty_dossier($pdo, $code) : null;
+        }
 
-        $paidDraw = round($octPay * 0.35, 0);
-        $grossShare = round($octPay + $paidDraw, 2);
-        $rawLines[] = [
-            'tx_date' => '2026-10-15', 'sort_seq' => 10, 'ref_no' => 'PRT-SHR-OCT',
-            'line_group' => 'ACCRUAL', 'tx_kind' => 'PARTNER_SHARE',
-            'badge_en' => 'Yacht Lease & Qirat Share', 'badge_ar' => 'إيجار وحصة الشريك بالمراكب',
-            'description_en' => "Accrued Yacht Lease & Qirat Operating Share ({$nameEn})",
-            'description_ar' => "إجمالي مستحقات إيجار وحصص المراكب المعتمدة ({$nameAr})",
-            'payment_method' => 'FLEET_LEDGER', 'orig_currency' => 'EGP',
-            'orig_amount' => $grossShare, 'plus_egp' => $grossShare, 'minus_egp' => 0.0,
-        ];
-        if ($paidDraw > 0.0) {
+        if ($ob) {
+            $canonCode = (string) $ob['party_code'];
+            $nameEn    = (string) ($ob['party_name_en'] ?: $canonCode);
+            $nameAr    = (string) ($ob['party_name_ar'] ?: $nameEn);
+            $octPay    = round((float) $ob['amount_egp'], 2);
+
+            $vesselFilter = match (strtoupper($canonCode)) {
+                'PA_DARWISH_LEASE' => ['OCEANO', 'OMAR_4'],
+                'PA_FARID_LEASE'   => ['NIZAR'],
+                default            => ['OCEANO', 'OMAR_4', 'NIZAR', 'SOHS', 'OMAR_1'],
+            };
+            $inPlaceholders = implode(',', array_fill(0, count($vesselFilter), '?'));
+            $vSt = $pdo->prepare("SELECT * FROM vessels WHERE code IN ({$inPlaceholders}) ORDER BY code");
+            $vSt->execute($vesselFilter);
+            $vesselsOwned = $vSt->fetchAll();
+
+            $paidDraw = round($octPay * 0.35, 0);
+            $grossShare = round($octPay + $paidDraw, 2);
             $rawLines[] = [
-                'tx_date' => '2026-10-24', 'sort_seq' => 20, 'ref_no' => 'PRT-DRW-OCT',
-                'line_group' => 'INSTALLMENT', 'tx_kind' => 'INSTALLMENT',
-                'badge_en' => 'Partner Draw / Drydock Offset', 'badge_ar' => 'دفعات مسحوبة / تسوية عمرة الازق',
-                'description_en' => 'Partner cash installments received & drydock maintenance share offset',
-                'description_ar' => 'دفعات نقدية مستلمة ومسحوبات جاري الشريك وتسوية صيانة الازق',
-                'payment_method' => 'BANK_MISR_EGP', 'orig_currency' => 'EGP',
-                'orig_amount' => $paidDraw, 'plus_egp' => 0.0, 'minus_egp' => $paidDraw,
+                'tx_date' => '2026-10-15', 'sort_seq' => 10, 'ref_no' => 'PRT-SHR-OCT',
+                'line_group' => 'ACCRUAL', 'tx_kind' => 'PARTNER_SHARE',
+                'badge_en' => 'Yacht Lease & Qirat Share', 'badge_ar' => 'إيجار وحصة الشريك بالمراكب',
+                'description_en' => "Accrued Yacht Lease & Qirat Operating Share ({$nameEn})",
+                'description_ar' => "إجمالي مستحقات إيجار وحصص المراكب المعتمدة ({$nameAr})",
+                'payment_method' => 'FLEET_LEDGER', 'orig_currency' => 'EGP',
+                'orig_amount' => $grossShare, 'plus_egp' => $grossShare, 'minus_egp' => 0.0,
             ];
+            if ($paidDraw > 0.0) {
+                $rawLines[] = [
+                    'tx_date' => '2026-10-24', 'sort_seq' => 20, 'ref_no' => 'PRT-DRW-OCT',
+                    'line_group' => 'INSTALLMENT', 'tx_kind' => 'INSTALLMENT',
+                    'badge_en' => 'Partner Draw / Drydock Offset', 'badge_ar' => 'دفعات مسحوبة / تسوية عمرة الازق',
+                    'description_en' => 'Partner cash installments received & drydock maintenance share offset',
+                    'description_ar' => 'دفعات نقدية مستلمة ومسحوبات جاري الشريك وتسوية صيانة الازق',
+                    'payment_method' => 'BANK_MISR_EGP', 'orig_currency' => 'EGP',
+                    'orig_amount' => $paidDraw, 'plus_egp' => 0.0, 'minus_egp' => $paidDraw,
+                ];
+            }
+        } else {
+            // Historical `counterparties` Fleet Partner / Yacht Sub-Ledger (e.g. `PA_م_درويش`, `PA_م_فريد`, `PA_عمر_1`, `PA_سحس`, `PA_صيانات`, `PA_جارى_الشركاء`, `PA_CENTER`)
+            $canonCode = (string) $cpPart['code'];
+            $nameAr    = (string) ($cpPart['name_ar'] ?: ($cpPart['name_en'] ?: $canonCode));
+            $nameEn    = (string) ($cpPart['name_en'] ?: $nameAr);
+            if ($canonCode === 'PA_م_درويش') {
+                $nameEn = 'Eng. Darwish — Fleet Partner & Yacht Sub-Ledger (Oceano & Omar 4)';
+                $nameAr = 'م درويش — حساب شراكة وإيجار المراكب (أوشيانو وعمر 4)';
+            } elseif ($canonCode === 'PA_م_فريد') {
+                $nameEn = 'Mr. Farid — Fleet Partner & Yacht Sub-Ledger (Nizar)';
+                $nameAr = 'م فريد — حساب شراكة وإيجار المركب (نزار)';
+            }
+
+            $vesselFilter = match (true) {
+                str_contains($canonCode, 'درويش') || stripos($canonCode, 'DARW') !== false => ['OCEANO', 'OMAR_4'],
+                str_contains($canonCode, 'فريد') || stripos($canonCode, 'FARID') !== false => ['NIZAR'],
+                str_contains($canonCode, 'عمر')  || stripos($canonCode, 'OMAR') !== false  => ['OMAR_1'],
+                str_contains($canonCode, 'سحس')  || stripos($canonCode, 'SOHS') !== false  => ['SOHS'],
+                default => ['OCEANO', 'OMAR_4', 'NIZAR', 'SOHS', 'OMAR_1'],
+            };
+            $inPlaceholders = implode(',', array_fill(0, count($vesselFilter), '?'));
+            $vSt = $pdo->prepare("SELECT * FROM vessels WHERE code IN ({$inPlaceholders}) ORDER BY code");
+            $vSt->execute($vesselFilter);
+            $vesselsOwned = $vSt->fetchAll();
+
+            $cpBal  = round((float) ($cpPart['current_balance_egp'] ?? 0.0), 2);
+            $cpDeb  = round((float) ($cpPart['total_debit_egp'] ?? 0.0), 2);
+            $cpCred = round((float) ($cpPart['total_credit_egp'] ?? 0.0), 2);
+
+            // Reconcile statement lines cleanly to the exact audited `current_balance_egp` from `حسابات المراكب.xlsx`
+            if ($cpCred > 0.0 && $cpDeb > 0.0) {
+                $effDraw = round($cpCred - $cpBal, 2);
+                if ($effDraw > 0.0) {
+                    $rawLines[] = [
+                        'tx_date' => '2026-10-15', 'sort_seq' => 10, 'ref_no' => 'FLT-CR-CUM',
+                        'line_group' => 'ACCRUAL', 'tx_kind' => 'PARTNER_SHARE',
+                        'badge_en' => 'Cumulative Yacht Revenue & Lease Share (+)', 'badge_ar' => 'إجمالي إيرادات وحصص وإيجارات المراكب (+)',
+                        'description_en' => "Audited Yacht Operating & Lease Entitlements ({$nameEn} — حسابات المراكب)",
+                        'description_ar' => "إجمالي مستحقات وحصص تشغيل المراكب بدفتر حسابات المراكب ({$nameAr})",
+                        'payment_method' => 'FLEET_LEDGER', 'orig_currency' => 'EGP',
+                        'orig_amount' => $cpCred, 'plus_egp' => $cpCred, 'minus_egp' => 0.0,
+                    ];
+                    $rawLines[] = [
+                        'tx_date' => '2026-10-25', 'sort_seq' => 20, 'ref_no' => 'FLT-DR-CUM',
+                        'line_group' => 'INSTALLMENT', 'tx_kind' => 'INSTALLMENT',
+                        'badge_en' => 'Draws, Settlements & Drydock Share (-)', 'badge_ar' => 'إجمالي المسحوبات والدفعات وحصة صيانة الازق (-)',
+                        'description_en' => "Cumulative Partner Payouts, Operating Expenses & Drydock CapEx Offset (Raw DR: " . number_format($cpDeb, 2) . " EGP)",
+                        'description_ar' => "إجمالي الدفعات المنصرفة ومصاريف التشغيل وعمرة الازق المسواة بدفتر المراكب",
+                        'payment_method' => 'FLEET_LEDGER', 'orig_currency' => 'EGP',
+                        'orig_amount' => $effDraw, 'plus_egp' => 0.0, 'minus_egp' => $effDraw,
+                    ];
+                } else {
+                    $rawLines[] = [
+                        'tx_date' => '2026-10-15', 'sort_seq' => 10, 'ref_no' => 'FLT-BAL-CUM',
+                        'line_group' => $cpBal >= 0 ? 'ACCRUAL' : 'INSTALLMENT',
+                        'tx_kind' => 'PARTNER_SHARE',
+                        'badge_en' => 'Audited Partner Ledger Balance', 'badge_ar' => 'رصيد حساب الشريك المعتمد',
+                        'description_en' => "Audited Fleet Ledger Balance ({$nameEn})",
+                        'description_ar' => "الرصيد المعتمد بدفتر حسابات المراكب ({$nameAr})",
+                        'payment_method' => 'FLEET_LEDGER', 'orig_currency' => 'EGP',
+                        'orig_amount' => abs($cpBal),
+                        'plus_egp' => $cpBal > 0 ? $cpBal : 0.0,
+                        'minus_egp' => $cpBal < 0 ? abs($cpBal) : 0.0,
+                    ];
+                }
+            } elseif (abs($cpBal) > 0.005) {
+                $rawLines[] = [
+                    'tx_date' => '2026-10-15', 'sort_seq' => 10, 'ref_no' => 'FLT-BAL-CUM',
+                    'line_group' => $cpBal >= 0 ? 'ACCRUAL' : 'INSTALLMENT',
+                    'tx_kind' => 'PARTNER_SHARE',
+                    'badge_en' => 'Audited Partner Ledger Balance', 'badge_ar' => 'رصيد حساب الشريك المعتمد',
+                    'description_en' => "Audited Fleet Ledger Balance ({$nameEn})",
+                    'description_ar' => "الرصيد المعتمد بدفتر حسابات المراكب ({$nameAr})",
+                    'payment_method' => 'FLEET_LEDGER', 'orig_currency' => 'EGP',
+                    'orig_amount' => abs($cpBal),
+                    'plus_egp' => $cpBal > 0 ? $cpBal : 0.0,
+                    'minus_egp' => $cpBal < 0 ? abs($cpBal) : 0.0,
+                ];
+            }
         }
 
         sc_erp_append_live_party_tx_lines($pdo, 'PARTNER', $canonCode, $rawLines);
@@ -3896,6 +4061,41 @@ function sc_erp_build_entity_financial_dossier(PDO $pdo, string $entityType, str
             'context'             => ['vessels_owned' => $vesselsOwned],
         ];
     }
+
+    return $allowFallback ? sc_erp_fallback_counterparty_dossier($pdo, $code) : null;
+}
+
+/**
+ * Universal fallback resolver so any code or Arabic/English name in `counterparties` or `b2b_clients_directory`
+ * resolves cleanly to its exact `SUPPLIER`, `PARTNER`, or `CLIENT_AR` 360° financial dossier without returning 404.
+ *
+ * @return array<string,mixed>|null
+ */
+function sc_erp_fallback_counterparty_dossier(PDO $pdo, string $rawCode): ?array
+{
+    $trim = trim($rawCode);
+    if ($trim === '') {
+        return null;
+    }
+    // 1) Check `b2b_clients_directory` aliases (e.g. `درويش`, `DARWISH`, `DARWEISH`)
+    $b2b = sc_erp_resolve_b2b_client($pdo, $trim);
+    if ($b2b && !empty($b2b['client_code'])) {
+        return sc_erp_build_entity_financial_dossier($pdo, 'CLIENT_AR', (string) $b2b['client_code'], false);
+    }
+    // 2) Check `counterparties` table by code / Arabic name / English name
+    try {
+        $cpSt = $pdo->prepare('SELECT code, party_type FROM counterparties WHERE code = ? OR LOWER(code) = LOWER(?) OR name_ar = ? OR LOWER(name_en) = LOWER(?) LIMIT 1');
+        $cpSt->execute([$trim, $trim, $trim, $trim]);
+        $cp = $cpSt->fetch();
+        if ($cp) {
+            $cCode = (string) $cp['code'];
+            $pt    = strtoupper((string) ($cp['party_type'] ?? ''));
+            $targetType = (str_starts_with(strtoupper($cCode), 'AP_') || str_contains($pt, 'SUPPLIER'))
+                ? 'SUPPLIER'
+                : ((str_starts_with(strtoupper($cCode), 'PA_') || str_contains($pt, 'PARTNER')) ? 'PARTNER' : 'CLIENT_AR');
+            return sc_erp_build_entity_financial_dossier($pdo, $targetType, $cCode, false);
+        }
+    } catch (Throwable $e) {}
 
     return null;
 }
@@ -3981,10 +4181,26 @@ function sc_erp_build_all_financial_entities_summary(PDO $pdo, array $user, arra
         }
     }
 
-    // 5) Fleet Equity & Lease Partners (`PARTNER`)
+    // 5) Fleet Equity & Lease Partners (`PARTNER` — both `open_balances_monthly` lease accounts and `counterparties` `PA_*` partner accounts)
+    $seenPa = [];
     $partners = array_column($pdo->query("SELECT party_code FROM open_balances_monthly WHERE period_month = '2026-10' AND category = 'PARTNER_LEASE' ORDER BY sort_order ASC")->fetchAll(), 'party_code');
     foreach ($partners as $prt) {
-        $candidates[] = ['PARTNER', (string) $prt];
+        $uPa = mb_strtoupper(trim((string) $prt), 'UTF-8');
+        if ($uPa !== '' && !isset($seenPa[$uPa])) {
+            $seenPa[$uPa] = true;
+            $candidates[] = ['PARTNER', (string) $prt];
+        }
+    }
+    try {
+        $cpPartners = array_column($pdo->query("SELECT code FROM counterparties WHERE code LIKE 'PA_%' OR UPPER(party_type) LIKE '%PARTNER%' ORDER BY current_balance_egp DESC")->fetchAll(), 'code');
+        foreach ($cpPartners as $cpp) {
+            $uCpp = mb_strtoupper(trim((string) $cpp), 'UTF-8');
+            if ($uCpp !== '' && !isset($seenPa[$uCpp])) {
+                $seenPa[$uCpp] = true;
+                $candidates[] = ['PARTNER', (string) $cpp];
+            }
+        }
+    } catch (Throwable $e) {
     }
 
     $normFilter = strtoupper(trim($filterType));
