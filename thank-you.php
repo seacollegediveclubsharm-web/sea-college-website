@@ -6,6 +6,7 @@ require __DIR__ . '/includes/bootstrap.php';
 require ROOT_DIR . '/includes/components.php';
 
 $conv = is_array($_SESSION['conversion'] ?? null) ? $_SESSION['conversion'] : null;
+$checkin_prefill = is_array($_SESSION['checkin_prefill'] ?? null) ? $_SESSION['checkin_prefill'] : [];
 unset($_SESSION['conversion']); // fire once only (refresh won't double count)
 
 $page['id'] = 'thanks';
@@ -73,9 +74,9 @@ gtag('event', 'conversion', {
       <a class="btn btn--ghost btn--lg" href="<?= e(page_link('/')) ?>"><?= te('thanks_back') ?></a>
     </p>
   </div>
-  <div class="container container--narrow" style="margin-top:2.5rem;text-align:start">
+  <div class="container container--narrow" id="confirm-booking" style="margin-top:2rem;text-align:start">
     <?php
-    $checkin_event_id   = $conv !== null ? (string) $conv['event_id'] : '';
+    $checkin_event_id   = $conv !== null ? (string) $conv['event_id'] : (string) ($checkin_prefill['event_id'] ?? '');
     $checkin_standalone = false;
     include ROOT_DIR . '/includes/checkin_form.php';
     ?>

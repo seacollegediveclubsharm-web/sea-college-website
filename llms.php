@@ -147,6 +147,7 @@ $lines[] = '- Complete Services Directory: ' . SITE_URL . page_link('/services')
 $lines[] = '- Interactive Sharm El Sheikh Dive Sites Map: ' . SITE_URL . page_link('/dive-sites-sharm-el-sheikh');
 $lines[] = '- Red Sea Scuba Diving Guides Hub (' . $guideCount . ' Guides): ' . SITE_URL . page_link('/guides');
 $lines[] = '- Fleet, Center & Underwater Video Gallery: ' . SITE_URL . page_link('/gallery');
+$lines[] = '- Reels, Campaign Creatives & Social Media Hub (Instagram, Facebook, YouTube, TikTok): ' . SITE_URL . page_link('/creatives');
 $lines[] = '- Category Hubs:';
 foreach ($catalog as $catKey => $cat) {
     if (!empty($cat['hub_slug'])) {

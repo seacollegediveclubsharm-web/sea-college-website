@@ -1041,16 +1041,24 @@ function sc_erp_ingest_diver_checkin(array $row, array $attr = []): void
         $onlineAcc  = $seller ? '' : 'website.online';
 
         $gear = [
-            'wetsuit' => $row['wetsuit_size'] ?? '',
-            'fins'    => $row['fin_size'] ?? '',
-            'bcd'     => $row['bcd_size'] ?? '',
-            'nitrox'  => $row['nitrox_request'] ?? 'no',
-            'height'  => $row['height_cm'] ?? '',
-            'weight'  => $row['weight_kg'] ?? '',
-            'dives'   => $row['logged_dives'] ?? '',
-            'medical' => $row['medical_flags'] ?? 'all_no',
-            'notes'   => $row['gear_notes'] ?? '',
+            'wetsuit'       => $row['wetsuit_size'] ?? '',
+            'fins'          => $row['fin_size'] ?? '',
+            'bcd'           => $row['bcd_size'] ?? '',
+            'own_gear'      => $row['own_gear'] ?? 'no',
+            'nitrox'        => $row['nitrox_request'] ?? 'no',
+            'height'        => $row['height_cm'] ?? '',
+            'weight'        => $row['weight_kg'] ?? '',
+            'dives'         => $row['logged_dives'] ?? '',
+            'last_dive'     => $row['last_dive_date'] ?? '',
+            'passport_url'  => $row['passport_url'] ?? '',
+            'license_url'   => $row['license_url'] ?? '',
+            'pickup_window' => $row['pickup_window'] ?? '',
+            'medical'       => $row['medical_flags'] ?? 'all_no',
+            'notes'         => $row['gear_notes'] ?? '',
         ];
+        $interestDesc = !empty($row['booking_summary'])
+            ? ((string) $row['booking_summary'] . ' [Confirmed Check-In]')
+            : ('Pre-Arrival Diver Check-In (' . trim((string) (($row['cert_agency'] ?? '') . ' ' . ($row['cert_number'] ?? ''))) . ')');
         $stmt = $pdo->prepare(
             'INSERT OR REPLACE INTO website_leads_crm
              (event_id, received_at, lead_type, lang, guest_name, phone, email, interest_items,
@@ -1068,7 +1076,7 @@ function sc_erp_ingest_diver_checkin(array $row, array $attr = []): void
             (string) ($row['name'] ?? ''),
             (string) ($row['phone'] ?? ''),
             '',
-            'Pre-Arrival Diver Check-In (' . trim((string) (($row['cert_agency'] ?? '') . ' ' . ($row['cert_number'] ?? ''))) . ')',
+            $interestDesc,
             max(1, (int) ($row['divers_count'] ?? 1)),
             (string) ($row['arrival_date'] ?? ''),
             (string) ($row['hotel'] ?? ''),

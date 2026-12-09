@@ -197,6 +197,17 @@ $_SESSION['conversion'] = [
     'em_sha256' => sha256_norm($email),
     'ph_sha256' => strlen($normDigits) >= 8 ? hash('sha256', '+' . $normDigits) : '',
 ];
+$_SESSION['checkin_prefill'] = [
+    'event_id' => $eventId,
+    'name'     => $name,
+    'phone'    => $phone,
+    'email'    => $email,
+    'interest' => $interest . ($total > 0 ? ' (€' . number_format($total, 0) . ')' : ''),
+    'people'   => max(1, min(60, $people)),
+    'date'     => $date,
+    'hotel'    => $hotel,
+    'level'    => $level,
+];
 unset($_SESSION['form_old'], $_SESSION['form_error']);
 
 $tyUrl = page_link('/thank-you') . ($sellerInfo['seller'] !== '' ? '?seller=' . rawurlencode($sellerInfo['seller']) : '');

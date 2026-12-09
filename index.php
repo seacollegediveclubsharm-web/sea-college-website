@@ -142,6 +142,7 @@ foreach (['sharm-el-sheikh-scuba-diving-prices-guide', 'white-island-ras-mohamme
     }
 }
 if ($scHomeGuidePicks): ?>
+<?= render_studio_banner_section('middle', 'couples_same_yacht', 'home_middle_banner') ?>
 <section class="section" id="planning-guides">
   <div class="container">
     <header class="section__head section__head--row">
@@ -280,6 +281,7 @@ if ($scHomeGuidePicks): ?>
   </div>
 </section>
 
+<?= render_studio_banner_section('bottom', 'all_inclusive_promise', 'home_bottom_banner') ?>
 <section class="cta-band">
   <div class="container cta-band__inner">
     <div><h2><?= te('cta_band_title') ?></h2><p><?= te('cta_band_sub') ?></p></div>

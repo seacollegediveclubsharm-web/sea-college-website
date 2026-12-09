@@ -3,7 +3,7 @@
  * Sea College Dive Club — Role-Based Unified Omnichannel CRM & AI Agent REST Gateway
  * Route: `/api/omnichannel-crm` -> `handlers/omnichannel_crm_api.php`
  *
- * Serves all 8 AI Agents (`lara`, `hossam`, `ayman`, `karim`, `nadia`, `tarek`, `video_director`, `sales_team`)
+ * Serves all 9 AI Agents (`lara`, `hossam`, `ayman`, `karim`, `nadia`, `tarek`, `hadeer`, `video_director`, `sales_team`)
  * and authenticated ERP staff sessions with strict constant-time token verification (`hash_equals`),
  * CSRF protection on browser session mutations, horizontal `SALES_REP` isolation, PII minimization
  * for creative/technical roles, and immutable `ai_agent_api_audit` telemetry.
@@ -270,7 +270,7 @@ $roleMatrix = [
     'summary'        => SC_CRM_AGENT_ROLES,
     'leads'          => ['lara', 'hossam', 'karim', 'nadia', 'tarek', 'sales_team'],
     'threads'        => ['lara', 'karim', 'tarek', 'sales_team'],
-    'attribution'    => ['hossam', 'ayman', 'karim', 'nadia', 'tarek', 'video_director', 'sales_team'],
+    'attribution'    => ['hossam', 'ayman', 'karim', 'nadia', 'tarek', 'hadeer', 'video_director', 'sales_team'],
     'agent_brief'    => SC_CRM_AGENT_ROLES,
     'export_oct'     => ['hossam', 'karim', 'nadia', 'tarek'],
     'ingest_lead'    => ['lara', 'hossam', 'karim', 'tarek', 'sales_team'],
@@ -320,9 +320,11 @@ try {
         $summary = sc_crm_summary_metrics($pdo, $scope);
         sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 200);
         echo json_encode([
-            'ok'      => true,
-            'role'    => $agentRole,
-            'summary' => $summary,
+            'ok'           => true,
+            'role'         => $agentRole,
+            'agent_role'   => $agentRole,
+            'pii_redacted' => true,
+            'summary'      => $summary,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         exit;
     }
@@ -358,7 +360,12 @@ try {
     if ($action === 'attribution') {
         $res = sc_crm_attribution_report($pdo, $scope);
         sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 200);
-        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(array_merge([
+            'ok'           => true,
+            'role'         => $agentRole,
+            'agent_role'   => $agentRole,
+            'pii_redacted' => true,
+        ], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         exit;
     }
 
@@ -372,7 +379,8 @@ try {
             echo json_encode(['ok' => false, 'error' => 'Invalid brief role: ' . $targetBriefRole]);
             exit;
         }
-        if ($targetBriefRole !== $agentRole && !$isMasterAdmin && $authMode !== 'BEARER_SECRET') {
+        $isRestrictedCreativeRole = in_array($agentRole, ['hadeer', 'video_director'], true);
+        if ($targetBriefRole !== $agentRole && ($isRestrictedCreativeRole || (!$isMasterAdmin && $authMode !== 'BEARER_SECRET'))) {
             sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 403, ['target_role' => $targetBriefRole]);
             http_response_code(403);
             echo json_encode(['ok' => false, 'error' => "Role '{$agentRole}' cannot request agent_brief for '{$targetBriefRole}'"]);
@@ -380,7 +388,11 @@ try {
         }
         $brief = sc_crm_agent_brief($pdo, $targetBriefRole, $scope);
         sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 200, ['brief_role' => $targetBriefRole]);
-        echo json_encode(array_merge(['ok' => true], $brief), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(array_merge([
+            'ok'         => true,
+            'role'       => $targetBriefRole,
+            'agent_role' => $targetBriefRole,
+        ], $brief), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         exit;
     }
 

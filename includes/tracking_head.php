@@ -50,6 +50,9 @@ $sc_client = [
         'adviseCheck' => t('checkin_advise_check'),
         'adviseReview' => t('checkin_advise_review'),
         'medYesNote' => t('checkin_med_yes_note'), 'medAllNo' => t('checkin_med_all_no'),
+        'ciDocReady' => t('ci_doc_ready'), 'ciDocRemove' => t('ci_doc_remove'),
+        'ciPickupDetected' => t('ci_pickup_detected'),
+        'ciConfirmedTitle' => t('ci_confirmed_title'), 'ciOpenSayedWa' => t('ci_open_sayed_wa'),
     ],
 ];
 $sc_eea_set = ['AT'=>1,'BE'=>1,'BG'=>1,'HR'=>1,'CY'=>1,'CZ'=>1,'DK'=>1,'EE'=>1,'FI'=>1,'FR'=>1,'DE'=>1,'GR'=>1,'HU'=>1,'IS'=>1,'IE'=>1,'IT'=>1,'LV'=>1,'LI'=>1,'LT'=>1,'LU'=>1,'MT'=>1,'NL'=>1,'NO'=>1,'PL'=>1,'PT'=>1,'RO'=>1,'SK'=>1,'SI'=>1,'ES'=>1,'SE'=>1,'GB'=>1,'CH'=>1];

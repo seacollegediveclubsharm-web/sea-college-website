@@ -402,7 +402,13 @@ if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/tours/(?:private-speed-boat-2-hours-sh
 if (preg_match('#^/en/?$#', $path)) {
     $redirect301('/', $rawQuery);
 }
-if (preg_match('#^/en/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery)\.php/?$#', $path, $m)) {
+if (preg_match('#^/(?:en/)?media-gallery/?$#', $path)) {
+    $redirect301('/creatives', $rawQuery);
+}
+if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/media-gallery/?$#', $path, $m)) {
+    $redirect301('/' . $m[1] . '/creatives', $rawQuery);
+}
+if (preg_match('#^/en/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$#', $path, $m)) {
     $redirect301('/' . $m[1], $rawQuery);
 }
 if (preg_match('#^/en/dive-sites\.php/?$#', $path)) {
@@ -437,13 +443,13 @@ if (strcasecmp($path, '/seller-brochure.php') === 0) {
 if (preg_match('#^/dive-sites\.php/?$#i', $path)) {
     $redirect301('/dive-sites-sharm-el-sheikh', $rawQuery);
 }
-if (preg_match('#^/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery)\.php/?$#i', $path, $m)) {
+if (preg_match('#^/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$#i', $path, $m)) {
     $redirect301('/' . strtolower($m[1]), $rawQuery);
 }
 if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/dive-sites\.php/?$#i', $path, $m)) {
     $redirect301('/' . strtolower($m[1]) . '/dive-sites-sharm-el-sheikh', $rawQuery);
 }
-if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery)\.php/?$#i', $path, $m)) {
+if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$#i', $path, $m)) {
     $redirect301('/' . strtolower($m[1]) . '/' . strtolower($m[2]), $rawQuery);
 }
 
@@ -508,6 +514,9 @@ if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/dive-sites-sharm-el-sheikh$#', $path, 
 if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/gallery$#', $path, $m)) {
     return $dispatchPhp('gallery.php', ['lang' => $m[1]]);
 }
+if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/creatives$#', $path, $m)) {
+    return $dispatchPhp('creatives.php', ['lang' => $m[1]]);
+}
 if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/(diving-trips-sharm-el-sheikh|diving-courses-sharm-el-sheikh|padi-course-bundles-sharm-el-sheikh|snorkeling-and-boats-sharm-el-sheikh)$#', $path, $m)) {
     return $dispatchPhp('category.php', ['lang' => $m[1], 'hub' => $m[2]]);
 }
@@ -526,6 +535,9 @@ if ($path === '/') {
 }
 if (preg_match('#^/(services|prices|about|contact|faq|privacy-policy|terms|thank-you)$#', $path, $m)) {
     return $dispatchPhp($m[1] . '.php');
+}
+if (preg_match('#^/v/([a-f0-9]{32})$#', $path, $m)) {
+    return $dispatchPhp('handlers/checkin_doc.php', ['t' => $m[1]]);
 }
 if ($path === '/check-in') {
     return $dispatchPhp('check-in.php');
@@ -556,6 +568,9 @@ if ($path === '/dive-sites-sharm-el-sheikh') {
 }
 if ($path === '/gallery') {
     return $dispatchPhp('gallery.php');
+}
+if ($path === '/creatives') {
+    return $dispatchPhp('creatives.php');
 }
 if (preg_match('#^/(diving-trips-sharm-el-sheikh|diving-courses-sharm-el-sheikh|padi-course-bundles-sharm-el-sheikh|snorkeling-and-boats-sharm-el-sheikh)$#', $path, $m)) {
     return $dispatchPhp('category.php', ['hub' => $m[1]]);

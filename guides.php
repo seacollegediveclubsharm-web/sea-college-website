@@ -95,6 +95,7 @@ require ROOT_DIR . '/includes/header.php';
   </div>
 </section>
 
+<?= render_studio_banner_section('middle', 'small_group_4to1', 'guides_middle_banner') ?>
 <section class="section section--tint">
   <div class="container">
     <?= render_dive_quiz($catalog) ?>

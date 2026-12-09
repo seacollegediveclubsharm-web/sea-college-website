@@ -162,6 +162,7 @@ require ROOT_DIR . '/includes/header.php';
   </div>
 </section>
 
+<?= render_studio_banner_section('bottom', 'express_checkin_skip_checkdive', 'guide_bottom_banner') ?>
 <?php if ($related): ?>
 <section class="section section--tint">
   <div class="container">

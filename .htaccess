@@ -115,7 +115,9 @@ AddDefaultCharset UTF-8
 
   # Single-hop 301 canonicalization (fixes GSC "Alternative page with proper canonical tag" & duplicate .php / /en / slash URLs)
   RewriteRule ^en/?$ / [R=301,L,QSA]
-  RewriteRule ^en/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery)\.php/?$ /$1 [R=301,L,QSA]
+  RewriteRule ^media-gallery/?$ /creatives [R=301,L,QSA]
+  RewriteRule ^(ru|it|pl|de|fr|ar|zh)/media-gallery/?$ /$1/creatives [R=301,L,QSA]
+  RewriteRule ^en/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$ /$1 [R=301,L,QSA]
   RewriteRule ^en/dive-sites\.php/?$ /dive-sites-sharm-el-sheikh [R=301,L,QSA]
   RewriteRule ^en/(.+?)/?$ /$1 [R=301,L,QSA]
 
@@ -135,11 +137,11 @@ AddDefaultCharset UTF-8
   RewriteRule ^seller-brochure\.php$ /services [R=302,L]
   RewriteCond %{THE_REQUEST} \s/+dive-sites\.php[\s?] [NC]
   RewriteRule ^dive-sites\.php$ /dive-sites-sharm-el-sheikh [R=301,L,QSA]
-  RewriteCond %{THE_REQUEST} \s/+(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery)\.php[\s?/] [NC]
-  RewriteRule ^(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery)\.php$ /$1 [R=301,L,QSA]
+  RewriteCond %{THE_REQUEST} \s/+(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php[\s?/] [NC]
+  RewriteRule ^(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php$ /$1 [R=301,L,QSA]
 
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/dive-sites\.php/?$ /$1/dive-sites-sharm-el-sheikh [R=301,L,QSA]
-  RewriteRule ^(ru|it|pl|de|fr|ar|zh)/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery)\.php/?$ /$1/$2 [R=301,L,QSA]
+  RewriteRule ^(ru|it|pl|de|fr|ar|zh)/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$ /$1/$2 [R=301,L,QSA]
 
   # Enforce trailing slash on localized homepages (/ru -> /ru/) to match sitemap.php & canonical_url()
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)$ /$1/ [R=301,L,QSA]
@@ -167,6 +169,7 @@ AddDefaultCharset UTF-8
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/guides/([a-z0-9-]+)$ guide.php?lang=$1&slug=$2 [L,QSA]
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/dive-sites-sharm-el-sheikh$ dive-sites.php?lang=$1 [L,QSA]
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/gallery$ gallery.php?lang=$1 [L,QSA]
+  RewriteRule ^(ru|it|pl|de|fr|ar|zh)/creatives$ creatives.php?lang=$1 [L,QSA]
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/(diving-trips-sharm-el-sheikh|diving-courses-sharm-el-sheikh|padi-course-bundles-sharm-el-sheikh|snorkeling-and-boats-sharm-el-sheikh)$ category.php?lang=$1&hub=$2 [L,QSA]
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/(tours|courses)/([a-z0-9-]+)$ item.php?lang=$1&slug=$3&section=$2 [L,QSA]
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/(?:product|st_tour)/([a-z0-9-]+)/?$ item.php?lang=$1&legacy=$2 [L,QSA]
@@ -174,6 +177,7 @@ AddDefaultCharset UTF-8
   # Clean top-level pages, Guides Hub/Articles, Check-In Portal, Internal ERP Mobile App, Dive Sites & Gallery (default English)
   RewriteRule ^(services|prices|about|contact|faq|privacy-policy|terms|thank-you)$ $1.php [L,QSA]
   RewriteRule ^check-in$ check-in.php [L,QSA]
+  RewriteRule ^v/([a-f0-9]{32})$ handlers/checkin_doc.php?t=$1 [L,QSA]
   RewriteRule ^app$ erp-app.php [L,QSA]
   RewriteRule ^downloads/sea-college-erp\.apk$ handlers/download_apk.php [L,QSA]
   RewriteRule ^r/([a-zA-Z0-9._-]+)$ index.php?seller=$1 [L,QSA]
@@ -183,6 +187,7 @@ AddDefaultCharset UTF-8
   RewriteRule ^guides/([a-z0-9-]+)$ guide.php?slug=$1 [L,QSA]
   RewriteRule ^dive-sites-sharm-el-sheikh$ dive-sites.php [L,QSA]
   RewriteRule ^gallery$ gallery.php [L,QSA]
+  RewriteRule ^creatives$ creatives.php [L,QSA]
 
   # Category Hub SEO URLs (default English)
   RewriteRule ^(diving-trips-sharm-el-sheikh|diving-courses-sharm-el-sheikh|padi-course-bundles-sharm-el-sheikh|snorkeling-and-boats-sharm-el-sheikh)$ category.php?hub=$1 [L,QSA]

@@ -63,13 +63,13 @@ function respond(bool $ok, array $data = [], string $fallback = '/'): never
 }
 
 /** Per-IP file-backed rate limiter so cookie-less bots cannot flood POST handlers. */
-function sc_ip_rate_limit_exceeded(int $minIntervalSec = RATE_LIMIT_SECONDS, int $maxPerHour = 25): bool
+function sc_ip_rate_limit_exceeded(int $minIntervalSec = RATE_LIMIT_SECONDS, int $maxPerHour = 25, string $bucket = 'lead'): bool
 {
     $ip = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['HTTP_X_REAL_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
     if (in_array($ip, ['127.0.0.1', '::1', '0.0.0.0'], true)) {
         return false;
     }
-    $ipHash = substr(hash_hmac('sha256', $ip, sc_app_secret()), 0, 24);
+    $ipHash = substr(hash_hmac('sha256', $bucket . ':' . $ip, sc_app_secret()), 0, 24);
     $file = LEADS_STORAGE_DIR . '/.ratelimit_ip.json';
     $now = time();
     $fh = @fopen($file, 'c+');
@@ -102,7 +102,7 @@ function sc_ip_rate_limit_exceeded(int $minIntervalSec = RATE_LIMIT_SECONDS, int
     return $blocked;
 }
 
-function require_post_and_csrf(): void
+function require_post_and_csrf(string $bucket = 'lead'): void
 {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         http_response_code(405);
@@ -125,8 +125,9 @@ function require_post_and_csrf(): void
     if (!empty($_POST['website'])) {
         respond(true, ['redirect' => page_link('/thank-you')]);
     }
-    $last = (int) ($_SESSION['last_submit'] ?? 0);
-    if (($last && (time() - $last) < RATE_LIMIT_SECONDS) || sc_ip_rate_limit_exceeded()) {
+    $sessKey = ($bucket === 'lead') ? 'last_submit' : ('last_submit_' . $bucket);
+    $last = (int) ($_SESSION[$sessKey] ?? 0);
+    if (($last && (time() - $last) < RATE_LIMIT_SECONDS) || sc_ip_rate_limit_exceeded(RATE_LIMIT_SECONDS, 25, $bucket)) {
         respond(false, ['message' => t('form_error_rate'), 'status' => 429], $_SERVER['HTTP_REFERER'] ?? '/');
     }
 }

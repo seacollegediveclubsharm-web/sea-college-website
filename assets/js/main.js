@@ -608,9 +608,14 @@
       renderCart();
       syncAttributionInputs(form);
       form.classList.add('is-loading');
+      var fd = new FormData(form);
+      if (form._scDocFiles) {
+        if (form._scDocFiles.passport) { fd.set('passport_file', form._scDocFiles.passport, form._scDocFiles.passport.name || 'passport.jpg'); }
+        if (form._scDocFiles.license) { fd.set('license_file', form._scDocFiles.license, form._scDocFiles.license.name || 'license.jpg'); }
+      }
       fetch(form.action, {
         method: 'POST',
-        body: new FormData(form),
+        body: fd,
         credentials: 'same-origin',
         headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
       }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
@@ -638,7 +643,11 @@
               location.href = dest; return;
             }
             if (status) { status.className = 'form-status is-ok'; status.textContent = res.message || ''; }
-            form.reset();
+            if (typeof form._scOnConfirmed === 'function') {
+              form._scOnConfirmed(res);
+            } else {
+              form.reset();
+            }
           } else {
             if (status) { status.className = 'form-status is-error'; status.textContent = res.message || ''; }
             var errs = res.errors || {};
@@ -1883,30 +1892,425 @@
 
   /* ---------------- Pre-Arrival Diver Check-In Portal Helpers ---------------- */
   $$('[data-checkin-form]').forEach(function (form) {
+    form._scDocFiles = { passport: null, license: null };
+
+    var stepPills = {
+      1: $('[data-ci-step-pill="1"]', form),
+      2: $('[data-ci-step-pill="2"]', form),
+      3: $('[data-ci-step-pill="3"]', form)
+    };
+    var stepDots = {
+      1: $('[data-ci-step-dot="1"]', form),
+      2: $('[data-ci-step-dot="2"]', form),
+      3: $('[data-ci-step-dot="3"]', form)
+    };
+    function updateStepStatus() {
+      var nameOk = !!(form.elements.name && String(form.elements.name.value || '').trim().length >= 2);
+      var phoneOk = !!(form.elements.phone && String(form.elements.phone.value || '').trim().length >= 6);
+      var s1Done = nameOk && phoneOk;
+
+      var ppOk = !!(form._scDocFiles.passport || (form.elements.passport_later && form.elements.passport_later.checked));
+      var begOn = !!(form.elements.is_beginner && form.elements.is_beginner.checked);
+      var certOk = begOn || !!(form._scDocFiles.license || (form.elements.last_dive_date && form.elements.last_dive_date.value) || (form.elements.logged_dives && form.elements.logged_dives.value));
+      var s2Done = ppOk && certOk;
+
+      var ownOn = !!(form.elements.own_gear && form.elements.own_gear.checked);
+      var gearOk = ownOn || !!((form.elements.wetsuit_size && form.elements.wetsuit_size.value) || (form.elements.bcd_size && form.elements.bcd_size.value) || (form.elements.fin_size && form.elements.fin_size.value));
+      var hotelOk = !!(form.elements.hotel && String(form.elements.hotel.value || '').trim().length >= 2);
+      var s3Done = gearOk && hotelOk;
+
+      var states = { 1: s1Done, 2: s2Done, 3: s3Done };
+      [1, 2, 3].forEach(function (n) {
+        if (stepPills[n]) { stepPills[n].classList.toggle('is-done', !!states[n]); }
+        if (stepDots[n]) { stepDots[n].textContent = states[n] ? '✓' : String(n); }
+      });
+    }
+    form.addEventListener('input', updateStepStatus);
+    form.addEventListener('change', updateStepStatus);
+
+    /* ---- Client-side image compression (<=1600px JPEG 0.82 -> ~180KB) + Document Previews ---- */
+    function compressDocImage(file, cb) {
+      if (!file) { cb(null, ''); return; }
+      if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')) {
+        cb(file, '');
+        return;
+      }
+      if (!/^image\//i.test(file.type || '')) {
+        cb(file, '');
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var dataUrl = String((ev && ev.target && ev.target.result) || '');
+        var img = new Image();
+        img.onload = function () {
+          var maxDim = 1600;
+          var w = img.naturalWidth || img.width || 1200;
+          var h = img.naturalHeight || img.height || 900;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          var canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          if (!ctx) { cb(file, dataUrl); return; }
+          ctx.drawImage(img, 0, 0, w, h);
+          var thumbUrl = canvas.toDataURL('image/jpeg', 0.6);
+          if (canvas.toBlob) {
+            canvas.toBlob(function (blob) {
+              if (!blob) { cb(file, thumbUrl); return; }
+              var stem = String(file.name || 'document').replace(/\.[^.]+$/, '') || 'document';
+              var outFile = blob;
+              try {
+                outFile = new File([blob], stem + '.jpg', { type: 'image/jpeg', lastModified: Date.now() });
+              } catch (e) {
+                outFile.name = stem + '.jpg';
+              }
+              cb(outFile, thumbUrl);
+            }, 'image/jpeg', 0.82);
+          } else {
+            cb(file, thumbUrl);
+          }
+        };
+        img.onerror = function () { cb(file, ''); };
+        img.src = dataUrl;
+      };
+      reader.onerror = function () { cb(file, ''); };
+      reader.readAsDataURL(file);
+    }
+
+    function setDocFile(kind, rawFile) {
+      var previewEl = $('[data-doc-preview="' + kind + '"]', form);
+      var canonInp = $('[data-doc-canonical="' + kind + '"]', form);
+      if (!rawFile) {
+        form._scDocFiles[kind] = null;
+        if (canonInp) { canonInp.value = ''; }
+        if (previewEl) { previewEl.innerHTML = ''; previewEl.hidden = true; }
+        updateStepStatus();
+        return;
+      }
+      compressDocImage(rawFile, function (finalFile, thumbUrl) {
+        if (!finalFile) { return; }
+        form._scDocFiles[kind] = finalFile;
+        if (canonInp && typeof DataTransfer !== 'undefined') {
+          try {
+            var dt = new DataTransfer();
+            dt.items.add(finalFile);
+            canonInp.files = dt.files;
+          } catch (e) { /* Safari/older fallback uses form._scDocFiles in FormData */ }
+        }
+        if (kind === 'passport' && form.elements.passport_later) {
+          form.elements.passport_later.checked = false;
+        }
+        if (previewEl) {
+          previewEl.innerHTML = '';
+          var left = document.createElement('div');
+          left.className = 'ci27-doc-preview__left';
+          if (thumbUrl) {
+            var im = document.createElement('img');
+            im.className = 'ci27-doc-preview__thumb';
+            im.src = thumbUrl;
+            im.alt = kind;
+            left.appendChild(im);
+          } else {
+            var pdfBadge = document.createElement('span');
+            pdfBadge.textContent = '📄';
+            pdfBadge.style.fontSize = '1.5rem';
+            left.appendChild(pdfBadge);
+          }
+          var meta = document.createElement('div');
+          meta.className = 'ci27-doc-preview__meta';
+          var st = document.createElement('strong');
+          st.textContent = finalFile.name || (kind + '.jpg');
+          var sm = document.createElement('small');
+          var kb = Math.max(1, Math.round((finalFile.size || 1024) / 1024));
+          sm.textContent = (T.ciDocReady || '✓ Ready & compressed') + ' (' + kb + ' KB)';
+          meta.appendChild(st);
+          meta.appendChild(sm);
+          left.appendChild(meta);
+
+          var rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'btn btn--ghost btn--sm';
+          rmBtn.textContent = '✕ ' + (T.ciDocRemove || 'Remove');
+          rmBtn.addEventListener('click', function () { setDocFile(kind, null); });
+
+          previewEl.appendChild(left);
+          previewEl.appendChild(rmBtn);
+          previewEl.hidden = false;
+        }
+        updateStepStatus();
+      });
+    }
+
+    ['passport', 'license'].forEach(function (kind) {
+      var camInp = $('[data-cam-input="' + kind + '"]', form);
+      var attInp = $('[data-attach-input="' + kind + '"]', form);
+      if (camInp) {
+        camInp.addEventListener('change', function () {
+          if (camInp.files && camInp.files[0]) { setDocFile(kind, camInp.files[0]); }
+        });
+      }
+      if (attInp) {
+        attInp.addEventListener('change', function () {
+          if (attInp.files && attInp.files[0]) { setDocFile(kind, attInp.files[0]); }
+        });
+      }
+    });
+
+    /* ---- Camera Button: Mobile Native Rear Camera (`capture="environment"`) + Desktop Webcam Modal ---- */
+    var camModal = $('[data-ci-cam-modal]', form);
+    var camVideo = $('[data-ci-cam-video]', form);
+    var camSnap = $('[data-ci-cam-snap]', form);
+    var camClose = $('[data-ci-cam-close]', form);
+    var activeStream = null;
+    var activeCamKind = 'passport';
+
+    function stopWebcam() {
+      if (activeStream) {
+        activeStream.getTracks().forEach(function (tr) { tr.stop(); });
+        activeStream = null;
+      }
+      if (camVideo) { camVideo.srcObject = null; }
+      if (camModal) { camModal.hidden = true; }
+    }
+    if (camClose) { camClose.addEventListener('click', stopWebcam); }
+    if (camSnap && camVideo) {
+      camSnap.addEventListener('click', function () {
+        var vw = camVideo.videoWidth || 1280;
+        var vh = camVideo.videoHeight || 960;
+        var cv = document.createElement('canvas');
+        cv.width = vw;
+        cv.height = vh;
+        var cx = cv.getContext('2d');
+        if (cx) {
+          cx.drawImage(camVideo, 0, 0, vw, vh);
+          cv.toBlob(function (blob) {
+            stopWebcam();
+            if (!blob) { return; }
+            var f = blob;
+            try { f = new File([blob], activeCamKind + '-camera.jpg', { type: 'image/jpeg' }); }
+            catch (e) { f.name = activeCamKind + '-camera.jpg'; }
+            setDocFile(activeCamKind, f);
+          }, 'image/jpeg', 0.86);
+        } else {
+          stopWebcam();
+        }
+      });
+    }
+
+    $$('[data-open-cam]', form).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var kind = btn.getAttribute('data-open-cam') || 'passport';
+        activeCamKind = kind;
+        var camInp = $('[data-cam-input="' + kind + '"]', form);
+        var isTouchMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        if (isTouchMobile || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !camModal || !camVideo) {
+          if (camInp) { camInp.click(); }
+          return;
+        }
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1600 } }, audio: false })
+          .then(function (stream) {
+            activeStream = stream;
+            camVideo.srcObject = stream;
+            camModal.hidden = false;
+          })
+          .catch(function () {
+            if (camInp) { camInp.click(); }
+          });
+      });
+    });
+
+    /* ---- 1-Tap Select Chips Sync (Agency, Wetsuit, BCD, Fins) ---- */
+    function syncChipsForSelect(selId) {
+      var sel = document.getElementById(selId);
+      var wrap = $('[data-select-chips="' + selId + '"]', form);
+      if (!sel || !wrap) { return; }
+      $$('[data-chip-val]', wrap).forEach(function (c) {
+        c.classList.toggle('is-active', c.getAttribute('data-chip-val') === sel.value);
+      });
+    }
+    $$('[data-select-chips]', form).forEach(function (wrap) {
+      var selId = wrap.getAttribute('data-select-chips');
+      var sel = document.getElementById(selId);
+      if (!sel) { return; }
+      $$('[data-chip-val]', wrap).forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          sel.value = chip.getAttribute('data-chip-val') || '';
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          syncChipsForSelect(selId);
+        });
+      });
+      sel.addEventListener('change', function () { syncChipsForSelect(selId); });
+      syncChipsForSelect(selId);
+    });
+
+    /* ---- Beginner, Own-Gear & Room-Later Smart Toggles ---- */
+    var begToggle = $('[data-beginner-toggle]', form);
+    var certPanel = $('[data-cert-panel]', form);
+    if (begToggle && certPanel) {
+      begToggle.addEventListener('change', function () {
+        var isBeg = begToggle.checked;
+        certPanel.hidden = isBeg;
+        var agSel = form.elements.cert_agency;
+        if (agSel) {
+          agSel.value = isBeg ? 'None / Beginner' : (agSel.value === 'None / Beginner' ? 'PADI' : agSel.value);
+          syncChipsForSelect('ci-agency');
+        }
+        updateStepStatus();
+      });
+    }
+
+    var ownToggle = $('[data-own-gear-toggle]', form);
+    var gearPanel = $('[data-gear-panel]', form);
+    if (ownToggle && gearPanel) {
+      ownToggle.addEventListener('change', function () {
+        gearPanel.hidden = ownToggle.checked;
+        updateStepStatus();
+      });
+    }
+
+    var roomLater = $('[data-room-later]', form);
+    var roomInp = $('[data-ci-room-input]', form);
+    if (roomLater && roomInp) {
+      roomLater.addEventListener('change', function () {
+        roomInp.disabled = roomLater.checked;
+        if (roomLater.checked) { roomInp.value = ''; }
+      });
+    }
+
+    /* ---- 1-Tap Logged Dives & Relative Last Dive Date Chips ---- */
+    var divesWrap = $('[data-dives-chips]', form);
+    var loggedInp = form.elements.logged_dives;
+    if (divesWrap && loggedInp) {
+      $$('[data-dives-val]', divesWrap).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          loggedInp.value = btn.getAttribute('data-dives-val') || '';
+          $$('[data-dives-val]', divesWrap).forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+          updateStepStatus();
+        });
+      });
+    }
+
     var lastDiveInp = $('[data-last-dive-input]', form);
     var lastDiveWrap = $('[data-last-dive-wrap]', form);
     var lastDiveHint = $('[data-last-dive-hint]', form);
-    if (lastDiveInp && lastDiveWrap && lastDiveHint) {
-      var evalLastDive = function () {
-        var v = String(lastDiveInp.value || '').trim();
-        if (!v) { lastDiveWrap.hidden = true; return; }
-        var dt = new Date(v + 'T00:00:00');
-        if (isNaN(dt.getTime())) { lastDiveWrap.hidden = true; return; }
-        var days = Math.floor((Date.now() - dt.getTime()) / 86400000);
-        lastDiveWrap.hidden = false;
-        if (days > 365) {
-          lastDiveHint.className = 'alert alert--error checkin-hint';
-          lastDiveHint.textContent = T.adviseReview || 'Last dive > 12 months ago: Scuba Review (€50) required.';
-        } else if (days > 180) {
-          lastDiveHint.className = 'alert checkin-hint';
-          lastDiveHint.textContent = T.adviseCheck || 'Last dive > 6 months ago: Check Dive (€25) recommended.';
-        } else {
-          lastDiveHint.className = 'alert alert--ok checkin-hint';
-          lastDiveHint.textContent = T.adviseRecent || '✓ Dived within 6 months — ready for boat dives!';
-        }
-      };
+    var evalLastDive = function () {
+      if (!lastDiveInp || !lastDiveWrap || !lastDiveHint) { return; }
+      var v = String(lastDiveInp.value || '').trim();
+      if (!v) { lastDiveWrap.hidden = true; return; }
+      var dt = new Date(v + 'T00:00:00');
+      if (isNaN(dt.getTime())) { lastDiveWrap.hidden = true; return; }
+      var days = Math.floor((Date.now() - dt.getTime()) / 86400000);
+      lastDiveWrap.hidden = false;
+      if (days > 365) {
+        lastDiveHint.className = 'alert alert--error checkin-hint';
+        lastDiveHint.textContent = T.adviseReview || 'Last dive > 12 months ago: Scuba Review (€50) required.';
+      } else if (days > 180) {
+        lastDiveHint.className = 'alert checkin-hint';
+        lastDiveHint.textContent = T.adviseCheck || 'Last dive > 6 months ago: Check Dive (€25) recommended.';
+      } else {
+        lastDiveHint.className = 'alert alert--ok checkin-hint';
+        lastDiveHint.textContent = T.adviseRecent || '✓ Dived within 6 months — ready for boat dives!';
+      }
+    };
+    if (lastDiveInp) {
       lastDiveInp.addEventListener('change', evalLastDive);
       lastDiveInp.addEventListener('input', evalLastDive);
+    }
+    var ldChips = $('[data-lastdive-chips]', form);
+    if (ldChips && lastDiveInp) {
+      $$('[data-days-ago]', ldChips).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var ago = parseInt(btn.getAttribute('data-days-ago') || '30', 10);
+          var d = new Date(Date.now() - ago * 86400000);
+          var iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          lastDiveInp.value = iso;
+          $$('[data-days-ago]', ldChips).forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+          evalLastDive();
+          updateStepStatus();
+        });
+      });
+    }
+
+    /* ---- 1-Tap Height / Weight Smart Gear Auto-Fit ---- */
+    var hInp = $('[data-autofit-h]', form);
+    var wInp = $('[data-autofit-w]', form);
+    function runAutoFit() {
+      var h = parseInt((hInp && hInp.value) || '', 10);
+      var w = parseInt((wInp && wInp.value) || '', 10);
+      if (isNaN(h) && isNaN(w)) { return; }
+      var suit = 'L', bcd = 'M';
+      var effW = !isNaN(w) ? w : Math.max(45, Math.round((h - 100) * 0.95));
+      var effH = !isNaN(h) ? h : 172;
+      if (effH < 148 || effW < 42) { suit = 'Child'; bcd = 'Child'; }
+      else if (effW < 56 || effH < 160) { suit = 'XS'; bcd = 'XS'; }
+      else if (effW < 66) { suit = 'S'; bcd = 'S'; }
+      else if (effW < 76) { suit = 'M'; bcd = 'M'; }
+      else if (effW < 88) { suit = 'L'; bcd = 'L'; }
+      else if (effW < 100) { suit = 'XL'; bcd = 'XL'; }
+      else if (effW < 114) { suit = 'XXL'; bcd = 'XXL'; }
+      else { suit = '3XL'; bcd = 'XXL'; }
+
+      if (form.elements.wetsuit_size) {
+        form.elements.wetsuit_size.value = suit;
+        syncChipsForSelect('ci-suit');
+      }
+      if (form.elements.bcd_size) {
+        form.elements.bcd_size.value = bcd;
+        syncChipsForSelect('ci-bcd');
+      }
+      updateStepStatus();
+    }
+    if (hInp) { hInp.addEventListener('input', runAutoFit); }
+    if (wInp) { wInp.addEventListener('input', runAutoFit); }
+
+    /* ---- Live Sharm Hotel Pickup Window Auto-Detection ---- */
+    var hotelList = [];
+    try { hotelList = JSON.parse(form.getAttribute('data-hotel-lookup') || '[]') || []; } catch (e) { hotelList = []; }
+    var hotelInp = $('[data-ci-hotel-input]', form) || form.elements.hotel;
+    var pickupBadge = $('[data-ci-pickup-badge]', form);
+    var pickupHidden = $('[data-ci-pickup-input]', form);
+
+    function detectHotelZone() {
+      if (!hotelInp || !pickupBadge) { return; }
+      var q = String(hotelInp.value || '').trim().toLowerCase();
+      if (q.length < 3) {
+        pickupBadge.hidden = true;
+        if (pickupHidden) { pickupHidden.value = ''; }
+        return;
+      }
+      var matched = null;
+      for (var i = 0; i < hotelList.length; i++) {
+        var h = hotelList[i];
+        var hn = String(h.n || '').toLowerCase();
+        var hk = String(h.k || '').toLowerCase();
+        if (hn === q || hn.indexOf(q) !== -1 || q.indexOf(hn) !== -1 || (hk && hk.indexOf(q) !== -1)) {
+          matched = h;
+          break;
+        }
+      }
+      if (matched) {
+        var tpl = T.ciPickupDetected || '🚐 Free Pickup: {pickup} ({zone} · Main Gate)';
+        pickupBadge.textContent = tpl.replace('{pickup}', matched.p || '').replace('{zone}', matched.z || '');
+        pickupBadge.hidden = false;
+        if (pickupHidden) { pickupHidden.value = (matched.p || '') + ' (' + (matched.z || '') + ')'; }
+      } else {
+        pickupBadge.hidden = true;
+        if (pickupHidden) { pickupHidden.value = ''; }
+      }
+    }
+    if (hotelInp) {
+      hotelInp.addEventListener('input', detectHotelZone);
+      hotelInp.addEventListener('change', function () {
+        detectHotelZone();
+        var v = String(hotelInp.value || '').trim();
+        if (v) { setSavedHotel({ name: v }, false); }
+      });
+      hotelHooks.push(function () { detectHotelZone(); updateStepStatus(); });
+      setTimeout(detectHotelZone, 60);
     }
 
     var medBox = $('[data-med-check]', form);
@@ -1938,30 +2342,65 @@
       });
     }
 
+    /* ---- Post-Submit Confirmation Card & Automatic Eng. Sayed WhatsApp Dispatch ---- */
+    form._scOnConfirmed = function (res) {
+      var box = $('[data-ci-confirmed-box]', form);
+      var sumEl = $('[data-ci-confirmed-summary]', form);
+      var waLink = $('[data-ci-sayed-link]', form);
+      var waUrl = res.eng_sayed_wa_url || '';
+      if (box && waUrl) {
+        if (sumEl) { sumEl.textContent = res.summary_text || ''; }
+        if (waLink) { waLink.href = waUrl; }
+        box.hidden = false;
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      var g = function (n) { var el = form.elements[n]; return el && el.value ? String(el.value).trim() : ''; };
+      sendClickBeacon({
+        kind: 'whatsapp_click',
+        placement: 'checkin_confirm_sayed',
+        item_name: g('booking_summary') || 'Confirmed Diver Check-In',
+        date: g('arrival_date'),
+        qty: parseInt(g('divers_count'), 10) || 1,
+        hotel: g('hotel'),
+        seller: g('seller') || getSeller()
+      });
+      if (waUrl) {
+        try { window.open(waUrl, '_blank', 'noopener'); } catch (e) { /* user can tap [data-ci-sayed-link] directly */ }
+      }
+    };
+
     var ciWaBtn = $('[data-checkin-wa]', form);
     if (ciWaBtn) {
       ciWaBtn.addEventListener('click', function () {
         var g = function (n) { var el = form.elements[n]; return el && el.value ? String(el.value).trim() : ''; };
-        var out = [T.waGreeting || 'Hello!', T.checkinWaHeader || 'Pre-Arrival Diver Check-In:'];
-        if (g('name')) { out.push('• ' + (T.name || 'Name') + ': ' + g('name')); }
-        if (g('arrival_date')) { out.push('• ' + (T.date || 'Arrival') + ': ' + g('arrival_date')); }
-        if (g('hotel')) { out.push('• ' + (T.hotel || 'Hotel') + ': ' + g('hotel') + (g('room_number') ? ' (#' + g('room_number') + ')' : '')); }
-        if (g('divers_count')) { out.push('• Divers: ' + g('divers_count')); }
-        if (g('cert_agency')) { out.push('• Cert: ' + g('cert_agency') + (g('cert_number') ? ' #' + g('cert_number') : '')); }
-        if (g('logged_dives') || g('last_dive_date')) {
-          out.push('• Logged: ' + (g('logged_dives') || '0') + (g('last_dive_date') ? ' (Last: ' + g('last_dive_date') + ')' : ''));
-        }
+        var isBeg = !!(form.elements.is_beginner && form.elements.is_beginner.checked);
+        var isOwn = !!(form.elements.own_gear && form.elements.own_gear.checked);
+        var isRmLater = !!(form.elements.room_pending && form.elements.room_pending.checked);
+        var out = ['🤿 *CONFIRMED BOOKING — SEA COLLEGE*'];
+        if (g('name')) { out.push('👤 ' + (T.name || 'Guest') + ': ' + g('name')); }
+        if (g('phone')) { out.push('📱 WhatsApp: ' + g('phone')); }
+        if (g('booking_summary')) { out.push('🚤 Booking: ' + g('booking_summary')); }
+        if (g('arrival_date')) { out.push('📅 ' + (T.date || 'Date') + ': ' + g('arrival_date') + ' (' + (g('divers_count') || '1') + ' PAX)'); }
+        out.push('🛂 1. Passport: ' + (form._scDocFiles.passport ? 'Ready (tap Confirm button to attach link)' : 'Sending photo in chat'));
+        out.push('🪪 2. Diving License: ' + (isBeg ? 'Beginner (No license needed)' : ((g('cert_agency') || 'Certified') + (g('cert_number') ? ' #' + g('cert_number') : ''))));
+        out.push('📆 3. Last Dive Date: ' + (isBeg ? 'Beginner (N/A)' : (g('last_dive_date') || '—')));
         var gearParts = [];
-        if (g('height_cm')) { gearParts.push(g('height_cm') + 'cm'); }
-        if (g('weight_kg')) { gearParts.push(g('weight_kg') + 'kg'); }
-        if (g('wetsuit_size')) { gearParts.push('Suit ' + g('wetsuit_size')); }
-        if (g('bcd_size')) { gearParts.push('BCD ' + g('bcd_size')); }
-        if (g('fin_size')) { gearParts.push('Fins EU ' + g('fin_size')); }
-        if (gearParts.length) { out.push('• Gear: ' + gearParts.join(' · ')); }
-        if (form.elements.nitrox_request && form.elements.nitrox_request.checked) { out.push('• Nitrox 32%: Yes'); }
+        if (isOwn) {
+          gearParts.push('Own Full Gear');
+        } else {
+          if (g('wetsuit_size')) { gearParts.push('Suit ' + g('wetsuit_size')); }
+          if (g('bcd_size')) { gearParts.push('BCD ' + g('bcd_size')); }
+          if (g('fin_size')) { gearParts.push('Fins EU ' + g('fin_size')); }
+          if (g('height_cm') || g('weight_kg')) { gearParts.push((g('height_cm') ? g('height_cm') + 'cm' : '') + (g('weight_kg') ? '/' + g('weight_kg') + 'kg' : '')); }
+        }
+        out.push('🎽 4. Equipment Size: ' + (gearParts.join(' · ') || '—'));
+        out.push('📊 5. Logged Dives: ' + (isBeg ? '0 (Beginner)' : (g('logged_dives') || '—')));
+        out.push('🏨 6. Hotel: ' + (g('hotel') || '—') + (g('pickup_window') ? ' [Pickup ' + g('pickup_window') + ']' : ''));
+        out.push('🚪 7. Room Number: ' + (g('room_number') || (isRmLater ? 'Checking in tonight' : '—')));
+        if (form.elements.nitrox_request && form.elements.nitrox_request.checked) { out.push('🫧 Nitrox 32%: Yes'); }
         var medYes = $$('[data-med-select]', form).some(function (s) { return s.value === 'yes'; });
-        out.push('• Medical Pre-Check: ' + (medYes ? 'YES flag (advise form)' : 'All No'));
-        if (g('gear_notes')) { out.push('• Notes: ' + g('gear_notes')); }
+        if (medYes) { out.push('🩺 Medical Pre-Check: YES flag'); }
+        if (g('gear_notes')) { out.push('📝 Notes: ' + g('gear_notes')); }
         var pl = ciWaBtn.getAttribute('data-placement') || 'checkin_wa';
         var ciSeller = g('seller') || getSeller();
         out.push('', buildWaRefTag(clickAttr.utm_source || 'website', pl, SC.lang || 'en', ciSeller));
@@ -1971,7 +2410,7 @@
         sendClickBeacon({
           kind: 'whatsapp_click',
           placement: pl,
-          item_name: 'Pre-Arrival Diver Check-In',
+          item_name: g('booking_summary') || 'Pre-Arrival Diver Check-In',
           date: g('arrival_date'),
           qty: parseInt(g('divers_count'), 10) || 1,
           hotel: g('hotel'),
@@ -1988,6 +2427,8 @@
         openWhatsAppUrl('https://wa.me/' + (SC.whatsapp || '') + '?text=' + encodeURIComponent(out.join('\n')));
       });
     }
+
+    updateStepStatus();
   });
 
   /* ---------------- Standalone /faq Hub Search & Category Filter ---------------- */
@@ -2037,6 +2478,72 @@
       searchInp.addEventListener('input', filterFaqs);
     }
   });
+
+  /* ---------------- Hadeer Creatives Hub: filters, lightbox, reel jump & click-to-load social embeds ---------------- */
+  (function () {
+    var hub = $('[data-creatives-gallery]');
+    if (hub) {
+      var btns = $$('[data-cg-filter]', hub);
+      var items = $$('[data-cg-item]', hub);
+      btns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          var f = b.getAttribute('data-cg-filter');
+          btns.forEach(function (x) { var on = x === b; x.classList.toggle('is-active', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+          items.forEach(function (it) { it.hidden = !(f === 'all' || it.getAttribute('data-cg-cat') === f); });
+        });
+      });
+      var lb = $('[data-cg-lightbox]', hub);
+      if (lb) {
+        var lbImg = $('[data-cg-lb-img]', lb), lbT = $('[data-cg-lb-title]', lb), lbC = $('[data-cg-lb-caption]', lb), lbA = $('[data-cg-lb-link]', lb);
+        var closeLb = function () { if (lb.open && typeof lb.close === 'function') { lb.close(); } else { lb.removeAttribute('open'); } };
+        $$('[data-cg-open]', hub).forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            lbImg.src = btn.getAttribute('data-cg-src') || '';
+            lbImg.alt = btn.getAttribute('data-cg-title') || '';
+            lbT.textContent = btn.getAttribute('data-cg-title') || '';
+            lbC.textContent = btn.getAttribute('data-cg-caption') || '';
+            lbA.href = btn.getAttribute('data-cg-href') || '#';
+            if (typeof lb.showModal === 'function') { lb.showModal(); } else { lb.setAttribute('open', ''); }
+          });
+        });
+        $$('[data-cg-close]', lb).forEach(function (c) { c.addEventListener('click', closeLb); });
+        lb.addEventListener('click', function (ev) { if (ev.target === lb) { closeLb(); } });
+      }
+      $$('[data-cg-jump-reel]', hub).forEach(function (a) {
+        a.addEventListener('click', function (ev) {
+          var vids = $$('[data-reels-wall] video');
+          var v = vids[parseInt(a.getAttribute('data-cg-jump-reel'), 10) || 0];
+          if (!v) { return; }
+          ev.preventDefault();
+          v.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          try { var pr = v.play(); if (pr && pr.catch) { pr.catch(function () {}); } } catch (e) {}
+        });
+      });
+    }
+    // Only one reel plays at a time
+    var reelVids = $$('[data-reels-wall] video, .cg-social__showreel video');
+    reelVids.forEach(function (v) {
+      v.addEventListener('play', function () { reelVids.forEach(function (o) { if (o !== v && !o.paused) { o.pause(); } }); });
+    });
+    // Privacy-friendly social embeds: inject the iframe only after an explicit click
+    $$('[data-cg-embed]').forEach(function (box) {
+      var btn = $('[data-cg-embed-load]', box);
+      if (!btn) { return; }
+      btn.addEventListener('click', function () {
+        var src = box.getAttribute('data-cg-embed-src') || '';
+        if (!/^https:\/\/(www\.)?(instagram\.com|facebook\.com|youtube-nocookie\.com|youtube\.com|tiktok\.com)\//.test(src)) { return; }
+        var f = document.createElement('iframe');
+        f.src = src;
+        f.title = box.getAttribute('data-cg-embed-title') || '';
+        f.loading = 'lazy';
+        f.allow = 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share';
+        f.setAttribute('allowfullscreen', '');
+        f.referrerPolicy = 'strict-origin-when-cross-origin';
+        box.innerHTML = '';
+        box.appendChild(f);
+      });
+    });
+  })();
 
   /* Re-sync calculator & quiz numbers whenever currency changes */
   $$('[data-currency-switch]').forEach(function (sel) {

@@ -195,6 +195,7 @@ require ROOT_DIR . '/includes/header.php';
   </div>
 </section>
 
+<?= render_studio_banner_section('middle', 'tiran_15min_speedboat', 'sites_middle_banner') ?>
 <section class="section section--tint" id="conditions-chart">
   <div class="container">
     <?= section_head('seasons_title', 'seasons_sub') ?>
@@ -242,6 +243,7 @@ require ROOT_DIR . '/includes/header.php';
   </div>
 </section>
 
+<?= render_studio_banner_section('bottom', 'vip_private_yacht_charter', 'sites_bottom_banner') ?>
 <section class="cta-band">
   <div class="container cta-band__inner">
     <div><h2><?= te('sites_cta_title') ?></h2><p><?= te('sites_cta_sub') ?></p></div>

@@ -161,6 +161,7 @@ require ROOT_DIR . '/includes/header.php';
 </section>
 <?php endif; ?>
 
+<?= render_studio_banner_section('middle', 'zero_deposit_multilang', 'about_middle_banner') ?>
 <section class="section" id="instructors">
   <div class="container">
     <header class="section__head section__head--row">

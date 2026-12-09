@@ -415,6 +415,7 @@ if (count($scMatchedGuides) < 2) {
 }
 $scMatchedGuides = array_slice($scMatchedGuides, 0, 3);
 if ($scMatchedGuides): ?>
+<?= render_studio_banner_section('middle', sc_hadeer_middle_theme_for((string) $catKey, (string) $it['id']), 'item_middle_banner') ?>
 <section class="section no-print" id="related-guides">
   <div class="container">
     <header class="section__head section__head--row">
@@ -460,6 +461,7 @@ if ($scMatchedGuides): ?>
   </div>
 </section>
 <?php endif; ?>
+<?= render_studio_banner_section('bottom', 'express_checkin_skip_checkdive', 'item_bottom_banner') ?>
 <div class="mobile-item-bar no-print" role="region" aria-label="<?= e(item_name($it)) ?>">
   <div class="mobile-item-bar__price">
     <?php if ($it['price'] !== null): ?>

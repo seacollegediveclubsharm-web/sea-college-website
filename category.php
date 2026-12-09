@@ -145,6 +145,7 @@ require ROOT_DIR . '/includes/header.php';
   </div>
 </section>
 
+<?= render_studio_banner_section('middle', sc_hadeer_middle_theme_for((string) $catKey), 'hub_' . $catKey . '_middle_banner') ?>
 <?php if ($faqs): ?>
 <section class="section section--tint" id="faq">
   <div class="container container--narrow">

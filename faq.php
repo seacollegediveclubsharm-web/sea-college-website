@@ -115,6 +115,7 @@ require ROOT_DIR . '/includes/header.php';
   </div>
 </section>
 
+<?= render_studio_banner_section('bottom', 'all_inclusive_promise', 'faq_bottom_banner') ?>
 <section class="section section--tint" id="hotel-pickup-checker">
   <div class="container">
     <?= render_hotel_pickup_checker('faq') ?>

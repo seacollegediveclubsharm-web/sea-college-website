@@ -294,7 +294,13 @@ $_sc_e2e_route = (static function (): ?array {
     if (preg_match('#^/en/?$#', $reqPath)) {
         $redirect301('/');
     }
-    if (preg_match('#^/en/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery)\.php/?$#i', $reqPath, $m)) {
+    if (preg_match('#^/(?:en/)?media-gallery/?$#', $reqPath)) {
+        $redirect301('/creatives');
+    }
+    if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/media-gallery/?$#', $reqPath, $m)) {
+        $redirect301('/' . $m[1] . '/creatives');
+    }
+    if (preg_match('#^/en/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$#i', $reqPath, $m)) {
         $redirect301('/' . strtolower($m[1]));
     }
     if (preg_match('#^/en/dive-sites\.php/?$#i', $reqPath)) {
@@ -310,14 +316,14 @@ $_sc_e2e_route = (static function (): ?array {
         if ($reqPath === '/dive-sites.php') {
             $redirect301('/dive-sites-sharm-el-sheikh');
         }
-        if (preg_match('#^/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery)\.php$#i', $reqPath, $m)) {
+        if (preg_match('#^/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php$#i', $reqPath, $m)) {
             $redirect301('/' . strtolower($m[1]));
         }
     }
     if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/dive-sites\.php/?$#i', $reqPath, $m)) {
         $redirect301('/' . strtolower($m[1]) . '/dive-sites-sharm-el-sheikh');
     }
-    if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery)\.php/?$#i', $reqPath, $m)) {
+    if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$#i', $reqPath, $m)) {
         $redirect301('/' . strtolower($m[1]) . '/' . strtolower($m[2]));
     }
 
@@ -380,6 +386,9 @@ $_sc_e2e_route = (static function (): ?array {
     if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/gallery$#', $reqPath, $m)) {
         return $dispatch('gallery.php', ['lang' => $m[1]]);
     }
+    if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/creatives$#', $reqPath, $m)) {
+        return $dispatch('creatives.php', ['lang' => $m[1]]);
+    }
     if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/(diving-trips-sharm-el-sheikh|diving-courses-sharm-el-sheikh|padi-course-bundles-sharm-el-sheikh|snorkeling-and-boats-sharm-el-sheikh)$#', $reqPath, $m)) {
         return $dispatch('category.php', ['lang' => $m[1], 'hub' => $m[2]]);
     }
@@ -396,6 +405,9 @@ $_sc_e2e_route = (static function (): ?array {
     }
     if ($reqPath === '/check-in') {
         return $dispatch('check-in.php');
+    }
+    if (preg_match('#^/v/([a-f0-9]{32})$#', $reqPath, $m)) {
+        return $dispatch('handlers/checkin_doc.php', ['t' => $m[1]]);
     }
     if ($reqPath === '/app') {
         return $dispatch('erp-app.php');
@@ -420,6 +432,9 @@ $_sc_e2e_route = (static function (): ?array {
     }
     if ($reqPath === '/gallery') {
         return $dispatch('gallery.php');
+    }
+    if ($reqPath === '/creatives') {
+        return $dispatch('creatives.php');
     }
     if (preg_match('#^/(diving-trips-sharm-el-sheikh|diving-courses-sharm-el-sheikh|padi-course-bundles-sharm-el-sheikh|snorkeling-and-boats-sharm-el-sheikh)$#', $reqPath, $m)) {
         return $dispatch('category.php', ['hub' => $m[1]]);

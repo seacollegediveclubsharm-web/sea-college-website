@@ -81,6 +81,7 @@ require ROOT_DIR . '/includes/header.php';
   </div>
 </section>
 
+<?= render_studio_banner_section('bottom', 'express_checkin_skip_checkdive', 'contact_bottom_banner') ?>
 <section class="section section--tint">
   <div class="container">
     <?= ta_official_widget_html('contact') ?>

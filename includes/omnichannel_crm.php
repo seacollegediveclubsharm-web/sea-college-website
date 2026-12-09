@@ -31,6 +31,7 @@ if (!defined('SC_CRM_AGENT_ROLES')) {
         'karim',
         'nadia',
         'tarek',
+        'hadeer',
         'video_director',
         'sales_team',
     ]);
@@ -823,10 +824,14 @@ function sc_crm_record_checkin_thread_and_event(PDO $pdo, string $cid, array $ro
 {
     $now      = (string) ($row['submitted_at'] ?? gmdate('c'));
     $linkedEv = trim((string) ($row['lead_event_id'] ?? ''));
-    $body     = 'Pre-Arrival Diver Check-In completed: '
+    $body     = 'Confirmed Diver Check-In: '
+        . (!empty($row['booking_summary']) ? $row['booking_summary'] . ' · ' : '')
         . trim((string) ($row['cert_agency'] ?? 'Cert')) . ' ' . trim((string) ($row['cert_number'] ?? ''))
+        . (!empty($row['logged_dives']) ? ' (' . $row['logged_dives'] . ' dives, last: ' . ($row['last_dive_date'] ?: '—') . ')' : '')
         . ' · BCD ' . ($row['bcd_size'] ?? '-') . ', Wetsuit ' . ($row['wetsuit_size'] ?? '-') . ', Fins ' . ($row['fin_size'] ?? '-')
-        . (!empty($row['hotel']) ? ' · Hotel: ' . $row['hotel'] . ' (' . ($row['room_number'] ?? '') . ')' : '');
+        . (!empty($row['hotel']) ? ' · Hotel: ' . $row['hotel'] . ' (Room ' . ($row['room_number'] ?: 'Pending') . ')' : '')
+        . (!empty($row['passport_url']) ? ' · Passport: ' . $row['passport_url'] : '')
+        . (!empty($row['license_url']) ? ' · License: ' . $row['license_url'] : '');
 
     $tRes = sc_crm_upsert_thread_and_message($pdo, [
         'created_at'      => $now,
@@ -2266,6 +2271,7 @@ function sc_crm_attribution_report(PDO $pdo, array $scope = []): array
     $campSt->execute($scopeArgs);
 
     return [
+        'pii_redacted'    => true,
         'by_channel'      => $chSt->fetchAll(),
         'click_id_totals' => $clickIdsSt->fetch() ?: [],
         'top_sku_lang'    => $skuSt->fetchAll(),
@@ -2360,26 +2366,31 @@ function sc_crm_agent_brief(PDO $pdo, string $agentRole, array $scope = []): arr
 
     $summary = sc_crm_summary_metrics($pdo, $scope);
     $base = [
+        'ok'           => true,
         'agent_role'   => $role,
+        'role'         => $role,
         'generated_at' => gmdate('c'),
         'crm_version'  => 'v3.7',
         'kpi_summary'  => $summary,
     ];
 
-    if ($role === 'video_director') {
-        // Strictly PII-minimized creative demand & hook intelligence!
+    if (in_array($role, ['hadeer', 'video_director'], true)) {
+        // Strictly PII-minimized creative demand & hook intelligence for Hadeer & Video Director!
         $attr = sc_crm_attribution_report($pdo);
         return $base + [
-            'pii_redacted'        => true,
-            'winning_hooks_focus' => [
+            'pii_redacted'                 => true,
+            'winning_hooks_focus'          => [
                 'Max 4 Divers Per PADI Guide (Certified & Multi-Day Dive Packs)',
                 '100% Zero Hidden Marina Fees — All-Inclusive Official EUR Pricing',
                 'Couples on Same Big Yacht (Oceano / Nizar / Omar 4): Certified Diver + Partner Intro (+€45)',
+                '€0 Upfront Online Deposit — Official 8-Language PADI eLearning & Morning Bank FX Rate',
+                'Skip €25 Check Dive (<6 Months Logged Dive) via 60s /check-in Express Portal',
             ],
-            'sku_language_demand' => $attr['top_sku_lang'],
-            'channel_performance' => $attr['by_channel'],
-            'drive_creatives_folder_id' => '1lL3GctMcG7La2tIh7Ag7UlEDoHK603xW',
-            'hub_creative_tabs'   => [
+            'sku_language_demand'          => $attr['top_sku_lang'],
+            'channel_performance'          => $attr['by_channel'],
+            'drive_source_media_folder_id' => '1ZO_hPjyxhq893YSM6hk_sPvFhnrUF0Um',
+            'drive_creatives_folder_id'    => '1lL3GctMcG7La2tIh7Ag7UlEDoHK603xW',
+            'hub_creative_tabs'            => [
                 '16_Designs_Reels_Production_Plan',
                 '17_NanoBananaPro_Image_JSON',
                 '18_Veo31_Ultra_Video_JSON',
@@ -2582,6 +2593,7 @@ function sc_crm_workspace_payload(PDO $pdo, array $user, array $perms, array $fi
         'karim'          => ['name_en' => 'Karim — Cloud ERP, Vouchers & Boat Ops', 'name_ar' => 'كريم — منظومة ERP والفوتشرات والتشغيل', 'pii_scope' => 'Vouchers & Check-In'],
         'nadia'          => ['name_en' => 'Nadia — Chief Accountant & Cashier Auditor', 'name_ar' => 'نادية — رئيسة الحسابات ومراجعة التحصيل', 'pii_scope' => 'Voucher-to-Cash Audit'],
         'tarek'          => ['name_en' => 'Tarek — CFO, Multi-Currency Treasury & Margin', 'name_ar' => 'طارق — المدير المالي والخزينة والربحية', 'pii_scope' => 'Executive Treasury'],
+        'hadeer'         => ['name_en' => 'Hadeer — AI Creative, Banner, Gallery & Reels Director', 'name_ar' => 'هدير — مديرة التصميمات والبانرات والريلز الذكية', 'pii_scope' => 'PII-Minimized (Aggregates)'],
         'video_director' => ['name_en' => 'Video Director — Reels & Creative Hook AI', 'name_ar' => 'مخرج الفيديو — صناعة الريلز والكريتيف', 'pii_scope' => 'PII-Minimized (Aggregates)'],
         'sales_team'     => ['name_en' => 'Online Sales Team — 5-Stage Pipeline Desk', 'name_ar' => 'فريق المبيعات أونلاين — إدارة الصفقات', 'pii_scope' => 'Full Pipeline & Vouchers'],
     ];

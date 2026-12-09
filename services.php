@@ -87,6 +87,7 @@ require ROOT_DIR . '/includes/header.php';
 </section>
 <?php endforeach; ?>
 
+<?= render_studio_banner_section('middle', 'zero_to_30m_mega', 'services_middle_banner') ?>
 <section class="cta-band">
   <div class="container cta-band__inner">
     <div><h2><?= te('cta_band_title') ?></h2><p><?= te('prices_disclaimer') ?></p></div>

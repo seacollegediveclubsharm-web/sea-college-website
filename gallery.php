@@ -109,6 +109,7 @@ require ROOT_DIR . '/includes/header.php';
       <a class="chip" href="#dive-center">🏛️ <?= e(loc($galUi['jump_center'])) ?></a>
       <a class="chip" href="#underwater-media">🎬 <?= te('gallery_jump_media') ?></a>
       <a class="chip" href="#instructors">🤿 <?= te('gallery_jump_team') ?></a>
+      <a class="chip chip--studio" href="<?= e(page_link('/creatives')) ?>" data-track="cta_click" data-placement="gallery_to_creatives">✦ <?= te('cg_explore') ?></a>
     </nav>
   </div>
 </section>
@@ -195,6 +196,7 @@ require ROOT_DIR . '/includes/header.php';
   </div>
 </section>
 
+<?= render_studio_banner_section('middle', 'couples_same_yacht', 'gallery_middle_banner') ?>
 <section class="section section--tint" id="instructors">
   <div class="container">
     <header class="section__head section__head--row">
