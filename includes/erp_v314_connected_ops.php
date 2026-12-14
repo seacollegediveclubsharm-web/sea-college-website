@@ -1796,3 +1796,237 @@ function sc_erp_build_salaries_and_commissions_report(PDO $pdo, array $q): array
         'staff_rows'   => $staffRows,
     ];
 }
+
+/**
+ * Suggest concrete valid Quad/Buggy vehicle splits for a given active guest count (`Adults + Children`).
+ */
+function sc_erp_suggest_valid_vehicle_splits(int $eligiblePax): string
+{
+    $p = max(1, $eligiblePax);
+    if ($p === 1) {
+        return '1 Single Quad (1S) or 1 Buggy 2P';
+    }
+    if ($p === 2) {
+        return '1 Double Quad (1D), 2 Single Quads (2S), or 1 Buggy (2P/4P)';
+    }
+    $examples = [];
+    if ($p % 2 === 0) {
+        $half = intdiv($p, 2);
+        $examples[] = "{$half} Double Quad" . ($half > 1 ? 's' : '');
+        if ($half >= 2) {
+            $examples[] = '2 Single + ' . ($half - 1) . ' Double Quad' . ($half - 1 > 1 ? 's' : '');
+        }
+    } else {
+        $pairs = intdiv($p - 1, 2);
+        $examples[] = "1 Single + {$pairs} Double Quad" . ($pairs > 1 ? 's' : '');
+    }
+    $examples[] = "{$p} Single Quads";
+    if ($p <= 4) {
+        $examples[] = '1 Family Buggy (4P)';
+    }
+    return implode(', or ', $examples);
+}
+
+/**
+ * Validate PAX counts (`Adults + Children + Infants`) against Safari vehicles, Safari add-ons,
+ * multi-person / tiered-capacity SKUs, and Marine/Diving activity breakdowns.
+ *
+ * @param array<string,mixed> $params
+ * @return array<string,mixed>
+ */
+function sc_erp_validate_reservation_pax_and_activities(PDO $pdo, array $params): array
+{
+    $adults    = max(0, (int) ($params['adults'] ?? 0));
+    $children  = max(0, (int) ($params['children'] ?? 0));
+    $infants   = max(0, (int) ($params['infants'] ?? 0));
+    $eligiblePax = $adults + $children;
+    $totalPax    = $eligiblePax + $infants;
+
+    $prodCode   = strtolower(trim((string) ($params['product_code'] ?? '')));
+    $masterTrip = is_array($params['master_trip'] ?? null) ? $params['master_trip'] : null;
+    $costDirect = is_array($params['cost_item_direct'] ?? null) ? $params['cost_item_direct'] : null;
+    $tripCodeCanon = strtolower(trim((string) ($masterTrip['trip_code'] ?? ($costDirect['linked_trip_code'] ?? $prodCode))));
+    if ($tripCodeCanon === '') {
+        $tripCodeCanon = $prodCode;
+    }
+    $itemCodeCanon = strtolower(trim((string) ($costDirect['item_code'] ?? $prodCode)));
+    $catCodeCanon  = strtolower(trim((string) ($masterTrip['category_code'] ?? ($costDirect['category_group'] ?? ''))));
+
+    $rawIn     = is_array($params['raw_in'] ?? null) ? $params['raw_in'] : [];
+    $safSpec   = is_array($params['safari_spec'] ?? null) ? $params['safari_spec'] : [];
+    $addonMode = strtoupper(trim((string) ($params['addon_mode'] ?? ($safSpec['addon_mode'] ?? ''))));
+    $hasExpMar = !empty($params['has_explicit_marine']);
+
+    $errors = [];
+
+    if ($eligiblePax <= 0) {
+        $errors[] = 'At least 1 Adult (or active guest) is required for a trip reservation. (يجب إدخال بالغ واحد على الأقل للحجز)';
+        return [
+            'ok'           => false,
+            'error'        => $errors[0],
+            'errors'       => $errors,
+            'eligible_pax' => $eligiblePax,
+            'total_pax'    => $totalPax,
+        ];
+    }
+
+    // Check raw non-negative inputs on explicit breakdown & safari fields
+    $safFields = [
+        'single_quad', 'double_quad', 'buggy_2pax', 'buggy_4pax',
+        'camel_safari', 'camel_1hr', 'horse_ride',
+        'bedouin_dinner', 'vip_bedouin_dinner', 'star_gazing', 'private_guide',
+    ];
+    foreach ($safFields as $sf) {
+        if (array_key_exists($sf, $safSpec) && (int) $safSpec[$sf] < 0) {
+            $errors[] = "Safari field '{$sf}' cannot be negative. (لا يمكن إدخال قيمة سالبة لبند {$sf})";
+        }
+    }
+    foreach (['snork_pax', 'intro1_pax', 'intro2_pax', 'dives_pax'] as $mf) {
+        if (array_key_exists($mf, $rawIn) && $rawIn[$mf] !== '' && $rawIn[$mf] !== null && (int) $rawIn[$mf] < 0) {
+            $errors[] = "Marine activity field '{$mf}' cannot be negative. (لا يمكن إدخال عدد سالب للنشاط البحري)";
+        }
+    }
+
+    // 1) Safari Vehicles capacity checks
+    $sq = max(0, (int) ($safSpec['single_quad'] ?? 0));
+    $dq = max(0, (int) ($safSpec['double_quad'] ?? 0));
+    $b2 = max(0, (int) ($safSpec['buggy_2pax'] ?? 0));
+    $b4 = max(0, (int) ($safSpec['buggy_4pax'] ?? 0));
+    $totalVehicles = $sq + $dq + $b2 + $b4;
+
+    if ($totalVehicles > 0) {
+        $minRiders = ($sq * 1) + ($dq * 2) + ($b2 * 1) + ($b4 * 2);
+        $maxRiders = ($sq * 1) + ($dq * 2) + ($b2 * 2) + ($b4 * 4);
+        $suggest   = sc_erp_suggest_valid_vehicle_splits($eligiblePax);
+
+        if ($minRiders > $eligiblePax) {
+            $errors[] = "Vehicle mismatch: selected Quads/Buggies require at least {$minRiders} riders, but reservation only has {$eligiblePax} active PAX ({$adults} Adults + {$children} Child" . ($infants > 0 ? "; {$infants} Infant free excluded" : '') . "). Valid options: {$suggest}. (عدد الموتوسيكلات/الباجي أكبر من عدد الأفراد البالغين والأطفال — المتاح لـ {$eligiblePax} أفراد: {$suggest})";
+        } elseif ($maxRiders < $eligiblePax && $addonMode !== 'ADD_TO_BASE_TRIP') {
+            $errors[] = "Vehicle capacity short: selected Quads/Buggies carry max {$maxRiders} riders, leaving " . ($eligiblePax - $maxRiders) . " of {$eligiblePax} active PAX without a vehicle. Valid options: {$suggest}. (عدد مقاعد الموتوسيكلات أقل من {$eligiblePax} أفراد — المتاح: {$suggest})";
+        }
+    }
+
+    // 2) Safari Per-Guest Add-On Caps
+    $camelTot = max(0, (int) ($safSpec['camel_safari'] ?? 0)) + max(0, (int) ($safSpec['camel_1hr'] ?? 0));
+    $horseTot = max(0, (int) ($safSpec['horse_ride'] ?? 0));
+    $dinTot   = max(0, (int) ($safSpec['bedouin_dinner'] ?? 0)) + max(0, (int) ($safSpec['vip_bedouin_dinner'] ?? 0));
+    $starTot  = max(0, (int) ($safSpec['star_gazing'] ?? 0));
+    $privTot  = max(0, (int) ($safSpec['private_guide'] ?? 0));
+
+    if ($camelTot > $eligiblePax) {
+        $errors[] = "Camel rides ({$camelTot}) cannot exceed active PAX ({$eligiblePax}). (عدد ركوب الجمال أكبر من عدد الأفراد)";
+    }
+    if ($horseTot > $eligiblePax) {
+        $errors[] = "Horse rides ({$horseTot}) cannot exceed active PAX ({$eligiblePax}). (عدد ركوب الخيل أكبر من عدد الأفراد)";
+    }
+    if ($dinTot > $eligiblePax) {
+        $errors[] = "Combined Bedouin Dinners (Standard + VIP = {$dinTot}) cannot exceed active PAX ({$eligiblePax}). (إجمالي العشاء البدوي والـ VIP أكبر من عدد الأفراد)";
+    }
+    if ($starTot > $eligiblePax) {
+        $errors[] = "Star Gazing tickets ({$starTot}) cannot exceed active PAX ({$eligiblePax}). (عدد تذاكر النجوم أكبر من عدد الأفراد)";
+    }
+    if ($privTot > $eligiblePax) {
+        $errors[] = "Private Guide count ({$privTot}) cannot exceed active PAX ({$eligiblePax}).";
+    }
+
+    // 3) Direct Multi-Person & Tiered-Capacity Catalog SKUs
+    $checkPairSku = function (string $labelEn, string $labelAr) use ($eligiblePax, &$errors): void {
+        if ($eligiblePax < 2 || ($eligiblePax % 2) !== 0) {
+            $suggest = sc_erp_suggest_valid_vehicle_splits($eligiblePax);
+            $errors[] = "{$labelEn} requires pairs of 2 guests per unit (2, 4, 6...), invalid for {$eligiblePax} active PAX. Please adjust PAX or use mixed Single + Double breakdown (e.g. {$suggest}). ({$labelAr} يتطلب عدد زوجي لكل وحدة — غير متوافق مع {$eligiblePax} أفراد)";
+        }
+    };
+
+    if ($totalVehicles === 0) {
+        if (in_array($tripCodeCanon, ['exc-safari-quad-double'], true) || in_array($itemCodeCanon, ['saf-quad-double'], true)) {
+            $checkPairSku('Double Quad Bike (2 riders per quad)', 'الموتوسيكل الدبل (فردين على الموتوسيكل)');
+        } elseif (in_array($tripCodeCanon, ['exc-safari-family-buggy'], true) || in_array($itemCodeCanon, ['saf-buggy-4pax'], true)) {
+            if ($eligiblePax < 2) {
+                $errors[] = "Family Buggy (4-Seater) requires at least 2 active PAX (currently {$eligiblePax}). (الباجي العائلي 4 أفراد يتطلب فردين على الأقل)";
+            }
+        }
+    }
+
+    if (in_array($tripCodeCanon, ['ops-parasailing-double'], true) || in_array($itemCodeCanon, ['ws-parasail-double', 'mtc-ops-parasailing-double'], true)) {
+        $checkPairSku('Double Parasailing Flight (2 flyers tandem)', 'الباراشوت الدبل (فردين معاً)');
+    }
+
+    // Private boat PAX tiers (based on active guests for minimum tier threshold & total PAX including infants for hull capacity)
+    if (in_array($tripCodeCanon, ['private-1-5', 'mtc-private-1-5'], true) || in_array($itemCodeCanon, ['mtc-private-1-5'], true)) {
+        if ($totalPax > 5) {
+            $errors[] = "Private Boat (1–5 guests) accepts max 5 total PAX (currently {$totalPax}); please select Private Boat 6–10 guests. (المركب الخاص 1–5 أفراد بحد أقصى 5 أفراد)";
+        }
+    } elseif (in_array($tripCodeCanon, ['private-6-10', 'mtc-private-6-10'], true) || in_array($itemCodeCanon, ['mtc-private-6-10'], true)) {
+        if ($eligiblePax < 6 || $totalPax > 10) {
+            $errors[] = "Private Boat (6–10 guests) requires 6 to 10 PAX (currently {$eligiblePax} active / {$totalPax} total). (المركب الخاص 6–10 أفراد غير متوافق مع {$totalPax} أفراد)";
+        }
+    } elseif (in_array($tripCodeCanon, ['private-11-15', 'mtc-private-11-15'], true) || in_array($itemCodeCanon, ['mtc-private-11-15'], true)) {
+        if ($eligiblePax < 11 || $totalPax > 15) {
+            $errors[] = "Private Boat (11–15 guests) requires 11 to 15 PAX (currently {$eligiblePax} active / {$totalPax} total). (المركب الخاص 11–15 فرد غير متوافق مع {$totalPax} أفراد)";
+        }
+    } elseif (in_array($tripCodeCanon, ['private-16-20', 'mtc-private-16-20'], true) || in_array($itemCodeCanon, ['mtc-private-16-20'], true)) {
+        if ($eligiblePax < 16 || $totalPax > 20) {
+            $errors[] = "Private Boat (16–20 guests) requires 16 to 20 PAX (currently {$eligiblePax} active / {$totalPax} total). (المركب الخاص 16–20 فرد غير متوافق مع {$totalPax} أفراد)";
+        }
+    } elseif (in_array($tripCodeCanon, ['ops-zodiac-youana-1h', 'ws-zodiac-youana-1h'], true) || in_array($itemCodeCanon, ['ws-zodiac-youana-1h', 'mtc-ops-zodiac-youana-1h'], true)) {
+        if ($totalPax > 6) {
+            $errors[] = "Zodiac Youana max capacity is 6 total PAX (currently {$totalPax}). (الحد الأقصى للزودياك 6 أفراد فقط)";
+        }
+    } elseif (in_array($tripCodeCanon, ['speed-1h', 'speed-2h', 'speed-3h'], true) || in_array($itemCodeCanon, ['mtc-speed-1h', 'mtc-speed-2h', 'mtc-speed-3h'], true)) {
+        if ($totalPax > 12) {
+            $errors[] = "Private Speedboat capacity is max 12 total PAX per boat (currently {$totalPax}). (الحد الأقصى للانش السريع 12 فرداً)";
+        }
+    }
+
+    // 4) Marine / Diving / Snorkeling Breakdown checks (when explicit breakdown is supplied)
+    if ($hasExpMar) {
+        $snk  = max(0, (int) ($params['snork_pax'] ?? 0));
+        $int1 = max(0, (int) ($params['intro1_pax'] ?? 0));
+        $int2 = max(0, (int) ($params['intro2_pax'] ?? 0));
+        $div  = max(0, (int) ($params['dives_pax'] ?? 0));
+        $marineSum = $snk + $int1 + $int2 + $div;
+
+        $pureLandPrefixes = ['exc-safari-', 'ops-safari-', 'exc-horse-', 'saf-', 'exc-cairo-', 'cai-', 'exc-luxor-', 'ext-luxor-', 'lux-', 'petra-', 'exc-mount-moses-'];
+        $pureLandExact    = ['sinai-st-catherine', 'exc-dolphin-show', 'dolphin-show-pax'];
+        $isPureLandTrip   = in_array($tripCodeCanon, $pureLandExact, true) || in_array($itemCodeCanon, $pureLandExact, true);
+        if (!$isPureLandTrip) {
+            foreach ($pureLandPrefixes as $pfx) {
+                if (str_starts_with($tripCodeCanon, $pfx) || str_starts_with($itemCodeCanon, $pfx)) {
+                    $isPureLandTrip = true;
+                    break;
+                }
+            }
+        }
+        // Explicitly exclude mixed-land-snorkel or glass/sub/dinner trips
+        if (in_array($tripCodeCanon, ['exc-dahab-canyon-bluehole', 'exc-ras-mohammed-bus', 'snork-ras-land', 'exc-glass-bottom-boat', 'exc-royal-submarine', 'exc-romantic-dinner-cruise'], true)) {
+            $isPureLandTrip = false;
+        }
+
+        if ($marineSum > $eligiblePax) {
+            $errors[] = "Marine activities (Snk {$snk} + 1-Intro {$int1} + 2-Intro {$int2} + Diver {$div} = {$marineSum}) cannot exceed active PAX ({$eligiblePax} Adults+Children). (توزيع الأنشطة البحرية {$marineSum} أكبر من عدد الأفراد {$eligiblePax})";
+        } elseif ($isPureLandTrip && $addonMode !== 'ADD_TO_BASE_TRIP' && $marineSum > 0) {
+            $errors[] = "Diving / Snorkeling counts ({$marineSum}) cannot be set on a pure land/desert/aviation trip ({$tripCodeCanon}); clear Snk/Intro/Diver fields. (لا يمكن تسجيل غوص أو سنوركل على رحلة برية/سفاري/طيران خالصة)";
+        } elseif (!$isPureLandTrip && $marineSum > 0) {
+            $nonMarineWaterOrDry = [
+                'ops-uw-photo-video', 'efr', 'ops-parasailing-single', 'ops-parasailing-double',
+                'ws-parasail-single', 'ws-parasail-double', 'ops-banana-boat', 'ws-banana-tube',
+                'ops-tube-sofa', 'mtc-ops-tube-sofa', 'exc-royal-submarine', 'sub-royal-seascope',
+                'exc-glass-bottom-boat', 'boat-glass-bottom', 'exc-dolphin-show', 'dolphin-show-pax',
+                'exc-dolphin-swim', 'dolphin-swim-pax', 'exc-dahab-canyon-bluehole',
+                'exc-ras-mohammed-bus', 'exc-romantic-dinner-cruise', 'boat-dinner-cruise',
+            ];
+            if (!in_array($tripCodeCanon, $nonMarineWaterOrDry, true) && !in_array($itemCodeCanon, $nonMarineWaterOrDry, true) && $marineSum < $eligiblePax) {
+                $errors[] = "Incomplete marine breakdown: assigned {$marineSum} of {$eligiblePax} active PAX across Snk/1-Intro/2-Intro/Diver. Assign all {$eligiblePax} guests (e.g. put remaining " . ($eligiblePax - $marineSum) . " in Snk) or leave all 4 boxes blank for auto-fill. (تم توزيع {$marineSum} فقط من أصل {$eligiblePax} أفراد بالأنشطة البحرية)";
+            }
+        }
+    }
+
+    return [
+        'ok'           => count($errors) === 0,
+        'error'        => $errors[0] ?? '',
+        'errors'       => $errors,
+        'eligible_pax' => $eligiblePax,
+        'total_pax'    => $totalPax,
+    ];
+}
+

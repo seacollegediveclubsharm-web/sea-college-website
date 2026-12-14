@@ -8702,11 +8702,12 @@ function renderNewVoucherForm(ar) {
         <div style="grid-column:1/-1;padding:9px 11px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.28);">
           <label style="color:#6ee7b7;margin-bottom:6px;">🤿 ${ar ? 'توزيع الأنشطة البحرية بالشيت (Snk / 1 Intro / 2 Intro / Diver) — اتركها فارغة للتحديد التلقائي' : 'Marine Sheet Activity Breakdown (Snk / 1 Intro / 2 Intro / Diver)'}</label>
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
-            <input type="number" id="nvSnk" min="0" placeholder="Snk (${ar ? 'سنوركل' : 'Snorkel'})">
-            <input type="number" id="nvInt1" min="0" placeholder="1 Intro">
-            <input type="number" id="nvInt2" min="0" placeholder="2 Intro">
-            <input type="number" id="nvDiv" min="0" placeholder="Diver (${ar ? 'رخصة' : 'Cert'})">
+            <input type="number" id="nvSnk" min="0" placeholder="Snk (${ar ? 'سنوركل' : 'Snorkel'})" oninput="recalcNvExcursionSubitems()">
+            <input type="number" id="nvInt1" min="0" placeholder="1 Intro" oninput="recalcNvExcursionSubitems()">
+            <input type="number" id="nvInt2" min="0" placeholder="2 Intro" oninput="recalcNvExcursionSubitems()">
+            <input type="number" id="nvDiv" min="0" placeholder="Diver (${ar ? 'رخصة' : 'Cert'})" oninput="recalcNvExcursionSubitems()">
           </div>
+          <div id="nvMarinePaxHint" style="display:none;margin-top:6px;font-size:11.5px;"></div>
         </div>
 
         <!-- Safari, Quad Bike & External Excursion Sub-Items Breakdown -->
@@ -8718,12 +8719,13 @@ function renderNewVoucherForm(ar) {
               <option value="ADD_TO_BASE_TRIP">${ar ? '➕ إضافات فوق الرحلة المختارة أعلاه' : '➕ Add-Ons on Top of Base Trip'}</option>
             </select>
           </div>
+          <div id="nvSmartQuadPresets" style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">${buildNvQuadPresetButtonsHtml(2, ar)}</div>
 
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:7px;margin-bottom:8px;">
             ${counterSubs.map((s) => `
               <div style="padding:6px 8px;border-radius:8px;background:rgba(4,16,30,0.62);border:1px solid rgba(255,255,255,0.1);">
                 <div style="font-size:11px;font-weight:800;color:#f8fafc;margin-bottom:4px;">${esc(s.icon)} ${esc(ar ? (s.name_ar || s.name_en) : s.name_en)}${deskOnly ? '' : ` <span style="color:#34d399;">(€${s.unit_sell_eur})</span>`}${canSeeCost && s.unit_cost_egp !== undefined ? ` <span style="font-size:10px;color:#fca5a5;">[${fmt(s.unit_cost_egp)} LE]</span>` : ''}</div>
-                <input type="number" min="0" max="40" value="0" class="nv-sub-counter" data-field="${esc(s.field)}" data-sell="${Number(s.unit_sell_eur || 0)}" data-cost="${Number(s.unit_cost_egp || 0)}" data-label="${esc(s.name_en)}" oninput="recalcNvExcursionSubitems()" placeholder="0">
+                <input type="number" min="0" max="40" value="0" id="nvSubCounter_${esc(s.field)}" class="nv-sub-counter" data-field="${esc(s.field)}" data-sell="${Number(s.unit_sell_eur || 0)}" data-cost="${Number(s.unit_cost_egp || 0)}" data-label="${esc(s.name_en)}" oninput="recalcNvExcursionSubitems()" placeholder="0">
               </div>
             `).join('')}
           </div>
@@ -8732,7 +8734,7 @@ function renderNewVoucherForm(ar) {
             ${checkSubs.map((s) => `
               <label style="margin:0;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 9px;border-radius:8px;background:rgba(4,16,30,0.58);border:1px solid rgba(255,255,255,0.1);cursor:pointer;font-size:11.5px;color:#f8fafc;">
                 <span style="display:inline-flex;align-items:center;gap:6px;">
-                  <input type="checkbox" class="nv-sub-check" style="width:auto;" data-field="${esc(s.field)}" data-basis="${esc(s.pricing_basis)}" data-sell="${Number(s.unit_sell_eur || 0)}" data-cost="${Number(s.unit_cost_egp || 0)}" data-label="${esc(s.name_en)}" onchange="recalcNvExcursionSubitems()">
+                  <input type="checkbox" id="nvSubCheck_${esc(s.field)}" class="nv-sub-check" style="width:auto;" data-field="${esc(s.field)}" data-basis="${esc(s.pricing_basis)}" data-sell="${Number(s.unit_sell_eur || 0)}" data-cost="${Number(s.unit_cost_egp || 0)}" data-label="${esc(s.name_en)}" onchange="recalcNvExcursionSubitems()">
                   <span>${esc(s.icon)} <b>${esc(ar ? (s.name_ar || s.name_en) : s.name_en)}</b></span>
                 </span>
                 ${deskOnly ? '' : `<span style="font-size:10.5px;white-space:nowrap;color:#34d399;">+€${s.unit_sell_eur}${canSeeCost && s.unit_cost_egp !== undefined ? ` <span style="color:#fca5a5;">(${fmt(s.unit_cost_egp)} LE)</span>` : ''}</span>`}
@@ -8837,6 +8839,8 @@ function renderNewVoucherForm(ar) {
             </div>
           </div>
         ` : ''}
+
+        <div id="nvPaxValidationBanner" style="display:none;grid-column:1/-1;padding:10px 12px;border-radius:10px;font-size:12.5px;font-weight:800;"></div>
 
         <div style="grid-column:1/-1;display:grid;grid-template-columns:1.2fr 1fr;gap:10px;">
           <button type="submit" class="btn btn-emerald" style="justify-content:center;padding:13px;font-size:14.5px;font-weight:900;" onclick="window._nvSaveNext=true;">
@@ -9059,6 +9063,7 @@ function onNvTripChange() {
   const sup = opt.dataset.sup || '';
   const defExec = opt.dataset.exec || '';
   const isSafari = opt.dataset.safari === '1';
+  const codeLow = String(sel.value || '').toLowerCase();
 
   // Auto-select executor if external supplier trip
   const exSel = document.getElementById('nvExecutor');
@@ -9076,8 +9081,18 @@ function onNvTripChange() {
 
   // Set Add-On Mode smartly: Standalone Safari for Safari trips, Add-To-Base for non-safari trips
   const modeSel = document.getElementById('nvAddonMode');
+  const nextMode = isSafari ? 'STANDALONE_SAFARI' : 'ADD_TO_BASE_TRIP';
   if (modeSel) {
-    modeSel.value = isSafari ? 'STANDALONE_SAFARI' : 'ADD_TO_BASE_TRIP';
+    modeSel.value = nextMode;
+  }
+
+  // Clear stale Snk/Intro/Diver counts when switching to a pure land/desert/aviation trip
+  const isPureLand = isSafari || /^(exc-safari-|ops-safari-|exc-horse-|saf-|exc-cairo-|cai-|exc-luxor-|ext-luxor-|lux-|petra-|exc-mount-moses-|sinai-st-catherine|exc-dolphin-show)/i.test(codeLow);
+  if (isPureLand && nextMode !== 'ADD_TO_BASE_TRIP') {
+    ['nvSnk', 'nvInt1', 'nvInt2', 'nvDiv'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
   }
 
   const hint = document.getElementById('nvTripVendorHint');
@@ -9099,22 +9114,303 @@ function onNvRestCollectorChange() {
   callout.style.display = rcSel.value === 'EXTERNAL_SUPPLIER' ? 'block' : 'none';
 }
 
+function suggestValidVehicleSplits(eligiblePax) {
+  const p = Math.max(1, Number(eligiblePax || 1));
+  if (p === 1) return '1 Single Quad (1S) or 1 Buggy 2P';
+  if (p === 2) return '1 Double Quad (1D), 2 Single Quads (2S), or 1 Buggy (2P/4P)';
+  const list = [];
+  if (p % 2 === 0) {
+    const half = Math.floor(p / 2);
+    list.push(`${half} Double Quad${half > 1 ? 's' : ''}`);
+    if (half >= 2) {
+      list.push(`2 Single + ${half - 1} Double Quad${half - 1 > 1 ? 's' : ''}`);
+    }
+  } else {
+    const pairs = Math.floor((p - 1) / 2);
+    list.push(`1 Single + ${pairs} Double Quad${pairs > 1 ? 's' : ''}`);
+  }
+  list.push(`${p} Single Quads`);
+  if (p <= 4) list.push('1 Family Buggy (4P)');
+  return list.join(', or ');
+}
+
+function getValidQuadPresetsForPax(eligiblePax, ar) {
+  const p = Math.max(1, Number(eligiblePax || 1));
+  const presets = [];
+  if (p % 2 === 0) {
+    const half = Math.floor(p / 2);
+    presets.push({
+      sq: 0, dq: half, b2: 0, b4: 0,
+      label: ar ? `⚡ ${half} دبل كواد (${p} أفراد)` : `⚡ ${half} Double Quad${half > 1 ? 's' : ''} (${p} PAX)`
+    });
+    if (half >= 2) {
+      presets.push({
+        sq: 2, dq: half - 1, b2: 0, b4: 0,
+        label: ar ? `⚡ 2 سنجل + ${half - 1} دبل (${p} أفراد)` : `⚡ 2 Single + ${half - 1} Double (${p} PAX)`
+      });
+    }
+  } else if (p >= 3) {
+    const pairs = Math.floor((p - 1) / 2);
+    presets.push({
+      sq: 1, dq: pairs, b2: 0, b4: 0,
+      label: ar ? `⚡ 1 سنجل + ${pairs} دبل (${p} أفراد)` : `⚡ 1 Single + ${pairs} Double (${p} PAX)`
+    });
+  }
+  presets.push({
+    sq: p, dq: 0, b2: 0, b4: 0,
+    label: ar ? `⚡ ${p} سنجل كواد` : `⚡ ${p} Single Quad${p > 1 ? 's' : ''}`
+  });
+  if (p >= 2 && p <= 4) {
+    presets.push({
+      sq: 0, dq: 0, b2: 0, b4: 1,
+      label: ar ? '⚡ 1 باجي عائلي (4 أفراد)' : '⚡ 1 Family Buggy (4P)'
+    });
+  }
+  return presets;
+}
+
+function buildNvQuadPresetButtonsHtml(eligiblePax, ar) {
+  const p = Math.max(1, Number(eligiblePax || 1));
+  const presets = getValidQuadPresetsForPax(p, ar);
+  const btns = presets.map((pr) =>
+    `<button type="button" class="btn" style="padding:4px 8px;font-size:11px;font-weight:800;background:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.42);color:#ecfdf5;" onclick="applyNvQuadPreset(${pr.sq},${pr.dq},${pr.b2},${pr.b4})">${esc(pr.label)}</button>`
+  ).join('');
+  const clrBtn = `<button type="button" class="btn" style="padding:4px 8px;font-size:11px;color:#cbd5e1;" onclick="applyNvQuadPreset(0,0,0,0)">🧹 ${ar ? 'مسح' : 'Clear'}</button>`;
+  return `<span style="font-size:11px;font-weight:800;color:#fde68a;">🏍️ ${ar ? `تقسيمات صحيحة لـ ${p} فرد:` : `Valid splits for ${p} PAX:`}</span>${btns}${clrBtn}`;
+}
+
+function getNvSubCounterNodes() {
+  const nodes = Array.from(document.querySelectorAll('.nv-sub-counter') || []);
+  if (nodes.length > 0) return nodes;
+  const wsSubs = (((STATE.ws || {}).excursion_subitems) || []).filter((s) => s && s.control === 'counter' && s.field);
+  const subs = wsSubs.length > 0 ? wsSubs : [
+    { field: 'single_quad', name_en: 'Single Quad', unit_sell_eur: 25, unit_cost_egp: 0 },
+    { field: 'double_quad', name_en: 'Double Quad', unit_sell_eur: 30, unit_cost_egp: 0 },
+    { field: 'buggy_2pax', name_en: 'Buggy 2-Seater', unit_sell_eur: 50, unit_cost_egp: 0 },
+    { field: 'buggy_4pax', name_en: 'Family Buggy 4-Seater', unit_sell_eur: 90, unit_cost_egp: 0 }
+  ];
+  const out = [];
+  subs.forEach((s) => {
+    const el = document.getElementById('nvSubCounter_' + s.field);
+    if (!el) return;
+    if (!el.dataset) el.dataset = {};
+    if (!el.dataset.field) el.dataset.field = String(s.field);
+    if (el.dataset.sell === undefined) el.dataset.sell = String(Number(s.unit_sell_eur || 0));
+    if (el.dataset.cost === undefined) el.dataset.cost = String(Number(s.unit_cost_egp || 0));
+    if (!el.dataset.label) el.dataset.label = String(s.name_en || s.field);
+    out.push(el);
+  });
+  return out;
+}
+
+function getNvSubCheckNodes() {
+  const nodes = Array.from(document.querySelectorAll('.nv-sub-check') || []);
+  if (nodes.length > 0) return nodes;
+  const subs = (((STATE.ws || {}).excursion_subitems) || []).filter((s) => s && s.control === 'checkbox' && s.field);
+  const out = [];
+  subs.forEach((s) => {
+    const el = document.getElementById('nvSubCheck_' + s.field);
+    if (!el) return;
+    if (!el.dataset) el.dataset = {};
+    if (!el.dataset.field) el.dataset.field = String(s.field);
+    if (el.dataset.basis === undefined) el.dataset.basis = String(s.pricing_basis || 'PER_PAX');
+    if (el.dataset.sell === undefined) el.dataset.sell = String(Number(s.unit_sell_eur || 0));
+    if (el.dataset.cost === undefined) el.dataset.cost = String(Number(s.unit_cost_egp || 0));
+    if (!el.dataset.label) el.dataset.label = String(s.name_en || s.field);
+    out.push(el);
+  });
+  return out;
+}
+
+function applyNvQuadPreset(sq, dq, b2, b4) {
+  const map = { single_quad: sq, double_quad: dq, buggy_2pax: b2, buggy_4pax: b4 };
+  getNvSubCounterNodes().forEach((inp) => {
+    const f = inp.dataset.field;
+    if (f && Object.prototype.hasOwnProperty.call(map, f)) {
+      inp.value = String(Math.max(0, Number(map[f] || 0)));
+    }
+  });
+  recalcNvExcursionSubitems();
+}
+
+function fillRemainingMarineToSnk() {
+  const adl = Math.max(1, Number((document.getElementById('nvAdl') && document.getElementById('nvAdl').value) || 1));
+  const ch = Math.max(0, Number((document.getElementById('nvCh') && document.getElementById('nvCh').value) || 0));
+  const billPax = adl + ch;
+  const i1 = Math.max(0, Number((document.getElementById('nvInt1') && document.getElementById('nvInt1').value) || 0));
+  const i2 = Math.max(0, Number((document.getElementById('nvInt2') && document.getElementById('nvInt2').value) || 0));
+  const dv = Math.max(0, Number((document.getElementById('nvDiv') && document.getElementById('nvDiv').value) || 0));
+  const snkEl = document.getElementById('nvSnk');
+  if (snkEl) {
+    snkEl.value = String(Math.max(0, billPax - (i1 + i2 + dv)));
+  }
+  recalcNvExcursionSubitems();
+}
+
+function validateReservationPaxRules(input, ar = (STATE.lang === 'ar')) {
+  const adults = Math.max(0, Math.floor(Number(input.adults || 0)));
+  const children = Math.max(0, Math.floor(Number(input.children || 0)));
+  const infants = Math.max(0, Math.floor(Number(input.infants || 0)));
+  const eligiblePax = adults + children;
+  const totalPax = eligiblePax + infants;
+  const tripCodeCanon = String(input.productCode || '').trim().toLowerCase();
+  const safSpec = input.safariSpec || {};
+  const rawSaf = input.rawSafariSpec || safSpec;
+  const addonMode = String(input.addonMode || safSpec.addon_mode || '').trim().toUpperCase();
+  const errors = [];
+
+  if (eligiblePax <= 0) {
+    errors.push(ar ? 'يجب إدخال بالغ واحد على الأقل للحجز.' : 'At least 1 Adult (or active guest) is required for a reservation.');
+  }
+
+  ['single_quad', 'double_quad', 'buggy_2pax', 'buggy_4pax', 'camel_safari', 'camel_1hr', 'horse_ride', 'bedouin_dinner', 'vip_bedouin_dinner', 'star_gazing', 'private_guide'].forEach((sf) => {
+    if (rawSaf && rawSaf[sf] !== undefined && rawSaf[sf] !== '' && Number(rawSaf[sf]) < 0) {
+      errors.push(ar ? `لا يمكن إدخال قيمة سالبة لبند (${sf}).` : `Safari field '${sf}' cannot be negative.`);
+    }
+  });
+  ['snork_pax', 'intro1_pax', 'intro2_pax', 'dives_pax'].forEach((mf) => {
+    const rawM = input.rawMarineInputs && input.rawMarineInputs[mf];
+    if (rawM !== undefined && rawM !== '' && rawM !== null && Number(rawM) < 0) {
+      errors.push(ar ? 'لا يمكن إدخال عدد سالب للنشاط البحري.' : `Marine field '${mf}' cannot be negative.`);
+    }
+  });
+
+  const sq = Math.max(0, Math.floor(Number(safSpec.single_quad || 0)));
+  const dq = Math.max(0, Math.floor(Number(safSpec.double_quad || 0)));
+  const b2 = Math.max(0, Math.floor(Number(safSpec.buggy_2pax || 0)));
+  const b4 = Math.max(0, Math.floor(Number(safSpec.buggy_4pax || 0)));
+  const totalVehicles = sq + dq + b2 + b4;
+  const minRiders = (sq * 1) + (dq * 2) + (b2 * 1) + (b4 * 2);
+  const maxRiders = (sq * 1) + (dq * 2) + (b2 * 2) + (b4 * 4);
+  const suggest = suggestValidVehicleSplits(eligiblePax);
+
+  if (totalVehicles > 0 && eligiblePax > 0) {
+    if (minRiders > eligiblePax) {
+      errors.push(ar
+        ? `❌ خطأ في توزيع الموتوسيكلات/الباجي: المختار يتطلب ${minRiders} أفراد بحد أدنى، بينما الحجز به ${eligiblePax} أفراد فقط (${adults} كبار + ${children} طفل). التوزيع الصحيح المسموح: ${suggest}.`
+        : `❌ Vehicle mismatch: selected Quads/Buggies require min ${minRiders} riders, but reservation has only ${eligiblePax} active PAX (${adults} Adl + ${children} CH). Valid options: ${suggest}.`);
+    } else if (maxRiders < eligiblePax && addonMode !== 'ADD_TO_BASE_TRIP') {
+      errors.push(ar
+        ? `⚠️ نقص في عدد الموتوسيكلات: المقاعد المختارة تسع ${maxRiders} فقط من أصل ${eligiblePax} أفراد (متبقي ${eligiblePax - maxRiders} بدون موتوسيكل). التوزيع الصحيح: ${suggest}.`
+        : `⚠️ Vehicle capacity short: selected Quads/Buggies fit max ${maxRiders} of ${eligiblePax} active PAX (${eligiblePax - maxRiders} unseated). Valid options: ${suggest}.`);
+    }
+  }
+
+  const camelTot = Math.max(0, Math.floor(Number(safSpec.camel_safari || 0))) + Math.max(0, Math.floor(Number(safSpec.camel_1hr || 0)));
+  const horseTot = Math.max(0, Math.floor(Number(safSpec.horse_ride || 0)));
+  const dinTot = Math.max(0, Math.floor(Number(safSpec.bedouin_dinner || 0))) + Math.max(0, Math.floor(Number(safSpec.vip_bedouin_dinner || 0)));
+  const starTot = Math.max(0, Math.floor(Number(safSpec.star_gazing || 0)));
+  const privTot = Math.max(0, Math.floor(Number(safSpec.private_guide || 0)));
+  if (camelTot > eligiblePax) errors.push(ar ? `❌ عدد ركوب الجمال (${camelTot}) أكبر من عدد الأفراد (${eligiblePax}).` : `❌ Camel rides (${camelTot}) cannot exceed active PAX (${eligiblePax}).`);
+  if (horseTot > eligiblePax) errors.push(ar ? `❌ عدد ركوب الخيل (${horseTot}) أكبر من عدد الأفراد (${eligiblePax}).` : `❌ Horse rides (${horseTot}) cannot exceed active PAX (${eligiblePax}).`);
+  if (dinTot > eligiblePax) errors.push(ar ? `❌ إجمالي العشاء البدوي والـ VIP (${dinTot}) أكبر من عدد الأفراد (${eligiblePax}).` : `❌ Combined Bedouin Dinners (${dinTot}) cannot exceed active PAX (${eligiblePax}).`);
+  if (starTot > eligiblePax) errors.push(ar ? `❌ عدد تذاكر النجوم (${starTot}) أكبر من عدد الأفراد (${eligiblePax}).` : `❌ Star Gazing count (${starTot}) cannot exceed active PAX (${eligiblePax}).`);
+  if (privTot > eligiblePax) errors.push(ar ? `❌ عدد المرشد الخاص (${privTot}) أكبر من عدد الأفراد (${eligiblePax}).` : `❌ Private Guide count (${privTot}) cannot exceed active PAX (${eligiblePax}).`);
+
+  if (totalVehicles === 0 && eligiblePax > 0) {
+    if (tripCodeCanon === 'exc-safari-quad-double' || tripCodeCanon === 'saf-quad-double') {
+      if (eligiblePax < 2 || eligiblePax % 2 !== 0) {
+        errors.push(ar
+          ? `❌ الموتوسيكل الدبل (فردين على الموتوسيكل) يتطلب عدداً زوجياً (2، 4، 6...) ولا يصلح لـ ${eligiblePax} أفراد بدون تقسيم سنجل + دبل (${suggest}).`
+          : `❌ Double Quad SKU requires pairs of 2 (2, 4, 6...) — invalid for ${eligiblePax} active PAX unless you split Single + Double (${suggest}).`);
+      }
+    } else if ((tripCodeCanon === 'exc-safari-family-buggy' || tripCodeCanon === 'saf-buggy-4pax') && eligiblePax < 2) {
+      errors.push(ar ? '❌ الباجي العائلي (4 أفراد) يتطلب فردين على الأقل.' : '❌ Family Buggy (4-Seater) requires at least 2 active PAX.');
+    }
+  }
+
+  if ((tripCodeCanon === 'ops-parasailing-double' || tripCodeCanon === 'ws-parasail-double' || tripCodeCanon === 'mtc-ops-parasailing-double') && (eligiblePax < 2 || eligiblePax % 2 !== 0)) {
+    errors.push(ar
+      ? `❌ الباراشوت الدبل (فردين معاً) يتطلب عدداً زوجياً لكل رحلة (غير متوافق مع ${eligiblePax} أفراد).`
+      : `❌ Double Parasailing requires pairs of 2 flyers (invalid for ${eligiblePax} active PAX).`);
+  }
+
+  if (tripCodeCanon === 'private-1-5' || tripCodeCanon === 'mtc-private-1-5') {
+    if (totalPax > 5) errors.push(ar ? `❌ المركب الخاص (1–5 أفراد) بحد أقصى 5 أفراد (الحالي ${totalPax}). اختر فئة 6–10 أفراد.` : `❌ Private Boat (1–5 guests) accepts max 5 total PAX (currently ${totalPax}).`);
+  } else if (tripCodeCanon === 'private-6-10' || tripCodeCanon === 'mtc-private-6-10') {
+    if (eligiblePax < 6 || totalPax > 10) errors.push(ar ? `❌ المركب الخاص (6–10 أفراد) لا يطابق ${eligiblePax} كبار وأطفال (${totalPax} إجمالي).` : `❌ Private Boat (6–10 guests) requires 6–10 PAX (currently ${eligiblePax} active / ${totalPax} total).`);
+  } else if (tripCodeCanon === 'private-11-15' || tripCodeCanon === 'mtc-private-11-15') {
+    if (eligiblePax < 11 || totalPax > 15) errors.push(ar ? `❌ المركب الخاص (11–15 فرد) لا يطابق ${eligiblePax} كبار وأطفال (${totalPax} إجمالي).` : `❌ Private Boat (11–15 guests) requires 11–15 PAX (currently ${eligiblePax} active / ${totalPax} total).`);
+  } else if (tripCodeCanon === 'private-16-20' || tripCodeCanon === 'mtc-private-16-20') {
+    if (eligiblePax < 16 || totalPax > 20) errors.push(ar ? `❌ المركب الخاص (16–20 فرد) لا يطابق ${eligiblePax} كبار وأطفال (${totalPax} إجمالي).` : `❌ Private Boat (16–20 guests) requires 16–20 PAX (currently ${eligiblePax} active / ${totalPax} total).`);
+  } else if (tripCodeCanon === 'ops-zodiac-youana-1h' || tripCodeCanon === 'ws-zodiac-youana-1h' || tripCodeCanon === 'mtc-ops-zodiac-youana-1h') {
+    if (totalPax > 6) errors.push(ar ? `❌ الحد الأقصى لزودياك يوانا 6 أفراد فقط (الحالي ${totalPax}).` : `❌ Zodiac Youana max capacity is 6 total PAX (currently ${totalPax}).`);
+  } else if (['speed-1h', 'speed-2h', 'speed-3h', 'mtc-speed-1h', 'mtc-speed-2h', 'mtc-speed-3h'].includes(tripCodeCanon)) {
+    if (totalPax > 12) errors.push(ar ? `❌ الحد الأقصى للانش السريع 12 فرداً (الحالي ${totalPax}).` : `❌ Private Speedboat max capacity is 12 total PAX (currently ${totalPax}).`);
+  }
+
+  const snk = Math.max(0, Math.floor(Number(input.snorkPax || 0)));
+  const int1 = Math.max(0, Math.floor(Number(input.intro1Pax || 0)));
+  const int2 = Math.max(0, Math.floor(Number(input.intro2Pax || 0)));
+  const div = Math.max(0, Math.floor(Number(input.divesPax || 0)));
+  const marineSum = snk + int1 + int2 + div;
+
+  if (input.hasExplicitMarine) {
+    let isPureLand = /^(exc-safari-|ops-safari-|exc-horse-|saf-|exc-cairo-|cai-|exc-luxor-|ext-luxor-|lux-|petra-|exc-mount-moses-|sinai-st-catherine|exc-dolphin-show|dolphin-show-pax)/i.test(tripCodeCanon);
+    if (['exc-dahab-canyon-bluehole', 'exc-ras-mohammed-bus', 'snork-ras-land', 'exc-glass-bottom-boat', 'exc-royal-submarine', 'exc-romantic-dinner-cruise'].includes(tripCodeCanon)) {
+      isPureLand = false;
+    }
+    const isDryOrWaterRide = [
+      'ops-uw-photo-video', 'efr', 'ops-parasailing-single', 'ops-parasailing-double',
+      'ws-parasail-single', 'ws-parasail-double', 'ops-banana-boat', 'ws-banana-tube',
+      'ops-tube-sofa', 'mtc-ops-tube-sofa', 'exc-royal-submarine', 'sub-royal-seascope',
+      'exc-glass-bottom-boat', 'boat-glass-bottom', 'exc-dolphin-show', 'dolphin-show-pax',
+      'exc-dolphin-swim', 'dolphin-swim-pax', 'exc-dahab-canyon-bluehole',
+      'exc-ras-mohammed-bus', 'exc-romantic-dinner-cruise', 'boat-dinner-cruise'
+    ].includes(tripCodeCanon);
+
+    if (marineSum > eligiblePax) {
+      errors.push(ar
+        ? `❌ توزيع الأنشطة البحرية (${snk} + ${int1} + ${int2} + ${div} = ${marineSum}) أكبر من عدد الأفراد (${eligiblePax} كبار + أطفال).`
+        : `❌ Marine breakdown (${marineSum}) exceeds active PAX (${eligiblePax} Adults+Children).`);
+    } else if (isPureLand && addonMode !== 'ADD_TO_BASE_TRIP' && marineSum > 0) {
+      errors.push(ar
+        ? '❌ لا يمكن تسجيل أعداد سنوركل أو غوص على رحلة سفاري/برية/طيران خالصة — اترك خانات الغوص فارغة.'
+        : '❌ Cannot assign diving/snorkeling PAX on a pure land/safari/flight trip; clear Snk/Intro/Diver boxes.');
+    } else if (!isPureLand && !isDryOrWaterRide && marineSum > 0 && marineSum < eligiblePax) {
+      errors.push(ar
+        ? `⚠️ تم توزيع ${marineSum} فقط من أصل ${eligiblePax} أفراد على الأنشطة البحرية (متبقي ${eligiblePax - marineSum} بدون نشاط). أكمل التوزيع أو اتركه فارغاً للتحديد التلقائي.`
+        : `⚠️ Incomplete marine breakdown: assigned ${marineSum} of ${eligiblePax} active PAX (${eligiblePax - marineSum} remaining). Assign all ${eligiblePax} guests or clear all 4 boxes.`);
+    }
+  }
+
+  return {
+    ok: errors.length === 0,
+    error: errors[0] || '',
+    errors,
+    eligiblePax,
+    totalPax,
+    marineSum,
+    missingMarine: Math.max(0, eligiblePax - marineSum),
+    totalVehicles,
+    minRiders,
+    maxRiders
+  };
+}
+
 function collectNvExcursionSpec() {
   const spec = {};
+  const rawSpec = {};
   let hasAny = false;
-  document.querySelectorAll('.nv-sub-counter').forEach((inp) => {
-    const q = Math.max(0, Number(inp.value || 0));
-    if (q > 0 && inp.dataset.field) {
-      spec[inp.dataset.field] = q;
-      hasAny = true;
+  getNvSubCounterNodes().forEach((inp) => {
+    if (inp.dataset.field) {
+      const rawV = Number(inp.value || 0);
+      rawSpec[inp.dataset.field] = rawV;
+      const q = Math.max(0, Math.floor(rawV));
+      if (q > 0) {
+        spec[inp.dataset.field] = q;
+        hasAny = true;
+      }
     }
   });
   const adl = Math.max(1, Number((document.getElementById('nvAdl') && document.getElementById('nvAdl').value) || 1));
   const ch = Math.max(0, Number((document.getElementById('nvCh') && document.getElementById('nvCh').value) || 0));
   const billPax = adl + ch;
-  document.querySelectorAll('.nv-sub-check').forEach((chk) => {
+  getNvSubCheckNodes().forEach((chk) => {
     if (chk.checked && chk.dataset.field) {
-      spec[chk.dataset.field] = chk.dataset.field === 'private_guide' ? 1 : Math.max(1, billPax);
+      const val = chk.dataset.field === 'private_guide' ? 1 : Math.max(1, billPax);
+      spec[chk.dataset.field] = val;
+      rawSpec[chk.dataset.field] = val;
       hasAny = true;
     }
   });
@@ -9130,10 +9426,51 @@ function collectNvExcursionSpec() {
     const modeSel = document.getElementById('nvAddonMode');
     spec.addon_mode = modeSel ? modeSel.value : 'STANDALONE_SAFARI';
   }
-  return { hasAny, spec };
+  return { hasAny, spec, rawSpec };
+}
+
+function getCurrentNvPaxValidation() {
+  const ar = STATE.lang === 'ar';
+  const adl = Math.max(0, Number((document.getElementById('nvAdl') && document.getElementById('nvAdl').value) || 0));
+  const ch = Math.max(0, Number((document.getElementById('nvCh') && document.getElementById('nvCh').value) || 0));
+  const inf = Math.max(0, Number((document.getElementById('nvInf') && document.getElementById('nvInf').value) || 0));
+  const prodSel = document.getElementById('nvProd');
+  const prodCode = (prodSel && prodSel.value && prodSel.value !== '__ADD_TRIP__') ? prodSel.value : '';
+  const { spec, rawSpec } = collectNvExcursionSpec();
+  const modeSel = document.getElementById('nvAddonMode');
+  const addonMode = spec.addon_mode || (modeSel ? modeSel.value : '');
+
+  const snkEl = document.getElementById('nvSnk');
+  const i1El = document.getElementById('nvInt1');
+  const i2El = document.getElementById('nvInt2');
+  const dvEl = document.getElementById('nvDiv');
+  const rawMarineInputs = {
+    snork_pax: snkEl ? snkEl.value : '',
+    intro1_pax: i1El ? i1El.value : '',
+    intro2_pax: i2El ? i2El.value : '',
+    dives_pax: dvEl ? dvEl.value : ''
+  };
+  const hasExplicitMarine = Object.values(rawMarineInputs).some((v) => String(v).trim() !== '');
+
+  return validateReservationPaxRules({
+    adults: adl,
+    children: ch,
+    infants: inf,
+    productCode: prodCode,
+    safariSpec: spec,
+    rawSafariSpec: rawSpec,
+    addonMode,
+    hasExplicitMarine,
+    snorkPax: snkEl ? Number(snkEl.value || 0) : 0,
+    intro1Pax: i1El ? Number(i1El.value || 0) : 0,
+    intro2Pax: i2El ? Number(i2El.value || 0) : 0,
+    divesPax: dvEl ? Number(dvEl.value || 0) : 0,
+    rawMarineInputs
+  }, ar);
 }
 
 function recalcNvExcursionSubitems() {
+  const ar = STATE.lang === 'ar';
   const adl = Math.max(1, Number((document.getElementById('nvAdl') && document.getElementById('nvAdl').value) || 1));
   const ch = Math.max(0, Number((document.getElementById('nvCh') && document.getElementById('nvCh').value) || 0));
   const billPax = adl + ch;
@@ -9147,7 +9484,7 @@ function recalcNvExcursionSubitems() {
   let subCostEgp = 0;
   const parts = [];
 
-  document.querySelectorAll('.nv-sub-counter').forEach((inp) => {
+  getNvSubCounterNodes().forEach((inp) => {
     const q = Math.max(0, Number(inp.value || 0));
     if (q > 0) {
       subEur += q * Number(inp.dataset.sell || 0);
@@ -9155,7 +9492,7 @@ function recalcNvExcursionSubitems() {
       parts.push(`${q}× ${inp.dataset.label}`);
     }
   });
-  document.querySelectorAll('.nv-sub-check').forEach((chk) => {
+  getNvSubCheckNodes().forEach((chk) => {
     if (chk.checked) {
       const q = chk.dataset.field === 'private_guide' ? 1 : Math.max(1, billPax);
       subEur += q * Number(chk.dataset.sell || 0);
@@ -9188,6 +9525,66 @@ function recalcNvExcursionSubitems() {
     if (rcSel && mode === 'STANDALONE_SAFARI') {
       rcSel.value = 'EXTERNAL_SUPPLIER';
       onNvRestCollectorChange();
+    }
+  }
+
+  const presetBox = document.getElementById('nvSmartQuadPresets');
+  if (presetBox) {
+    presetBox.innerHTML = buildNvQuadPresetButtonsHtml(billPax, ar);
+  }
+
+  const vCheck = getCurrentNvPaxValidation();
+  const marHint = document.getElementById('nvMarinePaxHint');
+  if (marHint) {
+    const hasExplicitMar = ['nvSnk', 'nvInt1', 'nvInt2', 'nvDiv'].some((id) => {
+      const el = document.getElementById(id);
+      return el && String(el.value).trim() !== '';
+    });
+    if (!hasExplicitMar) {
+      marHint.style.display = 'none';
+    } else if (vCheck.marineSum > vCheck.eligiblePax) {
+      marHint.style.display = 'block';
+      marHint.style.color = '#fda4af';
+      marHint.innerHTML = ar
+        ? `❌ الموزع بالأنشطة البحرية: <b>${vCheck.marineSum}</b> / ${vCheck.eligiblePax} (الزيادة ${vCheck.marineSum - vCheck.eligiblePax})`
+        : `❌ Assigned marine PAX: <b>${vCheck.marineSum}</b> / ${vCheck.eligiblePax} (excess ${vCheck.marineSum - vCheck.eligiblePax})`;
+    } else if (vCheck.marineSum > 0 && vCheck.marineSum < vCheck.eligiblePax) {
+      marHint.style.display = 'flex';
+      marHint.style.alignItems = 'center';
+      marHint.style.gap = '8px';
+      marHint.style.flexWrap = 'wrap';
+      marHint.style.color = '#fde68a';
+      marHint.innerHTML = (ar
+        ? `⚠️ موزّع <b>${vCheck.marineSum}</b> من <b>${vCheck.eligiblePax}</b> (متبقي ${vCheck.missingMarine})`
+        : `⚠️ Assigned <b>${vCheck.marineSum}</b> of <b>${vCheck.eligiblePax}</b> active PAX (${vCheck.missingMarine} left)`)
+        + ` <button type="button" class="btn btn-emerald" style="padding:3px 9px;font-size:11px;font-weight:900;" onclick="fillRemainingMarineToSnk()">⚡ ${ar ? `إضافة الـ ${vCheck.missingMarine} إلى Snk` : `Fill ${vCheck.missingMarine} into Snk`}</button>`;
+    } else {
+      marHint.style.display = 'block';
+      marHint.style.color = '#6ee7b7';
+      marHint.innerHTML = ar
+        ? `✅ توزيع الأنشطة البحرية مطابق تماماً لـ <b>${vCheck.eligiblePax}</b> أفراد.`
+        : `✅ Marine activities match all <b>${vCheck.eligiblePax}</b> active PAX.`;
+    }
+  }
+
+  const valBanner = document.getElementById('nvPaxValidationBanner');
+  if (valBanner) {
+    if (!vCheck.ok) {
+      valBanner.style.display = 'block';
+      valBanner.style.background = 'rgba(225,29,72,0.16)';
+      valBanner.style.border = '1px solid rgba(251,113,133,0.65)';
+      valBanner.style.color = '#fecdd3';
+      valBanner.innerHTML = vCheck.errors.map((err) => `<div>${esc(err)}</div>`).join('');
+    } else if (vCheck.totalVehicles > 0 || vCheck.marineSum > 0) {
+      valBanner.style.display = 'block';
+      valBanner.style.background = 'rgba(16,185,129,0.13)';
+      valBanner.style.border = '1px solid rgba(16,185,129,0.45)';
+      valBanner.style.color = '#a7f3d0';
+      valBanner.textContent = ar
+        ? `✅ تقسيم الرحلة والأنشطة مطابق لعدد الأفراد (${vCheck.eligiblePax} أفراد فعليين` + (vCheck.totalPax > vCheck.eligiblePax ? ` + ${vCheck.totalPax - vCheck.eligiblePax} رضيع` : '') + ').'
+        : `✅ Activity & vehicle split matches active PAX (${vCheck.eligiblePax} Adl+CH` + (vCheck.totalPax > vCheck.eligiblePax ? ` + ${vCheck.totalPax - vCheck.eligiblePax} Inf` : '') + ').';
+    } else {
+      valBanner.style.display = 'none';
     }
   }
 
@@ -9299,16 +9696,19 @@ function quickPickTopTrip(code, catKey, defSnk, defI1, defI2, defDiv) {
       }
     }
     const adlN = Math.max(1, Number((document.getElementById('nvAdl') && document.getElementById('nvAdl').value) || 2));
+    const chN = Math.max(0, Number((document.getElementById('nvCh') && document.getElementById('nvCh').value) || 0));
+    const activePax = adlN + chN;
     const snkEl = document.getElementById('nvSnk');
     const i1El = document.getElementById('nvInt1');
     const i2El = document.getElementById('nvInt2');
     const dvEl = document.getElementById('nvDiv');
     if (snkEl && i1El && i2El && dvEl) {
-      snkEl.value = defSnk > 0 ? String(adlN) : '';
-      i1El.value = defI1 > 0 ? String(adlN) : '';
-      i2El.value = defI2 > 0 ? String(adlN) : '';
-      dvEl.value = defDiv > 0 ? String(adlN) : '';
+      snkEl.value = defSnk > 0 ? String(activePax) : '';
+      i1El.value = defI1 > 0 ? String(activePax) : '';
+      i2El.value = defI2 > 0 ? String(activePax) : '';
+      dvEl.value = defDiv > 0 ? String(activePax) : '';
     }
+    recalcNvExcursionSubitems();
     const guestEl = document.getElementById('nvGuest');
     if (guestEl && !guestEl.value.trim()) guestEl.focus();
   };
@@ -9329,6 +9729,17 @@ function toggleResGroupCollapse(grpKey) {
 
 async function submitNewVoucher(e) {
   e.preventDefault();
+  const vCheck = getCurrentNvPaxValidation();
+  if (!vCheck.ok) {
+    recalcNvExcursionSubitems();
+    const valBanner = document.getElementById('nvPaxValidationBanner');
+    if (valBanner && typeof valBanner.scrollIntoView === 'function') {
+      valBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    showToast('❌ ' + vCheck.error);
+    alert(vCheck.error);
+    return;
+  }
   const tripDt = document.getElementById('nvDate').value;
   STATE.nvStickyDate = tripDt;
   const sellerSel = document.getElementById('nvSellerUser');
@@ -12194,13 +12605,27 @@ function recalcFastBookSummaryBox() {
   const priceLine = dCalc.discInCurr > 0
     ? ` = <s style="opacity:0.65;">${u.sym}${fmt(dCalc.listTotal, 1)}</s> <b class="pos">${u.sym}${fmt(dCalc.netTotal, 1)} ${esc(cur)}</b> <span style="color:#fcd34d;font-weight:800;">(${esc(dCalc.badge)} Special Offer!)</span>`
     : ` = <b>${u.sym}${fmt(dCalc.netTotal, 1)} ${esc(cur)}</b>`;
+  const fbkProdCode = (document.getElementById('fbkProdCode') && document.getElementById('fbkProdCode').value) || String((CURRENT_FBK_ITEM && (CURRENT_FBK_ITEM.code || CURRENT_FBK_ITEM.id)) || '');
+  const fbkVal = validateReservationPaxRules({
+    adults: adl,
+    children: ch,
+    infants: inf,
+    productCode: fbkProdCode,
+    safariSpec: activeSaf || {},
+    addonMode: activeSaf ? 'STANDALONE_SAFARI' : '',
+    hasExplicitMarine: false
+  }, STATE.lang === 'ar' || STATE.pitchLang === 'ar');
+  const fbkWarnLine = !fbkVal.ok
+    ? `<div style="margin-top:6px;padding:7px 9px;border-radius:8px;background:rgba(225,29,72,0.18);border:1px solid rgba(251,113,133,0.6);color:#fecdd3;font-size:11.5px;font-weight:800;">${fbkVal.errors.map((err) => `<div>${esc(err)}</div>`).join('')}</div>`
+    : '';
   document.getElementById('fbkGuestSummary').innerHTML =
     safLine
     + `🌊 <b>Trip Summary:</b> ${adl} Adult` + (!activeSaf ? ` (${u.sym}${fmt(u.adult, 0)})` : '')
     + (ch > 0 ? ` + ${ch} Child` + (!activeSaf ? ` (${u.sym}${fmt(u.child, 0)})` : '') : '')
     + ` + ${inf} Infant (<span class="pos">FREE &lt;3 yrs</span>)`
     + `${priceLine}<br>`
-    + `✅ Deposit Paid Now: <b class="pos">${fmt(dep, 1)} ${esc(cur)}</b> • Remaining at Pickup Time: <b style="color:${rest > 0 ? '#fcd34d' : '#34d399'};">${fmt(rest, 1)} ${esc(restCur)}</b>`;
+    + `✅ Deposit Paid Now: <b class="pos">${fmt(dep, 1)} ${esc(cur)}</b> • Remaining at Pickup Time: <b style="color:${rest > 0 ? '#fcd34d' : '#34d399'};">${fmt(rest, 1)} ${esc(restCur)}</b>`
+    + fbkWarnLine;
 }
 
 async function submitFastBookForm(e) {
@@ -12209,6 +12634,25 @@ async function submitFastBookForm(e) {
   btn.disabled = true;
   btn.textContent = '⏳ Issuing Boarding Pass...';
   try {
+    const fbkAdl = Math.max(1, Number(document.getElementById('fbkAdl').value || 1));
+    const fbkCh = Math.max(0, Number(document.getElementById('fbkCh').value || 0));
+    const fbkInf = Math.max(0, Number(document.getElementById('fbkInf').value || 0));
+    const fbkProd = document.getElementById('fbkProdCode').value;
+    const activeSafPre = isSafariPitchItem(CURRENT_FBK_ITEM) ? getActiveSafariSpecFromState() : null;
+    const fbkCheck = validateReservationPaxRules({
+      adults: fbkAdl,
+      children: fbkCh,
+      infants: fbkInf,
+      productCode: fbkProd,
+      safariSpec: activeSafPre || {},
+      addonMode: activeSafPre ? 'STANDALONE_SAFARI' : '',
+      hasExplicitMarine: false
+    }, STATE.lang === 'ar' || STATE.pitchLang === 'ar');
+    if (!fbkCheck.ok) {
+      recalcFastBookSummaryBox();
+      alert(fbkCheck.error);
+      return;
+    }
     const dCalc = getFastBookComputedDiscount();
     const cur = document.getElementById('fbkDepCur').value || 'EUR';
     const guestName = document.getElementById('fbkGuest').value.trim();

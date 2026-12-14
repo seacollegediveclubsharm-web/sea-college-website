@@ -4562,7 +4562,7 @@ if ($method === 'POST') {
         if ($pickup === '') {
             $pickup = '08:00';
         }
-        $prodCode = clean_line($rawIn['product_code'] ?? 'dsd-2-boat', 64);
+        $prodCode = clean_line($rawIn['product_code'] ?? ($rawIn['trip_code'] ?? 'dsd-2-boat'), 64);
         $notes    = clean_line($rawIn['notes'] ?? '', 250);
 
         $adults   = max(1, min(60, (int) ($rawIn['adults'] ?? 2)));
@@ -4622,11 +4622,49 @@ if ($method === 'POST') {
             $decodedSaf = json_decode($rawSafariSpec, true);
             $rawSafariSpec = is_array($decodedSaf) ? $decodedSaf : null;
         }
+        $addonMode  = is_array($rawSafariSpec) ? strtoupper(trim((string) ($rawSafariSpec['addon_mode'] ?? ($rawIn['addon_mode'] ?? '')))) : strtoupper(trim((string) ($rawIn['addon_mode'] ?? '')));
+        $isAddToBaseTrip = ($addonMode === 'ADD_TO_BASE_TRIP');
+
+        $hasExplicitAct = (array_key_exists('snork_pax', $rawIn) && $rawIn['snork_pax'] !== '' && $rawIn['snork_pax'] !== null)
+            || (array_key_exists('intro1_pax', $rawIn) && $rawIn['intro1_pax'] !== '' && $rawIn['intro1_pax'] !== null)
+            || (array_key_exists('intro2_pax', $rawIn) && $rawIn['intro2_pax'] !== '' && $rawIn['intro2_pax'] !== null)
+            || (array_key_exists('dives_pax', $rawIn) && $rawIn['dives_pax'] !== '' && $rawIn['dives_pax'] !== null);
+        $expSnkVal  = max(0, min(99, (int) ($rawIn['snork_pax'] ?? 0)));
+        $expInt1Val = max(0, min(99, (int) ($rawIn['intro1_pax'] ?? 0)));
+        $expInt2Val = max(0, min(99, (int) ($rawIn['intro2_pax'] ?? 0)));
+        $expDivVal  = max(0, min(99, (int) ($rawIn['dives_pax'] ?? 0)));
+
+        $paxValidation = sc_erp_validate_reservation_pax_and_activities($pdo, [
+            'adults'              => $adults,
+            'children'            => $children,
+            'infants'             => $infants,
+            'product_code'        => $prodCode,
+            'master_trip'         => $masterTrip ?: null,
+            'cost_item_direct'    => $costItemDirect ?: null,
+            'raw_in'              => $rawIn,
+            'safari_spec'         => is_array($rawSafariSpec) ? $rawSafariSpec : [],
+            'addon_mode'          => $addonMode,
+            'has_explicit_marine' => $hasExplicitAct,
+            'snork_pax'           => $expSnkVal,
+            'intro1_pax'          => $expInt1Val,
+            'intro2_pax'          => $expInt2Val,
+            'dives_pax'           => $expDivVal,
+        ]);
+        if (empty($paxValidation['ok'])) {
+            http_response_code(422);
+            echo json_encode([
+                'ok'                => false,
+                'error'             => $paxValidation['error'],
+                'validation_errors' => $paxValidation['errors'],
+                'eligible_pax'      => $paxValidation['eligible_pax'],
+                'total_pax'         => $paxValidation['total_pax'],
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+            exit;
+        }
+
         $safariCalc = is_array($rawSafariSpec)
             ? sc_erp_compute_safari_breakdown_financials($pdo, $rawSafariSpec, $adults, $children, $infants, $fx)
             : ['has_items' => false];
-        $addonMode  = is_array($rawSafariSpec) ? strtoupper(trim((string) ($rawSafariSpec['addon_mode'] ?? ($rawIn['addon_mode'] ?? '')))) : '';
-        $isAddToBaseTrip = ($addonMode === 'ADD_TO_BASE_TRIP');
 
         $baseTripName = $masterTrip
             ? (string) $masterTrip['unified_name_en']
@@ -4940,12 +4978,10 @@ if ($method === 'POST') {
         ]);
 
         $inferredSheet = sc_erp_infer_sheet_activity_and_section($prodCode, $tripName, $hotel, $branch, $sellerType, $adults, $children);
-        $hasExplicitAct = array_key_exists('snork_pax', $rawIn) || array_key_exists('intro1_pax', $rawIn)
-            || array_key_exists('intro2_pax', $rawIn) || array_key_exists('dives_pax', $rawIn);
-        $snkPaxVal  = $hasExplicitAct ? max(0, min(99, (int) ($rawIn['snork_pax'] ?? 0))) : $inferredSheet['snork_pax'];
-        $int1PaxVal = $hasExplicitAct ? max(0, min(99, (int) ($rawIn['intro1_pax'] ?? 0))) : $inferredSheet['intro1_pax'];
-        $int2PaxVal = $hasExplicitAct ? max(0, min(99, (int) ($rawIn['intro2_pax'] ?? 0))) : $inferredSheet['intro2_pax'];
-        $divPaxVal  = $hasExplicitAct ? max(0, min(99, (int) ($rawIn['dives_pax'] ?? 0))) : $inferredSheet['dives_pax'];
+        $snkPaxVal  = $hasExplicitAct ? $expSnkVal : $inferredSheet['snork_pax'];
+        $int1PaxVal = $hasExplicitAct ? $expInt1Val : $inferredSheet['intro1_pax'];
+        $int2PaxVal = $hasExplicitAct ? $expInt2Val : $inferredSheet['intro2_pax'];
+        $divPaxVal  = $hasExplicitAct ? $expDivVal : $inferredSheet['dives_pax'];
 
         $secBannerVal = trim((string) ($rawIn['section_banner'] ?? '')) !== ''
             ? clean_line($rawIn['section_banner'], 60)
@@ -5494,6 +5530,68 @@ if ($method === 'POST') {
 
         // Lookup unified trip & unit prices (respecting explicit adult_price_eur / child_price_eur or stored voucher prices!)
         $tripMeta = sc_erp_lookup_unified_trip($pdo, (string) (($v['unified_trip_code'] ?? '') !== '' ? $v['unified_trip_code'] : $v['trip_name']));
+        $modProdCode = (string) (($v['unified_trip_code'] ?? '') !== '' ? $v['unified_trip_code'] : ($tripMeta['trip_code'] ?? ''));
+        $modRawSaf = $rawIn['safari_spec'] ?? ($rawIn['excursion_items'] ?? null);
+        if (is_string($modRawSaf) && trim($modRawSaf) !== '') {
+            $decModSaf = json_decode($modRawSaf, true);
+            $modRawSaf = is_array($decModSaf) ? $decModSaf : null;
+        }
+        $modHasExpMar = (array_key_exists('snork_pax', $rawIn) && $rawIn['snork_pax'] !== '' && $rawIn['snork_pax'] !== null)
+            || (array_key_exists('intro1_pax', $rawIn) && $rawIn['intro1_pax'] !== '' && $rawIn['intro1_pax'] !== null)
+            || (array_key_exists('intro2_pax', $rawIn) && $rawIn['intro2_pax'] !== '' && $rawIn['intro2_pax'] !== null)
+            || (array_key_exists('dives_pax', $rawIn) && $rawIn['dives_pax'] !== '' && $rawIn['dives_pax'] !== null);
+        $modSnkVal  = $modHasExpMar ? max(0, min(99, (int) ($rawIn['snork_pax'] ?? 0))) : max(0, (int) ($v['snork_pax'] ?? 0));
+        $modInt1Val = $modHasExpMar ? max(0, min(99, (int) ($rawIn['intro1_pax'] ?? 0))) : max(0, (int) ($v['intro1_pax'] ?? 0));
+        $modInt2Val = $modHasExpMar ? max(0, min(99, (int) ($rawIn['intro2_pax'] ?? 0))) : max(0, (int) ($v['intro2_pax'] ?? 0));
+        $modDivVal  = $modHasExpMar ? max(0, min(99, (int) ($rawIn['dives_pax'] ?? 0))) : max(0, (int) ($v['dives_pax'] ?? 0));
+
+        $newEligibleMod = $newAdl + $newChd;
+        if ($modHasExpMar || is_array($modRawSaf) || $newPax > ($prevAdl + $prevChd + $prevInf)) {
+            $modPaxCheck = sc_erp_validate_reservation_pax_and_activities($pdo, [
+                'adults'              => $newAdl,
+                'children'            => $newChd,
+                'infants'             => $newInf,
+                'product_code'        => $modProdCode,
+                'master_trip'         => $tripMeta ?: null,
+                'raw_in'              => $rawIn,
+                'safari_spec'         => is_array($modRawSaf) ? $modRawSaf : [],
+                'addon_mode'          => is_array($modRawSaf) ? strtoupper(trim((string) ($modRawSaf['addon_mode'] ?? ''))) : '',
+                'has_explicit_marine' => $modHasExpMar,
+                'snork_pax'           => $modSnkVal,
+                'intro1_pax'          => $modInt1Val,
+                'intro2_pax'          => $modInt2Val,
+                'dives_pax'           => $modDivVal,
+            ]);
+            if (empty($modPaxCheck['ok'])) {
+                http_response_code(422);
+                echo json_encode([
+                    'ok'                => false,
+                    'error'             => $modPaxCheck['error'],
+                    'validation_errors' => $modPaxCheck['errors'],
+                    'eligible_pax'      => $modPaxCheck['eligible_pax'],
+                    'total_pax'         => $modPaxCheck['total_pax'],
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+                exit;
+            }
+        } elseif (($modSnkVal + $modInt1Val + $modInt2Val + $modDivVal) > $newEligibleMod && $newEligibleMod > 0) {
+            $oldSum = $modSnkVal + $modInt1Val + $modInt2Val + $modDivVal;
+            $scaled = [
+                (int) floor($modSnkVal * $newEligibleMod / $oldSum),
+                (int) floor($modInt1Val * $newEligibleMod / $oldSum),
+                (int) floor($modInt2Val * $newEligibleMod / $oldSum),
+                (int) floor($modDivVal * $newEligibleMod / $oldSum),
+            ];
+            $rem = $newEligibleMod - array_sum($scaled);
+            $origArr = [$modSnkVal, $modInt1Val, $modInt2Val, $modDivVal];
+            for ($k = 0; $k < 4 && $rem > 0; $k++) {
+                if ($origArr[$k] > 0) {
+                    $scaled[$k]++;
+                    $rem--;
+                }
+            }
+            [$modSnkVal, $modInt1Val, $modInt2Val, $modDivVal] = $scaled;
+        }
+
         $adlEur = ((float) ($rawIn['adult_price_eur'] ?? 0)) > 0
             ? (float) $rawIn['adult_price_eur']
             : (((float) ($v['adult_unit_eur'] ?? 0)) > 0 ? (float) $v['adult_unit_eur'] : ($tripMeta ? (float) $tripMeta['adult_sell_eur'] : 30.0));
@@ -5642,6 +5740,7 @@ if ($method === 'POST') {
         $pdo->prepare(
             'UPDATE reservations_fact
              SET adults = ?, children = ?, infants = ?, total_pax = ?, cancelled_pax = ?,
+                 snork_pax = ?, intro1_pax = ?, intro2_pax = ?, dives_pax = ?,
                  adult_unit_eur = ?, child_unit_eur = ?,
                  list_total_egp = ?, discount_type = ?, discount_value = ?, discount_currency = ?, discount_egp = ?,
                  rest_egp = 0, rest_usd = 0, rest_eur = ?, rest_gbp = 0, rest_egp_equiv = ?,
@@ -5653,6 +5752,7 @@ if ($method === 'POST') {
              WHERE id = ?'
         )->execute([
             $newAdl, $newChd, $newInf, $newPax, $newCancelledPax,
+            $modSnkVal, $modInt1Val, $modInt2Val, $modDivVal,
             $adlEur, $chdEur,
             $newListTotalEgp, $vDiscType, $vDiscVal, $vDiscCurr, $newDiscEgp,
             $newRestEur, $newRestEquiv,
@@ -6464,12 +6564,32 @@ if ($method === 'POST') {
 
         $fx        = sc_erp_fx_rates($pdo);
         $tripMeta  = sc_erp_lookup_unified_trip($pdo, $tripCode);
+        $resCode   = $tripMeta ? (string) $tripMeta['trip_code'] : $tripCode;
+        $gPaxCheck = sc_erp_validate_reservation_pax_and_activities($pdo, [
+            'adults'              => $adults,
+            'children'            => $children,
+            'infants'             => $infants,
+            'product_code'        => $resCode,
+            'master_trip'         => $tripMeta ?: null,
+            'raw_in'              => $rawIn,
+            'safari_spec'         => is_array($rawIn['safari_spec'] ?? null) ? $rawIn['safari_spec'] : [],
+            'addon_mode'          => '',
+            'has_explicit_marine' => false,
+        ]);
+        if (empty($gPaxCheck['ok'])) {
+            http_response_code(422);
+            echo json_encode([
+                'ok'                => false,
+                'error'             => $gPaxCheck['error'],
+                'validation_errors' => $gPaxCheck['errors'],
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+            exit;
+        }
         $fin       = sc_erp_compute_trip_financials($tripMeta, $adults, $children, $infants, $fx);
 
         $voNo      = 'VIP-' . random_int(10000, 99999);
         $qrTok     = 'QR-' . strtoupper(bin2hex(random_bytes(6)));
         $tripName  = $tripMeta ? (string) $tripMeta['unified_name_en'] : $tripCode;
-        $resCode   = $tripMeta ? (string) $tripMeta['trip_code'] : $tripCode;
         $grossEgp  = (float) $fin['gross_total_egp'];
         $totalEur  = (float) $fin['catalog_total_eur'];
         $supCost   = (float) $fin['supplier_cost_egp'];
