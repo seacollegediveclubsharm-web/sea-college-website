@@ -8413,7 +8413,7 @@ function renderNewVoucherForm(ar) {
   const catFilter = STATE.nvCategoryFilter || 'ALL';
   const classifyNvCat = (c) => {
     const blob = (String(c.code || '') + ' ' + String(c.name_en || '') + ' ' + String(c.category_group || '')).toUpperCase();
-    if (/SAFARI|QUAD|BUGGY|MOTO|CAMEL|BEDOUIN|HORSE|STAR/.test(blob)) return 'SAFARI_DESERT';
+    if (!blob.includes('BUNDLE-STARS') && /\b(SAFARI|QUAD|BUGGY|MOTO|CAMEL|BEDOUIN|HORSE)\b|STAR[\s_-]*GAZ/.test(blob)) return 'SAFARI_DESERT';
     if (/WHITE|RAS.?MO.*BOAT|ISLAND/.test(blob) && !/TIRAN|BUS/.test(blob)) return 'WHITE_ISLAND_RAS_MO';
     if (/TIRAN/.test(blob)) return 'TIRAN_BOAT';
     if (/SPEED|ZODIAC|PARASAIL|SUBMARIN|SEASCOPE|GLASS|DOLPHIN|DINNER/.test(blob)) return 'WATERSPORTS_SPEED';
@@ -8470,6 +8470,12 @@ function renderNewVoucherForm(ar) {
   const checkSubs = subitems.filter((s) => s.control !== 'counter');
   const defaultDateVal = STATE.nvStickyDate || STATE.resDate || '<?= gmdate('Y-m-d') ?>';
   const stickySellerVal = STATE.nvStickySeller || (sellersDir[0] ? sellersDir[0].username : 'CENTER');
+  const initialTrip = seaTrips[0] || extTrips[0] || filteredTrips[0] || null;
+  const initialIsSafari = isNvTripSafariFamily(initialTrip);
+  const initialShowMarine = shouldShowNvMarineBreakdown(initialTrip ? initialTrip.code : '', initialIsSafari);
+  const initialSupCode = (initialTrip && initialTrip.supplier_code) || 'SEA_COLLEGE';
+  const initialExecVal = pickBestDefaultExecutorForTrip(initialTrip, initialSupCode);
+  STATE.nvForceShowSafariAddons = false;
 
   const nvCatTabs = [
     ['ALL', '🧭', ar ? 'كل الأنشطة' : 'All Trips'],
@@ -8624,7 +8630,7 @@ function renderNewVoucherForm(ar) {
             </div>
             <div style="display:grid;grid-template-columns:1.5fr auto;gap:5px;align-items:center;">
               <select id="qaTripSup" onchange="const ns=document.getElementById('qaNewSupSubBox');if(ns)ns.style.display=(this.value==='NEW_SUPPLIER'?'grid':'none');">
-                ${suppliers.map((s) => `<option value="${esc(s.supplier_code)}">🏭 ${esc(ar ? (s.name_ar || s.name_en) : s.name_en)}</option>`).join('')}
+                ${suppliers.filter((s) => !['AP_SUPERMARKET', 'AP_HOTEL_RENT', 'AP_HIACE_RENT', 'AP_EL_ARAYSHI', 'AP_S_C_H_S'].includes(String(s.supplier_code || '').toUpperCase())).map((s) => `<option value="${esc(s.supplier_code)}">🏭 ${esc(ar ? (s.name_ar || s.name_en) : s.name_en)}</option>`).join('')}
                 ${canSeeCost ? `<option value="NEW_SUPPLIER">➕ ${ar ? 'إنشاء مورد خارجي جديد...' : 'Create New External Supplier...'}</option>` : ''}
               </select>
               <button type="button" class="btn btn-amber" style="padding:6px 11px;font-size:11px;font-weight:900;" onclick="quickAddTripWithSupplierInline()">💾 ${ar ? 'حفظ الرحلة' : 'Save Trip'}</button>
@@ -8670,18 +8676,7 @@ function renderNewVoucherForm(ar) {
             </div>
           </div>
           <select id="nvExecutor" onchange="if(this.value==='__ADD_EXEC__'){document.getElementById('nvAddExecBox').style.display='block';}">
-            <option value="">🔄 ${ar ? 'يوزع لاحقاً بالتشغيل أو تلقائياً' : 'Assign Later by Operations / Auto'}</option>
-            ${fleetExecs.length ? `
-              <optgroup label="⛵ ${ar ? 'مراكب ويخوت ولنشات سي كوليدج والشركاء' : 'Yachts, Speedboats & Diving Centers'}">
-                ${fleetExecs.map((ex) => `<option value="${esc(ex.display_name)}" data-sup="${esc(ex.linked_supplier_code || '')}" data-ext="0">${esc(ex.display_name)}${Number(ex.total_pax || 0) > 0 ? ` (${fmt(ex.total_pax)} PAX)` : ''}</option>`).join('')}
-              </optgroup>
-            ` : ''}
-            ${extExecs.length ? `
-              <optgroup label="🏭 ${ar ? 'جهات تنفيذ السفاري والرحلات الخارجية' : 'External Excursion Executors'}">
-                ${extExecs.map((ex) => `<option value="${esc(ex.display_name)}" data-sup="${esc(ex.linked_supplier_code || '')}" data-ext="1">🏭 ${esc(ex.display_name)}</option>`).join('')}
-              </optgroup>
-            ` : ''}
-            <option value="__ADD_EXEC__">➕ ${ar ? 'إضافة مركب أو جهة تنفيذ جديدة...' : 'Add Other Boat / Executor...'}</option>
+            ${buildNvExecutorOptionsHtml(initialTrip, initialSupCode, initialExecVal, ar)}
           </select>
           <div id="nvAddExecBox" style="display:none;margin-top:6px;padding:8px;border-radius:9px;background:rgba(0,210,255,0.08);border:1px solid rgba(0,210,255,0.35);">
             <div style="font-size:11px;font-weight:800;color:#7dd3fc;margin-bottom:5px;">🛥️ ${ar ? 'إضافة مركب أو جهة تنفيذ جديدة' : 'Add New Boat or External Executor'}</div>
@@ -8698,8 +8693,34 @@ function renderNewVoucherForm(ar) {
           </div>
         </div>
 
-        <!-- Sea / Diving Sheet Activity Breakdown -->
-        <div style="grid-column:1/-1;padding:9px 11px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.28);">
+        <!-- Connected Trip Supplier (Filtered strictly for Selected Trip) -->
+        <div style="grid-column:1/-1;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,0.07);border:1px solid rgba(56,189,248,0.28);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+            <label style="margin:0;color:#7dd3fc;font-weight:900;">🏭 ${ar ? 'المورد / الجهة المرتبطة بهذه الرحلة فقط • Trip Supplier' : 'Connected Trip Supplier (Filtered for Selected Trip)'}</label>
+            <button type="button" class="btn" style="padding:2px 8px;font-size:10.5px;color:#7dd3fc;" onclick="toggleNvInlineBox('nvLinkSupBox')">🔗 ${ar ? 'ربط مورد آخر بالرحلة' : 'Link Supplier'}</button>
+          </div>
+          <select id="nvSupplier" onchange="onNvSupplierChange(this)">
+            ${buildNvSupplierOptionsHtml(initialTrip, initialSupCode, ar)}
+          </select>
+          <div id="nvLinkSupBox" style="display:none;margin-top:6px;padding:8px;border-radius:9px;background:rgba(4,16,30,0.75);border:1px solid rgba(56,189,248,0.38);">
+            <div style="display:grid;grid-template-columns:1.5fr auto;gap:5px;align-items:center;">
+              <select id="qaLinkSupSelect" onchange="const ns=document.getElementById('qaLinkNewSupBox');if(ns)ns.style.display=(this.value==='NEW_SUPPLIER'?'grid':'none');">
+                ${suppliers.filter((s) => !NV_NON_TRIP_SUPPLIERS.includes(String(s.supplier_code || '').toUpperCase())).map((s) => `<option value="${esc(s.supplier_code)}">🏭 ${esc(ar ? (s.name_ar || s.name_en) : s.name_en)}</option>`).join('')}
+                ${canSeeCost ? `<option value="NEW_SUPPLIER">➕ ${ar ? 'إنشاء مورد خارجي جديد...' : 'Create New External Supplier...'}</option>` : ''}
+              </select>
+              <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:11px;font-weight:900;" onclick="linkSupplierToCurrentTripInline()">🔗 ${ar ? 'ربط بالرحلة' : 'Link to Trip'}</button>
+            </div>
+            ${canSeeCost ? `
+              <div id="qaLinkNewSupBox" style="display:none;grid-template-columns:1.2fr 1fr;gap:5px;margin-top:5px;">
+                <input type="text" id="qaLinkNewSupName" placeholder="${ar ? 'اسم المورد الجديد' : 'New External Supplier Name'}">
+                <input type="text" id="qaLinkNewSupPhone" placeholder="${ar ? 'تليفون / واتساب المورد' : 'Supplier Phone'}">
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- Sea / Diving Sheet Activity Breakdown (Visible only on Marine / Diving trips) -->
+        <div id="nvMarineBreakdownCard" style="display:${initialShowMarine ? 'block' : 'none'};grid-column:1/-1;padding:9px 11px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.28);">
           <label style="color:#6ee7b7;margin-bottom:6px;">🤿 ${ar ? 'توزيع الأنشطة البحرية بالشيت (Snk / 1 Intro / 2 Intro / Diver) — اتركها فارغة للتحديد التلقائي' : 'Marine Sheet Activity Breakdown (Snk / 1 Intro / 2 Intro / Diver)'}</label>
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
             <input type="number" id="nvSnk" min="0" placeholder="Snk (${ar ? 'سنوركل' : 'Snorkel'})" oninput="recalcNvExcursionSubitems()">
@@ -8710,14 +8731,23 @@ function renderNewVoucherForm(ar) {
           <div id="nvMarinePaxHint" style="display:none;margin-top:6px;font-size:11.5px;"></div>
         </div>
 
-        <!-- Safari, Quad Bike & External Excursion Sub-Items Breakdown -->
-        <div id="nvExcursionSubitemsCard" style="grid-column:1/-1;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.34);">
+        <!-- Optional 1-line Toggle Pill when Non-Safari Trip is selected -->
+        <div id="nvOptionalAddonsToggleWrap" style="display:${initialIsSafari ? 'none' : 'flex'};grid-column:1/-1;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:9px;background:rgba(245,158,11,0.05);border:1px dashed rgba(245,158,11,0.32);">
+          <span style="font-size:11.5px;color:#cbd5e1;">🏜️ ${ar ? 'تفاصيل السفاري (سنجل/دبل كواد • باجي • جمل) تظهر تلقائياً عند اختيار رحلة سفاري.' : 'Safari & Quad options open automatically when a Safari trip is selected.'}</span>
+          <button type="button" class="btn" style="padding:4px 9px;font-size:11px;font-weight:800;color:#fde68a;border-color:rgba(245,158,11,0.45);" onclick="toggleOptionalNvSafariCard(true)">➕ ${ar ? 'إضافة إضافات سفاري/مخصصة اختيارياً' : 'Add Safari / Custom Add-On'}</button>
+        </div>
+
+        <!-- Safari, Quad Bike & External Excursion Sub-Items Breakdown (Auto-shown ONLY for Safari trips) -->
+        <div id="nvExcursionSubitemsCard" style="display:${initialIsSafari ? 'block' : 'none'};grid-column:1/-1;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.34);">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
             <label style="color:#fde68a;margin:0;font-weight:900;">🏜️🏍️ ${ar ? 'تفاصيل السفاري والرحلات الخارجية (موتوسيكل سنجل/دبل + علامة ☑ جمل • خيل • عشاء بدوي • نجوم)' : 'Safari & Excursion Sub-Items (Single/Double Quad + Camel • Horse • Bedouin Dinner • Stargazing)'}</label>
-            <select id="nvAddonMode" style="width:auto;font-size:11px;padding:4px 8px;" onchange="recalcNvExcursionSubitems()">
-              <option value="STANDALONE_SAFARI">${ar ? '🏜️ باقة سفاري متكاملة' : '🏜️ Standalone Safari Package'}</option>
-              <option value="ADD_TO_BASE_TRIP">${ar ? '➕ إضافات فوق الرحلة المختارة أعلاه' : '➕ Add-Ons on Top of Base Trip'}</option>
-            </select>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <select id="nvAddonMode" style="width:auto;font-size:11px;padding:4px 8px;" onchange="recalcNvExcursionSubitems()">
+                <option value="STANDALONE_SAFARI">${ar ? '🏜️ باقة سفاري متكاملة' : '🏜️ Standalone Safari Package'}</option>
+                <option value="ADD_TO_BASE_TRIP">${ar ? '➕ إضافات فوق الرحلة المختارة أعلاه' : '➕ Add-Ons on Top of Base Trip'}</option>
+              </select>
+              <button type="button" id="nvHideSafariCardBtn" class="btn" style="display:none;padding:3px 8px;font-size:10.5px;color:#fda4af;" onclick="toggleOptionalNvSafariCard(false)">✕ ${ar ? 'إخفاء' : 'Hide Add-Ons'}</button>
+            </div>
           </div>
           <div id="nvSmartQuadPresets" style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">${buildNvQuadPresetButtonsHtml(2, ar)}</div>
 
@@ -8964,6 +8994,314 @@ async function quickAddHotelInline() {
   showToast(`🏨 Added "${res.hotel.name_en}" (${res.hotel.pickup_window})!`);
 }
 
+const NV_NON_TRIP_SUPPLIERS = ['AP_SUPERMARKET', 'AP_HOTEL_RENT', 'AP_HIACE_RENT', 'AP_EL_ARAYSHI', 'AP_S_C_H_S'];
+
+function findNvTripObjByCode(code) {
+  const ws = STATE.ws || {};
+  const list = (ws.unified_trips_catalog && ws.unified_trips_catalog.length) ? ws.unified_trips_catalog : (ws.catalog || []);
+  const lc = String(code || '').trim().toLowerCase();
+  if (!lc) return null;
+  return list.find((t) => String(t.code || '').trim().toLowerCase() === lc) || null;
+}
+
+function isNvTripSafariFamily(tripObjOrCode) {
+  if (!tripObjOrCode) return false;
+  if (typeof tripObjOrCode === 'object') {
+    const lc = String(tripObjOrCode.code || '').trim().toLowerCase();
+    if (lc.includes('bundle-stars')) return false;
+    if (typeof tripObjOrCode.is_safari_family === 'boolean') return tripObjOrCode.is_safari_family;
+    const blob = `${tripObjOrCode.code || ''} ${tripObjOrCode.name_en || ''}`.toLowerCase();
+    return /\b(safari|quad|buggy|moto|camel|bedouin|horse)\b|star[\s_-]*gaz/.test(blob);
+  }
+  const s = String(tripObjOrCode || '').trim().toLowerCase();
+  if (!s || s.includes('bundle-stars')) return false;
+  return /\b(safari|quad|buggy|moto|camel|bedouin|horse)\b|star[\s_-]*gaz/.test(s);
+}
+
+function shouldShowNvMarineBreakdown(tripCode, isSafari) {
+  if (isSafari) return false;
+  const codeLow = String(tripCode || '').trim().toLowerCase();
+  if (!codeLow) return true;
+  if (['exc-dahab-canyon-bluehole', 'exc-ras-mohammed-bus', 'snork-ras-land'].includes(codeLow)) {
+    return true;
+  }
+  return !/^(exc-safari-|ops-safari-|exc-horse-|saf-|exc-cairo-|cai-|exc-luxor-|ext-luxor-|lux-|petra-|exc-mount-moses-|sinai-st-catherine|exc-dolphin-show|dolphin-show-pax)/i.test(codeLow);
+}
+
+function getRelatedSuppliersForNvTrip(tripObj) {
+  const ws = STATE.ws || {};
+  const allSups = (ws.suppliers_list || []).filter((s) => s && !NV_NON_TRIP_SUPPLIERS.includes(String(s.supplier_code || '').toUpperCase()));
+  const supMap = {};
+  allSups.forEach((s) => { supMap[String(s.supplier_code || '').toUpperCase()] = s; });
+
+  let codes = Array.isArray(tripObj && tripObj.related_supplier_codes) ? tripObj.related_supplier_codes.slice() : [];
+  if (tripObj && tripObj.supplier_code) {
+    const prim = String(tripObj.supplier_code).toUpperCase();
+    if (!codes.some((c) => String(c).toUpperCase() === prim)) {
+      codes.unshift(prim);
+    }
+  }
+  if (codes.length === 0) {
+    const up = String((tripObj && (tripObj.code + ' ' + (tripObj.name_en || ''))) || '').toUpperCase();
+    if (up.includes('HORSE') && !/QUAD|BUGGY/.test(up)) codes = ['AP_HORSE', 'AP_BAKAR'];
+    else if (isNvTripSafariFamily(tripObj)) codes = ['AP_BAKAR', 'AP_SHARMINA', 'AP_HORSE'];
+    else if (up.includes('DOLPHIN')) codes = ['AP_DOLPHIN'];
+    else if (up.includes('SUBMARINE') || up.includes('SEASCOPE')) codes = ['AP_SUBMARINE'];
+    else if (up.includes('DINNER') && !up.includes('BEDOUIN')) codes = ['AP_DINNER', 'AP_DINNER_CRUISE'];
+    else if (/PARASAIL|BANANA|TUBE|SOFA|GLASS/.test(up)) codes = ['AP_SHARMINA'];
+    else if (/\b(SPEED|ZODIAC|YOUANA)\b/.test(up)) codes = ['SEA_COLLEGE', 'AP_SHARMINA'];
+    else if (up.includes('LUXOR') || up.includes('PETRA') || (up.includes('CAIRO') && /PLANE|FLIGHT/.test(up))) {
+      codes = up.includes('LUXOR') ? ['AP_LUXOR_TOURS', 'AP_ONE_TOUR', 'AP_A_SAAD'] : ['AP_ONE_TOUR', 'AP_A_SAAD'];
+    } else if (/\b(CAIRO|CATHERINE|MOSES|DAHAB|CANYON)\b/.test(up) || (/\bRAS\b/.test(up) && /\b(BUS|LAND)\b/.test(up) && !up.includes('YACHT'))) {
+      codes = (/\bRAS\b/.test(up) && /\b(BUS|LAND)\b/.test(up) && !up.includes('YACHT')) ? ['AP_A_SAAD', 'AP_INFINITY', 'AP_ONE_TOUR', 'SEA_COLLEGE'] : ['AP_A_SAAD', 'AP_INFINITY', 'AP_ONE_TOUR'];
+    } else if (up.includes('THISTLEGORM')) codes = ['AP_THISTLE_GORM', 'SEA_COLLEGE', 'AP_EXTERNAL_BOATS'];
+    else codes = ['SEA_COLLEGE', 'AP_EXTERNAL_BOATS', 'AP_SPHINX', 'AP_ELNAHAS'];
+  }
+
+  const out = [];
+  const seen = new Set();
+  codes.forEach((rawC) => {
+    const scUp = String(rawC || '').toUpperCase();
+    if (!scUp || NV_NON_TRIP_SUPPLIERS.includes(scUp) || seen.has(scUp)) return;
+    seen.add(scUp);
+    if (supMap[scUp]) {
+      out.push(supMap[scUp]);
+    } else {
+      out.push({ supplier_code: scUp, name_en: scUp, name_ar: scUp, sheet_tab_name: scUp });
+    }
+  });
+  return out;
+}
+
+function getRelatedExecutorsForNvTrip(tripObj, selectedSupCode) {
+  const ws = STATE.ws || {};
+  const allExecs = ws.executors_directory || [];
+  const supUp = String(selectedSupCode || (tripObj && tripObj.supplier_code) || '').toUpperCase();
+  const hasExplicitRel = Boolean(tripObj && Array.isArray(tripObj.related_executors));
+  const allowedSet = hasExplicitRel
+    ? new Set(tripObj.related_executors.map((x) => String(x || '').trim().toUpperCase()).filter(Boolean))
+    : null;
+  const isExt = Boolean(tripObj && tripObj.is_external_trip);
+  const isSaf = isNvTripSafariFamily(tripObj);
+
+  let filtered = [];
+  if (allowedSet) {
+    filtered = allExecs.filter((ex) => {
+      const dnUp = String(ex.display_name || '').trim().toUpperCase();
+      const lsUp = String(ex.linked_supplier_code || '').trim().toUpperCase();
+      if (allowedSet.has(dnUp)) return true;
+      if (supUp && supUp !== 'SEA_COLLEGE' && lsUp === supUp) return true;
+      if (!isExt && !isSaf && String(ex.executor_type || '').toUpperCase() === 'EXTERNAL_BOAT' && String(ex.created_by || 'SYSTEM').toUpperCase() !== 'SYSTEM') {
+        return true;
+      }
+      return false;
+    });
+  } else {
+    filtered = allExecs.filter((ex) => {
+      const lsUp = String(ex.linked_supplier_code || '').trim().toUpperCase();
+      const et = String(ex.executor_type || '').toUpperCase();
+      if (supUp.startsWith('AP_')) return lsUp === supUp;
+      return et !== 'EXTERNAL_LAND_SUPPLIER';
+    });
+  }
+
+  if (supUp.startsWith('AP_') && supUp !== 'AP_EXTERNAL_BOATS') {
+    filtered.sort((a, b) => {
+      const aMatch = String(a.linked_supplier_code || '').toUpperCase() === supUp ? 0 : 1;
+      const bMatch = String(b.linked_supplier_code || '').toUpperCase() === supUp ? 0 : 1;
+      return aMatch - bMatch;
+    });
+  }
+  return filtered;
+}
+
+function buildNvSupplierOptionsHtml(tripObj, selectedSupCode, ar) {
+  const relSups = getRelatedSuppliersForNvTrip(tripObj);
+  const selUp = String(selectedSupCode || (relSups[0] && relSups[0].supplier_code) || 'SEA_COLLEGE').toUpperCase();
+  return relSups.map((s) => {
+    const sc = String(s.supplier_code || '');
+    const lbl = ar ? (s.name_ar || s.name_en || sc) : (s.name_en || s.sheet_tab_name || sc);
+    const isSel = sc.toUpperCase() === selUp ? ' selected' : '';
+    return `<option value="${esc(sc)}"${isSel}>🏭 ${esc(lbl)} (${esc(sc)})</option>`;
+  }).join('')
+  + `<option value="__LINK_SUP__">➕ ${ar ? 'ربط مورد آخر بهذه الرحلة...' : 'Link Another Supplier to This Trip...'}</option>`;
+}
+
+function buildNvExecutorOptionsHtml(tripObj, selectedSupCode, selectedExecVal, ar) {
+  const relExecs = getRelatedExecutorsForNvTrip(tripObj, selectedSupCode);
+  const fleetExecs = relExecs.filter((x) => !x.is_external_supplier);
+  const extExecs = relExecs.filter((x) => !!x.is_external_supplier);
+  const selUp = String(selectedExecVal || '').trim().toUpperCase();
+  const autoOpt = `<option value=""${selUp === '' ? ' selected' : ''}>🔄 ${ar ? 'يوزع لاحقاً بالتشغيل أو تلقائياً' : 'Assign Later by Operations / Auto'}</option>`;
+  const fleetHtml = fleetExecs.length
+    ? `<optgroup label="⛵ ${ar ? 'مراكب ويخوت ولنشات سي كوليدج والشركاء' : 'Yachts, Speedboats & Diving Centers'}">${fleetExecs.map((ex) => {
+        const dn = String(ex.display_name || '');
+        const isSel = dn.toUpperCase() === selUp ? ' selected' : '';
+        return `<option value="${esc(dn)}" data-sup="${esc(ex.linked_supplier_code || '')}" data-ext="0"${isSel}>${esc(dn)}${Number(ex.total_pax || 0) > 0 ? ` (${fmt(ex.total_pax)} PAX)` : ''}</option>`;
+      }).join('')}</optgroup>`
+    : '';
+  const extHtml = extExecs.length
+    ? `<optgroup label="🏭 ${ar ? 'جهات تنفيذ الموردين المرتبطة بالرحلة' : 'Connected Trip Executors'}">${extExecs.map((ex) => {
+        const dn = String(ex.display_name || '');
+        const isSel = dn.toUpperCase() === selUp ? ' selected' : '';
+        return `<option value="${esc(dn)}" data-sup="${esc(ex.linked_supplier_code || '')}" data-ext="1"${isSel}>🏭 ${esc(dn)}</option>`;
+      }).join('')}</optgroup>`
+    : '';
+  return `${autoOpt}${fleetHtml}${extHtml}<option value="__ADD_EXEC__">➕ ${ar ? 'إضافة مركب أو جهة تنفيذ جديدة...' : 'Add Other Boat / Executor...'}</option>`;
+}
+
+function pickBestDefaultExecutorForTrip(tripObj, selectedSupCode) {
+  const supUp = String(selectedSupCode || (tripObj && tripObj.supplier_code) || '').toUpperCase();
+  if (!supUp || supUp === 'SEA_COLLEGE' || supUp === 'AP_EXTERNAL_BOATS' || supUp === 'AP_THISTLE_GORM') {
+    return '';
+  }
+  const relExecs = getRelatedExecutorsForNvTrip(tripObj, supUp);
+  const direct = relExecs.find((ex) => String(ex.linked_supplier_code || '').toUpperCase() === supUp);
+  if (direct) return String(direct.display_name || '');
+  const overrides = {
+    AP_BAKAR: 'BAKAR', AP_HORSE: 'HORSE', AP_A_SAAD: 'A.SAAD', AP_ONE_TOUR: 'ONE TOURS',
+    AP_LUXOR_TOURS: 'LUXOR TOURS', AP_DOLPHIN: 'DOLPHIN', AP_SUBMARINE: 'SUBMARINE',
+    AP_SHARMINA: 'SHARMINA', AP_DINNER: 'DINNER CRUISE', AP_DINNER_CRUISE: 'DINNER CRUISE',
+    AP_INFINITY: 'INFINTY', AP_HADY_FANAR: 'FANAR'
+  };
+  if (overrides[supUp]) {
+    const byName = relExecs.find((ex) => String(ex.display_name || '').toUpperCase() === overrides[supUp]);
+    if (byName) return String(byName.display_name || '');
+  }
+  if (tripObj && tripObj.default_executor) {
+    const defUp = String(tripObj.default_executor).trim().toUpperCase();
+    const matchDef = relExecs.find((ex) => String(ex.display_name || '').toUpperCase() === defUp);
+    if (matchDef) return String(matchDef.display_name || '');
+  }
+  return '';
+}
+
+function clearNvSafariInputs() {
+  getNvSubCounterNodes().forEach((inp) => { inp.value = '0'; });
+  getNvSubCheckNodes().forEach((chk) => { chk.checked = false; });
+  ['nvCustomSubName', 'nvCustomSubQty', 'nvCustomSubSellEur', 'nvCustomSubCostEgp'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const box = document.getElementById('nvExcursionSubPreview');
+  if (box) box.style.display = 'none';
+}
+
+function toggleOptionalNvSafariCard(show) {
+  STATE.nvForceShowSafariAddons = Boolean(show);
+  const card = document.getElementById('nvExcursionSubitemsCard');
+  const wrap = document.getElementById('nvOptionalAddonsToggleWrap');
+  const hideBtn = document.getElementById('nvHideSafariCardBtn');
+  const modeSel = document.getElementById('nvAddonMode');
+  if (show) {
+    if (card) card.style.display = 'block';
+    if (wrap) wrap.style.display = 'none';
+    if (hideBtn) hideBtn.style.display = 'inline-flex';
+    if (modeSel) modeSel.value = 'ADD_TO_BASE_TRIP';
+  } else {
+    clearNvSafariInputs();
+    if (card) card.style.display = 'none';
+    if (wrap) wrap.style.display = 'flex';
+    if (hideBtn) hideBtn.style.display = 'none';
+  }
+  recalcNvExcursionSubitems();
+}
+
+function onNvSupplierChange(sel) {
+  if (!sel) return;
+  if (sel.value === '__LINK_SUP__') {
+    const box = document.getElementById('nvLinkSupBox');
+    if (box) box.style.display = 'block';
+    return;
+  }
+  const ar = STATE.lang === 'ar';
+  const prodSel = document.getElementById('nvProd');
+  const tripObj = findNvTripObjByCode(prodSel ? prodSel.value : '');
+  const supCode = String(sel.value || 'SEA_COLLEGE').toUpperCase();
+  const isExtSup = supCode !== 'SEA_COLLEGE' && supCode.startsWith('AP_');
+
+  const exSel = document.getElementById('nvExecutor');
+  const bestExec = pickBestDefaultExecutorForTrip(tripObj, supCode);
+  if (exSel) {
+    exSel.innerHTML = buildNvExecutorOptionsHtml(tripObj, supCode, bestExec, ar);
+    exSel.value = bestExec;
+  }
+
+  const rcSel = document.getElementById('nvRestCollector');
+  const b2bSel = document.getElementById('nvB2bClient');
+  const hasB2b = b2bSel && b2bSel.value && b2bSel.value !== '__ADD_B2B__';
+  if (rcSel && !hasB2b) {
+    rcSel.value = isExtSup ? 'EXTERNAL_SUPPLIER' : 'SAFE_JETTY';
+    onNvRestCollectorChange();
+  }
+
+  const hint = document.getElementById('nvTripVendorHint');
+  if (hint) {
+    if (isExtSup) {
+      const supObj = ((STATE.ws && STATE.ws.suppliers_list) || []).find((s) => String(s.supplier_code || '').toUpperCase() === supCode);
+      const supLabel = supObj ? (ar ? (supObj.name_ar || supObj.name_en) : supObj.name_en) : supCode;
+      hint.style.display = 'block';
+      hint.textContent = canViewTripCosts()
+        ? (ar
+          ? `🏭 المورد المتصل: ${supLabel} (${supCode}) • أي باقي يُحصّله المورد يُخصم تلقائياً من حسابه الشهري.`
+          : `🏭 Connected Supplier: ${supLabel} (${supCode}) • Any Rest collected by Supplier is auto-deducted from monthly settlement.`)
+        : (ar
+          ? `🏭 المورد المتصل: ${supLabel} • تم حصر قائمة التنفيذ للمرتبطين بهذه الرحلة.`
+          : `🏭 Connected Supplier: ${supLabel} • Executors filtered for this trip.`);
+    } else {
+      hint.style.display = 'none';
+    }
+  }
+}
+
+async function linkSupplierToCurrentTripInline() {
+  const prodSel = document.getElementById('nvProd');
+  const tripCode = (prodSel && prodSel.value && prodSel.value !== '__ADD_TRIP__') ? prodSel.value : '';
+  const supCode = (document.getElementById('qaLinkSupSelect') && document.getElementById('qaLinkSupSelect').value) || '';
+  const newName = (document.getElementById('qaLinkNewSupName') && document.getElementById('qaLinkNewSupName').value.trim()) || '';
+  const newPhone = (document.getElementById('qaLinkNewSupPhone') && document.getElementById('qaLinkNewSupPhone').value.trim()) || '';
+  if (!tripCode) {
+    alert(STATE.lang === 'ar' ? 'اختر رحلة أولاً' : 'Please select a trip first.');
+    return;
+  }
+  if (!supCode) {
+    alert(STATE.lang === 'ar' ? 'اختر المورد للربط' : 'Please choose a supplier to link.');
+    return;
+  }
+  if (supCode === 'NEW_SUPPLIER' && !newName) {
+    alert(STATE.lang === 'ar' ? 'أدخل اسم المورد الجديد' : 'Please enter New External Supplier Name.');
+    return;
+  }
+  const res = await apiPost({
+    action: 'link_supplier_to_trip',
+    trip_code: tripCode,
+    supplier_code: supCode,
+    new_supplier_name_en: newName,
+    new_supplier_phone: newPhone
+  });
+  if (!res || !res.ok) {
+    alert((res && res.error) || 'Could not link supplier to trip');
+    return;
+  }
+  if (STATE.ws) {
+    if (res.unified_trips_catalog) STATE.ws.unified_trips_catalog = res.unified_trips_catalog;
+    if (res.suppliers_list) STATE.ws.suppliers_list = res.suppliers_list;
+    if (res.executors_directory) STATE.ws.executors_directory = res.executors_directory;
+  }
+  const linkedSup = (res.link && res.link.supplier_code) || supCode;
+  const ar = STATE.lang === 'ar';
+  const tripObj = findNvTripObjByCode(tripCode);
+  const supSel = document.getElementById('nvSupplier');
+  if (supSel) {
+    supSel.innerHTML = buildNvSupplierOptionsHtml(tripObj, linkedSup, ar);
+    supSel.value = linkedSup;
+    onNvSupplierChange(supSel);
+  }
+  const box = document.getElementById('nvLinkSupBox');
+  if (box) box.style.display = 'none';
+  showToast(`🔗 Linked "${linkedSup}" to trip "${tripCode}"!`);
+}
+
 async function quickAddExecutorInline() {
   const disp = (document.getElementById('qaExecName') && document.getElementById('qaExecName').value.trim()) || '';
   const exType = (document.getElementById('qaExecType') && document.getElementById('qaExecType').value) || 'EXTERNAL_BOAT';
@@ -8977,16 +9315,29 @@ async function quickAddExecutorInline() {
     return;
   }
   if (STATE.ws) {
+    if (res.unified_trips_catalog) STATE.ws.unified_trips_catalog = res.unified_trips_catalog;
     if (res.executors_directory) STATE.ws.executors_directory = res.executors_directory;
     if (res.suppliers_list) STATE.ws.suppliers_list = res.suppliers_list;
   }
+  const ar = STATE.lang === 'ar';
+  const prodSel = document.getElementById('nvProd');
+  const tripObj = findNvTripObjByCode(prodSel ? prodSel.value : '');
+  const supSel = document.getElementById('nvSupplier');
+  const curSup = (supSel && supSel.value && supSel.value !== '__LINK_SUP__') ? supSel.value : ((tripObj && tripObj.supplier_code) || 'SEA_COLLEGE');
+  if (supSel && tripObj) {
+    supSel.innerHTML = buildNvSupplierOptionsHtml(tripObj, curSup, ar);
+    supSel.value = curSup;
+  }
   const sel = document.getElementById('nvExecutor');
   if (sel && res.executor) {
-    const opt = document.createElement('option');
-    opt.value = res.executor.display_name;
-    opt.dataset.sup = res.executor.linked_supplier_code || '';
-    opt.textContent = res.executor.display_name;
-    sel.insertBefore(opt, sel.lastElementChild);
+    sel.innerHTML = buildNvExecutorOptionsHtml(tripObj, curSup, res.executor.display_name, ar);
+    if (!Array.from(sel.options).some((o) => o.value === res.executor.display_name)) {
+      const opt = document.createElement('option');
+      opt.value = res.executor.display_name;
+      opt.dataset.sup = res.executor.linked_supplier_code || '';
+      opt.textContent = res.executor.display_name;
+      sel.insertBefore(opt, sel.lastElementChild);
+    }
     sel.value = res.executor.display_name;
   }
   document.getElementById('nvAddExecBox').style.display = 'none';
@@ -9038,6 +9389,7 @@ async function quickAddTripWithSupplierInline() {
     opt.dataset.eur = String(res.trip.adult_sell_eur || 50);
     opt.dataset.chEur = String(res.trip.child_sell_eur || 25);
     opt.dataset.ext = res.trip.is_external_trip ? '1' : '0';
+    opt.dataset.safari = isNvTripSafariFamily({ code: res.trip.trip_code, name_en: res.trip.name_en }) ? '1' : '0';
     opt.dataset.sup = res.trip.supplier_code || '';
     opt.dataset.exec = res.trip.is_external_trip ? (res.trip.supplier_name || '') : '';
     opt.textContent = isResOrOpsDeskOnly() ? `${res.trip.name_en} [${res.trip.supplier_name}]` : `${res.trip.name_en} — €${res.trip.adult_sell_eur} [${res.trip.supplier_name}]`;
@@ -9057,38 +9409,68 @@ function onNvTripChange() {
     if (box) box.style.display = 'block';
     return;
   }
-  const opt = sel.selectedOptions[0];
-  if (!opt) return;
-  const isExt = opt.dataset.ext === '1';
-  const sup = opt.dataset.sup || '';
-  const defExec = opt.dataset.exec || '';
-  const isSafari = opt.dataset.safari === '1';
-  const codeLow = String(sel.value || '').toLowerCase();
+  const ar = STATE.lang === 'ar';
+  const tripObj = findNvTripObjByCode(sel.value);
+  const opt = (sel.selectedOptions && sel.selectedOptions[0]) || null;
+  if (!tripObj && !opt) return;
 
-  // Auto-select executor if external supplier trip
-  const exSel = document.getElementById('nvExecutor');
-  if (exSel && defExec) {
-    const matchOpt = Array.from(exSel.options).find((o) => o.value.toUpperCase() === defExec.toUpperCase() || (sup && o.dataset.sup === sup));
-    if (matchOpt) exSel.value = matchOpt.value;
+  const sup = (tripObj && tripObj.supplier_code) || (opt && opt.dataset ? (opt.dataset.sup || 'SEA_COLLEGE') : 'SEA_COLLEGE');
+  const isExt = tripObj ? Boolean(tripObj.is_external_trip) : (opt && opt.dataset ? opt.dataset.ext === '1' : (sup !== 'SEA_COLLEGE' && String(sup).toUpperCase().startsWith('AP_')));
+  const isSafari = tripObj ? isNvTripSafariFamily(tripObj) : (opt && opt.dataset ? opt.dataset.safari === '1' : isNvTripSafariFamily(sel.value));
+  const codeLow = String((tripObj && tripObj.code) || sel.value || '').toLowerCase();
+
+  // 1) Filter Connected Trip Supplier dropdown strictly to suppliers related to this trip
+  const supSel = document.getElementById('nvSupplier');
+  if (supSel) {
+    supSel.innerHTML = buildNvSupplierOptionsHtml(tripObj, sup, ar);
+    supSel.value = sup;
   }
 
-  // Auto-select Rest Collector = EXTERNAL_SUPPLIER for External Trips (so Rest cuts from Supplier Invoice automatically!)
+  // 2) Filter Boats / Executors dropdown strictly to executors related to this trip & selected supplier
+  const exSel = document.getElementById('nvExecutor');
+  const bestExec = pickBestDefaultExecutorForTrip(tripObj, sup);
+  if (exSel) {
+    exSel.innerHTML = buildNvExecutorOptionsHtml(tripObj, sup, bestExec, ar);
+    exSel.value = bestExec;
+  }
+
+  // 3) Auto-select Rest Collector = EXTERNAL_SUPPLIER for External Trips (unless B2B Client already selected)
   const rcSel = document.getElementById('nvRestCollector');
-  if (rcSel) {
+  const b2bSel = document.getElementById('nvB2bClient');
+  const hasB2b = b2bSel && b2bSel.value && b2bSel.value !== '__ADD_B2B__';
+  if (rcSel && !hasB2b) {
     rcSel.value = isExt ? 'EXTERNAL_SUPPLIER' : 'SAFE_JETTY';
     onNvRestCollectorChange();
   }
 
-  // Set Add-On Mode smartly: Standalone Safari for Safari trips, Add-To-Base for non-safari trips
+  // 4) Show Safari sub-items card ONLY when a Safari / Quad / Buggy / Horse / Bedouin trip is selected
+  STATE.nvForceShowSafariAddons = false;
+  const safCard = document.getElementById('nvExcursionSubitemsCard');
+  const optWrap = document.getElementById('nvOptionalAddonsToggleWrap');
+  const hideBtn = document.getElementById('nvHideSafariCardBtn');
   const modeSel = document.getElementById('nvAddonMode');
   const nextMode = isSafari ? 'STANDALONE_SAFARI' : 'ADD_TO_BASE_TRIP';
   if (modeSel) {
     modeSel.value = nextMode;
   }
+  if (isSafari) {
+    if (safCard) safCard.style.display = 'block';
+    if (optWrap) optWrap.style.display = 'none';
+    if (hideBtn) hideBtn.style.display = 'none';
+  } else {
+    clearNvSafariInputs();
+    if (safCard) safCard.style.display = 'none';
+    if (optWrap) optWrap.style.display = 'flex';
+    if (hideBtn) hideBtn.style.display = 'none';
+  }
 
-  // Clear stale Snk/Intro/Diver counts when switching to a pure land/desert/aviation trip
-  const isPureLand = isSafari || /^(exc-safari-|ops-safari-|exc-horse-|saf-|exc-cairo-|cai-|exc-luxor-|ext-luxor-|lux-|petra-|exc-mount-moses-|sinai-st-catherine|exc-dolphin-show)/i.test(codeLow);
-  if (isPureLand && nextMode !== 'ADD_TO_BASE_TRIP') {
+  // 5) Show Marine breakdown card only for Marine/Diving trips, and clear stale inputs when hidden
+  const marCard = document.getElementById('nvMarineBreakdownCard');
+  const showMar = shouldShowNvMarineBreakdown(codeLow, isSafari);
+  if (marCard) {
+    marCard.style.display = showMar ? 'block' : 'none';
+  }
+  if (!showMar) {
     ['nvSnk', 'nvInt1', 'nvInt2', 'nvDiv'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.value = '';
@@ -9098,8 +9480,16 @@ function onNvTripChange() {
   const hint = document.getElementById('nvTripVendorHint');
   if (hint) {
     if (isExt) {
+      const supObj = ((STATE.ws && STATE.ws.suppliers_list) || []).find((s) => String(s.supplier_code || '').toUpperCase() === String(sup).toUpperCase());
+      const supLabel = supObj ? (ar ? (supObj.name_ar || supObj.name_en) : supObj.name_en) : ((tripObj && tripObj.supplier_name) || sup);
       hint.style.display = 'block';
-      hint.textContent = `🏭 Connected External Supplier: ${defExec || sup} • Any Rest collected by Supplier is auto-deducted from Monthly Supplier Invoice.`;
+      hint.textContent = canViewTripCosts()
+        ? (ar
+          ? `🏭 المورد المتصل: ${supLabel} (${sup}) • أي باقي يُحصّله المورد يُخصم تلقائياً من حسابه الشهري.`
+          : `🏭 Connected External Supplier: ${supLabel} (${sup}) • Any Rest collected by Supplier is auto-deducted from monthly settlement.`)
+        : (ar
+          ? `🏭 المورد المتصل: ${supLabel} • تم حصر قائمة التنفيذ للمرتبطين بهذه الرحلة.`
+          : `🏭 Connected External Supplier: ${supLabel} • Executors filtered for this trip.`);
     } else {
       hint.style.display = 'none';
     }
@@ -9224,6 +9614,12 @@ function getNvSubCheckNodes() {
 
 function applyNvQuadPreset(sq, dq, b2, b4) {
   const map = { single_quad: sq, double_quad: dq, buggy_2pax: b2, buggy_4pax: b4 };
+  if ((Number(sq || 0) + Number(dq || 0) + Number(b2 || 0) + Number(b4 || 0)) > 0) {
+    const safCard = document.getElementById('nvExcursionSubitemsCard');
+    const optWrap = document.getElementById('nvOptionalAddonsToggleWrap');
+    if (safCard) safCard.style.display = 'block';
+    if (optWrap) optWrap.style.display = 'none';
+  }
   getNvSubCounterNodes().forEach((inp) => {
     const f = inp.dataset.field;
     if (f && Object.prototype.hasOwnProperty.call(map, f)) {
@@ -9765,6 +10161,8 @@ async function submitNewVoucher(e) {
 
   const execRaw = (document.getElementById('nvExecutor') && document.getElementById('nvExecutor').value) || '';
   const execToSend = execRaw === '__ADD_EXEC__' ? '' : execRaw.trim();
+  const supRaw = (document.getElementById('nvSupplier') && document.getElementById('nvSupplier').value) || '';
+  const supToSend = supRaw === '__LINK_SUP__' ? '' : supRaw.trim();
   const b2bRaw = (document.getElementById('nvB2bClient') && document.getElementById('nvB2bClient').value) || '';
   const b2bCodeToSend = b2bRaw === '__ADD_B2B__' ? '' : b2bRaw.trim();
   const b2bAgreedAmt = Number((document.getElementById('nvB2bAgreedAmt') && document.getElementById('nvB2bAgreedAmt').value) || 0);
@@ -9797,6 +10195,7 @@ async function submitNewVoucher(e) {
     discount_value: document.getElementById('nvDiscVal') ? Number(document.getElementById('nvDiscVal').value || 0) : 0,
     discount_currency: 'EUR'
   };
+  if (supToSend) payload.supplier_code = supToSend;
   if (offVo) payload.offline_voucher_no = offVo;
   if (sellerSel && sellerSel.value && sellerSel.value !== 'CENTER') {
     payload.seller_username = sellerSel.value;

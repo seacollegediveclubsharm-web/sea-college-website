@@ -48,7 +48,16 @@ function sc_erp_ensure_v314_schema(PDO $pdo): void
             created_by TEXT NOT NULL DEFAULT 'SYSTEM',
             updated_at TEXT NOT NULL DEFAULT ''
         );
-        CREATE INDEX IF NOT EXISTS idx_exec_dir_type ON executors_directory(executor_type, is_active);"
+        CREATE INDEX IF NOT EXISTS idx_exec_dir_type ON executors_directory(executor_type, is_active);
+        CREATE TABLE IF NOT EXISTS trip_supplier_links (
+            trip_code TEXT NOT NULL,
+            supplier_code TEXT NOT NULL,
+            is_primary INTEGER NOT NULL DEFAULT 0,
+            created_by TEXT NOT NULL DEFAULT 'SYSTEM',
+            updated_at TEXT NOT NULL DEFAULT '',
+            PRIMARY KEY (trip_code, supplier_code)
+        );
+        CREATE INDEX IF NOT EXISTS idx_tsl_trip ON trip_supplier_links(trip_code);"
     );
 
     $now = gmdate('Y-m-d H:i:s');
@@ -697,7 +706,7 @@ function sc_erp_get_executors_directory(PDO $pdo, bool $canSeeCost = true): arra
         if ($canSeeCost) {
             $ex['rest_collected_cut_egp'] = round($rCut, 2);
         } else {
-            unset($ex['rest_collected_cut_egp'], $ex['linked_supplier_code']);
+            unset($ex['rest_collected_cut_egp'], $ex['default_launch_cost_egp']);
         }
     }
     unset($ex);
@@ -942,6 +951,311 @@ function sc_erp_quick_add_catalog_trip(PDO $pdo, array $in, array $actor): array
 }
 
 /**
+ * Persist an additional (or primary) Supplier link for any Trip in `trip_supplier_links`
+ * so the Reservation Form shows only suppliers connected to that trip.
+ *
+ * @param array<string,mixed> $in
+ * @param array<string,mixed> $actor
+ * @return array<string,mixed>
+ */
+function sc_erp_link_supplier_to_trip(PDO $pdo, array $in, array $actor, bool $canSeeCost = false): array
+{
+    sc_erp_ensure_v314_schema($pdo);
+    $tripCode = trim((string) ($in['trip_code'] ?? ''));
+    if ($tripCode === '') {
+        throw new InvalidArgumentException('Trip code is required.');
+    }
+
+    $supCode = strtoupper(trim((string) ($in['supplier_code'] ?? '')));
+    if ($supCode === 'NEW_SUPPLIER' || $supCode === '__NEW__') {
+        if (!$canSeeCost) {
+            throw new RuntimeException('Restricted: creating a new external supplier requires Owner, General Manager, Chief Accountant, or Accounting Manager role.');
+        }
+        $newSupName = trim((string) ($in['new_supplier_name_en'] ?? ''));
+        if ($newSupName === '') {
+            throw new InvalidArgumentException('New supplier name is required.');
+        }
+        $createdSup = sc_erp_quick_add_external_supplier($pdo, [
+            'name_en'       => $newSupName,
+            'name_ar'       => trim((string) ($in['new_supplier_name_ar'] ?? '')) ?: $newSupName,
+            'category_code' => strtoupper(trim((string) ($in['category_code'] ?? 'EXCURSIONS'))),
+            'phone'         => trim((string) ($in['new_supplier_phone'] ?? '')),
+        ], $actor);
+        $supCode = (string) $createdSup['supplier_code'];
+    }
+    if ($supCode === '') {
+        throw new InvalidArgumentException('Supplier code is required.');
+    }
+
+    $supSt = $pdo->prepare('SELECT * FROM suppliers_directory WHERE LOWER(supplier_code) = LOWER(?) AND is_active = 1 LIMIT 1');
+    $supSt->execute([$supCode]);
+    $supRow = $supSt->fetch();
+    if (!$supRow) {
+        throw new InvalidArgumentException('Selected supplier was not found in active suppliers directory.');
+    }
+    $canonSup = (string) $supRow['supplier_code'];
+    $supName  = (string) ($supRow['sheet_tab_name'] ?: $supRow['name_en']);
+    $isPrim   = !empty($in['set_primary']) ? 1 : 0;
+    $now      = gmdate('Y-m-d H:i:s');
+    $actorU   = (string) ($actor['username'] ?? 'STAFF');
+
+    $pdo->prepare(
+        "INSERT OR REPLACE INTO trip_supplier_links
+         (trip_code, supplier_code, is_primary, created_by, updated_at)
+         VALUES (?,?,?,?,?)"
+    )->execute([$tripCode, $canonSup, $isPrim, $actorU, $now]);
+
+    if ($isPrim === 1) {
+        $pdo->prepare(
+            'UPDATE master_trips_catalog SET supplier_code = ?, supplier_name = ? WHERE LOWER(trip_code) = LOWER(?)'
+        )->execute([$canonSup, $supName, $tripCode]);
+    }
+
+    return [
+        'trip_code'     => $tripCode,
+        'supplier_code' => $canonSup,
+        'supplier_name' => $supName,
+        'is_primary'    => $isPrim === 1,
+    ];
+}
+
+/**
+ * Resolve normalized primary supplier, default executor, allowed related `supplier_code`s,
+ * and allowed related `display_name` executors for a specific trip.
+ *
+ * @param array<string,array<string,mixed>> $activeSupMap
+ * @param list<array<string,mixed>> $execRows
+ * @param array<string,list<string>> $explicitLinksByTrip
+ * @param array<string,list<string>> $costItemSupsByTrip
+ * @return array{supplier_code:string,supplier_name:string,default_executor:string,is_external_trip:bool,is_safari_family:bool,related_supplier_codes:list<string>,related_executors:list<string>}
+ */
+function sc_erp_resolve_trip_related_suppliers_and_executors(
+    string $tripCode,
+    string $nameEn,
+    string $catGroup,
+    string $rawSupCode,
+    string $rawSupName,
+    string $saleMode,
+    array $activeSupMap,
+    array $execRows,
+    array $explicitLinksByTrip,
+    array $costItemSupsByTrip
+): array {
+    $tcLow = strtolower(trim($tripCode));
+    $upN   = strtoupper($tripCode . ' ' . $nameEn);
+    $isSaf = !str_contains($tcLow, 'bundle-stars')
+        && (bool) preg_match('/\b(SAFARI|QUAD|BUGGY|MOTO|CAMEL|HORSE|BEDOUIN)\b|STAR[\s_-]*GAZ/i', $upN);
+
+    $supCd = strtoupper(trim($rawSupCode ?: 'SEA_COLLEGE'));
+    if ($supCd === 'AP_WATERSPORTS_SAFARI') {
+        $supCd = $isSaf ? 'AP_BAKAR' : 'AP_SHARMINA';
+    } elseif ($supCd === 'AP_THISTLEGORM') {
+        $supCd = 'AP_THISTLE_GORM';
+    }
+    if ($supCd === '' || !isset($activeSupMap[$supCd])) {
+        if (str_contains($upN, 'HORSE') && !preg_match('/QUAD|BUGGY/', $upN) && isset($activeSupMap['AP_HORSE'])) {
+            $supCd = 'AP_HORSE';
+        } elseif ($isSaf && isset($activeSupMap['AP_BAKAR'])) {
+            $supCd = 'AP_BAKAR';
+        } elseif (str_contains($upN, 'DOLPHIN') && isset($activeSupMap['AP_DOLPHIN'])) {
+            $supCd = 'AP_DOLPHIN';
+        } elseif ((str_contains($upN, 'SUBMARINE') || str_contains($upN, 'SEASCOPE')) && isset($activeSupMap['AP_SUBMARINE'])) {
+            $supCd = 'AP_SUBMARINE';
+        } elseif (str_contains($upN, 'DINNER') && !str_contains($upN, 'BEDOUIN') && isset($activeSupMap['AP_DINNER'])) {
+            $supCd = 'AP_DINNER';
+        } elseif (preg_match('/PARASAIL|BANANA|TUBE|SOFA|GLASS/', $upN) && isset($activeSupMap['AP_SHARMINA'])) {
+            $supCd = 'AP_SHARMINA';
+        } elseif (str_contains($upN, 'LUXOR') && isset($activeSupMap['AP_LUXOR_TOURS'])) {
+            $supCd = 'AP_LUXOR_TOURS';
+        } elseif (str_contains($upN, 'PETRA') && isset($activeSupMap['AP_ONE_TOUR'])) {
+            $supCd = 'AP_ONE_TOUR';
+        } elseif (str_contains($upN, 'THISTLEGORM') && isset($activeSupMap['AP_THISTLE_GORM'])) {
+            $supCd = 'AP_THISTLE_GORM';
+        } else {
+            $supCd = 'SEA_COLLEGE';
+        }
+    }
+
+    $supName = isset($activeSupMap[$supCd])
+        ? (string) (($activeSupMap[$supCd]['sheet_tab_name'] ?: $activeSupMap[$supCd]['name_en']))
+        : ($rawSupName !== '' ? $rawSupName : 'SEA COLLEGE');
+    $isExt = ($supCd !== 'SEA_COLLEGE' && str_starts_with($supCd, 'AP_'));
+
+    $execBySup = [];
+    $allExecDispUpper = [];
+    foreach ($execRows as $er) {
+        $ls = strtoupper(trim((string) ($er['linked_supplier_code'] ?? '')));
+        $dn = (string) $er['display_name'];
+        $allExecDispUpper[strtoupper($dn)] = $dn;
+        if ($ls !== '') {
+            if (!isset($execBySup[$ls])) {
+                $execBySup[$ls] = [];
+            }
+            $execBySup[$ls][] = $dn;
+        }
+    }
+
+    $defaultExecOverrides = [
+        'AP_BAKAR'       => 'BAKAR',
+        'AP_HORSE'       => 'HORSE',
+        'AP_A_SAAD'      => 'A.SAAD',
+        'AP_ONE_TOUR'    => 'ONE TOURS',
+        'AP_LUXOR_TOURS' => 'LUXOR TOURS',
+        'AP_DOLPHIN'     => 'DOLPHIN',
+        'AP_SUBMARINE'   => 'SUBMARINE',
+        'AP_SHARMINA'    => 'SHARMINA',
+        'AP_DINNER'      => 'DINNER CRUISE',
+        'AP_DINNER_CRUISE' => 'DINNER CRUISE',
+        'AP_INFINITY'    => 'INFINTY',
+        'AP_HADY_FANAR'  => 'FANAR',
+    ];
+    $defaultExecutor = '';
+    if ($isExt) {
+        if (isset($defaultExecOverrides[$supCd]) && isset($allExecDispUpper[strtoupper($defaultExecOverrides[$supCd])])) {
+            $defaultExecutor = $allExecDispUpper[strtoupper($defaultExecOverrides[$supCd])];
+        } elseif (!empty($execBySup[$supCd])) {
+            $defaultExecutor = $execBySup[$supCd][0];
+        } else {
+            $defaultExecutor = strtoupper($supName);
+        }
+    }
+
+    $familySups  = [];
+    $familyExecs = [];
+    $nonMarineExternalBoats = ['DESOKI', 'HILTON', 'INFINTY'];
+    $marineBoatExecs = [];
+    $beachExecs      = [];
+    $speedboatExecs  = [];
+    $customMarineSups = [];
+
+    foreach ($execRows as $er) {
+        $et = strtoupper((string) ($er['executor_type'] ?? ''));
+        $dn = (string) $er['display_name'];
+        $dnUp = strtoupper($dn);
+        $ls = strtoupper(trim((string) ($er['linked_supplier_code'] ?? '')));
+        $cb = strtoupper(trim((string) ($er['created_by'] ?? 'SYSTEM')));
+        if ($et === 'BEACH_CENTER') {
+            $beachExecs[] = $dn;
+        }
+        if ($et === 'SPEEDBOAT') {
+            $speedboatExecs[] = $dn;
+        }
+        if (in_array($et, ['PARTNER_BOAT', 'OWN_BOAT', 'SPEEDBOAT', 'BEACH_CENTER'], true)
+            || ($et === 'EXTERNAL_BOAT' && !in_array($dnUp, $nonMarineExternalBoats, true))
+        ) {
+            $marineBoatExecs[] = $dn;
+            if ($et === 'EXTERNAL_BOAT' && $cb !== 'SYSTEM' && $ls !== '' && isset($activeSupMap[$ls])) {
+                $customMarineSups[] = $ls;
+            }
+        }
+    }
+
+    if (str_contains($upN, 'HORSE') && !preg_match('/QUAD|BUGGY/', $upN)) {
+        $familySups  = ['AP_HORSE', 'AP_BAKAR'];
+        $familyExecs = ['HORSE', 'BAKAR'];
+    } elseif ($isSaf) {
+        $familySups  = ['AP_BAKAR', 'AP_SHARMINA', 'AP_HORSE'];
+        $familyExecs = ['BAKAR', 'SHARMINA', 'HORSE'];
+    } elseif (str_contains($upN, 'DOLPHIN')) {
+        $familySups  = ['AP_DOLPHIN'];
+        $familyExecs = ['DOLPHIN', 'DESOKI'];
+    } elseif (str_contains($upN, 'SUBMARINE') || str_contains($upN, 'SEASCOPE')) {
+        $familySups  = ['AP_SUBMARINE'];
+        $familyExecs = ['SUBMARINE', 'UNITED'];
+    } elseif (str_contains($upN, 'DINNER') && !str_contains($upN, 'BEDOUIN')) {
+        $familySups  = ['AP_DINNER', 'AP_DINNER_CRUISE'];
+        $familyExecs = ['DINNER CRUISE'];
+    } elseif (preg_match('/PARASAIL|BANANA|TUBE|SOFA|GLASS/', $upN)) {
+        $familySups  = ['AP_SHARMINA'];
+        $familyExecs = ['SHARMINA', 'HILTON'];
+    } elseif (preg_match('/\b(SPEED|ZODIAC|YOUANA)\b/', $upN)) {
+        $familySups  = ['SEA_COLLEGE', 'AP_SHARMINA'];
+        $familyExecs = array_merge($speedboatExecs, ['SEA COLLEGE', 'SHARMINA', 'HILTON']);
+    } elseif (str_contains($upN, 'LUXOR') || str_contains($upN, 'PETRA')
+        || (str_contains($upN, 'CAIRO') && preg_match('/PLANE|FLIGHT/', $upN))
+    ) {
+        if (str_contains($upN, 'LUXOR')) {
+            $familySups  = ['AP_LUXOR_TOURS', 'AP_ONE_TOUR', 'AP_A_SAAD'];
+            $familyExecs = ['LUXOR TOURS', 'ONE TOURS', 'A.SAAD'];
+        } else {
+            $familySups  = ['AP_ONE_TOUR', 'AP_A_SAAD'];
+            $familyExecs = ['ONE TOURS', 'A.SAAD'];
+        }
+    } elseif (preg_match('/\b(CAIRO|CATHERINE|MOSES|DAHAB|CANYON)\b/', $upN)
+        || (preg_match('/\bRAS\b/', $upN) && preg_match('/\b(BUS|LAND)\b/', $upN) && !str_contains($upN, 'YACHT'))
+    ) {
+        $isRasBus = preg_match('/\bRAS\b/', $upN) && preg_match('/\b(BUS|LAND)\b/', $upN) && !str_contains($upN, 'YACHT');
+        $familySups  = $isRasBus
+            ? ['AP_A_SAAD', 'AP_INFINITY', 'AP_ONE_TOUR', 'SEA_COLLEGE']
+            : ['AP_A_SAAD', 'AP_INFINITY', 'AP_ONE_TOUR'];
+        $familyExecs = $isRasBus
+            ? ['A.SAAD', 'INFINTY', 'ONE TOURS', 'SEA COLLEGE']
+            : ['A.SAAD', 'INFINTY', 'ONE TOURS'];
+    } elseif (str_contains($upN, 'THISTLEGORM')) {
+        $familySups  = ['AP_THISTLE_GORM', 'SEA_COLLEGE', 'AP_EXTERNAL_BOATS'];
+        $familyExecs = $marineBoatExecs;
+    } elseif (preg_match('/\b(SHORE|BEACH|HOUSE REEF)\b/', $upN) && !str_contains($upN, 'HORSE') && !str_contains($upN, 'BOAT') && !str_contains($upN, 'YACHT')) {
+        $familySups  = ['SEA_COLLEGE', 'AP_HADY_FANAR', 'AP_MILLINIOM'];
+        $familyExecs = array_merge($beachExecs, ['SEA COLLEGE']);
+    } elseif ($isExt) {
+        // Custom/other external trip: primary supplier + explicit links/executors only
+        $familySups  = [$supCd];
+        $familyExecs = $execBySup[$supCd] ?? [];
+    } else {
+        // Default Marine / Yacht / Diving / PADI Courses / Private Boats / Companion Yacht / UW Photo
+        $familySups  = array_merge(['SEA_COLLEGE', 'AP_EXTERNAL_BOATS', 'AP_SPHINX', 'AP_ELNAHAS'], $customMarineSups);
+        $familyExecs = $marineBoatExecs;
+    }
+
+    $explicitSups = $explicitLinksByTrip[$tcLow] ?? [];
+    $costSups     = $costItemSupsByTrip[$tcLow] ?? [];
+    $orderedSups  = [];
+    foreach (array_merge([$supCd], $explicitSups, $costSups, $familySups) as $sc) {
+        $scUp = strtoupper(trim((string) $sc));
+        if ($scUp === 'AP_WATERSPORTS_SAFARI') {
+            $scUp = $isSaf ? 'AP_BAKAR' : 'AP_SHARMINA';
+        } elseif ($scUp === 'AP_THISTLEGORM') {
+            $scUp = 'AP_THISTLE_GORM';
+        }
+        if ($scUp !== '' && isset($activeSupMap[$scUp]) && !in_array($scUp, $orderedSups, true)) {
+            $orderedSups[] = $scUp;
+        }
+    }
+
+    // Build ordered unique related_executors from active directory tokens + linked supplier executors
+    $orderedExecs = [];
+    foreach ($familyExecs as $fe) {
+        $feUp = strtoupper(trim((string) $fe));
+        if ($feUp !== '' && isset($allExecDispUpper[$feUp])) {
+            $canon = $allExecDispUpper[$feUp];
+            if (!in_array($canon, $orderedExecs, true)) {
+                $orderedExecs[] = $canon;
+            }
+        }
+    }
+    foreach ($orderedSups as $os) {
+        if ($os === 'SEA_COLLEGE' || $os === 'AP_EXTERNAL_BOATS') {
+            continue;
+        }
+        foreach ($execBySup[$os] ?? [] as $linkedDn) {
+            if (!in_array($linkedDn, $orderedExecs, true)) {
+                $orderedExecs[] = $linkedDn;
+            }
+        }
+    }
+
+    return [
+        'supplier_code'          => $supCd,
+        'supplier_name'          => $supName,
+        'default_executor'       => $defaultExecutor,
+        'is_external_trip'       => $isExt,
+        'is_safari_family'       => $isSaf,
+        'related_supplier_codes' => $orderedSups,
+        'related_executors'      => $orderedExecs,
+    ];
+}
+
+/**
  * Build Unified Trips Catalog for the Reservation Voucher Form (combining Diving/Sea `products_catalog`
  * + All External/Excursion/Custom `master_trips_catalog` trips connected to Suppliers).
  * Note: Strips `adult_cost_egp` / `child_cost_egp` for guest-facing `SALES_REP` role to preserve strict cost privacy!
@@ -960,6 +1274,49 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
     $out   = [];
     $seen  = [];
 
+    // Preload active trip suppliers (exclude overhead non-trip vendors)
+    $excludedOverhead = ['AP_SUPERMARKET', 'AP_HOTEL_RENT', 'AP_HIACE_RENT', 'AP_EL_ARAYSHI', 'AP_S_C_H_S'];
+    $activeSupMap = [];
+    foreach ($pdo->query('SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name FROM suppliers_directory WHERE is_active = 1')->fetchAll() as $sr) {
+        $scUp = strtoupper(trim((string) $sr['supplier_code']));
+        if ($scUp === '' || in_array($scUp, $excludedOverhead, true)) {
+            continue;
+        }
+        $activeSupMap[$scUp] = $sr;
+    }
+
+    $execRows = $pdo->query(
+        "SELECT executor_code, display_name, executor_type, linked_supplier_code, created_by
+         FROM executors_directory
+         WHERE is_active = 1
+         ORDER BY CASE executor_type
+             WHEN 'PARTNER_BOAT' THEN 0
+             WHEN 'OWN_BOAT' THEN 1
+             WHEN 'SPEEDBOAT' THEN 2
+             WHEN 'BEACH_CENTER' THEN 3
+             WHEN 'EXTERNAL_BOAT' THEN 4
+             ELSE 5
+         END, display_name ASC"
+    )->fetchAll();
+
+    $explicitLinksByTrip = [];
+    foreach ($pdo->query('SELECT trip_code, supplier_code, is_primary FROM trip_supplier_links ORDER BY is_primary DESC, updated_at DESC')->fetchAll() as $lr) {
+        $tk = strtolower(trim((string) $lr['trip_code']));
+        $sc = strtoupper(trim((string) $lr['supplier_code']));
+        if ($tk !== '' && $sc !== '') {
+            $explicitLinksByTrip[$tk][] = $sc;
+        }
+    }
+
+    $costItemSupsByTrip = [];
+    foreach ($pdo->query("SELECT linked_trip_code, supplier_code FROM trip_supplier_cost_items WHERE is_active = 1 AND TRIM(COALESCE(linked_trip_code, '')) != ''")->fetchAll() as $cr) {
+        $tk = strtolower(trim((string) $cr['linked_trip_code']));
+        $sc = strtoupper(trim((string) $cr['supplier_code']));
+        if ($tk !== '' && $sc !== '') {
+            $costItemSupsByTrip[$tk][] = $sc;
+        }
+    }
+
     // 1) Master Trips Catalog (Diving + Sea + Safari + Cairo + Luxor + Horse + Dolphin + User-added Supplier Trips)
     $mRows = $pdo->query(
         "SELECT m.*, COALESCE(s.sheet_tab_name, m.supplier_name) AS sup_tab
@@ -970,24 +1327,34 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
     foreach ($mRows as $m) {
         $tc = (string) $m['trip_code'];
         $seen[strtolower($tc)] = true;
-        $supCd = (string) ($m['supplier_code'] ?: 'SEA_COLLEGE');
-        $isExt = ($supCd !== 'SEA_COLLEGE' && str_starts_with(strtoupper($supCd), 'AP_'));
-        $upN   = strtoupper($tc . ' ' . (string) $m['unified_name_en']);
-        $isSaf = (bool) preg_match('/SAFARI|QUAD|BUGGY|MOTO|CAMEL|HORSE|BEDOUIN|STAR/i', $upN);
+        $resolved = sc_erp_resolve_trip_related_suppliers_and_executors(
+            $tc,
+            (string) $m['unified_name_en'],
+            (string) $m['category_code'],
+            (string) ($m['supplier_code'] ?: 'SEA_COLLEGE'),
+            (string) ($m['sup_tab'] ?: $m['supplier_name']),
+            (string) $m['sale_mode'],
+            $activeSupMap,
+            $execRows,
+            $explicitLinksByTrip,
+            $costItemSupsByTrip
+        );
         $row = [
-            'code'             => $tc,
-            'name_en'          => (string) $m['unified_name_en'],
-            'name_ar'          => (string) $m['unified_name_ar'],
-            'category_group'   => (string) $m['category_code'],
-            'price_eur'        => (float) $m['adult_sell_eur'],
-            'child_eur'        => (float) $m['child_sell_eur'],
-            'price_egp_est'    => round((float) $m['adult_sell_eur'] * $fxEur, 0),
-            'supplier_code'    => $supCd,
-            'supplier_name'    => (string) ($m['sup_tab'] ?: $m['supplier_name']),
-            'default_executor' => $isExt ? strtoupper((string) ($m['sup_tab'] ?: $m['supplier_name'])) : '',
-            'sale_mode'        => (string) $m['sale_mode'],
-            'is_external_trip' => $isExt,
-            'is_safari_family' => $isSaf,
+            'code'                   => $tc,
+            'name_en'                => (string) $m['unified_name_en'],
+            'name_ar'                => (string) $m['unified_name_ar'],
+            'category_group'         => (string) $m['category_code'],
+            'price_eur'              => (float) $m['adult_sell_eur'],
+            'child_eur'              => (float) $m['child_sell_eur'],
+            'price_egp_est'          => round((float) $m['adult_sell_eur'] * $fxEur, 0),
+            'supplier_code'          => $resolved['supplier_code'],
+            'supplier_name'          => $resolved['supplier_name'],
+            'default_executor'       => $resolved['default_executor'],
+            'sale_mode'              => (string) $m['sale_mode'],
+            'is_external_trip'       => $resolved['is_external_trip'],
+            'is_safari_family'       => $resolved['is_safari_family'],
+            'related_supplier_codes' => $resolved['related_supplier_codes'],
+            'related_executors'      => $resolved['related_executors'],
         ];
         if ($canSeeCost) {
             $row['adult_cost_egp'] = (float) $m['adult_cost_egp'];
@@ -1004,20 +1371,34 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
             continue;
         }
         $seen[strtolower($pc)] = true;
+        $resolvedP = sc_erp_resolve_trip_related_suppliers_and_executors(
+            $pc,
+            (string) $p['name_en'],
+            (string) $p['category_group'],
+            'SEA_COLLEGE',
+            'SEA COLLEGE',
+            'INSHEET',
+            $activeSupMap,
+            $execRows,
+            $explicitLinksByTrip,
+            $costItemSupsByTrip
+        );
         $out[] = [
-            'code'             => $pc,
-            'name_en'          => (string) $p['name_en'],
-            'name_ar'          => (string) $p['name_ar'],
-            'category_group'   => (string) $p['category_group'],
-            'price_eur'        => (float) $p['price_eur'],
-            'child_eur'        => round((float) $p['price_eur'] * 0.5, 2),
-            'price_egp_est'    => (float) ($p['price_egp_est'] ?? round((float) $p['price_eur'] * $fxEur, 0)),
-            'supplier_code'    => 'SEA_COLLEGE',
-            'supplier_name'    => 'SEA COLLEGE',
-            'default_executor' => '',
-            'sale_mode'        => 'INSHEET',
-            'is_external_trip' => false,
-            'is_safari_family' => false,
+            'code'                   => $pc,
+            'name_en'                => (string) $p['name_en'],
+            'name_ar'                => (string) $p['name_ar'],
+            'category_group'         => (string) $p['category_group'],
+            'price_eur'              => (float) $p['price_eur'],
+            'child_eur'              => round((float) $p['price_eur'] * 0.5, 2),
+            'price_egp_est'          => (float) ($p['price_egp_est'] ?? round((float) $p['price_eur'] * $fxEur, 0)),
+            'supplier_code'          => $resolvedP['supplier_code'],
+            'supplier_name'          => $resolvedP['supplier_name'],
+            'default_executor'       => $resolvedP['default_executor'],
+            'sale_mode'              => 'INSHEET',
+            'is_external_trip'       => $resolvedP['is_external_trip'],
+            'is_safari_family'       => $resolvedP['is_safari_family'],
+            'related_supplier_codes' => $resolvedP['related_supplier_codes'],
+            'related_executors'      => $resolvedP['related_executors'],
         ];
     }
 

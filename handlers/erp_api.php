@@ -232,6 +232,9 @@ function erp_snapshot_live_state(PDO $pdo): array
     try {
         $snap['live_boat_extra_dives'] = $pdo->query("SELECT * FROM boat_daily_extra_dives WHERE recorded_by != 'SYSTEM'")->fetchAll();
     } catch (Throwable $e) {}
+    try {
+        $snap['live_trip_supplier_links'] = $pdo->query("SELECT * FROM trip_supplier_links WHERE created_by != 'SYSTEM'")->fetchAll();
+    } catch (Throwable $e) {}
     return $snap;
 }
 
@@ -405,6 +408,7 @@ function erp_restore_live_state(PDO $impPdo, array $snap): void
     $insertDynamic($impPdo, 'divers_directory', $snap['live_divers_dir'] ?? [], 'OR REPLACE', []);
     $insertDynamic($impPdo, 'boat_daily_diver_allocations', $snap['live_boat_diver_allocs'] ?? [], 'OR REPLACE', []);
     $insertDynamic($impPdo, 'boat_daily_extra_dives', $snap['live_boat_extra_dives'] ?? [], 'OR REPLACE', []);
+    $insertDynamic($impPdo, 'trip_supplier_links', $snap['live_trip_supplier_links'] ?? [], 'OR REPLACE', []);
 }
 
 /* ---------------- PUBLIC / AUTH ACTIONS ---------------- */
@@ -4848,6 +4852,52 @@ if ($method === 'POST') {
             ? (string) $safariCalc['supplier_name']
             : ($masterTrip ? (string) $masterTrip['supplier_name'] : ($costItemDirect ? (string) $costItemDirect['sup_name'] : 'SEA COLLEGE'));
 
+        $explicitSupIn = strtoupper(trim((string) ($rawIn['supplier_code'] ?? ($rawIn['ap_supplier_code'] ?? ''))));
+        if ($explicitSupIn !== '') {
+            $exSupSt = $pdo->prepare('SELECT supplier_code, name_en, sheet_tab_name FROM suppliers_directory WHERE UPPER(supplier_code) = UPPER(?) LIMIT 1');
+            $exSupSt->execute([$explicitSupIn]);
+            if ($exSupRow = $exSupSt->fetch()) {
+                if (empty($safariCalc['has_items']) || $explicitSupIn !== 'SEA_COLLEGE') {
+                    $supCode = (string) $exSupRow['supplier_code'];
+                    $supName = (string) ($exSupRow['sheet_tab_name'] ?: $exSupRow['name_en']);
+                }
+                if ($supCode !== 'SEA_COLLEGE' && str_starts_with(strtoupper($supCode), 'AP_')
+                    && !array_key_exists('supplier_cost_egp', $rawIn)
+                    && empty($safariCalc['has_items'])
+                    && (!$masterTrip || strtoupper((string) $masterTrip['supplier_code']) !== strtoupper($supCode))
+                ) {
+                    $tCostSt = $pdo->prepare(
+                        "SELECT pricing_basis, adult_cost_egp, child_cost_egp, infant_cost_egp, unit_cost_egp
+                         FROM trip_supplier_cost_items
+                         WHERE is_active = 1 AND LOWER(linked_trip_code) = LOWER(?) AND UPPER(supplier_code) = UPPER(?)
+                         LIMIT 1"
+                    );
+                    $tCostSt->execute([$prodCode, $supCode]);
+                    $tCostRow = $tCostSt->fetch() ?: null;
+                    if (!$tCostRow && in_array(strtoupper($supCode), ['AP_SPHINX', 'AP_ELNAHAS'], true) && $supplierCostEgp <= 0) {
+                        $tCostSt2 = $pdo->prepare(
+                            "SELECT pricing_basis, adult_cost_egp, child_cost_egp, infant_cost_egp, unit_cost_egp
+                             FROM trip_supplier_cost_items
+                             WHERE item_code = 'SHARE-SPHINX-SNK'
+                             LIMIT 1"
+                        );
+                        $tCostSt2->execute();
+                        $tCostRow = $tCostSt2->fetch() ?: null;
+                    }
+                    if ($tCostRow) {
+                        $overrideCostEgp = (string) $tCostRow['pricing_basis'] === 'PER_PAX'
+                            ? round($adults * (float) $tCostRow['adult_cost_egp'] + $children * (float) $tCostRow['child_cost_egp'] + $infants * (float) $tCostRow['infant_cost_egp'], 2)
+                            : round((float) $tCostRow['unit_cost_egp'], 2);
+                        if ($overrideCostEgp > 0.0) {
+                            $supplierCostEgp = $overrideCostEgp;
+                            $cogsEgp = $supplierCostEgp;
+                            $profEgp = round($grossEgp - $cogsEgp, 2);
+                        }
+                    }
+                }
+            }
+        }
+
         // Resolve Boat / Executor (`EXCUTER`) against `executors_directory` (including historical aliases)
         $rawExecIn = trim((string) ($rawIn['executor'] ?? ''));
         $matchedExecRow = null;
@@ -7562,7 +7612,7 @@ if ($method === 'POST') {
     // =========================================================================
     // ERP v3.14 — Quick-Add Hotels, Boats/Executors, External Suppliers & Connected Trips
     // =========================================================================
-    if (in_array($action, ['quick_add_hotel', 'quick_add_executor', 'quick_add_external_supplier', 'quick_add_catalog_trip', 'quick_add_b2b_client'], true)) {
+    if (in_array($action, ['quick_add_hotel', 'quick_add_executor', 'quick_add_external_supplier', 'quick_add_catalog_trip', 'quick_add_b2b_client', 'link_supplier_to_trip'], true)) {
         erp_require_perm($ctx, 'sales.create_voucher', 'res.manage_bookings', 'ops.assign_boat_driver', 'ops.allocate_divers_extras', 'gl.view_all_ledgers', 'bi.view_executive');
         $actorUser = $ctx['user'];
         $actorName = (string) $actorUser['username'];
@@ -7595,14 +7645,12 @@ if ($method === 'POST') {
                 $canSeeCost = sc_erp_can_view_trip_costs($actorUser, $ctx['perms']);
                 $execCreated = sc_erp_quick_add_executor($pdo, $rawIn, $actorUser);
                 sc_erp_audit($pdo, $actorName, $actorRole, 'QUICK_ADD_EXECUTOR', 'EXECUTOR', (string) $execCreated['executor_code'], $execCreated);
-                if (!$canSeeCost) {
-                    unset($execCreated['linked_supplier_code']);
-                }
                 echo json_encode([
-                    'ok'                  => true,
-                    'executor'            => $execCreated,
-                    'executors_directory' => sc_erp_get_executors_directory($pdo, $canSeeCost),
-                    'suppliers_list'      => $pdo->query('SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name FROM suppliers_directory WHERE is_active = 1 ORDER BY name_en ASC')->fetchAll(),
+                    'ok'                    => true,
+                    'executor'              => $execCreated,
+                    'unified_trips_catalog' => sc_erp_build_unified_voucher_trips_catalog($pdo, $actorUser, $ctx['perms']),
+                    'executors_directory'   => sc_erp_get_executors_directory($pdo, $canSeeCost),
+                    'suppliers_list'        => $pdo->query("SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name FROM suppliers_directory WHERE is_active = 1 ORDER BY CASE WHEN supplier_code = 'SEA_COLLEGE' THEN 0 ELSE 1 END, name_en ASC")->fetchAll(),
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
@@ -7616,10 +7664,11 @@ if ($method === 'POST') {
                 $supCreated = sc_erp_quick_add_external_supplier($pdo, $rawIn, $actorUser);
                 sc_erp_audit($pdo, $actorName, $actorRole, 'QUICK_ADD_EXTERNAL_SUPPLIER', 'SUPPLIER', (string) $supCreated['supplier_code'], $supCreated);
                 echo json_encode([
-                    'ok'                  => true,
-                    'supplier'            => $supCreated,
-                    'suppliers_list'      => $pdo->query('SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name FROM suppliers_directory WHERE is_active = 1 ORDER BY name_en ASC')->fetchAll(),
-                    'executors_directory' => sc_erp_get_executors_directory($pdo, true),
+                    'ok'                    => true,
+                    'supplier'              => $supCreated,
+                    'unified_trips_catalog' => sc_erp_build_unified_voucher_trips_catalog($pdo, $actorUser, $ctx['perms']),
+                    'suppliers_list'        => $pdo->query("SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name FROM suppliers_directory WHERE is_active = 1 ORDER BY CASE WHEN supplier_code = 'SEA_COLLEGE' THEN 0 ELSE 1 END, name_en ASC")->fetchAll(),
+                    'executors_directory'   => sc_erp_get_executors_directory($pdo, true),
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
@@ -7644,7 +7693,21 @@ if ($method === 'POST') {
                     'ok'                    => true,
                     'trip'                  => $tripCreated,
                     'unified_trips_catalog' => sc_erp_build_unified_voucher_trips_catalog($pdo, $actorUser, $ctx['perms']),
-                    'suppliers_list'        => $pdo->query('SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name FROM suppliers_directory WHERE is_active = 1 ORDER BY name_en ASC')->fetchAll(),
+                    'suppliers_list'        => $pdo->query("SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name FROM suppliers_directory WHERE is_active = 1 ORDER BY CASE WHEN supplier_code = 'SEA_COLLEGE' THEN 0 ELSE 1 END, name_en ASC")->fetchAll(),
+                    'executors_directory'   => sc_erp_get_executors_directory($pdo, $canSeeCost),
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+                exit;
+            }
+
+            if ($action === 'link_supplier_to_trip') {
+                $canSeeCost = sc_erp_can_view_trip_costs($actorUser, $ctx['perms']);
+                $linkCreated = sc_erp_link_supplier_to_trip($pdo, $rawIn, $actorUser, $canSeeCost);
+                sc_erp_audit($pdo, $actorName, $actorRole, 'LINK_SUPPLIER_TO_TRIP', 'TRIP_SUPPLIER_LINK', (string) $linkCreated['trip_code'], $linkCreated);
+                echo json_encode([
+                    'ok'                    => true,
+                    'link'                  => $linkCreated,
+                    'unified_trips_catalog' => sc_erp_build_unified_voucher_trips_catalog($pdo, $actorUser, $ctx['perms']),
+                    'suppliers_list'        => $pdo->query("SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name FROM suppliers_directory WHERE is_active = 1 ORDER BY CASE WHEN supplier_code = 'SEA_COLLEGE' THEN 0 ELSE 1 END, name_en ASC")->fetchAll(),
                     'executors_directory'   => sc_erp_get_executors_directory($pdo, $canSeeCost),
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
