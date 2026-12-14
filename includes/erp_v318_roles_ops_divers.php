@@ -16,7 +16,7 @@ declare(strict_types=1);
 function sc_erp_can_view_trip_costs(array $user, array $perms): bool
 {
     $role = strtoupper((string) ($user['role_code'] ?? ''));
-    if (in_array($role, ['OWNER_ADMIN', 'GENERAL_MANAGER', 'CHIEF_ACCOUNTANT', 'ACCOUNTING_MANAGER'], true)) {
+    if (in_array($role, ['OWNER_ADMIN', 'GENERAL_MANAGER', 'CHIEF_ACCOUNTANT', 'ACCOUNTING_MANAGER', 'ACCOUNTANT'], true)) {
         return true;
     }
     return in_array('finance.view_costs', $perms, true);
@@ -1814,8 +1814,18 @@ function sc_erp_scrub_financials_for_role(array $row, bool $canSeeCost, bool $de
             $row['deposit_amount'],
             $row['deposit_currency'],
             $row['deposit_sheet_display'],
+            $row['deposit_payment_method'],
+            $row['deposit_evidence_ref'],
             $row['b2b_direct_collected_egp']
         );
+    }
+    if (!$canSeeCost) {
+        if (strtoupper(trim((string) ($row['rest_collector_method'] ?? ''))) === 'B2B_AGENCY_INVOICE') {
+            $row['rest_collector_method'] = '';
+        }
+        if (strtoupper(trim((string) ($row['deposit_payment_method'] ?? ''))) === 'B2B_AGENCY_INVOICE') {
+            $row['deposit_payment_method'] = '';
+        }
     }
     if (!empty($row['trip_attributes_json']) && is_string($row['trip_attributes_json'])) {
         $decTA = json_decode($row['trip_attributes_json'], true);
@@ -1833,31 +1843,77 @@ function sc_erp_scrub_financials_for_role(array $row, bool $canSeeCost, bool $de
             $row['trip_attributes_json'] = json_encode($decTA, JSON_UNESCAPED_UNICODE) ?: '';
         }
     }
-    foreach (['safari_breakdown_json', 'excursion_items_json'] as $sbKey) {
+    foreach (['safari_breakdown_json', 'excursion_items_json', 'safari_spec_json'] as $sbKey) {
         if (!empty($row[$sbKey]) && is_string($row[$sbKey])) {
             $decSB = json_decode($row[$sbKey], true);
             if (is_array($decSB)) {
-                unset($decSB['total_cost_egp']);
+                unset($decSB['total_cost_egp'], $decSB['unit_cost_egp'], $decSB['adult_cost_egp'], $decSB['child_cost_egp']);
                 if ($deskOnly) {
-                    unset($decSB['suggested_sell_eur'], $decSB['suggested_sell_egp']);
+                    unset($decSB['suggested_sell_eur'], $decSB['suggested_sell_egp'], $decSB['unit_sell_eur'], $decSB['price_eur']);
                 }
-                if (!empty($decSB['lines']) && is_array($decSB['lines'])) {
-                    foreach ($decSB['lines'] as &$sbLn) {
-                        if (!is_array($sbLn)) {
-                            continue;
+                foreach (['lines', 'custom_items', 'items'] as $arrSubKey) {
+                    if (!empty($decSB[$arrSubKey]) && is_array($decSB[$arrSubKey])) {
+                        foreach ($decSB[$arrSubKey] as &$sbLn) {
+                            if (!is_array($sbLn)) {
+                                continue;
+                            }
+                            unset($sbLn['unit_cost_egp'], $sbLn['line_cost_egp'], $sbLn['adult_cost_egp'], $sbLn['child_cost_egp']);
+                            if ($deskOnly) {
+                                unset($sbLn['unit_sell_eur'], $sbLn['line_sell_eur'], $sbLn['price_eur']);
+                            }
                         }
-                        unset($sbLn['unit_cost_egp'], $sbLn['line_cost_egp']);
-                        if ($deskOnly) {
-                            unset($sbLn['unit_sell_eur'], $sbLn['line_sell_eur']);
-                        }
+                        unset($sbLn);
                     }
-                    unset($sbLn);
                 }
                 $row[$sbKey] = json_encode($decSB, JSON_UNESCAPED_UNICODE) ?: '';
             }
         }
     }
     return $row;
+}
+
+/**
+ * Scrub B2B invoice, receivable, collection, and balance fields from `b2b_clients_directory` for non-accounting/desk roles.
+ *
+ * @param list<array<string,mixed>> $list
+ * @param array<string,mixed>       $user
+ * @param list<string>              $perms
+ * @return list<array<string,mixed>>
+ */
+function sc_erp_scrub_b2b_clients_for_role(array $list, array $user, array $perms): array
+{
+    $canSeeCost = sc_erp_can_view_trip_costs($user, $perms);
+    if ($canSeeCost) {
+        return $list;
+    }
+    return array_map(static function (array $b): array {
+        if (function_exists('sc_erp_clean_b2b_client_display_name')) {
+            if (isset($b['name_en'])) {
+                $b['name_en'] = sc_erp_clean_b2b_client_display_name((string) $b['name_en'], (string) ($b['client_code'] ?? ''));
+            }
+            if (isset($b['name_ar'])) {
+                $b['name_ar'] = sc_erp_clean_b2b_client_display_name((string) $b['name_ar'], (string) ($b['name_en'] ?? ''));
+            }
+        }
+        unset(
+            $b['aliases_csv'],
+            $b['total_executed_billed_egp'],
+            $b['direct_guest_cash_egp'],
+            $b['live_collections_egp'],
+            $b['live_collections_count'],
+            $b['payment_terms'],
+            $b['settlement_currency'],
+            $b['default_discount_pct'],
+            $b['direction'],
+            $b['direction_label_en'],
+            $b['direction_label_ar'],
+            $b['notes'],
+            $b['_cp_debit_egp'],
+            $b['_cp_credit_egp'],
+            $b['_cp_balance_egp']
+        );
+        return $b;
+    }, $list);
 }
 
 /**

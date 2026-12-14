@@ -209,30 +209,61 @@ function sc_erp_ensure_v316_schema(PDO $pdo): void
          WHERE period_month = '2026-10' AND side = 'RECEIVABLE_ASSET' AND category != 'STAFF_ADVANCE'
          ORDER BY sort_order ASC"
     )->fetchAll();
+    $updCleanNames = $pdo->prepare(
+        "UPDATE b2b_clients_directory
+         SET name_en = ?, name_ar = ?, contact_person = ?, aliases_csv = ?
+         WHERE client_code = ? AND updated_by = 'SYSTEM' AND (name_en != ? OR name_ar != ?)"
+    );
     foreach ($obRows as $ob) {
         $pCode = trim((string) ($ob['party_code'] ?? ''));
         if ($pCode === '') {
             continue;
         }
-        $pEn = trim((string) ($ob['party_name_en'] ?: $pCode));
-        $pAr = trim((string) ($ob['party_name_ar'] ?: $pEn));
+        $rawEn   = trim((string) ($ob['party_name_en'] ?: $pCode));
+        $rawAr   = trim((string) ($ob['party_name_ar'] ?: $rawEn));
+        $cleanEn = sc_erp_clean_b2b_client_display_name($rawEn, $pCode);
+        $cleanAr = sc_erp_clean_b2b_client_display_name($rawAr, $cleanEn);
         $extraAl = $pCode === 'AR_EDWARD' ? ',AR_EDY,EDY' : '';
-        $alCsv = strtoupper($pCode . ',' . $pEn . ',' . $pAr . $extraAl);
+        $alParts = array_unique(array_filter([
+            strtoupper($pCode),
+            strtoupper($cleanEn),
+            strtoupper($rawEn),
+            strtoupper($cleanAr),
+            strtoupper($rawAr),
+        ]));
+        $alCsv = implode(',', $alParts) . strtoupper($extraAl);
         $ins->execute([
             $pCode,
-            $pEn,
-            $pAr,
+            $cleanEn,
+            $cleanAr,
             'B2B_OPERATOR_PARTNER',
-            $pEn,
+            $cleanEn,
             'Weekly / Monthly B2B Receivable Statement',
             $alCsv,
             (string) ($ob['orig_currency_note'] ?? 'Audited AR Client Sub-Ledger'),
             $now,
         ]);
-        if ($extraAl !== '') {
-            $updAliases->execute([$alCsv, $pCode, $alCsv]);
-        }
+        $updCleanNames->execute([$cleanEn, $cleanAr, $cleanEn, $alCsv, $pCode, $cleanEn, $cleanAr]);
     }
+}
+
+/**
+ * Strip accounting ledger suffixes (e.g. `(Credit Balance)`, `(Through Oct 2026)`, `— B2B Clients`) from a B2B client display name.
+ */
+function sc_erp_clean_b2b_client_display_name(string $rawName, string $fallback = ''): string
+{
+    $s = trim($rawName);
+    if ($s === '') {
+        $s = trim($fallback);
+    }
+    if ($s === '') {
+        return '';
+    }
+    $s = (string) preg_replace('/\s*\((?:credit\s+balance|debit\s+balance|open\s+balance|through\s+[^)]+|b2b(?:\s+clients?)?)\)\s*/iu', ' ', $s);
+    $s = (string) preg_replace('/\s*(?:—|–|-)\s*(?:b2b\s+clients?|حتى\s+اكتوبر|اكتوبر|عميل\s+تجاري(?:\s*b2b)?)\s*$/iu', '', $s);
+    $s = (string) preg_replace('/\s{2,}/u', ' ', $s);
+    $s = trim($s, " \t\n\r\0\x0B—–-");
+    return $s !== '' ? $s : trim($rawName);
 }
 
 /**
@@ -439,7 +470,14 @@ function sc_erp_get_b2b_clients_directory(PDO $pdo): array
         $agg = $st->fetch() ?: [];
         $txInfo = $paidMap[strtoupper($code)] ?? ['paid_egp' => 0.0, 'cnt' => 0];
 
+        $cleanEn = sc_erp_clean_b2b_client_display_name((string) ($r['name_en'] ?? ''), $code);
+        $cleanAr = sc_erp_clean_b2b_client_display_name((string) ($r['name_ar'] ?? ''), $cleanEn);
+
         $out[] = array_merge($r, [
+            'name_en'                  => $cleanEn,
+            'name_ar'                  => $cleanAr,
+            'display_name_en'          => $cleanEn,
+            'display_name_ar'          => $cleanAr,
             'vouchers_count'           => (int) ($agg['vouchers_count'] ?? 0),
             'total_pax'                => (int) ($agg['total_pax'] ?? 0),
             'total_executed_billed_egp'=> round((float) ($agg['billed_egp'] ?? 0.0), 2),

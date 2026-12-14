@@ -98,6 +98,42 @@ function sc_erp_ensure_v320_schema(PDO $pdo): void
                AND (UPPER(COALESCE(seller_type, '')) IN ('CENTER_DIRECT', 'DIRECT_CENTER', 'CENTER', 'HOUSE_OPS')
                     OR UPPER(COALESCE(sales_rep, '')) IN ('', 'CENTER'))"
         );
+        // Zero out any auto-populated B2B receivable invoice rest_egp_equiv on live bookings where the agent entered 0 rest
+        $pdo->exec(
+            "UPDATE reservations_fact
+             SET rest_egp_equiv = 0.0,
+                 rest_collector_method = CASE WHEN UPPER(COALESCE(rest_collector_method, '')) = 'B2B_AGENCY_INVOICE' THEN '' ELSE rest_collector_method END,
+                 payment_status = CASE WHEN COALESCE(deposit_egp_equiv, 0) > 0.5 OR COALESCE(desk_paid_egp, 0) > 0.5 THEN 'PAID' ELSE 'ALL_AGENCY' END
+             WHERE (source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK')
+               AND (UPPER(COALESCE(booking_channel_mode, '')) = 'B2B_CLIENT'
+                    OR TRIM(COALESCE(ar_client_code, '')) != ''
+                    OR UPPER(COALESCE(seller_type, '')) = 'B2B_AGENCY'
+                    OR UPPER(COALESCE(rest_collector_method, '')) = 'B2B_AGENCY_INVOICE')
+               AND COALESCE(rest_egp, 0) <= 0.01
+               AND COALESCE(rest_usd, 0) <= 0.01
+               AND COALESCE(rest_eur, 0) <= 0.01
+               AND COALESCE(rest_gbp, 0) <= 0.01
+               AND COALESCE(rest_amount, 0) <= 0.01
+               AND COALESCE(rest_egp_equiv, 0) > 0.01"
+        );
+        // Clean accounting balance suffixes like '(CREDIT BALANCE)' from live B2B reservation labels
+        $b2bDirtyRows = $pdo->query(
+            "SELECT id, sales_rep, client_agency, ar_client_code
+             FROM reservations_fact
+             WHERE (UPPER(COALESCE(sales_rep, '')) LIKE '%CREDIT BALANCE%'
+                    OR UPPER(COALESCE(client_agency, '')) LIKE '%CREDIT BALANCE%'
+                    OR UPPER(COALESCE(sales_rep, '')) LIKE '%THROUGH OCT%'
+                    OR UPPER(COALESCE(client_agency, '')) LIKE '%THROUGH OCT%')"
+        )->fetchAll();
+        if ($b2bDirtyRows && function_exists('sc_erp_clean_b2b_client_display_name')) {
+            $uCleanB2b = $pdo->prepare('UPDATE reservations_fact SET sales_rep = ?, client_agency = ? WHERE id = ?');
+            foreach ($b2bDirtyRows as $bdr) {
+                $fb = trim((string) ($bdr['ar_client_code'] ?? ''));
+                $cRep = sc_erp_clean_b2b_client_display_name((string) ($bdr['sales_rep'] ?? ''), $fb);
+                $cAg  = sc_erp_clean_b2b_client_display_name((string) ($bdr['client_agency'] ?? ''), $cRep);
+                $uCleanB2b->execute([$cRep, $cAg, (int) $bdr['id']]);
+            }
+        }
     } catch (Throwable $e) {
         // Non-fatal backfill
     }
@@ -105,7 +141,7 @@ function sc_erp_ensure_v320_schema(PDO $pdo): void
 
 /**
  * Determine whether the current user can approve/reject pending suppliers (`PENDING_ACCOUNTING` -> `VERIFIED`).
- * Restricted to Owner/Admin, General Manager, Chief Accountant, and Accounting Manager.
+ * Restricted to Owner/Admin, General Manager, Chief Accountant, Accounting Manager, and Accountant.
  *
  * @param array<string,mixed> $user
  * @param list<string>        $perms
@@ -113,7 +149,7 @@ function sc_erp_ensure_v320_schema(PDO $pdo): void
 function sc_erp_can_verify_suppliers(array $user, array $perms = []): bool
 {
     $role = strtoupper(trim((string) ($user['role_code'] ?? '')));
-    if (in_array($role, ['OWNER_ADMIN', 'GENERAL_MANAGER', 'CHIEF_ACCOUNTANT', 'ACCOUNTING_MANAGER'], true)) {
+    if (in_array($role, ['OWNER_ADMIN', 'GENERAL_MANAGER', 'CHIEF_ACCOUNTANT', 'ACCOUNTING_MANAGER', 'ACCOUNTANT'], true)) {
         return true;
     }
     return in_array('finance.view_costs', $perms, true) && in_array('gl.view_all_ledgers', $perms, true);
@@ -1354,8 +1390,11 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
                 throw new InvalidArgumentException('Please select a valid B2B Business Client for B2B bookings.');
             }
             $arClientCode   = (string) $b2bRow['client_code'];
-            $clientAgency   = (string) $b2bRow['name_en'];
-            $salesRepLabel  = (string) $b2bRow['name_en'];
+            $cleanB2bLbl    = function_exists('sc_erp_clean_b2b_client_display_name')
+                ? sc_erp_clean_b2b_client_display_name((string) ($b2bRow['name_en'] ?? ''), $arClientCode)
+                : (string) ($b2bRow['name_en'] ?: $arClientCode);
+            $clientAgency   = $cleanB2bLbl;
+            $salesRepLabel  = $cleanB2bLbl;
             $sellerUsername = '';
             $sellerType     = 'B2B_AGENCY';
             $channelCol     = 'B2B_AGENCY';
@@ -2181,10 +2220,31 @@ function sc_erp_build_reservation_change_history(PDO $pdo, array $filters, array
             }
         }
         if (!$canSeeCost) {
-            unset($diffs['supplier_cost_egp']);
+            unset(
+                $diffs['supplier_cost_egp'],
+                $diffs['estimated_cogs_egp'],
+                $diffs['estimated_profit_egp'],
+                $diffs['rest_cut_from_supplier_egp'],
+                $diffs['trip_attributes_json'],
+                $diffs['safari_breakdown_json'],
+                $diffs['excursion_items_json']
+            );
         }
         if ($deskOnly) {
-            unset($diffs['booked_total_egp']);
+            unset(
+                $diffs['booked_total_egp'],
+                $diffs['list_total_egp'],
+                $diffs['estimated_revenue_egp'],
+                $diffs['adult_unit_eur'],
+                $diffs['child_unit_eur'],
+                $diffs['deposit_amount'],
+                $diffs['deposit_currency'],
+                $diffs['deposit_egp_equiv'],
+                $diffs['deposit_payment_method'],
+                $diffs['deposit_evidence_ref'],
+                $diffs['b2b_direct_collected_egp'],
+                $diffs['seller_commission_egp']
+            );
             $r['prev_total_egp']  = 0.0;
             $r['new_total_egp']   = 0.0;
             $r['delta_total_egp'] = 0.0;

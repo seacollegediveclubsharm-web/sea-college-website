@@ -7027,6 +7027,13 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
     $rawNat = strtoupper(trim((string) ($r['nationality'] ?? '')));
     $r['nat_short'] = $natShortMap[$rawNat] ?? ($rawNat !== '' ? mb_substr($rawNat, 0, 7, 'UTF-8') : '—');
 
+    $srcFile       = (string) ($r['source_file'] ?? '');
+    $isLiveRow     = str_starts_with($srcFile, 'LIVE_') || $srcFile === 'SELLER_SHARE_LINK';
+    $chanModeDet   = sc_erp_detect_booking_channel_mode($r);
+    $isB2bRow      = ($chanModeDet === 'B2B_CLIENT')
+        || trim((string) ($r['ar_client_code'] ?? '')) !== ''
+        || strtoupper(trim((string) ($r['seller_type'] ?? ''))) === 'B2B_AGENCY';
+
     // Reconstruct authentic Column N (`Rest`) string in native currency without converting foreign amounts to EGP
     $rUsd         = round((float) ($r['rest_usd'] ?? 0.0), 2);
     $rEur         = round((float) ($r['rest_eur'] ?? 0.0), 2);
@@ -7057,13 +7064,30 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
         $restParts[] = number_format($rVisa, 0) . ' VISA';
     }
 
+    // Never treat B2B receivable invoice balance as guest Rest when no Rest was entered
+    if ($isLiveRow && $isB2bRow && empty($restParts)) {
+        $rEq = 0.0;
+        $r['rest_egp_equiv'] = 0.0;
+    }
+
+    $deskPaid      = round((float) ($r['desk_paid_egp'] ?? 0.0), 2);
+    $depPaid       = round((float) ($r['deposit_egp_equiv'] ?? 0.0), 2);
+    $actPaid       = round((float) ($r['actual_paid_total_egp'] ?? 0.0), 2);
+    $origDepAmt    = round((float) ($r['deposit_amount'] ?? 0.0), 2);
+    $origDepCurr   = strtoupper(trim((string) ($r['deposit_currency'] ?? '')));
+    $collectedRest = round((float) ($r['collected_rest_egp'] ?? 0.0), 2);
+    $paidBase      = $deskPaid > 0.01 ? $deskPaid : ($depPaid > 0.01 ? $depPaid : ($isLiveRow && $rEq <= 0.5 && $actPaid > 0.01 ? $actPaid : 0.0));
+    $hasActualPaid = ($paidBase > 0.5 || $origDepAmt > 0.01 || $collectedRest > 0.5 || strtoupper((string) ($r['boarding_status'] ?? '')) === 'BOARDED');
+
     $payStat = strtoupper((string) ($r['payment_status'] ?? ''));
     if ($restParts) {
         $restDisplay = implode(' + ', $restParts);
-    } elseif ($payStat === 'ALL_AGENCY' || str_starts_with(strtoupper((string) ($r['voucher_no'] ?? '')), 'OS-')) {
+    } elseif (!$isLiveRow && ($payStat === 'ALL_AGENCY' || str_starts_with(strtoupper((string) ($r['voucher_no'] ?? '')), 'OS-'))) {
         $restDisplay = $rEq > 0.5 ? (number_format($rEq, 0) . ' LE') : 'ALL';
     } elseif ($rEq > 0.5) {
         $restDisplay = number_format($rEq, 0) . ' LE';
+    } elseif ($isLiveRow && !$hasActualPaid) {
+        $restDisplay = '—';
     } else {
         $restDisplay = 'PAID';
     }
@@ -7077,20 +7101,38 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
     $ves  = trim((string) ($r['vessel_code'] ?? ''));
     $r['executor_display'] = $exec !== '' ? $exec : ($ves !== '' ? str_replace('_', ' ', $ves) : 'SEA COLLEGE');
 
-    // Reconstruct authentic Column P (`Sales`)
+    // Reconstruct Column P (`Sales` vs `B2B Client Name` — never display B2B client as an internal seller or with accounting balance notes)
     $salesRep = trim((string) ($r['sales_rep'] ?? ''));
     $sUser    = trim((string) ($r['seller_username'] ?? ''));
-    $r['sales_display'] = $salesRep !== '' ? $salesRep : ($sUser !== '' ? strtoupper($sUser) : 'CENTER');
-
-    // Evaluate Accountant Deposit Verification Status & Evidence
-    $srcFile     = (string) ($r['source_file'] ?? '');
-    $isLiveRow   = str_starts_with($srcFile, 'LIVE_') || $srcFile === 'SELLER_SHARE_LINK';
-    $deskPaid    = round((float) ($r['desk_paid_egp'] ?? 0.0), 2);
-    $depPaid     = round((float) ($r['deposit_egp_equiv'] ?? 0.0), 2);
-    $actPaid     = round((float) ($r['actual_paid_total_egp'] ?? 0.0), 2);
-    $paidBase    = $deskPaid > 0.01 ? $deskPaid : ($depPaid > 0.01 ? $depPaid : ($isLiveRow && $rEq <= 0.5 && $actPaid > 0.01 ? $actPaid : 0.0));
-    $origDepAmt  = round((float) ($r['deposit_amount'] ?? 0.0), 2);
-    $origDepCurr = strtoupper(trim((string) ($r['deposit_currency'] ?? '')));
+    if ($isB2bRow) {
+        $arCodeRaw  = trim((string) ($r['ar_client_code'] ?? ''));
+        $cAgencyRaw = trim((string) ($r['client_agency'] ?? ''));
+        $b2bCand    = trim((string) ($r['b2b_client_name'] ?? ''));
+        if ($b2bCand === '' && $cAgencyRaw !== '' && strtoupper($cAgencyRaw) !== 'DIRECT' && !str_starts_with(strtoupper($cAgencyRaw), 'AR_')) {
+            $b2bCand = $cAgencyRaw;
+        }
+        if ($b2bCand === '' && $salesRep !== '' && strtoupper($salesRep) !== 'CENTER' && !str_starts_with(strtoupper($salesRep), 'AR_')) {
+            $b2bCand = $salesRep;
+        }
+        if ($b2bCand === '' && $arCodeRaw !== '') {
+            $b2bCand = str_replace('_', ' ', (string) preg_replace('/^AR_/i', '', $arCodeRaw));
+        }
+        $cleanB2b = function_exists('sc_erp_clean_b2b_client_display_name')
+            ? sc_erp_clean_b2b_client_display_name($b2bCand, $arCodeRaw !== '' ? $arCodeRaw : 'B2B Client')
+            : ($b2bCand !== '' ? $b2bCand : 'B2B Client');
+        $r['is_b2b_booking']   = true;
+        $r['b2b_client_label'] = $cleanB2b;
+        $r['seller_label']     = '';
+        $r['sales_display']    = $cleanB2b;
+        $r['sales_rep']        = $cleanB2b;
+        $r['client_agency']    = $cleanB2b;
+    } else {
+        $selDisp               = $salesRep !== '' ? $salesRep : ($sUser !== '' ? strtoupper($sUser) : 'CENTER');
+        $r['is_b2b_booking']   = false;
+        $r['b2b_client_label'] = '';
+        $r['seller_label']     = $selDisp;
+        $r['sales_display']    = $selDisp;
+    }
 
     $rawVerSt  = strtoupper(trim((string) ($r['deposit_verification_status'] ?? 'NONE')));
     $rcpNo     = trim((string) ($r['deposit_receipt_no'] ?? ''));
@@ -7306,6 +7348,12 @@ function sc_erp_reservations_role_scope_sql(array $user, array $perms): array
  */
 function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms, array $q): array
 {
+    if (function_exists('sc_erp_ensure_v320_schema')) {
+        sc_erp_ensure_v320_schema($pdo);
+    }
+    if (function_exists('sc_erp_ensure_v316_schema')) {
+        sc_erp_ensure_v316_schema($pdo);
+    }
     [$scopeSql, $scopeParams] = sc_erp_reservations_role_scope_sql($user, $perms);
     $refToday = isset($q['ref_today']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $q['ref_today'])
         ? (string) $q['ref_today']

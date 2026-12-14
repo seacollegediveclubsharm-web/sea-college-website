@@ -2598,12 +2598,27 @@ if ($action === 'role_workspace') {
         || in_array('ops.allocate_divers_extras', $perms, true)
     ) {
         $out['vouchers'] = array_map($enrichVoucherRow, $pdo->query('SELECT * FROM reservations_fact ORDER BY CASE WHEN source_file IN ("LIVE_MOBILE_APP","LIVE_WEBSITE_FORM","LIVE_ONLINE_HUB","SELLER_SHARE_LINK") THEN 0 ELSE 1 END, trip_date DESC, id DESC LIMIT 90')->fetchAll());
-        $modRows = array_map(static function (array $m) use ($deskOnlyWs): array {
+        $modRows = array_map(static function (array $m) use ($deskOnlyWs, $canSeeCostWs): array {
             $m['old_adults']       = (int) ($m['prev_adults'] ?? 0);
             $m['old_children']     = (int) ($m['prev_children'] ?? 0);
             $m['old_infants']      = (int) ($m['prev_infants'] ?? 0);
+            if (!$canSeeCostWs) {
+                unset($m['before_json'], $m['after_json'], $m['diff_json'], $m['prev_comm_egp'], $m['new_comm_egp']);
+            }
             if ($deskOnlyWs) {
-                unset($m['prev_total_egp'], $m['new_total_egp'], $m['delta_total_egp'], $m['old_total_egp'], $m['extra_charge_egp']);
+                unset(
+                    $m['before_json'],
+                    $m['after_json'],
+                    $m['diff_json'],
+                    $m['prev_total_egp'],
+                    $m['new_total_egp'],
+                    $m['delta_total_egp'],
+                    $m['old_total_egp'],
+                    $m['extra_charge_egp'],
+                    $m['extra_collected_egp'],
+                    $m['prev_comm_egp'],
+                    $m['new_comm_egp']
+                );
             } else {
                 $m['old_total_egp']    = (float) ($m['prev_total_egp'] ?? 0.0);
                 $m['extra_charge_egp'] = (float) ($m['delta_total_egp'] ?? 0.0);
@@ -2648,14 +2663,24 @@ if ($action === 'role_workspace') {
         || in_array('res.manage_bookings', $perms, true)
         || in_array('ops.allocate_divers_extras', $perms, true)
     ) {
-        $out['catalog']               = $pdo->query('SELECT code, name_en, name_ar, category_group, price_eur, price_egp_est FROM products_catalog WHERE price_eur IS NOT NULL ORDER BY is_popular DESC, code ASC')->fetchAll();
+        $rawCatWs = $pdo->query('SELECT code, name_en, name_ar, category_group, price_eur, price_egp_est FROM products_catalog WHERE price_eur IS NOT NULL ORDER BY is_popular DESC, code ASC')->fetchAll();
+        if ($deskOnlyWs) {
+            $rawCatWs = array_map(static function (array $c): array {
+                unset($c['price_eur'], $c['price_egp_est']);
+                return $c;
+            }, $rawCatWs);
+        }
+        $out['catalog']               = $rawCatWs;
         $out['unified_trips_catalog'] = sc_erp_build_unified_voucher_trips_catalog($pdo, $user, $perms);
         $rawMainSchema = sc_erp_get_unified_main_trips_schema();
         if (!$canSeeCostWs) {
             foreach ($rawMainSchema as &$mf) {
                 if (!empty($mf['attributes']) && is_array($mf['attributes'])) {
-                    $mf['attributes'] = array_map(static function (array $a): array {
+                    $mf['attributes'] = array_map(static function (array $a) use ($deskOnlyWs): array {
                         unset($a['unit_cost_egp']);
+                        if ($deskOnlyWs) {
+                            unset($a['unit_sell_eur']);
+                        }
                         return $a;
                     }, $mf['attributes']);
                 }
@@ -2671,11 +2696,8 @@ if ($action === 'role_workspace') {
         $out['excursion_subitems']    = sc_erp_get_excursion_subitems_catalog($pdo, $perms, $user);
         $out['suppliers_list']        = $pdo->query("SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name, COALESCE(verification_status, 'VERIFIED') AS verification_status FROM suppliers_directory WHERE is_active = 1 AND UPPER(COALESCE(verification_status, 'VERIFIED')) != 'REJECTED' AND UPPER(supplier_code) NOT IN ('AP_SUPERMARKET','AP_HOTEL_RENT','AP_HIACE_RENT','AP_EL_ARAYSHI','AP_S_C_H_S') ORDER BY CASE WHEN supplier_code = 'SEA_COLLEGE' THEN 0 ELSE 1 END, name_en ASC")->fetchAll();
         $b2bWsList = sc_erp_get_b2b_clients_directory($pdo);
-        if ($deskOnlyWs) {
-            $b2bWsList = array_map(static function (array $b): array {
-                unset($b['total_executed_billed_egp'], $b['direct_guest_cash_egp'], $b['live_collections_egp']);
-                return $b;
-            }, $b2bWsList);
+        if (function_exists('sc_erp_scrub_b2b_clients_for_role')) {
+            $b2bWsList = sc_erp_scrub_b2b_clients_for_role($b2bWsList, $user, $perms);
         }
         $out['b2b_clients_directory'] = $b2bWsList;
         $out['sellers_directory']     = sc_erp_get_sellers_directory($pdo);
@@ -3957,8 +3979,11 @@ if ($action === 'salaries_commissions_report' || $action === 'export_salaries_co
 }
 
 if ($action === 'b2b_clients_list') {
-    erp_require_perm($ctx, 'sales.create_voucher', 'ops.view_manifests', 'gl.view_all_ledgers', 'bi.view_executive', 'safe.view_balances');
+    erp_require_perm($ctx, 'sales.create_voucher', 'res.manage_bookings', 'ops.view_manifests', 'gl.view_all_ledgers', 'bi.view_executive', 'safe.view_balances');
     $b2bDir = sc_erp_get_b2b_clients_directory($pdo);
+    if (function_exists('sc_erp_scrub_b2b_clients_for_role')) {
+        $b2bDir = sc_erp_scrub_b2b_clients_for_role($b2bDir, $ctx['user'], $ctx['perms']);
+    }
     echo json_encode([
         'ok'                    => true,
         'b2b_clients_directory' => $b2bDir,
@@ -3968,10 +3993,10 @@ if ($action === 'b2b_clients_list') {
 }
 
 if ($action === 'b2b_client_period_invoice' || $action === 'export_b2b_client_invoice_csv') {
-    erp_require_perm($ctx, 'finance.view_costs', 'gl.view_all_ledgers', 'bi.view_executive', 'safe.view_balances');
-    if (!sc_erp_can_view_trip_costs($ctx['user'], $ctx['perms']) && !in_array('safe.view_balances', $ctx['perms'], true)) {
+    erp_require_perm($ctx, 'finance.view_costs', 'gl.view_all_ledgers', 'bi.view_executive');
+    if (!sc_erp_can_view_trip_costs($ctx['user'], $ctx['perms'])) {
         http_response_code(403);
-        echo json_encode(['ok' => false, 'error' => 'Restricted: B2B financial invoices require Owner, GM, Accounting, or Treasury authorization']);
+        echo json_encode(['ok' => false, 'error' => 'Restricted: B2B financial invoices and cost details are restricted to Accounting, Chief Accountant, Accounting Manager, General Manager, and Owners']);
         exit;
     }
     try {
@@ -4981,11 +5006,18 @@ if ($method === 'POST') {
             $catalogRevEgp = $baseCatalogRevEgp;
         }
 
+        $deskOnlyCreator   = sc_erp_is_reservation_or_operation_desk_only($user, $ctx['perms']);
+        $canSeeCostCreator = sc_erp_can_view_trip_costs($user, $ctx['perms']);
+        $isB2bIncoming     = ($bChanModeIn === 'B2B_CLIENT')
+            || trim((string) ($rawIn['b2b_client_code'] ?? ($rawIn['ar_client_code'] ?? ''))) !== ''
+            || trim((string) ($rawIn['new_b2b_client_name'] ?? '')) !== '';
+
         $explicitGross = round($depositEgp + $restEq, 2);
         $grossEgp      = $explicitGross > 0.0 ? $explicitGross : $catalogRevEgp;
 
-        // If deposit was 0 and rest wasn't explicitly set, automatically put remaining amount in REST EUR so pickup/Jetty/Supplier knows what to collect!
-        if ($explicitGross <= 0.0 && $catalogRevEgp > 0.0 && !array_key_exists('deposit_amount', $rawIn) && !array_key_exists('rest_amount', $rawIn) && !array_key_exists('rest_eur', $rawIn)) {
+        // Only auto-suggest catalog REST EUR for non-desk / seller bookings when neither deposit nor rest was supplied and NOT B2B.
+        // Never show or auto-fill a Rest when a Reservation/Operation agent didn't enter it!
+        if (!$deskOnlyCreator && !$isB2bIncoming && $explicitGross <= 0.0 && $catalogRevEgp > 0.0 && !array_key_exists('deposit_amount', $rawIn) && !array_key_exists('rest_amount', $rawIn) && !array_key_exists('rest_eur', $rawIn)) {
             $rEur   = (!empty($safariCalc['has_items']) && !$isAddToBaseTrip)
                 ? round((float) $safariCalc['suggested_sell_eur'] + (float) ($attrVal['extra_sell_eur'] ?? 0.0), 2)
                 : (!empty($safariCalc['has_items']) && $isAddToBaseTrip
@@ -5026,7 +5058,7 @@ if ($method === 'POST') {
         } else {
             $autoSupplierCostEgp = $baseTripCostEgp;
         }
-        $supplierCostEgp = array_key_exists('supplier_cost_egp', $rawIn) && (float) $rawIn['supplier_cost_egp'] > 0
+        $supplierCostEgp = (!$deskOnlyCreator && array_key_exists('supplier_cost_egp', $rawIn) && (float) $rawIn['supplier_cost_egp'] > 0)
             ? max(0.0, round((float) $rawIn['supplier_cost_egp'], 2))
             : $autoSupplierCostEgp;
 
@@ -5287,10 +5319,14 @@ if ($method === 'POST') {
 
         if ($b2bClientRow) {
             $arClientCodeVal  = (string) $b2bClientRow['client_code'];
-            $b2bClientNameOut = (string) ($b2bClientRow['name_en'] ?: $arClientCodeVal);
-            // Optional custom B2B agreed execution price (EUR or EGP)
-            $agreedB2bEgp = max(0.0, (float) ($rawIn['b2b_agreed_total_egp'] ?? 0.0));
-            $agreedB2bEur = max(0.0, (float) ($rawIn['b2b_agreed_total_eur'] ?? 0.0));
+            $rawB2bName       = (string) ($b2bClientRow['name_en'] ?: $arClientCodeVal);
+            $b2bClientNameOut = function_exists('sc_erp_clean_b2b_client_display_name')
+                ? sc_erp_clean_b2b_client_display_name($rawB2bName, $arClientCodeVal)
+                : $rawB2bName;
+            // Optional custom B2B agreed execution price (EUR or EGP — restricted to non-desk/accounting/management roles)
+            $deskOnlyB2b  = sc_erp_is_reservation_or_operation_desk_only($user, $ctx['perms']);
+            $agreedB2bEgp = $deskOnlyB2b ? 0.0 : max(0.0, (float) ($rawIn['b2b_agreed_total_egp'] ?? 0.0));
+            $agreedB2bEur = $deskOnlyB2b ? 0.0 : max(0.0, (float) ($rawIn['b2b_agreed_total_eur'] ?? 0.0));
             if ($agreedB2bEgp > 0.0) {
                 $grossEgp     = round($agreedB2bEgp, 2);
                 $listTotalEgp = $grossEgp;
@@ -5300,23 +5336,20 @@ if ($method === 'POST') {
             }
             $profEgp = round($grossEgp - $cogsEgp, 2);
 
-            if (array_key_exists('b2b_direct_collected_egp', $rawIn)) {
+            if (!$deskOnlyB2b && array_key_exists('b2b_direct_collected_egp', $rawIn)) {
                 $b2bDirectCashEgp = min($grossEgp, max(0.0, round((float) $rawIn['b2b_direct_collected_egp'], 2)));
             } elseif ($depositEgp > 0.5) {
                 $b2bDirectCashEgp = min($grossEgp, round($depositEgp, 2));
             }
-            // Remaining receivable owed TO Sea College by the B2B Client
-            $restEq = round(max(0.0, $grossEgp - $b2bDirectCashEgp), 2);
-            if ($restEq > 0.5 && $restCollector === '') {
-                $restCollector = 'B2B_AGENCY_INVOICE';
+            // IMPORTANT: Do NOT overwrite $restEq with B2B receivable invoice balance!
+            // $restEq stays strictly equal to whatever guest Rest was explicitly entered (0 if none entered).
+            if ($restEq <= 0.5) {
+                $restCollector = '';
             }
 
-            // Canonical B2B sheet label (e.g. DARWISH, SHARM GATE, RED SEA MARINE, OS-ODEON)
-            $firstAlias = trim(explode(',', (string) ($b2bClientRow['aliases_csv'] ?? ''))[0] ?? '');
-            $repName    = $firstAlias !== '' && !str_starts_with($firstAlias, 'AR_')
-                ? strtoupper(substr($firstAlias, 0, 32))
-                : strtoupper(substr($b2bClientNameOut, 0, 32));
-            $sellerType = 'B2B_AGENCY';
+            // Clean B2B Client Name (e.g. Sharm Safari, Darwish, Sharm Gate, Red Sea Marine — never '(CREDIT BALANCE)')
+            $repName        = substr($b2bClientNameOut, 0, 48);
+            $sellerType     = 'B2B_AGENCY';
             $resolvedSeller = null; // B2B agencies never accrue human sales rep commissions (`T2_F8_03`)
         }
 
@@ -5440,7 +5473,7 @@ if ($method === 'POST') {
         }
 
         $clientAgencyColVal = $arClientCodeVal !== ''
-            ? $arClientCodeVal
+            ? ($b2bClientNameOut !== '' ? $b2bClientNameOut : $arClientCodeVal)
             : ($isOnlineDirectVoucher ? $onlineHubSrc : 'DIRECT');
 
         $ins = $pdo->prepare(
@@ -6011,17 +6044,35 @@ if ($method === 'POST') {
             [$modSnkVal, $modInt1Val, $modInt2Val, $modDivVal] = $scaled;
         }
 
-        $adlEur = ((float) ($rawIn['adult_price_eur'] ?? 0)) > 0
+        $deskOnlySettle = in_array(
+            strtoupper((string) ($ctx['user']['role_code'] ?? '')),
+            ['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'TECHNICAL_MANAGER'],
+            true
+        );
+
+        $prevEffUnits      = $prevAdl + ($prevChd * 0.5);
+        $prevBookedListEgp = ((float) ($v['booked_total_egp'] ?? 0.0)) > 0.01
+            ? (float) $v['booked_total_egp']
+            : ((float) ($v['estimated_revenue_egp'] ?? 0.0) + (float) ($v['discount_egp'] ?? 0.0));
+        $derivedVoucherAdlEur = ($prevEffUnits > 0.0 && $prevBookedListEgp > 0.01 && ($fx['EUR'] ?? 57.0) > 0.0)
+            ? round(($prevBookedListEgp / (float) $fx['EUR']) / $prevEffUnits, 2)
+            : 0.0;
+
+        $adlEur = (!$deskOnlySettle && ((float) ($rawIn['adult_price_eur'] ?? 0)) > 0)
             ? (float) $rawIn['adult_price_eur']
-            : (((float) ($v['adult_unit_eur'] ?? 0)) > 0 ? (float) $v['adult_unit_eur'] : ($tripMeta ? (float) $tripMeta['adult_sell_eur'] : 30.0));
-        $chdEur = array_key_exists('child_price_eur', $rawIn) && (float) $rawIn['child_price_eur'] >= 0
+            : (((float) ($v['adult_unit_eur'] ?? 0)) > 0
+                ? (float) $v['adult_unit_eur']
+                : ($derivedVoucherAdlEur > 0.0 ? $derivedVoucherAdlEur : ($tripMeta ? (float) $tripMeta['adult_sell_eur'] : 30.0)));
+        $chdEur = (!$deskOnlySettle && array_key_exists('child_price_eur', $rawIn) && (float) $rawIn['child_price_eur'] >= 0)
             ? (float) $rawIn['child_price_eur']
-            : (((float) ($v['child_unit_eur'] ?? 0)) > 0 ? (float) $v['child_unit_eur'] : ($tripMeta ? (float) $tripMeta['child_sell_eur'] : round($adlEur * 0.5, 2)));
+            : (((float) ($v['child_unit_eur'] ?? 0)) > 0
+                ? (float) $v['child_unit_eur']
+                : ($derivedVoucherAdlEur > 0.0 ? round($adlEur * 0.5, 2) : ($tripMeta ? (float) $tripMeta['child_sell_eur'] : round($adlEur * 0.5, 2))));
         $infEur = ((float) ($v['infant_unit_eur'] ?? 0)) > 0 ? (float) $v['infant_unit_eur'] : 0.0;
 
         $deltaFromPaxEgp = round((($newAdl - $prevAdl) * $adlEur + ($newChd - $prevChd) * $chdEur + ($newInf - $prevInf) * $infEur) * $fx['EUR'], 2);
 
-        $extraAmt  = (float) ($rawIn['extra_charge_amount'] ?? 0.0);
+        $extraAmt  = $deskOnlySettle ? 0.0 : (float) ($rawIn['extra_charge_amount'] ?? 0.0);
         $extraCurr = strtoupper(trim((string) ($rawIn['extra_charge_currency'] ?? 'EUR')));
         $extraExplicitEgp = $extraAmt != 0.0 ? round($extraAmt * ($fx[$extraCurr] ?? $fx['EUR']), 2) : 0.0;
 
@@ -6036,20 +6087,20 @@ if ($method === 'POST') {
         $commType   = (string) ($v['commission_type'] ?? 'INSHEET_10');
         $isOutSide  = (str_contains($commType, 'OUT_SIDE') || str_contains($commType, 'OUTSIDE'));
 
-        $vDiscType = array_key_exists('discount_type', $rawIn)
+        $vDiscType = (!$deskOnlySettle && array_key_exists('discount_type', $rawIn))
             ? strtoupper(trim((string) $rawIn['discount_type']))
             : strtoupper(trim((string) ($v['discount_type'] ?? 'NONE')));
-        $vDiscVal  = array_key_exists('discount_value', $rawIn)
+        $vDiscVal  = (!$deskOnlySettle && array_key_exists('discount_value', $rawIn))
             ? max(0.0, (float) $rawIn['discount_value'])
             : max(0.0, (float) ($v['discount_value'] ?? 0.0));
-        $vDiscCurr = array_key_exists('discount_currency', $rawIn)
+        $vDiscCurr = (!$deskOnlySettle && array_key_exists('discount_currency', $rawIn))
             ? strtoupper(trim((string) $rawIn['discount_currency']))
             : strtoupper(trim((string) ($v['discount_currency'] ?? 'EUR')));
 
         $newListTotalEgp = round(max(0.0, ($newAdl * $adlEur + $newChd * $chdEur + $newInf * $infEur) * $fx['EUR']), 2);
         $newDiscEgp      = 0.0;
 
-        if (array_key_exists('override_total_egp', $rawIn) && (float) $rawIn['override_total_egp'] > 0) {
+        if (!$deskOnlySettle && array_key_exists('override_total_egp', $rawIn) && (float) $rawIn['override_total_egp'] > 0) {
             $newTotalEgp = round((float) $rawIn['override_total_egp'], 2);
             $newDiscEgp  = round(max(0.0, $newListTotalEgp - $newTotalEgp), 2);
         } elseif ($vDiscType !== 'NONE' && $vDiscVal > 0.0 && $newListTotalEgp > 0.0 && $extraExplicitEgp == 0.0) {
@@ -6067,7 +6118,7 @@ if ($method === 'POST') {
             $newDiscEgp  = $discAdj['discount_egp'];
             $vDiscType   = $discAdj['discount_type'];
             $vDiscVal    = $discAdj['discount_value'];
-        } elseif (array_key_exists('adult_price_eur', $rawIn) && (float) $rawIn['adult_price_eur'] > 0) {
+        } elseif (!$deskOnlySettle && array_key_exists('adult_price_eur', $rawIn) && (float) $rawIn['adult_price_eur'] > 0) {
             $newTotalEgp = $newListTotalEgp;
         } else {
             $newTotalEgp = round(max(0.0, $prevTot + ($extraExplicitEgp != 0.0 ? $extraExplicitEgp : $deltaFromPaxEgp)), 2);
@@ -8036,10 +8087,16 @@ if ($method === 'POST') {
             if ($action === 'quick_add_b2b_client') {
                 $b2bCreated = sc_erp_quick_add_b2b_client($pdo, $rawIn, $actorUser);
                 sc_erp_audit($pdo, $actorName, $actorRole, 'QUICK_ADD_B2B_CLIENT', 'CLIENT_AR', (string) $b2bCreated['client_code'], $b2bCreated);
+                $b2bListOut = sc_erp_get_b2b_clients_directory($pdo);
+                if (function_exists('sc_erp_scrub_b2b_clients_for_role')) {
+                    $b2bListOut  = sc_erp_scrub_b2b_clients_for_role($b2bListOut, $actorUser, $ctx['perms']);
+                    $scrubbedArr = sc_erp_scrub_b2b_clients_for_role([$b2bCreated], $actorUser, $ctx['perms']);
+                    $b2bCreated  = $scrubbedArr[0] ?? $b2bCreated;
+                }
                 echo json_encode([
                     'ok'                    => true,
                     'b2b_client'            => $b2bCreated,
-                    'b2b_clients_directory' => sc_erp_get_b2b_clients_directory($pdo),
+                    'b2b_clients_directory' => $b2bListOut,
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }

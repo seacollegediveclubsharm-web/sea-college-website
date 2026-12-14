@@ -190,7 +190,7 @@ function sc_erp_ensure_v314_schema(PDO $pdo): void
  */
 function sc_erp_collector_places_catalog(bool $canSeeCost = true): array
 {
-    return [
+    $list = [
         ['code' => 'SAFE_JETTY',         'label_en' => '⚓ Jetty Cashier / Safe (Travco Jetty)',                                  'label_ar' => '⚓ كاشير / خزينة السقالة (ترافكو)',                               'is_external_supplier' => false],
         ['code' => 'SAFE_CYRENE',        'label_en' => '🏦 Cyrene Center Safe / Cashier',                                         'label_ar' => '🏦 خزينة فرع سيرين (الكاشير)',                                    'is_external_supplier' => false],
         ['code' => 'EXTERNAL_SUPPLIER',  'label_en' => $canSeeCost ? '🏭 External Trip Supplier (Cut / Deducted from Supplier Invoice)' : '🏭 External Trip Supplier (Collects Rest from Guest)', 'label_ar' => $canSeeCost ? '🏭 المورد الخارجي للرحلة (يُخصم تلقائياً من فاتورة المورد)' : '🏭 المورد الخارجي للرحلة (يحصل الباقي من الضيف)', 'is_external_supplier' => true],
@@ -199,9 +199,12 @@ function sc_erp_collector_places_catalog(bool $canSeeCost = true): array
         ['code' => 'BOAT_CAPTAIN_GUIDE', 'label_en' => '🛥️ Boat Executor / Dive Guide Onboard',                                  'label_ar' => '🛥️ مسؤول المركب / الجايد على المركب',                             'is_external_supplier' => false],
         ['code' => 'VISA_POS',           'label_en' => '💳 VISA / Card POS Terminal',                                             'label_ar' => '💳 ماكينة فيزا / كارت بنكي POS',                                  'is_external_supplier' => false],
         ['code' => 'INSTAPAY',           'label_en' => '📱 InstaPay / Bank Transfer',                                             'label_ar' => '📱 إنستا باي / تحويل بنكي',                                       'is_external_supplier' => false],
-        ['code' => 'B2B_AGENCY_INVOICE', 'label_en' => '🤝 B2B Tour Operator Credit (Charged to Agency Statement)',               'label_ar' => '🤝 آجل شركة سياحة (يُحمّل على كشف العميل)',                        'is_external_supplier' => false],
-        ['code' => 'ONLINE_GATEWAY',     'label_en' => '🌐 Online Payment Gateway',                                               'label_ar' => '🌐 بوابة دفع أونلاين',                                            'is_external_supplier' => false],
     ];
+    if ($canSeeCost) {
+        $list[] = ['code' => 'B2B_AGENCY_INVOICE', 'label_en' => '🤝 B2B Tour Operator Credit (Charged to Agency Statement)', 'label_ar' => '🤝 آجل شركة سياحة (يُحمّل على كشف العميل)', 'is_external_supplier' => false];
+    }
+    $list[] = ['code' => 'ONLINE_GATEWAY', 'label_en' => '🌐 Online Payment Gateway', 'label_ar' => '🌐 بوابة دفع أونلاين', 'is_external_supplier' => false];
+    return $list;
 }
 
 /**
@@ -1303,6 +1306,8 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
     $canSeeCost = function_exists('sc_erp_can_view_trip_costs')
         ? sc_erp_can_view_trip_costs($user, $perms)
         : (in_array('finance.view_costs', $perms, true) || in_array('gl.view_all_ledgers', $perms, true) || in_array('bi.view_executive', $perms, true));
+    $deskOnly = function_exists('sc_erp_is_reservation_or_operation_desk_only')
+        && sc_erp_is_reservation_or_operation_desk_only($user, $perms);
 
     $fxEur = (float) (sc_erp_fx_rates($pdo)['EUR'] ?? 57.0);
     $out   = [];
@@ -1351,12 +1356,15 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
         }
     }
 
-    $scrubAttrsFn = static function (array $attrs) use ($canSeeCost): array {
+    $scrubAttrsFn = static function (array $attrs) use ($canSeeCost, $deskOnly): array {
         if ($canSeeCost) {
             return $attrs;
         }
-        return array_map(static function (array $a): array {
+        return array_map(static function (array $a) use ($deskOnly): array {
             unset($a['unit_cost_egp']);
+            if ($deskOnly) {
+                unset($a['unit_sell_eur']);
+            }
             return $a;
         }, $attrs);
     };
@@ -1397,9 +1405,6 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
             'primary_sku'            => (string) $fam['primary_sku'],
             'trip_attributes'        => $scrubAttrsFn((array) ($fam['attributes'] ?? [])),
             'category_group'         => (string) $m['category_code'],
-            'price_eur'              => (float) $m['adult_sell_eur'],
-            'child_eur'              => (float) $m['child_sell_eur'],
-            'price_egp_est'          => round((float) $m['adult_sell_eur'] * $fxEur, 0),
             'supplier_code'          => $resolved['supplier_code'],
             'supplier_name'          => $resolved['supplier_name'],
             'default_executor'       => $resolved['default_executor'],
@@ -1409,6 +1414,11 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
             'related_supplier_codes' => $resolved['related_supplier_codes'],
             'related_executors'      => $resolved['related_executors'],
         ];
+        if (!$deskOnly) {
+            $row['price_eur']     = (float) $m['adult_sell_eur'];
+            $row['child_eur']     = (float) $m['child_sell_eur'];
+            $row['price_egp_est'] = round((float) $m['adult_sell_eur'] * $fxEur, 0);
+        }
         if ($canSeeCost) {
             $row['adult_cost_egp'] = (float) $m['adult_cost_egp'];
             $row['child_cost_egp'] = (float) $m['child_cost_egp'];
@@ -1440,7 +1450,7 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
             ? sc_erp_classify_trip_to_main_family($pc, (string) $p['name_en'])
             : ['family_code' => 'CUSTOM_' . strtoupper($pc), 'main_trip_name_en' => (string) $p['name_en'], 'is_unified_main' => true, 'primary_sku' => $pc, 'attributes' => []];
 
-        $out[] = [
+        $pRowOut = [
             'code'                   => $pc,
             'name_en'                => (string) $p['name_en'],
             'name_ar'                => (string) $p['name_en'],
@@ -1450,9 +1460,6 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
             'primary_sku'            => (string) $famP['primary_sku'],
             'trip_attributes'        => $scrubAttrsFn((array) ($famP['attributes'] ?? [])),
             'category_group'         => (string) $p['category_group'],
-            'price_eur'              => (float) $p['price_eur'],
-            'child_eur'              => round((float) $p['price_eur'] * 0.5, 2),
-            'price_egp_est'          => (float) ($p['price_egp_est'] ?? round((float) $p['price_eur'] * $fxEur, 0)),
             'supplier_code'          => $resolvedP['supplier_code'],
             'supplier_name'          => $resolvedP['supplier_name'],
             'default_executor'       => $resolvedP['default_executor'],
@@ -1462,6 +1469,12 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
             'related_supplier_codes' => $resolvedP['related_supplier_codes'],
             'related_executors'      => $resolvedP['related_executors'],
         ];
+        if (!$deskOnly) {
+            $pRowOut['price_eur']     = (float) $p['price_eur'];
+            $pRowOut['child_eur']     = round((float) $p['price_eur'] * 0.5, 2);
+            $pRowOut['price_egp_est'] = (float) ($p['price_egp_est'] ?? round((float) $p['price_eur'] * $fxEur, 0));
+        }
+        $out[] = $pRowOut;
     }
 
     // Group sibling sub_variants under each Unified Main Activity and sort alphabetically A->Z in English
@@ -1469,14 +1482,17 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
     foreach ($out as $tr) {
         $fc = (string) ($tr['main_family_code'] ?? '');
         if ($fc !== '') {
-            $variantsByFamily[$fc][] = [
+            $vItem = [
                 'code'             => (string) $tr['code'],
                 'label_en'         => (string) $tr['name_en'],
-                'price_eur'        => (float) $tr['price_eur'],
-                'child_eur'        => (float) $tr['child_eur'],
                 'supplier_code'    => (string) $tr['supplier_code'],
                 'default_executor' => (string) $tr['default_executor'],
             ];
+            if (!$deskOnly) {
+                $vItem['price_eur'] = (float) ($tr['price_eur'] ?? 0.0);
+                $vItem['child_eur'] = (float) ($tr['child_eur'] ?? 0.0);
+            }
+            $variantsByFamily[$fc][] = $vItem;
         }
     }
     foreach ($out as &$tr) {
@@ -1514,6 +1530,8 @@ function sc_erp_get_excursion_subitems_catalog(PDO $pdo, array $perms, array $us
     $canSeeCost = function_exists('sc_erp_can_view_trip_costs')
         ? sc_erp_can_view_trip_costs($user, $perms)
         : (in_array('finance.view_costs', $perms, true) || in_array('gl.view_all_ledgers', $perms, true) || in_array('bi.view_executive', $perms, true));
+    $deskOnly = function_exists('sc_erp_is_reservation_or_operation_desk_only')
+        && sc_erp_is_reservation_or_operation_desk_only($user, $perms);
 
     $rows = $pdo->query(
         "SELECT item_code, supplier_code, name_en, name_ar, pricing_basis, capacity_pax,
@@ -1565,8 +1583,10 @@ function sc_erp_get_excursion_subitems_catalog(PDO $pdo, array $perms, array $us
             'name_ar'       => (string) $r['name_en'],
             'pricing_basis' => (string) $r['pricing_basis'],
             'capacity_pax'  => (int) $r['capacity_pax'],
-            'unit_sell_eur' => $sellEur,
         ];
+        if (!$deskOnly) {
+            $item['unit_sell_eur'] = $sellEur;
+        }
         if ($canSeeCost) {
             $item['unit_cost_egp'] = (float) ($r['unit_cost_egp'] > 0 ? $r['unit_cost_egp'] : $r['adult_cost_egp']);
         }
