@@ -1054,9 +1054,11 @@ function sc_erp_resolve_trip_related_suppliers_and_executors(
     array $explicitLinksByTrip,
     array $costItemSupsByTrip
 ): array {
-    $tcLow = strtolower(trim($tripCode));
-    $upN   = strtoupper($tripCode . ' ' . $nameEn);
-    $isSaf = !str_contains($tcLow, 'bundle-stars')
+    $tcLow         = strtolower(trim($tripCode));
+    $upN           = strtoupper($tripCode . ' ' . $nameEn);
+    $isCanyonDahab = (bool) preg_match('/\b(DAHAB|CANYON)\b|BLUE\s*HOLE/', $upN);
+    $isSaf         = !$isCanyonDahab
+        && !str_contains($tcLow, 'bundle-stars')
         && (bool) preg_match('/\b(SAFARI|QUAD|BUGGY|MOTO|CAMEL|HORSE|BEDOUIN)\b|STAR[\s_-]*GAZ/i', $upN);
 
     $supCd = strtoupper(trim($rawSupCode ?: 'SEA_COLLEGE'));
@@ -1066,10 +1068,14 @@ function sc_erp_resolve_trip_related_suppliers_and_executors(
         $supCd = 'AP_THISTLE_GORM';
     }
     if ($supCd === '' || !isset($activeSupMap[$supCd])) {
-        if (str_contains($upN, 'HORSE') && !preg_match('/QUAD|BUGGY/', $upN) && isset($activeSupMap['AP_HORSE'])) {
+        if ($isCanyonDahab && isset($activeSupMap['AP_A_SAAD'])) {
+            $supCd = 'AP_A_SAAD';
+        } elseif (str_contains($upN, 'HORSE') && !preg_match('/QUAD|BUGGY/', $upN) && isset($activeSupMap['AP_HORSE'])) {
             $supCd = 'AP_HORSE';
         } elseif ($isSaf && isset($activeSupMap['AP_BAKAR'])) {
             $supCd = 'AP_BAKAR';
+        } elseif (preg_match('/\b(CATHERINE|MOSES)\b/', $upN) && isset($activeSupMap['AP_A_SAAD'])) {
+            $supCd = 'AP_A_SAAD';
         } elseif (str_contains($upN, 'DOLPHIN') && isset($activeSupMap['AP_DOLPHIN'])) {
             $supCd = 'AP_DOLPHIN';
         } elseif ((str_contains($upN, 'SUBMARINE') || str_contains($upN, 'SEASCOPE')) && isset($activeSupMap['AP_SUBMARINE'])) {
@@ -1080,13 +1086,20 @@ function sc_erp_resolve_trip_related_suppliers_and_executors(
             $supCd = 'AP_SHARMINA';
         } elseif (str_contains($upN, 'LUXOR') && isset($activeSupMap['AP_LUXOR_TOURS'])) {
             $supCd = 'AP_LUXOR_TOURS';
-        } elseif (str_contains($upN, 'PETRA') && isset($activeSupMap['AP_ONE_TOUR'])) {
+        } elseif ((str_contains($upN, 'PETRA') || (str_contains($upN, 'CAIRO') && preg_match('/PLANE|FLIGHT/', $upN))) && isset($activeSupMap['AP_ONE_TOUR'])) {
             $supCd = 'AP_ONE_TOUR';
+        } elseif ((str_contains($upN, 'CAIRO') || (preg_match('/\bRAS\b/', $upN) && preg_match('/\b(BUS|LAND)\b/', $upN))) && isset($activeSupMap['AP_A_SAAD'])) {
+            $supCd = 'AP_A_SAAD';
         } elseif (str_contains($upN, 'THISTLEGORM') && isset($activeSupMap['AP_THISTLE_GORM'])) {
             $supCd = 'AP_THISTLE_GORM';
         } else {
             $supCd = 'SEA_COLLEGE';
         }
+    }
+
+    // Strict business rule: Canyon & Blue Hole Dahab maps strictly to Ahmed Saad (`AP_A_SAAD`) by default
+    if ($isCanyonDahab && ($supCd === '' || $supCd === 'SEA_COLLEGE' || $supCd === 'AP_BAKAR' || $supCd === 'AP_HORSE') && isset($activeSupMap['AP_A_SAAD'])) {
+        $supCd = 'AP_A_SAAD';
     }
 
     $supName = isset($activeSupMap[$supCd])
@@ -1167,8 +1180,14 @@ function sc_erp_resolve_trip_related_suppliers_and_executors(
         $familySups  = ['AP_HORSE', 'AP_BAKAR'];
         $familyExecs = ['HORSE', 'BAKAR'];
     } elseif ($isSaf) {
-        $familySups  = ['AP_BAKAR', 'AP_SHARMINA', 'AP_HORSE'];
-        $familyExecs = ['BAKAR', 'SHARMINA', 'HORSE'];
+        $familySups  = ['AP_BAKAR', 'AP_HORSE'];
+        $familyExecs = ['BAKAR', 'HORSE'];
+    } elseif ($isCanyonDahab) {
+        $familySups  = ['AP_A_SAAD'];
+        $familyExecs = ['A.SAAD'];
+    } elseif (preg_match('/\b(CATHERINE|MOSES)\b/', $upN)) {
+        $familySups  = ['AP_A_SAAD'];
+        $familyExecs = ['A.SAAD'];
     } elseif (str_contains($upN, 'DOLPHIN')) {
         $familySups  = ['AP_DOLPHIN'];
         $familyExecs = ['DOLPHIN', 'DESOKI'];
@@ -1188,22 +1207,18 @@ function sc_erp_resolve_trip_related_suppliers_and_executors(
         || (str_contains($upN, 'CAIRO') && preg_match('/PLANE|FLIGHT/', $upN))
     ) {
         if (str_contains($upN, 'LUXOR')) {
-            $familySups  = ['AP_LUXOR_TOURS', 'AP_ONE_TOUR', 'AP_A_SAAD'];
-            $familyExecs = ['LUXOR TOURS', 'ONE TOURS', 'A.SAAD'];
+            $familySups  = preg_match('/PLANE|FLIGHT/', $upN) ? ['AP_LUXOR_TOURS', 'AP_ONE_TOUR'] : ['AP_LUXOR_TOURS'];
+            $familyExecs = preg_match('/PLANE|FLIGHT/', $upN) ? ['LUXOR TOURS', 'ONE TOURS'] : ['LUXOR TOURS'];
         } else {
-            $familySups  = ['AP_ONE_TOUR', 'AP_A_SAAD'];
-            $familyExecs = ['ONE TOURS', 'A.SAAD'];
+            $familySups  = ['AP_ONE_TOUR'];
+            $familyExecs = ['ONE TOURS'];
         }
-    } elseif (preg_match('/\b(CAIRO|CATHERINE|MOSES|DAHAB|CANYON)\b/', $upN)
-        || (preg_match('/\bRAS\b/', $upN) && preg_match('/\b(BUS|LAND)\b/', $upN) && !str_contains($upN, 'YACHT'))
-    ) {
-        $isRasBus = preg_match('/\bRAS\b/', $upN) && preg_match('/\b(BUS|LAND)\b/', $upN) && !str_contains($upN, 'YACHT');
-        $familySups  = $isRasBus
-            ? ['AP_A_SAAD', 'AP_INFINITY', 'AP_ONE_TOUR', 'SEA_COLLEGE']
-            : ['AP_A_SAAD', 'AP_INFINITY', 'AP_ONE_TOUR'];
-        $familyExecs = $isRasBus
-            ? ['A.SAAD', 'INFINTY', 'ONE TOURS', 'SEA COLLEGE']
-            : ['A.SAAD', 'INFINTY', 'ONE TOURS'];
+    } elseif (str_contains($upN, 'CAIRO')) {
+        $familySups  = ['AP_A_SAAD', 'AP_ONE_TOUR'];
+        $familyExecs = ['A.SAAD', 'ONE TOURS'];
+    } elseif (preg_match('/\bRAS\b/', $upN) && preg_match('/\b(BUS|LAND)\b/', $upN) && !str_contains($upN, 'YACHT')) {
+        $familySups  = ['AP_A_SAAD'];
+        $familyExecs = ['A.SAAD'];
     } elseif (str_contains($upN, 'THISTLEGORM')) {
         $familySups  = ['AP_THISTLE_GORM', 'SEA_COLLEGE', 'AP_EXTERNAL_BOATS'];
         $familyExecs = $marineBoatExecs;
@@ -1221,7 +1236,7 @@ function sc_erp_resolve_trip_related_suppliers_and_executors(
     }
 
     $explicitSups = $explicitLinksByTrip[$tcLow] ?? [];
-    $costSups     = $costItemSupsByTrip[$tcLow] ?? [];
+    $costSups     = $isCanyonDahab ? [] : ($costItemSupsByTrip[$tcLow] ?? []);
     $orderedSups  = [];
     foreach (array_merge([$supCd], $explicitSups, $costSups, $familySups) as $sc) {
         $scUp = strtoupper(trim((string) $sc));
@@ -1229,6 +1244,9 @@ function sc_erp_resolve_trip_related_suppliers_and_executors(
             $scUp = $isSaf ? 'AP_BAKAR' : 'AP_SHARMINA';
         } elseif ($scUp === 'AP_THISTLEGORM') {
             $scUp = 'AP_THISTLE_GORM';
+        }
+        if ($isCanyonDahab && in_array($scUp, ['AP_BAKAR', 'AP_HORSE', 'AP_SHARMINA'], true) && !in_array($scUp, $explicitSups, true)) {
+            continue;
         }
         if ($scUp !== '' && isset($activeSupMap[$scUp]) && !in_array($scUp, $orderedSups, true)) {
             $orderedSups[] = $scUp;
@@ -1279,6 +1297,9 @@ function sc_erp_resolve_trip_related_suppliers_and_executors(
 function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array $perms): array
 {
     sc_erp_ensure_v314_schema($pdo);
+    if (function_exists('sc_erp_ensure_v320_schema')) {
+        sc_erp_ensure_v320_schema($pdo);
+    }
     $canSeeCost = function_exists('sc_erp_can_view_trip_costs')
         ? sc_erp_can_view_trip_costs($user, $perms)
         : (in_array('finance.view_costs', $perms, true) || in_array('gl.view_all_ledgers', $perms, true) || in_array('bi.view_executive', $perms, true));
@@ -1287,10 +1308,10 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
     $out   = [];
     $seen  = [];
 
-    // Preload active trip suppliers (exclude overhead non-trip vendors)
+    // Preload active non-rejected trip suppliers (exclude overhead non-trip vendors)
     $excludedOverhead = ['AP_SUPERMARKET', 'AP_HOTEL_RENT', 'AP_HIACE_RENT', 'AP_EL_ARAYSHI', 'AP_S_C_H_S'];
     $activeSupMap = [];
-    foreach ($pdo->query('SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name FROM suppliers_directory WHERE is_active = 1')->fetchAll() as $sr) {
+    foreach ($pdo->query("SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name, COALESCE(verification_status, 'VERIFIED') AS verification_status FROM suppliers_directory WHERE is_active = 1 AND UPPER(COALESCE(verification_status, 'VERIFIED')) != 'REJECTED'")->fetchAll() as $sr) {
         $scUp = strtoupper(trim((string) $sr['supplier_code']));
         if ($scUp === '' || in_array($scUp, $excludedOverhead, true)) {
             continue;
@@ -1330,12 +1351,22 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
         }
     }
 
+    $scrubAttrsFn = static function (array $attrs) use ($canSeeCost): array {
+        if ($canSeeCost) {
+            return $attrs;
+        }
+        return array_map(static function (array $a): array {
+            unset($a['unit_cost_egp']);
+            return $a;
+        }, $attrs);
+    };
+
     // 1) Master Trips Catalog (Diving + Sea + Safari + Cairo + Luxor + Horse + Dolphin + User-added Supplier Trips)
     $mRows = $pdo->query(
         "SELECT m.*, COALESCE(s.sheet_tab_name, m.supplier_name) AS sup_tab
          FROM master_trips_catalog m
          LEFT JOIN suppliers_directory s ON LOWER(s.supplier_code) = LOWER(m.supplier_code)
-         ORDER BY CASE WHEN m.category_code = 'EXCURSIONS' THEN 1 ELSE 0 END, m.unified_name_en ASC"
+         ORDER BY m.unified_name_en ASC"
     )->fetchAll();
     foreach ($mRows as $m) {
         $tc = (string) $m['trip_code'];
@@ -1352,10 +1383,19 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
             $explicitLinksByTrip,
             $costItemSupsByTrip
         );
+        $fam = function_exists('sc_erp_classify_trip_to_main_family')
+            ? sc_erp_classify_trip_to_main_family($tc, (string) $m['unified_name_en'])
+            : ['family_code' => 'CUSTOM_' . strtoupper($tc), 'main_trip_name_en' => (string) $m['unified_name_en'], 'is_unified_main' => true, 'primary_sku' => $tc, 'attributes' => []];
+
         $row = [
             'code'                   => $tc,
             'name_en'                => (string) $m['unified_name_en'],
-            'name_ar'                => (string) $m['unified_name_ar'],
+            'name_ar'                => (string) $m['unified_name_en'],
+            'main_family_code'       => (string) $fam['family_code'],
+            'main_trip_name_en'      => (string) $fam['main_trip_name_en'],
+            'is_unified_main'        => (bool) $fam['is_unified_main'],
+            'primary_sku'            => (string) $fam['primary_sku'],
+            'trip_attributes'        => $scrubAttrsFn((array) ($fam['attributes'] ?? [])),
             'category_group'         => (string) $m['category_code'],
             'price_eur'              => (float) $m['adult_sell_eur'],
             'child_eur'              => (float) $m['child_sell_eur'],
@@ -1377,7 +1417,7 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
     }
 
     // 2) Remaining Diving/Course SKUs from `products_catalog`
-    $pRows = $pdo->query('SELECT code, name_en, name_ar, category_group, price_eur, price_egp_est FROM products_catalog WHERE price_eur IS NOT NULL ORDER BY is_popular DESC, code ASC')->fetchAll();
+    $pRows = $pdo->query('SELECT code, name_en, name_ar, category_group, price_eur, price_egp_est FROM products_catalog WHERE price_eur IS NOT NULL ORDER BY name_en ASC, code ASC')->fetchAll();
     foreach ($pRows as $p) {
         $pc = (string) $p['code'];
         if (isset($seen[strtolower($pc)])) {
@@ -1396,10 +1436,19 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
             $explicitLinksByTrip,
             $costItemSupsByTrip
         );
+        $famP = function_exists('sc_erp_classify_trip_to_main_family')
+            ? sc_erp_classify_trip_to_main_family($pc, (string) $p['name_en'])
+            : ['family_code' => 'CUSTOM_' . strtoupper($pc), 'main_trip_name_en' => (string) $p['name_en'], 'is_unified_main' => true, 'primary_sku' => $pc, 'attributes' => []];
+
         $out[] = [
             'code'                   => $pc,
             'name_en'                => (string) $p['name_en'],
-            'name_ar'                => (string) $p['name_ar'],
+            'name_ar'                => (string) $p['name_en'],
+            'main_family_code'       => (string) $famP['family_code'],
+            'main_trip_name_en'      => (string) $famP['main_trip_name_en'],
+            'is_unified_main'        => (bool) $famP['is_unified_main'],
+            'primary_sku'            => (string) $famP['primary_sku'],
+            'trip_attributes'        => $scrubAttrsFn((array) ($famP['attributes'] ?? [])),
             'category_group'         => (string) $p['category_group'],
             'price_eur'              => (float) $p['price_eur'],
             'child_eur'              => round((float) $p['price_eur'] * 0.5, 2),
@@ -1415,12 +1464,45 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
         ];
     }
 
+    // Group sibling sub_variants under each Unified Main Activity and sort alphabetically A->Z in English
+    $variantsByFamily = [];
+    foreach ($out as $tr) {
+        $fc = (string) ($tr['main_family_code'] ?? '');
+        if ($fc !== '') {
+            $variantsByFamily[$fc][] = [
+                'code'             => (string) $tr['code'],
+                'label_en'         => (string) $tr['name_en'],
+                'price_eur'        => (float) $tr['price_eur'],
+                'child_eur'        => (float) $tr['child_eur'],
+                'supplier_code'    => (string) $tr['supplier_code'],
+                'default_executor' => (string) $tr['default_executor'],
+            ];
+        }
+    }
+    foreach ($out as &$tr) {
+        $fc = (string) ($tr['main_family_code'] ?? '');
+        $tr['sub_variants'] = !empty($tr['is_unified_main']) && isset($variantsByFamily[$fc])
+            ? $variantsByFamily[$fc]
+            : [];
+    }
+    unset($tr);
+
+    usort($out, static function (array $a, array $b): int {
+        $cmpMain = strcasecmp((string) ($a['main_trip_name_en'] ?: $a['name_en']), (string) ($b['main_trip_name_en'] ?: $b['name_en']));
+        if ($cmpMain !== 0) {
+            return $cmpMain;
+        }
+        $pCmp = ((int) (!empty($b['is_unified_main']))) <=> ((int) (!empty($a['is_unified_main'])));
+        return $pCmp !== 0 ? $pCmp : strcasecmp((string) $a['name_en'], (string) $b['name_en']);
+    });
+
     return $out;
 }
 
 /**
  * Return Safari & Excursion Add-On Sub-Items (`Single Quad`, `Double Quad`, `Buggy`, `Camel`, `Horse`,
  * `Bedouin Dinner`, `VIP Dinner`, `Stargazing`, `Private Guide`) for the Reservation Form.
+ * Every sub-item uses `control => 'counter'` and `default_qty => 0` so no item is defaulted to total PAX!
  * Strips internal `unit_cost_egp` unless user has `finance.view_costs` (Owners, GM, Chief Accountant, Accounting Manager).
  *
  * @param list<string> $perms
@@ -1454,32 +1536,33 @@ function sc_erp_get_excursion_subitems_catalog(PDO $pdo, array $perms, array $us
     )->fetchAll();
 
     $fieldByCode = [
-        'SAF-QUAD-SINGLE'        => ['field' => 'single_quad',        'control' => 'counter',  'icon' => '🏍️'],
-        'SAF-QUAD-DOUBLE'        => ['field' => 'double_quad',        'control' => 'counter',  'icon' => '🏍️🏍️'],
-        'SAF-BUGGY-2PAX'         => ['field' => 'buggy_2pax',         'control' => 'counter',  'icon' => '🚙'],
-        'SAF-BUGGY-4PAX'         => ['field' => 'buggy_4pax',         'control' => 'counter',  'icon' => '🚜'],
-        'SAF-CAMEL-WITH-SAFARI'  => ['field' => 'camel_safari',       'control' => 'checkbox', 'icon' => '🐪'],
-        'SAF-CAMEL-1HR-TOUR'     => ['field' => 'camel_1hr',          'control' => 'checkbox', 'icon' => '🐪'],
-        'SAF-HORSE-RIDE'         => ['field' => 'horse_ride',         'control' => 'checkbox', 'icon' => '🐎'],
-        'SAF-BEDOUIN-DINNER'     => ['field' => 'bedouin_dinner',     'control' => 'checkbox', 'icon' => '🍽️'],
-        'SAF-VIP-BEDOUIN-DINNER' => ['field' => 'vip_bedouin_dinner', 'control' => 'checkbox', 'icon' => '👑'],
-        'SAF-STAR-GAZING'        => ['field' => 'star_gazing',        'control' => 'checkbox', 'icon' => '🔭'],
-        'SAF-PRIVATE-GUIDE'      => ['field' => 'private_guide',      'control' => 'checkbox', 'icon' => '🧭'],
+        'SAF-QUAD-SINGLE'        => ['field' => 'single_quad',        'control' => 'counter', 'icon' => '🏍️'],
+        'SAF-QUAD-DOUBLE'        => ['field' => 'double_quad',        'control' => 'counter', 'icon' => '🏍️🏍️'],
+        'SAF-BUGGY-2PAX'         => ['field' => 'buggy_2pax',         'control' => 'counter', 'icon' => '🚙'],
+        'SAF-BUGGY-4PAX'         => ['field' => 'buggy_4pax',         'control' => 'counter', 'icon' => '🚜'],
+        'SAF-CAMEL-WITH-SAFARI'  => ['field' => 'camel_safari',       'control' => 'counter', 'icon' => '🐪'],
+        'SAF-CAMEL-1HR-TOUR'     => ['field' => 'camel_1hr',          'control' => 'counter', 'icon' => '🐪'],
+        'SAF-HORSE-RIDE'         => ['field' => 'horse_ride',         'control' => 'counter', 'icon' => '🐎'],
+        'SAF-BEDOUIN-DINNER'     => ['field' => 'bedouin_dinner',     'control' => 'counter', 'icon' => '🍽️'],
+        'SAF-VIP-BEDOUIN-DINNER' => ['field' => 'vip_bedouin_dinner', 'control' => 'counter', 'icon' => '👑'],
+        'SAF-STAR-GAZING'        => ['field' => 'star_gazing',        'control' => 'counter', 'icon' => '🔭'],
+        'SAF-PRIVATE-GUIDE'      => ['field' => 'private_guide',      'control' => 'counter', 'icon' => '🧭'],
     ];
 
     $out = [];
     foreach ($rows as $r) {
         $ic   = (string) $r['item_code'];
-        $meta = $fieldByCode[$ic] ?? ['field' => strtolower($ic), 'control' => 'checkbox', 'icon' => '☑️'];
+        $meta = $fieldByCode[$ic] ?? ['field' => strtolower($ic), 'control' => 'counter', 'icon' => '🏷️'];
         $sellEur = (float) ($r['unit_sell_eur'] > 0 ? $r['unit_sell_eur'] : $r['adult_sell_eur']);
         $item = [
             'item_code'     => $ic,
             'field'         => $meta['field'],
-            'control'       => $meta['control'],
+            'control'       => 'counter',
+            'default_qty'   => 0,
             'icon'          => $meta['icon'],
             'supplier_code' => (string) $r['supplier_code'],
             'name_en'       => (string) $r['name_en'],
-            'name_ar'       => (string) $r['name_ar'],
+            'name_ar'       => (string) $r['name_en'],
             'pricing_basis' => (string) $r['pricing_basis'],
             'capacity_pax'  => (int) $r['capacity_pax'],
             'unit_sell_eur' => $sellEur,
@@ -1800,6 +1883,10 @@ function sc_erp_build_supplier_period_invoice(PDO $pdo, string $supplierCode, ar
     $sup = $sSt->fetch();
     if (!$sup) {
         throw new InvalidArgumentException("Supplier {$supTrim} not found.");
+    }
+    $verifStat = strtoupper(trim((string) ($sup['verification_status'] ?? 'VERIFIED')));
+    if ($verifStat !== '' && $verifStat !== 'VERIFIED') {
+        throw new DomainException("Supplier {$sup['supplier_code']} ({$sup['name_en']}) has status [{$verifStat}] and must be approved & verified by Accounting Manager before issuing official invoices.");
     }
     $canonSup = (string) $sup['supplier_code'];
     $tabName  = strtoupper(trim((string) ($sup['sheet_tab_name'] ?? '')));

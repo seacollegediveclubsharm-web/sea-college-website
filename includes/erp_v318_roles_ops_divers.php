@@ -1684,20 +1684,20 @@ function sc_erp_build_reservations_category_and_supplier_groups(array $formatted
 function sc_erp_get_top_selling_trips_ranked(PDO $pdo): array
 {
     $curated = [
-        ['code' => 'white-island-ras-mo-boat', 'category' => 'WHITE_ISLAND_RAS_MO', 'icon' => '🏝️', 'label_en' => 'White Island & Ras Mo Boat', 'label_ar' => 'الجزيرة البيضاء ورأس محمد (مركب)', 'default_act' => ['snk' => 2, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 1],
-        ['code' => 'tiran-island-boat', 'category' => 'TIRAN_BOAT', 'icon' => '⛵', 'label_en' => 'Tiran Island Boat', 'label_ar' => 'جزيرة تيران بالمركب', 'default_act' => ['snk' => 2, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 2],
-        ['code' => 'dsd-2-boat', 'category' => 'DIVING_COURSES', 'icon' => '🤿', 'label_en' => 'Boat 1 Intro / 2 Intro Dive', 'label_ar' => 'غطس إنترو دايف من المركب', 'default_act' => ['snk' => 0, 'intro1' => 2, 'intro2' => 0, 'diver' => 0], 'rank' => 3],
-        ['code' => 'safari-quad-single', 'category' => 'SAFARI_DESERT', 'icon' => '🏍️', 'label_en' => 'Safari Single Quad (Moto 1D)', 'label_ar' => 'سفاري موتوسيكل سنجل (Moto 1D)', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 4],
-        ['code' => 'safari-quad-double', 'category' => 'SAFARI_DESERT', 'icon' => '🏍️', 'label_en' => 'Safari Double Quad (Moto 2S)', 'label_ar' => 'سفاري موتوسيكل دبل (Moto 2S)', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 5],
-        ['code' => 'safari-super-bedouin', 'category' => 'SAFARI_DESERT', 'icon' => '🐪', 'label_en' => 'Super Safari (Moto + Camel + Dinner)', 'label_ar' => 'سوبر سفاري (موتوسيكل + جمل + عشاء)', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 6],
-        ['code' => 'speed-2h', 'category' => 'WATERSPORTS_SPEED', 'icon' => '🚤', 'label_en' => 'Private Speedboat / Zodiac', 'label_ar' => 'لنش سريع خاص / زودياك', 'default_act' => ['snk' => 2, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 7],
-        ['code' => 'watersports-round-para', 'category' => 'WATERSPORTS_SPEED', 'icon' => '🪂', 'label_en' => 'Watersports (Round / Parasailing)', 'label_ar' => 'ألعاب مائية (راوند / باراشوت)', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 8],
-        ['code' => 'dive-2', 'category' => 'DIVING_COURSES', 'icon' => '🏅', 'label_en' => 'Certified Diver (1 Diver 2 Dives)', 'label_ar' => 'غواص مرخص (غطستين من المركب)', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 2], 'rank' => 9],
-        ['code' => 'dsd-quick-reef', 'category' => 'DIVING_COURSES', 'icon' => '🏖️', 'label_en' => 'Beach 1 Intro Dive', 'label_ar' => 'غطس إنترو من الشاطئ', 'default_act' => ['snk' => 0, 'intro1' => 2, 'intro2' => 0, 'diver' => 0], 'rank' => 10],
-        ['code' => 'ras-mo-bus', 'category' => 'CAIRO_DAHAB_LAND', 'icon' => '🚌', 'label_en' => 'Ras Mohammed by Bus', 'label_ar' => 'رأس محمد بالباص', 'default_act' => ['snk' => 2, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 11],
-        ['code' => 'dahab-canyon', 'category' => 'CAIRO_DAHAB_LAND', 'icon' => '🏔️', 'label_en' => 'Grand Canyon + Blue Hole Dahab', 'label_ar' => 'دهب وجراند كانيون والبلو هول', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 12],
-        ['code' => 'seascope-submarine', 'category' => 'WATERSPORTS_SPEED', 'icon' => '🔭', 'label_en' => 'Submarine / Seascope / Dinner Cruise', 'label_ar' => 'غواصة / سي سكوب / دينر كروز', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 13],
-        ['code' => 'cairo-bus', 'category' => 'CAIRO_DAHAB_LAND', 'icon' => '🏛️', 'label_en' => 'Cairo Overday (Bus / Plane)', 'label_ar' => 'القاهرة أوفرداي (باص / طيران)', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 14],
+        ['code' => 'exc-white-island-yacht', 'category' => 'WHITE_ISLAND_RAS_MO', 'icon' => '🏝️', 'label_en' => 'White Island', 'label_ar' => 'White Island', 'default_act' => ['snk' => 2, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 1],
+        ['code' => 'exc-tiran-island-yacht', 'category' => 'TIRAN_BOAT', 'icon' => '⛵', 'label_en' => 'Tiran Island', 'label_ar' => 'Tiran Island', 'default_act' => ['snk' => 2, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 2],
+        ['code' => 'dsd-quick-boat', 'category' => 'DIVING_COURSES', 'icon' => '🤿', 'label_en' => 'Intro Diving (Discover Scuba)', 'label_ar' => 'Intro Diving (Discover Scuba)', 'default_act' => ['snk' => 0, 'intro1' => 2, 'intro2' => 0, 'diver' => 0], 'rank' => 3],
+        ['code' => 'exc-safari-quad-single', 'category' => 'SAFARI_DESERT', 'icon' => '🏍️', 'label_en' => 'Safari', 'label_ar' => 'Safari', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 4],
+        ['code' => 'speed-1h', 'category' => 'WATERSPORTS_SPEED', 'icon' => '🚤', 'label_en' => 'Speedboat & Zodiac', 'label_ar' => 'Speedboat & Zodiac', 'default_act' => ['snk' => 2, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 5],
+        ['code' => 'ops-parasailing-double', 'category' => 'WATERSPORTS_SPEED', 'icon' => '🪂', 'label_en' => 'Parasailing & Watersports', 'label_ar' => 'Parasailing & Watersports', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 6],
+        ['code' => 'dive-2', 'category' => 'DIVING_COURSES', 'icon' => '🏅', 'label_en' => 'Certified Diving Packages', 'label_ar' => 'Certified Diving Packages', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 2], 'rank' => 7],
+        ['code' => 'snork-beach-day', 'category' => 'DIVING_COURSES', 'icon' => '🏖️', 'label_en' => 'Beach & House Reef Snorkeling', 'label_ar' => 'Beach & House Reef Snorkeling', 'default_act' => ['snk' => 2, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 8],
+        ['code' => 'exc-ras-mohammed-bus', 'category' => 'CAIRO_DAHAB_LAND', 'icon' => '🚌', 'label_en' => 'Ras Mohammed by Bus', 'label_ar' => 'Ras Mohammed by Bus', 'default_act' => ['snk' => 2, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 9],
+        ['code' => 'exc-dahab-canyon-bluehole', 'category' => 'CAIRO_DAHAB_LAND', 'icon' => '🏔️', 'label_en' => 'Canyon & Dahab', 'label_ar' => 'Canyon & Dahab', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 10],
+        ['code' => 'exc-royal-submarine', 'category' => 'WATERSPORTS_SPEED', 'icon' => '🔭', 'label_en' => 'Submarine & Glass Boat', 'label_ar' => 'Submarine & Glass Boat', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 11],
+        ['code' => 'exc-cairo-by-bus', 'category' => 'CAIRO_DAHAB_LAND', 'icon' => '🏛️', 'label_en' => 'Cairo', 'label_ar' => 'Cairo', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 12],
+        ['code' => 'exc-luxor-by-plane', 'category' => 'CAIRO_DAHAB_LAND', 'icon' => '✈️', 'label_en' => 'Luxor', 'label_ar' => 'Luxor', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 13],
+        ['code' => 'exc-dolphin-show', 'category' => 'WATERSPORTS_SPEED', 'icon' => '🐬', 'label_en' => 'Dolphin', 'label_ar' => 'Dolphin', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 14],
     ];
 
     $availCodes = [];
@@ -1712,23 +1712,22 @@ function sc_erp_get_top_selling_trips_ranked(PDO $pdo): array
                 'adult_sell_eur'  => (float) $pc['price_eur'],
                 'child_sell_eur'  => round((float) $pc['price_eur'] * 0.5, 2),
                 'unified_name_en' => (string) $pc['name_en'],
-                'unified_name_ar' => (string) $pc['name_ar'],
+                'unified_name_ar' => (string) $pc['name_en'],
             ];
         }
     }
 
     // Resolve each curated item to an existing catalog trip code or smart fallback
     $fallbackMap = [
-        'white-island-ras-mo-boat' => ['white-island', 'white-island-snorkeling', 'snork-ras-adult', 'ras-mohammed-boat'],
-        'tiran-island-boat'        => ['tiran', 'tiran-island', 'snork-tiran-boat'],
-        'safari-quad-single'       => ['safari-quad', 'quad-single', 'saf-quad-single'],
-        'safari-quad-double'       => ['safari-quad-double', 'quad-double', 'safari-quad'],
-        'safari-super-bedouin'     => ['super-safari', 'safari-bedouin', 'safari-quad'],
-        'watersports-round-para'   => ['parasailing', 'parasailing-single', 'round-tube'],
-        'ras-mo-bus'               => ['ras-mohammed-bus', 'ras-mohammed-land'],
-        'dahab-canyon'             => ['dahab-safari-canyon', 'dahab', 'grand-canyon'],
-        'seascope-submarine'       => ['submarine', 'royal-seascope', 'dinner-cruise'],
-        'cairo-bus'                => ['cairo-by-bus', 'cairo-overday'],
+        'exc-white-island-yacht'   => ['white-island-ras-mo-boat', 'white-island', 'white-island-snorkeling', 'snork-ras-adult', 'ras-mohammed-boat'],
+        'exc-tiran-island-yacht'   => ['tiran-island-boat', 'tiran', 'tiran-island', 'snork-tiran-boat'],
+        'dsd-quick-boat'           => ['dsd-2-boat', 'dsd'],
+        'exc-safari-quad-single'   => ['safari-quad-single', 'safari-quad', 'quad-single', 'saf-quad-single'],
+        'ops-parasailing-double'   => ['watersports-round-para', 'parasailing', 'parasailing-single'],
+        'exc-ras-mohammed-bus'     => ['ras-mo-bus', 'ras-mohammed-bus', 'ras-mohammed-land'],
+        'exc-dahab-canyon-bluehole'=> ['dahab-canyon', 'dahab-safari-canyon', 'dahab', 'grand-canyon'],
+        'exc-royal-submarine'      => ['seascope-submarine', 'submarine', 'royal-seascope'],
+        'exc-cairo-by-bus'         => ['cairo-bus', 'cairo-by-bus', 'cairo-overday'],
     ];
 
     foreach ($curated as &$c) {
@@ -1748,7 +1747,8 @@ function sc_erp_get_top_selling_trips_ranked(PDO $pdo): array
 }
 
 /**
- * Active sellers list for Reservation Agents entering paper vouchers / seller tickets.
+ * Active verified internal sellers list (`role_code = 'SALES_REP'`) for Reservation Agents.
+ * Strictly excludes `ONLINE_SELLER` (`website.online`), B2B agencies, and inactive accounts.
  *
  * @return list<array<string,string>>
  */
@@ -1757,8 +1757,8 @@ function sc_erp_get_sellers_directory(PDO $pdo): array
     $rows = $pdo->query(
         "SELECT username, rep_scope, display_name_en, display_name_ar, branch_scope, role_code
          FROM users
-         WHERE is_active = 1 AND role_code IN ('SALES_REP', 'ONLINE_SELLER')
-         ORDER BY CASE WHEN role_code = 'ONLINE_SELLER' THEN 0 ELSE 1 END, rep_scope ASC, username ASC"
+         WHERE is_active = 1 AND role_code = 'SALES_REP'
+         ORDER BY rep_scope ASC, username ASC"
     )->fetchAll();
     $out = [];
     foreach ($rows as $r) {
@@ -1813,6 +1813,46 @@ function sc_erp_scrub_financials_for_role(array $row, bool $canSeeCost, bool $de
             $row['deposit_claimed_egp'],
             $row['b2b_direct_collected_egp']
         );
+    }
+    if (!empty($row['trip_attributes_json']) && is_string($row['trip_attributes_json'])) {
+        $decTA = json_decode($row['trip_attributes_json'], true);
+        if (is_array($decTA)) {
+            foreach ($decTA as &$taIt) {
+                if (!is_array($taIt)) {
+                    continue;
+                }
+                unset($taIt['unit_cost_egp'], $taIt['line_cost_egp'], $taIt['supplier_code']);
+                if ($deskOnly) {
+                    unset($taIt['unit_sell_eur'], $taIt['line_sell_eur'], $taIt['line_sell_egp']);
+                }
+            }
+            unset($taIt);
+            $row['trip_attributes_json'] = json_encode($decTA, JSON_UNESCAPED_UNICODE) ?: '';
+        }
+    }
+    foreach (['safari_breakdown_json', 'excursion_items_json'] as $sbKey) {
+        if (!empty($row[$sbKey]) && is_string($row[$sbKey])) {
+            $decSB = json_decode($row[$sbKey], true);
+            if (is_array($decSB)) {
+                unset($decSB['total_cost_egp']);
+                if ($deskOnly) {
+                    unset($decSB['suggested_sell_eur'], $decSB['suggested_sell_egp']);
+                }
+                if (!empty($decSB['lines']) && is_array($decSB['lines'])) {
+                    foreach ($decSB['lines'] as &$sbLn) {
+                        if (!is_array($sbLn)) {
+                            continue;
+                        }
+                        unset($sbLn['unit_cost_egp'], $sbLn['line_cost_egp']);
+                        if ($deskOnly) {
+                            unset($sbLn['unit_sell_eur'], $sbLn['line_sell_eur']);
+                        }
+                    }
+                    unset($sbLn);
+                }
+                $row[$sbKey] = json_encode($decSB, JSON_UNESCAPED_UNICODE) ?: '';
+            }
+        }
     }
     return $row;
 }

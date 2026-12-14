@@ -523,6 +523,7 @@ if ($method !== 'POST' && in_array($action, [
     'admin_manage_user', 'admin_save_role_permissions', 'admin_override_reservation', 'admin_switch_app_user',
     'crm_ingest_lead', 'crm_update_stage', 'crm_assign_lead', 'crm_append_message', 'crm_issue_voucher', 'crm_mark_paid',
     'save_diver_profile', 'save_boat_diver_allocation', 'delete_boat_diver_allocation', 'save_boat_extra_dive', 'delete_boat_extra_dive',
+    'update_reservation_full', 'propose_new_trip_supplier', 'approve_pending_supplier',
 ], true)) {
     http_response_code(405);
     echo json_encode(['ok' => false, 'error' => 'POST required']);
@@ -654,9 +655,9 @@ if ($action === 'seller_catalog') {
                     'category_key'              => ($isEquip || $isIns) ? 'equipment' : $catKey,
                     'category_label'            => $resolvedLabel,
                     'group_title'               => $grpTitle,
-                    'name'                      => $nameLoc,
+                    'name'                      => (string) ($it['name'] ?? $id),
                     'name_en'                   => (string) ($it['name'] ?? $id),
-                    'name_ar'                   => (string) ($it['name_ar'] ?? $nameLoc),
+                    'name_ar'                   => (string) ($it['name'] ?? $id),
                     'summary'                   => $descLoc,
                     'duration'                  => (string) ($it['duration'] ?? ($specs['duration'] ?? (($isEquip || $isIns) ? 'Per Dive Day' : 'Full day (08:00–16:30)'))),
                     'popular'                   => !empty($it['popular']),
@@ -711,9 +712,9 @@ if ($action === 'seller_catalog') {
             'category_group'            => (string) ($sku['category_group'] ?? 'excursions'),
             'category_key'              => (string) ($sku['category_group'] ?? 'excursions'),
             'category_label'            => (string) ($sku['category_labels'][$lang] ?? $sku['category_labels']['en'] ?? 'Sharm Excursion'),
-            'name'                      => (string) ($sku['names'][$lang] ?? $sku['names']['en'] ?? $sku['id']),
+            'name'                      => (string) ($sku['names']['en'] ?? $sku['id']),
             'name_en'                   => (string) ($sku['names']['en'] ?? $sku['id']),
-            'name_ar'                   => (string) ($sku['names']['ar'] ?? $sku['names']['en'] ?? $sku['id']),
+            'name_ar'                   => (string) ($sku['names']['en'] ?? $sku['id']),
             'summary'                   => (string) ($sku['summaries'][$lang] ?? $sku['summaries']['en'] ?? ''),
             'duration'                  => (string) ($sku['duration'] ?? 'Flexible'),
             'popular'                   => !empty($sku['popular']),
@@ -771,10 +772,8 @@ if ($action === 'seller_catalog') {
                     if (!empty($m['unified_name_en'])) {
                         $row['name_en'] = (string) $m['unified_name_en'];
                     }
-                    if (!empty($m['unified_name_ar'])) {
-                        $row['name_ar'] = (string) $m['unified_name_ar'];
-                    }
-                    $row['name']             = $lang === 'ar' ? $row['name_ar'] : ($lang === 'en' ? $row['name_en'] : $row['name']);
+                    $row['name_ar']          = $row['name_en'];
+                    $row['name']             = $row['name_en'];
                     $row['default_comm_pct'] = (float) ($m['comm_rate'] ?? $row['default_comm_pct']);
                     if (!empty($m['cover_webp'])) {
                         $row['cover_webp'] = sc_erp_resolve_asset_webp((string) $m['cover_webp']);
@@ -824,9 +823,9 @@ if ($action === 'seller_catalog') {
             'category_group'            => strtolower((string) ($cm['category_code'] ?: 'excursions')),
             'category_key'              => strtolower((string) ($cm['category_code'] ?: 'excursions')),
             'category_label'            => $lang === 'ar' ? '🌟 رحلات وبرامج مخصصة' : '🌟 Custom Trips & Offers',
-            'name'                      => $lang === 'ar' ? (string) ($cm['unified_name_ar'] ?: $cm['unified_name_en']) : (string) $cm['unified_name_en'],
+            'name'                      => (string) $cm['unified_name_en'],
             'name_en'                   => (string) $cm['unified_name_en'],
-            'name_ar'                   => (string) ($cm['unified_name_ar'] ?: $cm['unified_name_en']),
+            'name_ar'                   => (string) $cm['unified_name_en'],
             'summary'                   => $lang === 'ar' ? (string) ($cm['unified_name_ar'] ?: $cm['unified_name_en']) : (string) $cm['unified_name_en'],
             'duration'                  => 'Full Day',
             'popular'                   => true,
@@ -2649,12 +2648,26 @@ if ($action === 'role_workspace') {
     ) {
         $out['catalog']               = $pdo->query('SELECT code, name_en, name_ar, category_group, price_eur, price_egp_est FROM products_catalog WHERE price_eur IS NOT NULL ORDER BY is_popular DESC, code ASC')->fetchAll();
         $out['unified_trips_catalog'] = sc_erp_build_unified_voucher_trips_catalog($pdo, $user, $perms);
+        $rawMainSchema = sc_erp_get_unified_main_trips_schema();
+        if (!$canSeeCostWs) {
+            foreach ($rawMainSchema as &$mf) {
+                if (!empty($mf['attributes']) && is_array($mf['attributes'])) {
+                    $mf['attributes'] = array_map(static function (array $a): array {
+                        unset($a['unit_cost_egp']);
+                        return $a;
+                    }, $mf['attributes']);
+                }
+            }
+            unset($mf);
+        }
+        $out['unified_main_trips_schema'] = array_values($rawMainSchema);
+        $out['can_verify_suppliers']      = sc_erp_can_verify_suppliers($user, $perms);
         $out['hotels']                = $pdo->query('SELECT code, name_en, zone_code, zone_label_en, zone_label_ar, pickup_window FROM hotels_directory ORDER BY zone_code, name_en')->fetchAll();
         $out['ranked_nationalities']  = sc_erp_get_ranked_nationalities($pdo);
         $out['executors_directory']   = sc_erp_get_executors_directory($pdo, $canSeeCostWs);
         $out['collector_places']      = sc_erp_collector_places_catalog($canSeeCostWs);
         $out['excursion_subitems']    = sc_erp_get_excursion_subitems_catalog($pdo, $perms, $user);
-        $out['suppliers_list']        = $pdo->query("SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name FROM suppliers_directory WHERE is_active = 1 ORDER BY CASE WHEN supplier_code = 'SEA_COLLEGE' THEN 0 ELSE 1 END, name_en ASC")->fetchAll();
+        $out['suppliers_list']        = $pdo->query("SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name, COALESCE(verification_status, 'VERIFIED') AS verification_status FROM suppliers_directory WHERE is_active = 1 AND UPPER(COALESCE(verification_status, 'VERIFIED')) != 'REJECTED' AND UPPER(supplier_code) NOT IN ('AP_SUPERMARKET','AP_HOTEL_RENT','AP_HIACE_RENT','AP_EL_ARAYSHI','AP_S_C_H_S') ORDER BY CASE WHEN supplier_code = 'SEA_COLLEGE' THEN 0 ELSE 1 END, name_en ASC")->fetchAll();
         $b2bWsList = sc_erp_get_b2b_clients_directory($pdo);
         if ($deskOnlyWs) {
             $b2bWsList = array_map(static function (array $b): array {
@@ -3257,24 +3270,35 @@ if ($action === 'suppliers_hub') {
         $filteredCosts[] = $ci;
     }
 
+    $pendingSuppliers = [];
+    foreach ($suppliers as $supItem) {
+        $vs = strtoupper(trim((string) ($supItem['verification_status'] ?? 'VERIFIED')));
+        if ($vs === 'PENDING_ACCOUNTING') {
+            $pendingSuppliers[] = $supItem;
+        }
+    }
+
     $auditLogs = $pdo->query('SELECT * FROM trip_cost_audit_log ORDER BY id DESC LIMIT 60')->fetchAll();
     $masterTripsList = $pdo->query('SELECT trip_code, unified_name_en, unified_name_ar, category_code FROM master_trips_catalog ORDER BY unified_name_en ASC')->fetchAll();
 
     echo json_encode([
-        'ok'             => true,
-        'can_edit_costs' => $canEditCosts,
-        'fx_rates'       => $fx,
-        'kpis'           => [
+        'ok'                   => true,
+        'can_edit_costs'       => $canEditCosts,
+        'can_verify_suppliers' => sc_erp_can_verify_suppliers($ctx['user'], $ctx['perms']),
+        'fx_rates'             => $fx,
+        'kpis'                 => [
             'total_suppliers'       => count($suppliers),
+            'pending_suppliers_cnt' => count($pendingSuppliers),
             'total_cost_items'      => count($allCosts),
             'safari_variants_count' => $safariCount,
             'net_ap_payable_egp'    => round($netPayableEgp, 2),
             'audit_changes_count'   => count($auditLogs),
         ],
-        'suppliers'      => $suppliers,
-        'cost_items'     => $filteredCosts,
-        'master_trips'   => $masterTripsList,
-        'audit_logs'     => $auditLogs,
+        'suppliers'            => $suppliers,
+        'pending_suppliers'    => $pendingSuppliers,
+        'cost_items'           => $filteredCosts,
+        'master_trips'         => $masterTripsList,
+        'audit_logs'           => $auditLogs,
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
@@ -3862,6 +3886,10 @@ if ($action === 'supplier_period_invoice' || $action === 'export_supplier_invoic
     }
     try {
         $inv = sc_erp_build_supplier_period_invoice($pdo, (string) ($_GET['supplier_code'] ?? ''), $_GET);
+    } catch (DomainException $supVerErr) {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => $supVerErr->getMessage(), 'error_code' => 'SUPPLIER_NOT_VERIFIED']);
+        exit;
     } catch (Throwable $invErr) {
         http_response_code(422);
         echo json_encode(['ok' => false, 'error' => $invErr->getMessage()]);
@@ -3991,6 +4019,106 @@ if ($action === 'b2b_client_period_invoice' || $action === 'export_b2b_client_in
         exit;
     }
     echo json_encode($b2bInv, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+/* ---------------- RESERVATION CHANGE AUDIT LOG (`reservation_change_history` — v3.20) ---------------- */
+if ($action === 'reservation_change_history' || $action === 'export_reservation_change_history_csv') {
+    if (!$ctx || strtoupper((string) ($ctx['user']['role_code'] ?? '')) === 'GUEST_CUSTOMER') {
+        http_response_code($ctx ? 403 : 401);
+        echo json_encode(['ok' => false, 'error' => $ctx ? 'Staff authorization required' : 'Authentication required']);
+        exit;
+    }
+    $hist = sc_erp_build_reservation_change_history($pdo, $_GET, $ctx['user'], $ctx['perms']);
+    if ($action === 'export_reservation_change_history_csv') {
+        $csvSafe = static function ($v): string {
+            $s = (string) $v;
+            return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
+        };
+        $rows = [];
+        foreach ($hist['items'] as $it) {
+            $diffParts = [];
+            foreach (($it['diffs'] ?? []) as $fk => $df) {
+                $diffParts[] = "{$fk}: " . (string) ($df['before'] ?? '') . ' -> ' . (string) ($df['after'] ?? '');
+            }
+            $rows[] = [
+                $csvSafe($it['created_at']),
+                $csvSafe($it['voucher_no']),
+                $csvSafe($it['trip_date']),
+                $csvSafe($it['changed_by_username']),
+                $csvSafe($it['changed_by_role']),
+                $csvSafe($it['change_type']),
+                $csvSafe(implode(', ', $it['changed_fields'] ?? [])),
+                $csvSafe(implode(' | ', $diffParts)),
+                $it['prev_pax'],
+                $it['new_pax'],
+                $csvSafe($it['reason_notes']),
+            ];
+        }
+        sc_erp_stream_csv(
+            'SeaCollege_Reservation_Change_Audit.csv',
+            ['UTC Timestamp', 'Voucher #', 'Trip Date', 'Changed By', 'Role', 'Change Type', 'Changed Fields', 'Before -> After Diffs', 'Prev PAX', 'New PAX', 'Reason / Notes'],
+            $rows
+        );
+    }
+    echo json_encode(array_merge(['ok' => true], $hist), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+/* ---------------- PER-SELLER DEDICATED PERIOD LEDGER (`seller_period_ledger` — v3.20) ---------------- */
+if ($action === 'seller_period_ledger' || $action === 'export_seller_ledger_csv') {
+    erp_require_perm($ctx, 'sales.view_own_sales', 'bi.view_executive', 'gl.view_all_ledgers', 'hr.manage_payroll', 'safe.view_balances');
+    try {
+        $sLed = sc_erp_build_seller_period_ledger($pdo, $_GET, $ctx['user'], $ctx['perms']);
+    } catch (RuntimeException $forbErr) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => $forbErr->getMessage()]);
+        exit;
+    } catch (Throwable $sLedErr) {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => $sLedErr->getMessage()]);
+        exit;
+    }
+    if ($action === 'export_seller_ledger_csv') {
+        $csvSafe = static function ($v): string {
+            $s = (string) $v;
+            return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
+        };
+        $selSlug = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) ($sLed['seller']['username'] ?? 'seller'));
+        $rows    = [];
+        foreach ($sLed['vouchers'] as $v) {
+            $rows[] = [
+                $csvSafe($v['trip_date']),
+                $csvSafe($v['voucher_no']),
+                $csvSafe($v['main_trip_en']),
+                $csvSafe($v['raw_trip_name']),
+                $csvSafe($v['hotel_name']),
+                $csvSafe($v['room_no']),
+                $csvSafe($v['guest_name']),
+                $csvSafe($v['nationality']),
+                $v['adults'],
+                $v['children'],
+                $v['infants'],
+                $v['total_pax'],
+                $csvSafe($v['executor']),
+                $v['gross_sales_egp'],
+                $v['rest_due_egp'],
+                $csvSafe($v['commission_type']),
+                $v['commission_rate'],
+                $v['commission_egp'],
+                $csvSafe($v['booking_state']),
+            ];
+        }
+        $sm = $sLed['summary'];
+        $rows[] = [];
+        $rows[] = ['TOTALS', $sm['vouchers_count'] . ' Vouchers', '', '', '', '', '', '', $sm['adults'], $sm['children'], $sm['infants'], $sm['total_pax'], '', $sm['gross_sales_egp'], $sm['rest_to_collect_egp'], 'TOTAL COMM', '', $sm['total_commission_egp'], 'Net Payable: ' . $sm['net_commission_due_egp']];
+        sc_erp_stream_csv(
+            'SeaCollege_Seller_Ledger_' . $selSlug . '.csv',
+            ['Date', 'Voucher #', 'Main Trip (EN)', 'Trip Details', 'Hotel', 'Room', 'Guest', 'Nationality', 'Adl', 'CH', 'Inf', 'PAX', 'Executor', 'Gross Sales EGP', 'Rest Due EGP', 'Comm Type', 'Comm Rate', 'Commission EGP', 'Status'],
+            $rows
+        );
+    }
+    echo json_encode(array_merge(['ok' => true], $sLed), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -4760,9 +4888,39 @@ if ($method === 'POST') {
             ? sc_erp_compute_safari_breakdown_financials($pdo, $rawSafariSpec, $adults, $children, $infants, $fx)
             : ['has_items' => false];
 
-        $baseTripName = $masterTrip
+        $rawTripAttrsIn = $rawIn['trip_attributes'] ?? [];
+        if (is_string($rawTripAttrsIn) && trim($rawTripAttrsIn) !== '') {
+            $decAttrs = json_decode($rawTripAttrsIn, true);
+            $rawTripAttrsIn = is_array($decAttrs) ? $decAttrs : [];
+        }
+        if (!is_array($rawTripAttrsIn)) {
+            $rawTripAttrsIn = [];
+        }
+
+        $bChanModeIn = strtoupper(trim((string) ($rawIn['booking_channel_mode'] ?? '')));
+        if ($bChanModeIn === 'INTERNAL_SELLERS') {
+            $bChanModeIn = 'INTERNAL_SELLER';
+        } elseif ($bChanModeIn === 'B2B_CLIENTS') {
+            $bChanModeIn = 'B2B_CLIENT';
+        }
+
+        $baseTripNameRaw = $masterTrip
             ? (string) $masterTrip['unified_name_en']
             : ($costItemDirect ? (string) $costItemDirect['name_en'] : ($prod ? (string) $prod['name_en'] : $prodCode));
+        $baseTripName = sc_erp_normalize_english_trip_title($prodCode, $baseTripNameRaw);
+
+        $attrVal = sc_erp_validate_and_format_trip_attributes($prodCode, $baseTripName, $rawTripAttrsIn, $adults, $children, $fx);
+        if (empty($attrVal['ok'])) {
+            http_response_code(422);
+            echo json_encode([
+                'ok'                => false,
+                'error'             => implode(' ', $attrVal['errors']),
+                'validation_errors' => $attrVal['errors'],
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+            exit;
+        }
+        $tripAttrsJson = (string) ($attrVal['json'] ?? '');
+
         $adlEur     = $masterTrip
             ? (float) $masterTrip['adult_sell_eur']
             : ($costItemDirect && (float) $costItemDirect['adult_sell_eur'] > 0 ? (float) $costItemDirect['adult_sell_eur'] : (($prod && $prod['price_eur'] !== null) ? (float) $prod['price_eur'] : 55.0));
@@ -4774,17 +4932,17 @@ if ($method === 'POST') {
             : ($costItemDirect ? (float) $costItemDirect['infant_sell_eur'] : 0.0);
         $costRatio  = (float) ($prod['direct_cost_ratio'] ?? 0.38);
 
-        $baseCatalogRevEur = round($adults * $adlEur + $children * $chdEur + $infants * $infEur, 2);
+        $baseCatalogRevEur = round($adults * $adlEur + $children * $chdEur + $infants * $infEur + (float) ($attrVal['extra_sell_eur'] ?? 0.0), 2);
         $baseCatalogRevEgp = round($baseCatalogRevEur * $fx['EUR'], 2);
 
         if (!empty($safariCalc['has_items']) && !$isAddToBaseTrip) {
-            $tripName = 'Desert Safari (' . $safariCalc['sheet_activity_code'] . ')';
-            $catalogRevEgp = (float) $safariCalc['suggested_sell_egp'];
+            $tripName      = 'Safari (' . $safariCalc['sheet_activity_code'] . ')';
+            $catalogRevEgp = round((float) $safariCalc['suggested_sell_egp'] + (float) ($attrVal['extra_sell_egp'] ?? 0.0), 2);
         } elseif (!empty($safariCalc['has_items']) && $isAddToBaseTrip) {
-            $tripName = $baseTripName . ' + [' . $safariCalc['sheet_activity_code'] . ']';
+            $tripName      = $baseTripName . ' + [' . $safariCalc['sheet_activity_code'] . ']';
             $catalogRevEgp = round($baseCatalogRevEgp + (float) $safariCalc['suggested_sell_egp'], 2);
         } else {
-            $tripName = $baseTripName;
+            $tripName      = $baseTripName;
             $catalogRevEgp = $baseCatalogRevEgp;
         }
 
@@ -4794,7 +4952,7 @@ if ($method === 'POST') {
         // If deposit was 0 and rest wasn't explicitly set, automatically put remaining amount in REST EUR so pickup/Jetty/Supplier knows what to collect!
         if ($explicitGross <= 0.0 && $catalogRevEgp > 0.0 && !array_key_exists('deposit_amount', $rawIn) && !array_key_exists('rest_amount', $rawIn) && !array_key_exists('rest_eur', $rawIn)) {
             $rEur   = (!empty($safariCalc['has_items']) && !$isAddToBaseTrip)
-                ? (float) $safariCalc['suggested_sell_eur']
+                ? round((float) $safariCalc['suggested_sell_eur'] + (float) ($attrVal['extra_sell_eur'] ?? 0.0), 2)
                 : (!empty($safariCalc['has_items']) && $isAddToBaseTrip
                     ? round($baseCatalogRevEur + (float) $safariCalc['suggested_sell_eur'], 2)
                     : $baseCatalogRevEur);
@@ -4808,21 +4966,24 @@ if ($method === 'POST') {
         $saleModeRaw = isset($rawIn['sale_mode']) && trim((string) $rawIn['sale_mode']) !== ''
             ? strtoupper(trim((string) $rawIn['sale_mode']))
             : $defaultMode;
+        if ($bChanModeIn === 'DIRECT_CENTER') {
+            $saleModeRaw = 'CENTER';
+        }
         if (!in_array($saleModeRaw, ['INSHEET', 'OUT_SIDE', 'OUTSIDE', 'CENTER'], true)) {
             $saleModeRaw = $defaultMode;
         }
 
         $baseTripCostEgp = 0.0;
         if ($masterTrip) {
-            $baseTripCostEgp = round($adults * (float) $masterTrip['adult_cost_egp'] + $children * (float) $masterTrip['child_cost_egp'] + $infants * (float) $masterTrip['infant_cost_egp'], 2);
+            $baseTripCostEgp = round($adults * (float) $masterTrip['adult_cost_egp'] + $children * (float) $masterTrip['child_cost_egp'] + $infants * (float) $masterTrip['infant_cost_egp'] + (float) ($attrVal['extra_cost_egp'] ?? 0.0), 2);
         } elseif ($costItemDirect) {
             $baseTripCostEgp = (string) $costItemDirect['pricing_basis'] === 'PER_PAX'
-                ? round($adults * (float) $costItemDirect['adult_cost_egp'] + $children * (float) $costItemDirect['child_cost_egp'] + $infants * (float) $costItemDirect['infant_cost_egp'], 2)
-                : round((float) $costItemDirect['unit_cost_egp'], 2);
+                ? round($adults * (float) $costItemDirect['adult_cost_egp'] + $children * (float) $costItemDirect['child_cost_egp'] + $infants * (float) $costItemDirect['infant_cost_egp'] + (float) ($attrVal['extra_cost_egp'] ?? 0.0), 2)
+                : round((float) $costItemDirect['unit_cost_egp'] + (float) ($attrVal['extra_cost_egp'] ?? 0.0), 2);
         }
 
         if (!empty($safariCalc['has_items']) && !$isAddToBaseTrip) {
-            $autoSupplierCostEgp = (float) $safariCalc['total_cost_egp'];
+            $autoSupplierCostEgp = round((float) $safariCalc['total_cost_egp'] + (float) ($attrVal['extra_cost_egp'] ?? 0.0), 2);
         } elseif (!empty($safariCalc['has_items']) && $isAddToBaseTrip) {
             $autoSupplierCostEgp = round($baseTripCostEgp + (float) $safariCalc['total_cost_egp'], 2);
         } else {
@@ -4834,7 +4995,9 @@ if ($method === 'POST') {
 
         // Resolve seller attribution first so discount policy caps follow the seller
         $sellerCandidate = '';
-        if ($user['role_code'] === 'SALES_REP') {
+        if ($bChanModeIn === 'B2B_CLIENT' || $bChanModeIn === 'DIRECT_CENTER') {
+            $sellerCandidate = '';
+        } elseif ($user['role_code'] === 'SALES_REP') {
             $sellerCandidate = (string) $user['username'];
         } elseif ($user['role_code'] === 'ONLINE_SELLER') {
             $sellerCandidate = 'website.online';
@@ -4848,10 +5011,19 @@ if ($method === 'POST') {
             || sc_erp_is_online_unified_seller_token($sellerCandidate)
             || in_array($saleModeRaw, ['WEBSITE_ONLINE', 'ONLINE_HUB', 'ONLINE_DIRECT'], true);
 
-        $resolvedSeller  = ($saleModeRaw === 'CENTER' || $isOnlineDirectVoucher) ? null : sc_erp_resolve_seller($pdo, $sellerCandidate);
+        $resolvedSeller  = ($saleModeRaw === 'CENTER' || $isOnlineDirectVoucher || $bChanModeIn === 'B2B_CLIENT' || $bChanModeIn === 'DIRECT_CENTER')
+            ? null
+            : sc_erp_resolve_seller($pdo, $sellerCandidate);
+
+        if ($bChanModeIn === 'INTERNAL_SELLER' && $user['role_code'] !== 'ONLINE_SELLER' && !$resolvedSeller) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'Selected seller must be an active verified internal seller (SALES_REP).'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+            exit;
+        }
+
         $onlineHubSrc    = $isOnlineDirectVoucher ? sc_erp_detect_online_hub($rawIn) : '';
         $onlineSellerAcc = $isOnlineDirectVoucher ? 'website.online' : '';
-        $repName    = $saleModeRaw === 'CENTER'
+        $repName    = ($saleModeRaw === 'CENTER' || $bChanModeIn === 'DIRECT_CENTER')
             ? 'CENTER'
             : ($isOnlineDirectVoucher
                 ? 'WEBSITE'
@@ -4863,7 +5035,7 @@ if ($method === 'POST') {
                 : ($user['branch_scope'] !== 'ALL' ? (string) $user['branch_scope'] : 'CYRENE'));
         $sellerType = $isOnlineDirectVoucher
             ? 'ONLINE_DIRECT'
-            : ($resolvedSeller ? 'HOTEL_SELLER' : 'HOUSE_OPS');
+            : ($resolvedSeller ? 'HOTEL_SELLER' : ($bChanModeIn === 'DIRECT_CENTER' ? 'CENTER_DIRECT' : 'HOUSE_OPS'));
 
         // Special Seller Discount by Percentage ('PERCENT') or Fixed Amount ('AMOUNT')
         $reqDiscType   = strtoupper(trim((string) ($rawIn['discount_type'] ?? 'NONE')));
@@ -4943,10 +5115,24 @@ if ($method === 'POST') {
             : ($masterTrip ? (string) $masterTrip['supplier_name'] : ($costItemDirect ? (string) $costItemDirect['sup_name'] : 'SEA COLLEGE'));
 
         $explicitSupIn = strtoupper(trim((string) ($rawIn['supplier_code'] ?? ($rawIn['ap_supplier_code'] ?? ''))));
+        if ($explicitSupIn === '' && preg_match('/\b(DAHAB|CANYON)\b|BLUE\s*HOLE/i', $prodCode . ' ' . $tripName) && $supCode === 'SEA_COLLEGE') {
+            $supCode = 'AP_A_SAAD';
+            $supName = 'A.SAAD';
+        }
+        $supIsPending = 0;
         if ($explicitSupIn !== '') {
-            $exSupSt = $pdo->prepare('SELECT supplier_code, name_en, sheet_tab_name FROM suppliers_directory WHERE UPPER(supplier_code) = UPPER(?) LIMIT 1');
+            $exSupSt = $pdo->prepare("SELECT supplier_code, name_en, sheet_tab_name, COALESCE(verification_status, 'VERIFIED') AS verification_status FROM suppliers_directory WHERE UPPER(supplier_code) = UPPER(?) LIMIT 1");
             $exSupSt->execute([$explicitSupIn]);
             if ($exSupRow = $exSupSt->fetch()) {
+                $vStat = strtoupper(trim((string) ($exSupRow['verification_status'] ?? 'VERIFIED')));
+                if ($vStat === 'REJECTED') {
+                    http_response_code(422);
+                    echo json_encode(['ok' => false, 'error' => "Supplier {$exSupRow['supplier_code']} has been rejected by Accounting and cannot be used."]);
+                    exit;
+                }
+                if ($vStat === 'PENDING_ACCOUNTING') {
+                    $supIsPending = 1;
+                }
                 if (empty($safariCalc['has_items']) || $explicitSupIn !== 'SEA_COLLEGE') {
                     $supCode = (string) $exSupRow['supplier_code'];
                     $supName = (string) ($exSupRow['sheet_tab_name'] ?: $exSupRow['name_en']);
@@ -5036,9 +5222,22 @@ if ($method === 'POST') {
 
         // Optional B2B Business Client (`عميل تجاري / شركة B2B ننفذ لها الرحلات ونُصدر لها فاتورة تحصيل لسي كولاج — مثل درويش / شرم جيت / رد سي مارين`)
         $rawB2bCodeIn = trim((string) ($rawIn['b2b_client_code'] ?? ($rawIn['ar_client_code'] ?? '')));
+        $newB2bNameIn = trim((string) ($rawIn['new_b2b_client_name'] ?? ''));
         $b2bClientRow = ($rawB2bCodeIn !== '' && strtoupper($rawB2bCodeIn) !== 'NONE' && strtoupper($rawB2bCodeIn) !== 'DIRECT')
             ? sc_erp_resolve_b2b_client($pdo, $rawB2bCodeIn)
             : null;
+        if (!$b2bClientRow && $newB2bNameIn !== '') {
+            $b2bClientRow = sc_erp_quick_add_b2b_client($pdo, [
+                'name_en' => $newB2bNameIn,
+                'name_ar' => trim((string) ($rawIn['new_b2b_client_name_ar'] ?? '')) ?: $newB2bNameIn,
+                'phone'   => trim((string) ($rawIn['new_b2b_client_phone'] ?? '')),
+            ], $user);
+        }
+        if ($bChanModeIn === 'B2B_CLIENT' && !$b2bClientRow) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'Please select an existing B2B Business Client or add a new B2B client.'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+            exit;
+        }
         $arClientCodeVal = '';
         $b2bClientNameOut = '';
         $b2bDirectCashEgp = 0.0;
@@ -5077,6 +5276,12 @@ if ($method === 'POST') {
             $sellerType = 'B2B_AGENCY';
             $resolvedSeller = null; // B2B agencies never accrue human sales rep commissions (`T2_F8_03`)
         }
+
+        $bChanModeFinal = $b2bClientRow
+            ? 'B2B_CLIENT'
+            : ($isOnlineDirectVoucher
+                ? 'ONLINE_DIRECT'
+                : (($saleModeRaw === 'CENTER' || !$resolvedSeller) ? 'DIRECT_CENTER' : 'INTERNAL_SELLER'));
 
         $safariBreakdownJson = !empty($safariCalc['has_items'])
             ? (json_encode($safariCalc, JSON_UNESCAPED_UNICODE) ?: '')
@@ -5211,8 +5416,9 @@ if ($method === 'POST') {
               seller_type, seller_username, seller_commission_egp, commission_type, commission_status,
               online_hub_source, online_seller_account, modification_summary,
               deposit_verification_status, deposit_payment_method, deposit_evidence_ref,
-              rest_collector_method, rest_collected_by_supplier_code, rest_cut_from_supplier_egp, excursion_items_json, b2b_direct_collected_egp)
-             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?, ?,?,?, ?,?,?,?,?,?, ?,?,?,?,?, ?,?,?, ?,?,?, ?,?,?,?,?)'
+              rest_collector_method, rest_collected_by_supplier_code, rest_cut_from_supplier_egp, excursion_items_json, b2b_direct_collected_egp,
+              booking_channel_mode, trip_attributes_json, supplier_is_pending, reservation_notes)
+             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?, ?,?,?, ?,?,?,?,?,?, ?,?,?,?,?, ?,?,?, ?,?,?, ?,?,?,?,?, ?,?,?,?)'
         );
         $ins->execute([
             $voNo, $qrTok, $tripDt, $wk, $mo, $qr, $yr,
@@ -5243,6 +5449,10 @@ if ($method === 'POST') {
             $restCutEgp,
             $excursionItemsJson,
             $b2bDirectCashEgp,
+            $bChanModeFinal,
+            $tripAttrsJson,
+            $supIsPending,
+            $notes,
         ]);
         $createdVid = (int) $pdo->lastInsertId();
 
@@ -5349,6 +5559,9 @@ if ($method === 'POST') {
             'b2b_client_name'                 => $b2bClientNameOut,
             'b2b_direct_collected_egp'        => $b2bDirectCashEgp,
             'b2b_net_receivable_egp'          => $b2bClientRow ? round(max(0.0, $grossEgp - $b2bDirectCashEgp), 2) : 0.0,
+            'booking_channel_mode'            => $bChanModeFinal,
+            'supplier_is_pending'             => (bool) $supIsPending,
+            'trip_attributes'                 => $attrVal['items'],
             'commission_egp'                  => $commRes['commission_egp'],
             'commission_type'                 => $commRes['commission_type'],
             'commission_status'               => $commRes['commission_status'],
@@ -5361,6 +5574,17 @@ if ($method === 'POST') {
             unset($cvOut['supplier_cost_egp'], $cvOut['supplier_code'], $cvOut['rest_cut_from_supplier_egp'], $cvOut['rest_collected_by_supplier_code']);
             if (is_array($cvOut['safari_breakdown'])) {
                 unset($cvOut['safari_breakdown']['total_cost_egp']);
+            }
+            if (is_array($cvOut['trip_attributes'])) {
+                foreach ($cvOut['trip_attributes'] as &$taItem) {
+                    if (is_array($taItem)) {
+                        unset($taItem['unit_cost_egp'], $taItem['line_cost_egp'], $taItem['supplier_code']);
+                        if ($deskOnlyCv) {
+                            unset($taItem['unit_sell_eur'], $taItem['line_sell_eur'], $taItem['line_sell_egp']);
+                        }
+                    }
+                }
+                unset($taItem);
             }
         }
         if ($deskOnlyCv) {
@@ -5910,20 +6134,29 @@ if ($method === 'POST') {
                 ->execute([$newlyCollectedEgp, gmdate('c'), $safeCode]);
         }
 
+        $modDiffs = [];
+        if ($prevAdl !== $newAdl) $modDiffs['adults'] = ['before' => $prevAdl, 'after' => $newAdl];
+        if ($prevChd !== $newChd) $modDiffs['children'] = ['before' => $prevChd, 'after' => $newChd];
+        if ($prevInf !== $newInf) $modDiffs['infants'] = ['before' => $prevInf, 'after' => $newInf];
+        if (abs($prevTot - $newTotalEgp) > 0.01) $modDiffs['booked_total_egp'] = ['before' => $prevTot, 'after' => $newTotalEgp];
+        if ($newlyCollectedEgp > 0.0) $modDiffs['collected_now_egp'] = ['before' => 0, 'after' => $newlyCollectedEgp];
+
         $pdo->prepare(
             'INSERT INTO voucher_change_audit_log
              (created_at, voucher_no, trip_date, period_month, seller_username, changed_by_username, changed_by_role,
               change_type, prev_adults, prev_children, prev_infants, new_adults, new_children, new_infants,
-              prev_total_egp, new_total_egp, delta_total_egp, extra_collected_egp, prev_comm_egp, new_comm_egp, reason_notes)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+              prev_total_egp, new_total_egp, delta_total_egp, extra_collected_egp, prev_comm_egp, new_comm_egp, reason_notes,
+              reservation_id, changed_fields_csv, diff_json)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
         )->execute([
             gmdate('Y-m-d\TH:i:s\Z'), $voNo, (string) $v['trip_date'], (string) $v['period_month'], $sellerUser,
             (string) $ctx['user']['username'], (string) $ctx['user']['role_code'],
             $changeType, $prevAdl, $prevChd, $prevInf, $newAdl, $newChd, $newInf,
             $prevTot, $newTotalEgp, $deltaTotalEgp, $newlyCollectedEgp, $prevCom, $newCommEgp, $reason,
+            $vid, implode(',', array_keys($modDiffs)), json_encode($modDiffs, JSON_UNESCAPED_UNICODE) ?: '{}',
         ]);
 
-        foreach (['ROLE:CHIEF_ACCOUNTANT', 'ROLE:OWNER_ADMIN'] as $admRecip) {
+        foreach (['ROLE:CHIEF_ACCOUNTANT', 'ROLE:ACCOUNTING_MANAGER', 'ROLE:OWNER_ADMIN', 'ROLE:GENERAL_MANAGER'] as $admRecip) {
             sc_erp_push_notification(
                 $pdo,
                 $admRecip,
@@ -7819,7 +8052,7 @@ if ($method === 'POST') {
                     'ok'                    => true,
                     'trip'                  => $tripCreated,
                     'unified_trips_catalog' => sc_erp_build_unified_voucher_trips_catalog($pdo, $actorUser, $ctx['perms']),
-                    'suppliers_list'        => $pdo->query("SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name FROM suppliers_directory WHERE is_active = 1 ORDER BY CASE WHEN supplier_code = 'SEA_COLLEGE' THEN 0 ELSE 1 END, name_en ASC")->fetchAll(),
+                    'suppliers_list'        => $pdo->query("SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name, COALESCE(verification_status, 'VERIFIED') AS verification_status FROM suppliers_directory WHERE is_active = 1 AND UPPER(COALESCE(verification_status, 'VERIFIED')) != 'REJECTED' AND UPPER(supplier_code) NOT IN ('AP_SUPERMARKET','AP_HOTEL_RENT','AP_HIACE_RENT','AP_EL_ARAYSHI','AP_S_C_H_S') ORDER BY CASE WHEN supplier_code = 'SEA_COLLEGE' THEN 0 ELSE 1 END, name_en ASC")->fetchAll(),
                     'executors_directory'   => sc_erp_get_executors_directory($pdo, $canSeeCost),
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
@@ -7833,7 +8066,7 @@ if ($method === 'POST') {
                     'ok'                    => true,
                     'link'                  => $linkCreated,
                     'unified_trips_catalog' => sc_erp_build_unified_voucher_trips_catalog($pdo, $actorUser, $ctx['perms']),
-                    'suppliers_list'        => $pdo->query("SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name FROM suppliers_directory WHERE is_active = 1 ORDER BY CASE WHEN supplier_code = 'SEA_COLLEGE' THEN 0 ELSE 1 END, name_en ASC")->fetchAll(),
+                    'suppliers_list'        => $pdo->query("SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name, COALESCE(verification_status, 'VERIFIED') AS verification_status FROM suppliers_directory WHERE is_active = 1 AND UPPER(COALESCE(verification_status, 'VERIFIED')) != 'REJECTED' AND UPPER(supplier_code) NOT IN ('AP_SUPERMARKET','AP_HOTEL_RENT','AP_HIACE_RENT','AP_EL_ARAYSHI','AP_S_C_H_S') ORDER BY CASE WHEN supplier_code = 'SEA_COLLEGE' THEN 0 ELSE 1 END, name_en ASC")->fetchAll(),
                     'executors_directory'   => sc_erp_get_executors_directory($pdo, $canSeeCost),
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
@@ -7843,6 +8076,64 @@ if ($method === 'POST') {
             echo json_encode(['ok' => false, 'error' => $qaEx->getMessage()]);
             exit;
         }
+    }
+
+    // =========================================================================
+    // ERP v3.20 — Full Reservation Editor, Pending Supplier Proposal & Accounting Verification
+    // =========================================================================
+    if ($action === 'update_reservation_full') {
+        erp_require_perm($ctx, 'sales.create_voucher', 'res.manage_bookings', 'ops.view_manifests', 'gl.view_all_ledgers', 'bi.view_executive');
+        try {
+            $editRes = sc_erp_update_reservation_full($pdo, $rawIn, $ctx['user'], $ctx['perms']);
+            echo json_encode(array_merge(['ok' => true], $editRes), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (RuntimeException $forbErr) {
+            http_response_code(str_starts_with($forbErr->getMessage(), 'FORBIDDEN') ? 403 : 422);
+            echo json_encode(['ok' => false, 'error' => $forbErr->getMessage()]);
+        } catch (Throwable $editErr) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $editErr->getMessage()]);
+        }
+        exit;
+    }
+
+    if ($action === 'propose_new_trip_supplier') {
+        erp_require_perm($ctx, 'sales.create_voucher', 'res.manage_bookings', 'ops.view_manifests', 'ops.allocate_divers_extras', 'finance.view_costs', 'gl.view_all_ledgers', 'bi.view_executive');
+        try {
+            $propSup    = sc_erp_propose_new_trip_supplier($pdo, $rawIn, $ctx['user'], $ctx['perms']);
+            $canSeeCost = sc_erp_can_view_trip_costs($ctx['user'], $ctx['perms']);
+            echo json_encode([
+                'ok'                    => true,
+                'verification_status'   => (string) ($propSup['verification_status'] ?? 'PENDING_ACCOUNTING'),
+                'is_verified'           => (bool) ($propSup['is_verified'] ?? false),
+                'supplier'              => $propSup,
+                'unified_trips_catalog' => sc_erp_build_unified_voucher_trips_catalog($pdo, $ctx['user'], $ctx['perms']),
+                'suppliers_list'        => $pdo->query("SELECT supplier_code, name_en, name_ar, category_code, sheet_tab_name, COALESCE(verification_status, 'VERIFIED') AS verification_status FROM suppliers_directory WHERE is_active = 1 AND UPPER(COALESCE(verification_status, 'VERIFIED')) != 'REJECTED' AND UPPER(supplier_code) NOT IN ('AP_SUPERMARKET','AP_HOTEL_RENT','AP_HIACE_RENT','AP_EL_ARAYSHI','AP_S_C_H_S') ORDER BY CASE WHEN supplier_code = 'SEA_COLLEGE' THEN 0 ELSE 1 END, name_en ASC")->fetchAll(),
+                'executors_directory'   => sc_erp_get_executors_directory($pdo, $canSeeCost),
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (Throwable $propErr) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $propErr->getMessage()]);
+        }
+        exit;
+    }
+
+    if ($action === 'approve_pending_supplier') {
+        if (!sc_erp_can_verify_suppliers($ctx['user'], $ctx['perms'])) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'FORBIDDEN: Only Accounting Manager, Chief Accountant, GM, or Owner can approve/verify suppliers.']);
+            exit;
+        }
+        try {
+            $verRes = sc_erp_approve_pending_supplier($pdo, $rawIn, $ctx['user'], $ctx['perms']);
+            echo json_encode(array_merge(['ok' => true], $verRes), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (RuntimeException $forbErr) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => $forbErr->getMessage()]);
+        } catch (Throwable $verErr) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $verErr->getMessage()]);
+        }
+        exit;
     }
 
     // =========================================================================

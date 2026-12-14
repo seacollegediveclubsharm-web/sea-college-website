@@ -21,6 +21,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/erp_v314_connected_ops.php';
 require_once __DIR__ . '/erp_v316_b2b_and_ledgers.php';
 require_once __DIR__ . '/erp_v318_roles_ops_divers.php';
+require_once __DIR__ . '/erp_v320_reservations_unification.php';
 
 /**
  * Resolve any catalog/excursion/operational image path to a verified web path on disk.
@@ -464,6 +465,7 @@ function sc_erp_ensure_v3_extensions(PDO $pdo): void
     sc_erp_ensure_v314_schema($pdo);
     sc_erp_ensure_v316_schema($pdo);
     sc_erp_ensure_v318_schema($pdo);
+    sc_erp_ensure_v320_schema($pdo);
 }
 
 /**
@@ -7058,6 +7060,44 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
         $r['row_style'] = 'NORMAL';
     }
 
+    if (!empty($r['trip_name']) && preg_match('/[\x{0600}-\x{06FF}]/u', (string) $r['trip_name']) && function_exists('sc_erp_normalize_english_trip_title')) {
+        $r['trip_name'] = sc_erp_normalize_english_trip_title((string) ($r['unified_trip_code'] ?? ''), (string) $r['trip_name']);
+    }
+    $r['booking_channel_mode'] = (string) ($r['booking_channel_mode'] ?? (!empty($r['ar_client_code']) ? 'B2B_CLIENT' : (!empty($r['seller_username']) ? 'INTERNAL_SELLER' : 'DIRECT_CENTER')));
+    $r['trip_attributes_json'] = (string) ($r['trip_attributes_json'] ?? '');
+    $r['trip_attributes_summary'] = '';
+    if ($r['trip_attributes_json'] !== '') {
+        $decAttrRow = json_decode($r['trip_attributes_json'], true);
+        if (is_array($decAttrRow)) {
+            $attrBitsRow = [];
+            foreach ($decAttrRow as $ait) {
+                if (is_array($ait) && (int) ($ait['qty'] ?? 0) > 0) {
+                    $attrBitsRow[] = ((int) $ait['qty']) . 'x ' . trim((string) ($ait['label_en'] ?? $ait['code'] ?? ''));
+                }
+            }
+            $r['trip_attributes_summary'] = implode(' · ', $attrBitsRow);
+        }
+    }
+    $r['safari_spec'] = null;
+    if (!empty($r['safari_breakdown_json']) && is_string($r['safari_breakdown_json'])) {
+        $decSafRow = json_decode($r['safari_breakdown_json'], true);
+        if (is_array($decSafRow) && !empty($decSafRow['lines']) && is_array($decSafRow['lines'])) {
+            $specMap = [];
+            foreach ($decSafRow['lines'] as $sln) {
+                if (is_array($sln) && !empty($sln['field']) && (int) ($sln['qty'] ?? 0) > 0) {
+                    $specMap[(string) $sln['field']] = (int) $sln['qty'];
+                }
+            }
+            if ($specMap) {
+                $r['safari_spec'] = $specMap;
+            }
+        }
+    }
+    $r['supplier_is_pending']  = (int) ($r['supplier_is_pending'] ?? 0);
+    $r['reservation_notes']    = (string) ($r['reservation_notes'] ?? '');
+    $r['has_modification']     = (int) ($r['has_modification'] ?? 0);
+    $r['modification_summary'] = (string) ($r['modification_summary'] ?? '');
+
     $tDate = (string) ($r['trip_date'] ?? '');
     $r['time_bucket'] = $tDate < $refToday ? 'PAST' : ($tDate > $refToday ? 'FUTURE' : 'CURRENT');
     $r['weekday_ar']  = sc_erp_arabic_weekday($tDate);
@@ -7369,6 +7409,13 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
     $stateFilter    = strtoupper(trim((string) ($q['state'] ?? 'ALL')));
     $executorFilter = trim((string) ($q['executor'] ?? 'ALL'));
     $sellerFilter   = trim((string) ($q['seller'] ?? 'ALL'));
+    $b2bFilter      = trim((string) ($q['b2b_client'] ?? 'ALL'));
+    $channelFilter  = strtoupper(trim((string) ($q['booking_channel'] ?? 'ALL')));
+    if ($channelFilter === 'INTERNAL_SELLER') {
+        $channelFilter = 'INTERNAL_SELLERS';
+    } elseif ($channelFilter === 'B2B_CLIENT') {
+        $channelFilter = 'B2B_CLIENTS';
+    }
     $searchQ        = trim((string) ($q['q'] ?? ''));
 
     if ($horizon === 'day_sheet' || $horizon === 'current') {
@@ -7401,6 +7448,52 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
     if ($searchQ === '') {
         // Only exclude completely blank placeholder rows — preserve pre-scheduled B2B rows like `OS-ODEON | WHITE ISLAND SEA FOOD`!
         $where[] = $nonBlankRowCond;
+    }
+
+    // 3-Channel counts under active date/month/role scope (prior to channel filter)
+    $chanBaseWhere = implode(' AND ', $where);
+    $channelCounts = ['all' => 0, 'internal_sellers' => 0, 'b2b_clients' => 0, 'direct_center' => 0];
+    try {
+        $ccSt = $pdo->prepare(
+            "SELECT
+                COUNT(*) AS c_all,
+                COALESCE(SUM(CASE WHEN COALESCE(ar_client_code, '') != '' OR UPPER(COALESCE(seller_type, '')) = 'B2B_AGENCY' OR UPPER(COALESCE(booking_channel_mode, '')) = 'B2B_CLIENT' THEN 1 ELSE 0 END), 0) AS c_b2b,
+                COALESCE(SUM(CASE WHEN COALESCE(ar_client_code, '') = '' AND UPPER(COALESCE(seller_type, '')) NOT IN ('B2B_AGENCY','ONLINE_DIRECT','ONLINE_SELLER','CENTER_DIRECT') AND LOWER(COALESCE(seller_username, '')) != 'website.online' AND UPPER(COALESCE(sales_rep, '')) NOT IN ('','CENTER','WEBSITE','ONLINE') THEN 1 ELSE 0 END), 0) AS c_int,
+                COALESCE(SUM(CASE WHEN COALESCE(ar_client_code, '') = '' AND COALESCE(seller_username, '') = '' AND (UPPER(COALESCE(sales_rep, '')) IN ('','CENTER') OR UPPER(COALESCE(booking_channel_mode, '')) = 'DIRECT_CENTER') THEN 1 ELSE 0 END), 0) AS c_dir
+             FROM reservations_fact
+             WHERE {$chanBaseWhere}"
+        );
+        $ccSt->execute($params);
+        $ccRow = $ccSt->fetch() ?: [];
+        $channelCounts = [
+            'all'              => (int) ($ccRow['c_all'] ?? 0),
+            'internal_sellers' => (int) ($ccRow['c_int'] ?? 0),
+            'b2b_clients'      => (int) ($ccRow['c_b2b'] ?? 0),
+            'direct_center'    => (int) ($ccRow['c_dir'] ?? 0),
+        ];
+    } catch (Throwable $e) {}
+
+    if ($channelFilter === 'INTERNAL_SELLERS') {
+        $where[] = "(COALESCE(ar_client_code, '') = '' AND UPPER(COALESCE(seller_type, '')) NOT IN ('B2B_AGENCY','ONLINE_DIRECT','ONLINE_SELLER','CENTER_DIRECT') AND LOWER(COALESCE(seller_username, '')) != 'website.online' AND UPPER(COALESCE(sales_rep, '')) NOT IN ('','CENTER','WEBSITE','ONLINE'))";
+    } elseif ($channelFilter === 'B2B_CLIENTS') {
+        $where[] = "(COALESCE(ar_client_code, '') != '' OR UPPER(COALESCE(seller_type, '')) = 'B2B_AGENCY' OR UPPER(COALESCE(booking_channel_mode, '')) = 'B2B_CLIENT')";
+    } elseif ($channelFilter === 'DIRECT_CENTER') {
+        $where[] = "(COALESCE(ar_client_code, '') = '' AND COALESCE(seller_username, '') = '' AND (UPPER(COALESCE(sales_rep, '')) IN ('','CENTER') OR UPPER(COALESCE(booking_channel_mode, '')) = 'DIRECT_CENTER'))";
+    }
+
+    if ($b2bFilter !== '' && strtoupper($b2bFilter) !== 'ALL') {
+        $b2bRow = function_exists('sc_erp_resolve_b2b_client') ? sc_erp_resolve_b2b_client($pdo, $b2bFilter) : null;
+        if ($b2bRow && function_exists('sc_erp_b2b_client_reservations_predicate')) {
+            [$bSql, $bParams] = sc_erp_b2b_client_reservations_predicate($b2bRow);
+            $where[] = "({$bSql})";
+            foreach ($bParams as $bp) {
+                $params[] = $bp;
+            }
+        } else {
+            $where[]  = '(UPPER(ar_client_code) = UPPER(?) OR UPPER(sales_rep) = UPPER(?))';
+            $params[] = $b2bFilter;
+            $params[] = $b2bFilter;
+        }
     }
 
     if ($stateFilter === 'EXECUTED') {
@@ -7829,6 +7922,8 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
         'excursions_manifest'      => sc_erp_scrub_sheet_rows_array($excursionsManifest, $user, $perms),
         'excursions_vendors'       => sc_erp_scrub_sheet_buckets_array(array_values($vendorTallyMap), $user, $perms),
         'marine_crew_roster'       => $marineCrewCols,
+        'channel_counts'           => $channelCounts,
+        'active_booking_channel'   => $channelFilter,
     ];
 }
 
