@@ -65,7 +65,7 @@ function sc_erp_seed_trial_if_empty(PDO $pdo): void
             'CHIEF_ACCOUNTANT'   => ['bi.view_executive', 'bi.export_pnl_cashflow', 'bi.export_bestsellers_profitability', 'bi.view_partner_fleet', 'gl.view_all_ledgers', 'gl.post_journal', 'hr.manage_payroll', 'safe.view_balances', 'safe.record_tx', 'ops.view_manifests'],
             'FLEET_PARTNER'      => ['bi.view_partner_fleet'],
             'CASHIER_TREASURY'   => ['safe.view_balances', 'safe.record_tx', 'jetty.scan_boarding_collect_rest'],
-            'OPERATIONS_MANAGER' => ['ops.view_manifests', 'ops.assign_boat_driver', 'sales.create_voucher', 'crm.manage_leads_ads'],
+            'OPERATIONS_MANAGER' => ['ops.view_manifests', 'ops.assign_boat_driver', 'sales.create_voucher'],
             'JETTY_SUPERVISOR'   => ['jetty.scan_boarding_collect_rest', 'jetty.manage_gear_photo', 'ops.view_manifests'],
             'DIVE_INSTRUCTOR'    => ['crew.view_own_manifest', 'jetty.manage_gear_photo'],
             'SALES_REP'          => ['sales.create_voucher', 'sales.view_own_sales'],

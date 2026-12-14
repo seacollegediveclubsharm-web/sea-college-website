@@ -936,12 +936,20 @@ if ($action === 'seller_catalog') {
 if ($action === 'seller_wallet') {
     erp_require_perm($ctx, 'sales.view_own_sales', 'bi.view_executive', 'gl.view_all_ledgers', 'hr.manage_payroll');
     $meUser  = $ctx['user'];
+    if (
+        (function_exists('sc_erp_is_reservation_or_operation_desk_only') && sc_erp_is_reservation_or_operation_desk_only($meUser, $ctx['perms']))
+        || strtolower(trim((string) ($meUser['username'] ?? ''))) === 'ahmed.nasr'
+    ) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Insufficient permissions: Seller revenue wallets are restricted from Reservation & Dispatch accounts']);
+        exit;
+    }
     $canInspectAll = in_array('bi.view_executive', $ctx['perms'], true)
         || in_array('gl.view_all_ledgers', $ctx['perms'], true)
         || in_array('hr.manage_payroll', $ctx['perms'], true);
-    $canInspectOnlineSeller = $canInspectAll
-        || in_array('crm.manage_leads_ads', $ctx['perms'], true)
-        || strtoupper((string) ($meUser['role_code'] ?? '')) === 'ONLINE_SELLER';
+    $canInspectOnlineSeller = function_exists('sc_erp_can_view_online_seller_revenues')
+        ? sc_erp_can_view_online_seller_revenues($meUser, $ctx['perms'])
+        : ($canInspectAll || in_array('crm.manage_leads_ads', $ctx['perms'], true) || strtoupper((string) ($meUser['role_code'] ?? '')) === 'ONLINE_SELLER');
 
     $reqSellerRaw = trim((string) ($_GET['seller'] ?? ''));
     if (!$canInspectAll) {
@@ -1358,10 +1366,13 @@ if ($action === 'notifications') {
          ORDER BY id DESC LIMIT 40'
     );
     $nSt->execute([$uName, $roleTag]);
-    $rows = array_map(static function (array $r): array {
+    $rows = array_map(static function (array $r) use ($ctx): array {
         $r['title']              = (string) ($r['title_en'] ?? '');
         $r['body']               = (string) ($r['body_en'] ?? '');
         $r['related_voucher_no'] = (string) ($r['voucher_no'] ?? '');
+        if (function_exists('sc_erp_scrub_notification_row_for_role')) {
+            $r = sc_erp_scrub_notification_row_for_role($r, $ctx['user'], $ctx['perms']);
+        }
         return $r;
     }, $nSt->fetchAll());
     $unread = 0;
@@ -2489,13 +2500,20 @@ if ($action === 'role_workspace') {
         $out['cashbox_recent'] = $pdo->query('SELECT * FROM cashbox_daily_fact ORDER BY tx_date DESC LIMIT 45')->fetchAll();
     }
 
+    $canSeeCostWs      = sc_erp_can_view_trip_costs($user, $perms);
+    $deskOnlyWs        = sc_erp_is_reservation_or_operation_desk_only($user, $perms);
+    $canSeeOnlineRevWs = sc_erp_can_view_online_seller_revenues($user, $perms);
+
     $roleTag = 'ROLE:' . (string) $user['role_code'];
     $unSt = $pdo->prepare('SELECT * FROM user_notifications WHERE LOWER(recipient_username) = LOWER(?) OR recipient_username = ? ORDER BY id DESC LIMIT 30');
     $unSt->execute([(string) $user['username'], $roleTag]);
-    $wsNotifs = array_map(static function (array $r): array {
+    $wsNotifs = array_map(static function (array $r) use ($user, $perms): array {
         $r['title']              = (string) ($r['title_en'] ?? '');
         $r['body']               = (string) ($r['body_en'] ?? '');
         $r['related_voucher_no'] = (string) ($r['voucher_no'] ?? '');
+        if (function_exists('sc_erp_scrub_notification_row_for_role')) {
+            $r = sc_erp_scrub_notification_row_for_role($r, $user, $perms);
+        }
         return $r;
     }, $unSt->fetchAll());
     $wsUnread = 0;
@@ -2513,9 +2531,8 @@ if ($action === 'role_workspace') {
     $out['inbox_pinned_banner'] = $wsInbox['pinned_banner'];
     $out['inbox_preview']       = $wsInbox['messages'];
 
-    $canSeeCostWs = sc_erp_can_view_trip_costs($user, $perms);
-    $deskOnlyWs   = sc_erp_is_reservation_or_operation_desk_only($user, $perms);
-    $out['can_view_trip_costs'] = $canSeeCostWs;
+    $out['can_view_trip_costs']            = $canSeeCostWs;
+    $out['can_view_online_seller_revenues'] = $canSeeOnlineRevWs;
 
     $refTodayIso = gmdate('Y-m-d');
     if (strtoupper((string) ($user['role_code'] ?? '')) !== 'GUEST_CUSTOMER') {
@@ -2586,7 +2603,7 @@ if ($action === 'role_workspace') {
         $out['gear_assets'] = $pdo->query('SELECT * FROM equipment_assets_master ORDER BY id ASC LIMIT 120')->fetchAll();
     }
 
-    if (in_array('crm.manage_leads_ads', $perms, true) || in_array('bi.view_executive', $perms, true) || in_array('gl.view_all_ledgers', $perms, true)) {
+    if ($canSeeOnlineRevWs && !$deskOnlyWs) {
         $out['crm_leads'] = $pdo->query('SELECT * FROM website_leads_crm ORDER BY id DESC LIMIT 80')->fetchAll();
     }
 
@@ -2664,6 +2681,9 @@ if ($action === 'role_workspace') {
         $activeClause = in_array('bi.view_executive', $perms, true)
             ? "WHERE u.role_code != 'GUEST_CUSTOMER'"
             : "WHERE u.is_active = 1 AND u.role_code != 'GUEST_CUSTOMER'";
+        if (!$canSeeOnlineRevWs && $deskOnlyWs) {
+            $activeClause .= " AND u.role_code != 'ONLINE_SELLER' AND LOWER(u.username) != 'website.online'";
+        }
         $out['team_profiles'] = $pdo->query(
             "SELECT u.id, u.username, u.emp_code, u.display_name_en, u.display_name_ar, u.job_title_en, u.job_title_ar,
                     u.phone, u.email, u.avatar_url, u.bio_notes, u.role_code, u.branch_scope, u.vessel_scope, u.rep_scope, u.referral_code, u.is_active, u.updated_at,
@@ -2906,6 +2926,11 @@ if ($action === 'guest_portal_data') {
 /* ---------------- MARKETING TEAM REAL-CUSTOMER VAULT & CSV EXPORT ---------------- */
 if ($action === 'marketing_guest_accounts') {
     erp_require_perm($ctx, 'crm.manage_leads_ads', 'bi.view_executive');
+    if (function_exists('sc_erp_can_view_online_seller_revenues') && !sc_erp_can_view_online_seller_revenues($ctx['user'], $ctx['perms'])) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Forbidden: Online & Marketing Guest Revenue Vault is restricted']);
+        exit;
+    }
     $filter = strtolower(trim((string) ($_GET['filter'] ?? 'all')));
     $search = strtolower(trim((string) ($_GET['q'] ?? '')));
 
@@ -3006,6 +3031,11 @@ if ($action === 'marketing_guest_accounts') {
 
 if ($action === 'export_marketing_guests_csv') {
     erp_require_perm($ctx, 'crm.manage_leads_ads', 'bi.view_executive');
+    if (function_exists('sc_erp_can_view_online_seller_revenues') && !sc_erp_can_view_online_seller_revenues($ctx['user'], $ctx['perms'])) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Forbidden: Online & Marketing Guest Revenue export is restricted']);
+        exit;
+    }
     $segmentFilter = strtolower(trim((string) ($_GET['filter'] ?? 'all')));
     $rows = $pdo->query(
         'SELECT g.*, COALESCE(u.is_active, 1) AS account_is_active
@@ -3615,29 +3645,32 @@ if ($action === 'export_reservations_sheet_csv') {
 
 /* ---------------- v3.7 UNIFIED WEBSITE & ALL ONLINE HUBS COMMAND CENTER (`online_sales_hub`) ---------------- */
 if ($action === 'online_sales_hub') {
-    erp_require_perm($ctx, 'crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers', 'ops.view_manifests');
-    if (in_array(strtoupper((string) ($ctx['user']['role_code'] ?? '')), ['SALES_REP', 'GUEST_CUSTOMER', 'FLEET_PARTNER'], true)) {
+    if (!$ctx) {
+        http_response_code(401);
+        echo json_encode(['ok' => false, 'error' => 'Authentication required']);
+        exit;
+    }
+    if (!function_exists('sc_erp_can_view_online_seller_revenues') || !sc_erp_can_view_online_seller_revenues($ctx['user'], $ctx['perms'])) {
         http_response_code(403);
-        echo json_encode(['ok' => false, 'error' => 'Hotel sales reps may only view their own QR wallet']);
+        echo json_encode(['ok' => false, 'error' => 'Insufficient permissions: Online Seller revenues are restricted from Reservation & Dispatch accounts']);
         exit;
     }
     $mFilter = trim((string) ($_GET['month'] ?? 'ALL'));
     $hFilter = trim((string) ($_GET['hub'] ?? 'ALL'));
     $payload = sc_erp_build_online_sales_hub($pdo, $mFilter, $hFilter);
-    $payload['can_confirm_online_sales'] = in_array('crm.manage_leads_ads', $ctx['perms'], true)
-        || in_array('bi.view_executive', $ctx['perms'], true)
-        || in_array('gl.view_all_ledgers', $ctx['perms'], true)
-        || in_array('ops.assign_boat_driver', $ctx['perms'], true)
-        || strtoupper((string) ($ctx['user']['role_code'] ?? '')) === 'ONLINE_SELLER';
+    $payload['can_confirm_online_sales'] = sc_erp_can_view_online_seller_revenues($ctx['user'], $ctx['perms']);
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
 if ($action === 'unverified_deposits_queue') {
     erp_require_perm($ctx, 'gl.view_all_ledgers', 'safe.view_balances', 'safe.record_tx', 'bi.view_executive', 'ops.view_manifests');
-    if (in_array(strtoupper((string) ($ctx['user']['role_code'] ?? '')), ['SALES_REP', 'GUEST_CUSTOMER', 'FLEET_PARTNER'], true)) {
+    if (
+        in_array(strtoupper((string) ($ctx['user']['role_code'] ?? '')), ['SALES_REP', 'GUEST_CUSTOMER', 'FLEET_PARTNER'], true)
+        || (function_exists('sc_erp_is_reservation_or_operation_desk_only') && sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms']))
+    ) {
         http_response_code(403);
-        echo json_encode(['ok' => false, 'error' => 'Accountant, Treasury, Operations, or Owner authority required']);
+        echo json_encode(['ok' => false, 'error' => 'Accountant, Treasury, or Owner authority required']);
         exit;
     }
     $queue = sc_erp_build_unverified_deposits_queue($pdo);
@@ -3697,6 +3730,8 @@ if ($action === 'nationality_period_report' || $action === 'export_nationality_r
     erp_require_perm($ctx, 'bi.view_executive', 'gl.view_all_ledgers', 'ops.view_manifests', 'sales.view_own_sales', 'crm.manage_leads_ads');
     $rep = sc_erp_build_nationality_period_report($pdo, $_GET, $ctx['user'], $ctx['perms']);
     if ($action === 'export_nationality_report_csv') {
+        $deskOnlyNat = function_exists('sc_erp_is_reservation_or_operation_desk_only')
+            && sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms']);
         $csvSafe = static function ($v): string {
             $s = (string) $v;
             return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
@@ -3705,13 +3740,24 @@ if ($action === 'nationality_period_report' || $action === 'export_nationality_r
         header('Content-Disposition: attachment; filename="SeaCollege_Nationality_Report_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($rep['month'] ?: 'Period')) . '.csv"');
         $outFp = fopen('php://output', 'wb');
         fwrite($outFp, "\xEF\xBB\xBF");
-        fputcsv($outFp, ['Rank', 'Nationality Code', 'Country (EN)', 'Country (AR)', 'Vouchers', 'Adults', 'Children', 'Infants', 'Total PAX', 'PAX Share %', 'Gross Revenue (EGP)', 'Open Rest (EGP)', 'Top Booked Trip']);
-        foreach ($rep['nationalities'] as $nr) {
-            fputcsv($outFp, [
-                $nr['rank'], $csvSafe($nr['code']), $csvSafe($nr['label_en']), $csvSafe($nr['label_ar']),
-                $nr['vouchers_count'], $nr['adults'], $nr['children'], $nr['infants'], $nr['total_pax'],
-                $nr['pax_share_pct'] . '%', $nr['revenue_egp'], $nr['rest_egp'], $csvSafe($nr['top_trip']),
-            ]);
+        if ($deskOnlyNat) {
+            fputcsv($outFp, ['Rank', 'Nationality Code', 'Country (EN)', 'Country (AR)', 'Vouchers', 'Adults', 'Children', 'Infants', 'Total PAX', 'PAX Share %', 'Open Rest (EGP)', 'Top Booked Trip']);
+            foreach ($rep['nationalities'] as $nr) {
+                fputcsv($outFp, [
+                    $nr['rank'], $csvSafe($nr['code']), $csvSafe($nr['label_en']), $csvSafe($nr['label_ar']),
+                    $nr['vouchers_count'], $nr['adults'], $nr['children'], $nr['infants'], $nr['total_pax'],
+                    $nr['pax_share_pct'] . '%', $nr['rest_egp'], $csvSafe($nr['top_trip']),
+                ]);
+            }
+        } else {
+            fputcsv($outFp, ['Rank', 'Nationality Code', 'Country (EN)', 'Country (AR)', 'Vouchers', 'Adults', 'Children', 'Infants', 'Total PAX', 'PAX Share %', 'Gross Revenue (EGP)', 'Open Rest (EGP)', 'Top Booked Trip']);
+            foreach ($rep['nationalities'] as $nr) {
+                fputcsv($outFp, [
+                    $nr['rank'], $csvSafe($nr['code']), $csvSafe($nr['label_en']), $csvSafe($nr['label_ar']),
+                    $nr['vouchers_count'], $nr['adults'], $nr['children'], $nr['infants'], $nr['total_pax'],
+                    $nr['pax_share_pct'] . '%', $nr['revenue_egp'], $nr['rest_egp'], $csvSafe($nr['top_trip']),
+                ]);
+            }
         }
         fclose($outFp);
         exit;
@@ -4123,6 +4169,11 @@ if ($action === 'admin_download_sqlite_backup') {
 
 if ($action === 'omnichannel_crm_workspace') {
     erp_require_perm($ctx, 'crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers', 'sales.view_own_sales');
+    if (function_exists('sc_erp_is_reservation_or_operation_desk_only') && sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms'])) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Forbidden: Omnichannel Online CRM & Revenue Workspace is restricted from Reservation & Dispatch accounts']);
+        exit;
+    }
     $wsPayload = sc_crm_workspace_payload($pdo, $ctx['user'], $ctx['perms'], [
         'stage'       => (string) ($_GET['stage'] ?? 'ALL'),
         'channel'     => (string) ($_GET['channel'] ?? 'ALL'),
@@ -4136,6 +4187,11 @@ if ($action === 'omnichannel_crm_workspace') {
 
 if ($action === 'omnichannel_crm_thread') {
     erp_require_perm($ctx, 'crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers', 'sales.view_own_sales');
+    if (function_exists('sc_erp_is_reservation_or_operation_desk_only') && sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms'])) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Forbidden: Omnichannel Online CRM threads are restricted from Reservation & Dispatch accounts']);
+        exit;
+    }
     $canSeeAll = in_array('crm.manage_leads_ads', $ctx['perms'], true)
         || in_array('bi.view_executive', $ctx['perms'], true)
         || in_array('gl.view_all_ledgers', $ctx['perms'], true)
@@ -7313,11 +7369,15 @@ if ($method === 'POST') {
 
     /* ---------------- CONFIRM WEBSITE LEAD OR REGISTER ONLINE HUB SUCCESS SALE (`confirm_website_lead_sale` / `register_online_hub_sale` — v3.7) ---------------- */
     if ($action === 'confirm_website_lead_sale' || $action === 'register_online_hub_sale') {
-        erp_require_perm($ctx, 'crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers', 'ops.assign_boat_driver');
+        erp_require_perm($ctx, 'crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers');
         $me = $ctx['user'];
-        if (in_array(strtoupper((string) ($me['role_code'] ?? '')), ['SALES_REP', 'GUEST_CUSTOMER', 'FLEET_PARTNER'], true)) {
+        if (
+            in_array(strtoupper((string) ($me['role_code'] ?? '')), ['SALES_REP', 'GUEST_CUSTOMER', 'FLEET_PARTNER'], true)
+            || !function_exists('sc_erp_can_view_online_seller_revenues')
+            || !sc_erp_can_view_online_seller_revenues($me, $ctx['perms'])
+        ) {
             http_response_code(403);
-            echo json_encode(['ok' => false, 'error' => 'Only Online Concierge, Operations, Accounting, or Owners can register unified Online Sales']);
+            echo json_encode(['ok' => false, 'error' => 'Only Online Concierge, Marketing, Accounting, or Owners can register unified Online Sales']);
             exit;
         }
 
@@ -7506,6 +7566,11 @@ if ($method === 'POST') {
     /* ---------------- UNIFIED OMNICHANNEL CRM v3.7 MUTATING ACTIONS ---------------- */
     if (in_array($action, ['crm_ingest_lead', 'crm_update_stage', 'crm_assign_lead', 'crm_append_message', 'crm_issue_voucher', 'crm_mark_paid'], true)) {
         erp_require_perm($ctx, 'crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers', 'sales.create_voucher', 'sales.view_own_sales');
+        if (function_exists('sc_erp_is_reservation_or_operation_desk_only') && sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms'])) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Forbidden: Online CRM actions are restricted from Reservation & Dispatch accounts']);
+            exit;
+        }
         $me       = $ctx['user'];
         $mePerms  = $ctx['perms'];
         $actor    = (string) ($me['username'] ?? 'staff');

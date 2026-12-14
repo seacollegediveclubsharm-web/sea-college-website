@@ -2511,6 +2511,11 @@ function sc_erp_can_access_entity_dossier(array $user, array $perms, string $ent
     if ($role === 'GUEST_CUSTOMER' || $uname === '' || $eCode === '') {
         return false;
     }
+    if (sc_erp_is_online_unified_seller_token($eCode) || strtolower($eCode) === 'website.online') {
+        return function_exists('sc_erp_can_view_online_seller_revenues')
+            ? sc_erp_can_view_online_seller_revenues($user, $perms)
+            : false;
+    }
     // ONLY Owners, General Manager, CFO, Chief Accountant, Accounting Manager & HR Payroll have full 360° visibility across counterparties, supplier costs & staff
     if (
         (function_exists('sc_erp_can_view_trip_costs') && sc_erp_can_view_trip_costs($user, $perms))
@@ -5604,13 +5609,18 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
         if (strtolower($rcp) === strtolower($actorUser)) {
             continue;
         }
+        $isDispatchRcp = (strtolower($rcp) === 'ahmed.nasr');
         sc_erp_push_notification(
             $pdo,
             $rcp,
             'ONLINE_SALE_CONFIRMED',
             $voNo,
-            "{$hubMeta['icon']} Confirmed Online Sale {$voNo} (€" . number_format($grossEur, 0) . ")",
-            "{$hubMeta['icon']} بيعة أونلاين مؤكدة {$voNo} (" . number_format($grossEgp) . " ج.م)",
+            $isDispatchRcp
+                ? "{$hubMeta['icon']} New Online Booking {$voNo} for Dispatch ({$totalPax} PAX)"
+                : "{$hubMeta['icon']} Confirmed Online Sale {$voNo} (€" . number_format($grossEur, 0) . ")",
+            $isDispatchRcp
+                ? "{$hubMeta['icon']} حجز أونلاين جديد للتشغيل {$voNo} ({$totalPax} أفراد)"
+                : "{$hubMeta['icon']} بيعة أونلاين مؤكدة {$voNo} (" . number_format($grossEgp) . " ج.م)",
             "{$guestName} ({$totalPax} PAX) • {$tripName} on {$tripDate} via {$hubMeta['short_en']} under Seller WEBSITE.",
             "{$guestName} ({$totalPax} أفراد) • {$tripName} بتاريخ {$tripDate} عبر {$hubMeta['short_ar']} تحت حساب بائع الأونلاين الموحد."
         );

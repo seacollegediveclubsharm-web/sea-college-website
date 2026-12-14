@@ -34,6 +34,70 @@ function sc_erp_is_reservation_or_operation_desk_only(array $user, array $perms)
     return in_array('res.manage_bookings', $perms, true) || in_array('ops.allocate_divers_extras', $perms, true);
 }
 
+function sc_erp_can_view_online_seller_revenues(array $user, array $perms): bool
+{
+    $uname = strtolower(trim((string) ($user['username'] ?? '')));
+    if ($uname === 'ahmed.nasr') {
+        return false;
+    }
+    if (sc_erp_can_view_trip_costs($user, $perms)) {
+        return true;
+    }
+    $rc = strtoupper(trim((string) ($user['role_code'] ?? '')));
+    if (in_array($rc, ['ONLINE_SELLER', 'CUSTOMER_CARE', 'MARKETING_DIRECTOR'], true)) {
+        return true;
+    }
+    if (sc_erp_is_reservation_or_operation_desk_only($user, $perms)) {
+        return false;
+    }
+    if (in_array($rc, [
+        'OPERATIONS_MANAGER', 'RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION',
+        'TECHNICAL_MANAGER', 'JETTY_SUPERVISOR', 'JETTY_DISPATCH', 'BOAT_CAPTAIN_CREW',
+        'DIVE_INSTRUCTOR', 'SALES_REP', 'GUEST_CUSTOMER', 'FLEET_PARTNER', 'CASHIER_TREASURY',
+    ], true)) {
+        return false;
+    }
+    return in_array('bi.view_executive', $perms, true) || in_array('gl.view_all_ledgers', $perms, true);
+}
+
+/**
+ * Remove Online Seller revenue/currency figures from notification text for Reservation & Dispatch accounts.
+ *
+ * @param array<string,mixed> $r
+ * @param array<string,mixed> $user
+ * @param list<string>        $perms
+ * @return array<string,mixed>
+ */
+function sc_erp_scrub_notification_row_for_role(array $r, array $user, array $perms): array
+{
+    if (sc_erp_can_view_online_seller_revenues($user, $perms) && !sc_erp_is_reservation_or_operation_desk_only($user, $perms)) {
+        return $r;
+    }
+    $nType = strtoupper((string) ($r['notif_type'] ?? ''));
+    $hay   = (string) (($r['title_en'] ?? '') . ' ' . ($r['title_ar'] ?? '') . ' ' . ($r['body_en'] ?? '') . ' ' . ($r['body_ar'] ?? '') . ' ' . ($r['voucher_no'] ?? ''));
+    $isOnlineNotif = in_array($nType, ['ONLINE_SALE_CONFIRMED', 'WEBSITE_BOOKING_REGISTERED', 'ONLINE_BOOKING'], true)
+        || (bool) preg_match('/\bWEB-|Online|Website|أونلاين|الموقع/ui', $hay);
+    if (!$isOnlineNotif) {
+        return $r;
+    }
+    $stripMoney = static function (string $txt): string {
+        $s = $txt;
+        $s = (string) preg_replace('/\(\s*(?:€|EUR\s*)[0-9][0-9.,]*[^)]*\)/u', '', $s);
+        $s = (string) preg_replace('/\(\s*[0-9][0-9.,]*\s*(?:EGP|EUR|USD|GBP|LE|ج\.م)[^)]*\)/u', '', $s);
+        $s = (string) preg_replace('/(?:\s*(?:—|-|•)\s*)?(?:€|EUR\s*)[0-9][0-9.,]*/u', '', $s);
+        $s = (string) preg_replace('/(?:\s*(?:—|-|•)\s*)?[0-9][0-9.,]*\s*(?:EGP|EUR|USD|GBP|LE|ج\.م)/u', '', $s);
+        $s = (string) preg_replace('/\s*\(\s*\)/u', '', $s);
+        $s = (string) preg_replace('/\s{2,}/u', ' ', $s);
+        return trim($s, " \t\n\r\0\x0B—-");
+    };
+    foreach (['title_en', 'title_ar', 'body_en', 'body_ar', 'title', 'body'] as $fk) {
+        if (isset($r[$fk]) && is_string($r[$fk]) && $r[$fk] !== '') {
+            $r[$fk] = $stripMoney($r[$fk]);
+        }
+    }
+    return $r;
+}
+
 function sc_erp_user_has_reservation_role(array $user, array $perms): bool
 {
     return in_array('res.manage_bookings', $perms, true) || in_array('sales.create_voucher', $perms, true);
@@ -175,7 +239,7 @@ function sc_erp_ensure_v318_schema(PDO $pdo): void
         $rbacAlreadySeeded = '';
     }
 
-    if ($rbacAlreadySeeded !== '2') {
+    if ($rbacAlreadySeeded !== '3') {
         $rpIns = $pdo->prepare('INSERT OR IGNORE INTO role_permissions (role_code, perm_code) VALUES (?,?)');
         $grantMap = [
             'OWNER_ADMIN' => ['finance.view_costs', 'res.manage_bookings', 'ops.allocate_divers_extras'],
@@ -195,8 +259,11 @@ function sc_erp_ensure_v318_schema(PDO $pdo): void
         }
         // Strictly guarantee finance.view_costs belongs ONLY to Owner / GM / Chief Accountant / Accounting Manager initially
         $pdo->exec("DELETE FROM role_permissions WHERE perm_code = 'finance.view_costs' AND role_code NOT IN ('OWNER_ADMIN', 'GENERAL_MANAGER', 'CHIEF_ACCOUNTANT', 'ACCOUNTING_MANAGER')");
+        // Strictly guarantee Reservation & Dispatch (OPERATIONS_MANAGER / ahmed.nasr) NEVER holds Online CRM / Lead revenue permissions
+        $pdo->exec("DELETE FROM role_permissions WHERE role_code = 'OPERATIONS_MANAGER' AND perm_code = 'crm.manage_leads_ads'");
+        $pdo->exec("DELETE FROM user_extra_permissions WHERE LOWER(username) = 'ahmed.nasr' AND perm_code IN ('crm.manage_leads_ads', 'finance.view_costs')");
         try {
-            $pdo->prepare("INSERT OR REPLACE INTO app_system_settings (setting_key, setting_val, updated_by, updated_at) VALUES ('v318_rbac_seeded', '2', 'SYSTEM', ?)")
+            $pdo->prepare("INSERT OR REPLACE INTO app_system_settings (setting_key, setting_val, updated_by, updated_at) VALUES ('v318_rbac_seeded', '3', 'SYSTEM', ?)")
                 ->execute([gmdate('Y-m-d\TH:i:s\Z')]);
         } catch (Throwable $e) {}
     }

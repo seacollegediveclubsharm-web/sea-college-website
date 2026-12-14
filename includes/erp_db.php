@@ -1002,13 +1002,18 @@ function sc_erp_ingest_website_lead(array $lead): void
                     );
                 } else {
                     foreach (['islam.samir', 'eng.sayed', 'lara.care', 'ahmed.nasr', 'nadia.acc', 'website.online'] as $onlRcp) {
+                        $isDispatchRcp = (strtolower($onlRcp) === 'ahmed.nasr');
                         sc_erp_push_notification(
                             $pdo,
                             $onlRcp,
                             'WEBSITE_BOOKING_REGISTERED',
                             $voNo,
-                            "🌐 Confirmed Website Booking ({$voNo} — €" . number_format($effectiveEur, 0) . ")",
-                            "🌐 حجز جديد مؤكد من الموقع ({$voNo} — " . number_format($revEgp) . " ج.م)",
+                            $isDispatchRcp
+                                ? "🌐 New Website Booking for Dispatch ({$voNo} — {$people} PAX)"
+                                : "🌐 Confirmed Website Booking ({$voNo} — €" . number_format($effectiveEur, 0) . ")",
+                            $isDispatchRcp
+                                ? "🌐 حجز موقع جديد للتشغيل ({$voNo} — {$people} أفراد)"
+                                : "🌐 حجز جديد مؤكد من الموقع ({$voNo} — " . number_format($revEgp) . " ج.م)",
                             "{$gName} ({$people} PAX) booked {$tItem} on {$tripDt} ({$onlineHub}) — registered under Seller WEBSITE.",
                             "العميل {$gName} ({$people} أفراد) حجز {$tItem} بتاريخ {$tripDt} — تم تسجيله تلقائياً تحت حساب بائع الموقع والأونلاين الموحد."
                         );

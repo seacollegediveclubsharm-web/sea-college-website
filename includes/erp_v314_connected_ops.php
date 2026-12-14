@@ -627,6 +627,12 @@ function sc_erp_build_nationality_period_report(PDO $pdo, array $q, array $user,
             : ($b['vouchers_count'] <=> $a['vouchers_count']);
     });
 
+    $deskOnly = function_exists('sc_erp_is_reservation_or_operation_desk_only')
+        && sc_erp_is_reservation_or_operation_desk_only($user, $perms);
+    $canSeeCost = function_exists('sc_erp_can_view_trip_costs')
+        ? sc_erp_can_view_trip_costs($user, $perms)
+        : true;
+
     $rank = 1;
     foreach ($rowsOut as &$item) {
         arsort($item['trips_counter']);
@@ -635,19 +641,26 @@ function sc_erp_build_nationality_period_report(PDO $pdo, array $q, array $user,
         $item['rank']          = $rank++;
         $item['top_trip']      = $topTrip;
         $item['pax_share_pct'] = $grandPax > 0 ? round(($item['total_pax'] / $grandPax) * 100.0, 2) : 0.0;
+        if ($deskOnly) {
+            unset($item['revenue_egp']);
+        }
     }
     unset($item);
 
-    return [
-        'ok'           => true,
-        'month'        => $month,
-        'date_from'    => $dateFrom,
-        'date_to'      => $dateTo,
-        'total_vouchers'=> $grandVouchers,
-        'total_pax'    => $grandPax,
-        'total_revenue_egp' => $grandRevEgp,
-        'nationalities'=> $rowsOut,
+    $resPayload = [
+        'ok'                  => true,
+        'month'               => $month,
+        'date_from'           => $dateFrom,
+        'date_to'             => $dateTo,
+        'can_view_trip_costs' => $canSeeCost && !$deskOnly,
+        'total_vouchers'      => $grandVouchers,
+        'total_pax'           => $grandPax,
+        'nationalities'       => $rowsOut,
     ];
+    if (!$deskOnly) {
+        $resPayload['total_revenue_egp'] = $grandRevEgp;
+    }
+    return $resPayload;
 }
 
 /**

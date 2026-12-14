@@ -2305,6 +2305,20 @@ function isResOrOpsDeskOnly() {
   return hasPerm('res.manage_bookings', 'ops.allocate_divers_extras');
 }
 
+function canViewOnlineSellerRevenues() {
+  const u = STATE.user || {};
+  const un = String(u.username || '').trim().toLowerCase();
+  if (un === 'ahmed.nasr') return false;
+  if (canViewTripCosts()) return true;
+  const rc = String(u.role_code || '').toUpperCase();
+  if (['ONLINE_SELLER', 'CUSTOMER_CARE', 'MARKETING_DIRECTOR'].includes(rc)) return true;
+  if (isResOrOpsDeskOnly()) return false;
+  if (['OPERATIONS_MANAGER', 'RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'TECHNICAL_MANAGER', 'JETTY_SUPERVISOR', 'JETTY_DISPATCH', 'BOAT_CAPTAIN_CREW', 'DIVE_INSTRUCTOR', 'SALES_REP', 'GUEST_CUSTOMER', 'FLEET_PARTNER', 'CASHIER_TREASURY'].includes(rc)) {
+    return false;
+  }
+  return hasPerm('bi.view_executive', 'gl.view_all_ledgers');
+}
+
 function hasReservationDeskPerm() {
   return hasPerm('res.manage_bookings', 'sales.create_voucher');
 }
@@ -2413,6 +2427,12 @@ function pushErpNavSnapshot() {
 
 function navigateErpTab(targetTab, opts = {}) {
   if (!targetTab) return renderApp();
+  if (
+    (['website_crm', 'guest_crm_vault'].includes(targetTab) && !canViewOnlineSellerRevenues())
+    || (targetTab === 'omnichannel_crm' && !canViewOnlineSellerRevenues() && !isSalesRepUser())
+  ) {
+    targetTab = 'vouchers_ops';
+  }
   const changing = STATE.activeTab !== targetTab
     || (opts.accSheetTab && opts.accSheetTab !== STATE.accSheetTab)
     || (opts.resSubView && opts.resSubView !== STATE.resSubView);
@@ -2665,11 +2685,11 @@ function openOfficialWorkbookSheet(workbook, subSheet = '') {
     return renderApp();
   }
   if (workbook === 'online_team') {
-    if (subSheet) {
+    if (subSheet && (!['website_crm', 'omnichannel_crm', 'guest_crm_vault'].includes(subSheet) || canViewOnlineSellerRevenues())) {
       STATE.activeTab = subSheet;
-    } else if (hasPerm('crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers')) {
+    } else if (canViewOnlineSellerRevenues()) {
       STATE.activeTab = 'website_crm';
-    } else if (hasPerm('ops.view_manifests')) {
+    } else if (canViewTripCosts()) {
       STATE.activeTab = 'suppliers_costs_hub';
     } else {
       STATE.activeTab = 'company_inbox';
@@ -3057,10 +3077,8 @@ async function loadUserData() {
     if (STATE.walletSeller) wParams.seller = STATE.walletSeller;
     jobs.push(apiGet(wParams).then((r) => { if (r && r.ok) STATE.sellerWallet = r; }));
   }
-  if (hasPerm('crm.manage_leads_ads', 'bi.view_executive')) {
+  if (canViewOnlineSellerRevenues()) {
     jobs.push(apiGet({ action: 'marketing_guest_accounts', filter: STATE.guestCrmFilter || 'all' }).then((r) => { if (r && r.ok) STATE.guestCrm = r; }));
-  }
-  if (hasPerm('crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers') && !isSalesRepUser()) {
     jobs.push(apiGet({ action: 'online_sales_hub', month: STATE.onlineHubMonth || 'ALL', hub: STATE.onlineHubFilter || 'ALL' }).then((r) => { if (r && r.ok) STATE.onlineSalesHub = r; }));
     jobs.push(apiGet({ action: 'omnichannel_crm_workspace' }).then((r) => { if (r && r.ok) STATE.omniCrm = r; }));
   }
@@ -3224,7 +3242,7 @@ function buildTabsForUser() {
   }
 
   const rcUpper = String((STATE.user && STATE.user.role_code) || '').toUpperCase();
-  if (['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION'].includes(rcUpper) && !canViewTripCosts()) {
+  if (['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER'].includes(rcUpper) && !canViewTripCosts()) {
     const rTabs = [
       { id: 'vouchers_ops', ico: '🎫', short: ar ? 'شيت الحجوزات' : 'Reservations', label: ar ? '🎫 شيت الحجوزات والرحلات' : '🎫 Reservations & Trips Sheet' }
     ];
@@ -3260,10 +3278,8 @@ function buildTabsForUser() {
     tabs.push({ id: 'exec_bi', ico: '📊', short: 'Owner BI', label: ar ? '📊 لوحة الملاك وأداء المناديب' : '📊 Owner BI & Seller Awards' });
   }
   tabs.push({ id: 'company_inbox', ico: '📨', short: ar ? 'الرسائل' : 'Inbox', badge: STATE.unreadInbox, label: (ar ? '📨 صندوق الرسائل وإعلانات الإدارة' : '📨 Company Inbox & Broadcasts') + inbBadgeTxt });
-  if (hasPerm('crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers', 'ops.assign_boat_driver')) {
+  if (canViewOnlineSellerRevenues()) {
     tabs.push({ id: 'website_crm', ico: '🌐', short: ar ? 'أونلاين والموقع' : 'Online Hub', label: ar ? '🌐 مبيعات الموقع والأونلاين الموحدة (WEBSITE)' : '🌐 Website & All Online Hubs Seller' });
-  }
-  if (hasPerm('crm.manage_leads_ads', 'bi.view_executive', 'gl.view_all_ledgers')) {
     tabs.push({ id: 'omnichannel_crm', ico: '🤖', short: ar ? 'CRM الذكي' : 'Omni CRM', label: ar ? '🤖 منظومة CRM الموحدة والذكاء الاصطناعي' : '🤖 Omnichannel CRM & AI Hub' });
   }
   if (hasPerm('bi.view_executive', 'gl.view_all_ledgers')) {
@@ -3312,7 +3328,7 @@ function buildTabsForUser() {
   if (hasPerm('jetty.manage_gear_photo')) {
     tabs.push({ id: 'gear_assets', ico: '🤿', short: 'Gear', label: ar ? '🤿 جرد معدات الغوص S.C#' : '🤿 Dive Gear Assets (S.C #)' });
   }
-  if (hasPerm('crm.manage_leads_ads', 'bi.view_executive')) {
+  if (canViewOnlineSellerRevenues()) {
     tabs.push({ id: 'guest_crm_vault', ico: '🎯', short: ar ? 'عملاء فعليون' : 'Real Guests', label: ar ? '🎯 حسابات وإيميلات العملاء الفعليين (Marketing)' : '🎯 Real Guests Accounts & Marketing CRM' });
   }
   if (hasPerm('bi.view_executive')) {
@@ -3711,6 +3727,11 @@ function renderApp() {
       box.innerHTML = renderGuestMyTripsTab(STATE.lang === 'ar');
     });
   } else if (STATE.activeTab === 'guest_crm_vault') {
+    if (!canViewOnlineSellerRevenues()) {
+      STATE.activeTab = 'vouchers_ops';
+      box.innerHTML = renderVouchersOps(ar);
+      return;
+    }
     if (STATE.guestCrm) {
       box.innerHTML = renderGuestCrmVaultTab(ar);
       return;
@@ -3801,6 +3822,11 @@ function renderApp() {
   } else if (STATE.activeTab === 'gear_assets') {
     box.innerHTML = renderGearAssets(ar);
   } else if (STATE.activeTab === 'website_crm') {
+    if (!canViewOnlineSellerRevenues()) {
+      STATE.activeTab = 'vouchers_ops';
+      box.innerHTML = renderVouchersOps(ar);
+      return;
+    }
     if (STATE.onlineSalesHub) {
       box.innerHTML = renderWebsiteCrm(ar);
       return;
@@ -3815,6 +3841,11 @@ function renderApp() {
       }
     });
   } else if (STATE.activeTab === 'omnichannel_crm') {
+    if (!canViewOnlineSellerRevenues() && !isSalesRepUser()) {
+      STATE.activeTab = 'vouchers_ops';
+      box.innerHTML = renderVouchersOps(ar);
+      return;
+    }
     box.innerHTML = renderOmnichannelCrmHub(ar);
   }
 }
@@ -4559,6 +4590,10 @@ function openSellerOrAgencyFromDashboard(rawCodeOrName) {
   if (!raw) return;
   const up = raw.toUpperCase();
   if (up === 'WEBSITE' || up === 'WEBSITE.ONLINE' || up.includes('ONLINE')) {
+    if (!canViewOnlineSellerRevenues()) {
+      showToast(STATE.lang === 'ar' ? '🔒 حساب بائع الأونلاين مقيد عن الحجز والتشغيل' : '🔒 Online Seller financial statement is restricted from Reservation & Dispatch');
+      return;
+    }
     return openEntityDossier('SALES_REP', 'website.online');
   }
   const lb = (STATE.sellerBi && STATE.sellerBi.leaderboard) || [];
@@ -12186,7 +12221,14 @@ let PROFILE_FILTER = { q: '', role: '' };
 
 function renderTeamProfilesTab(ar) {
   const ws = STATE.ws || {};
-  const list = ws.team_profiles || [];
+  const list = (ws.team_profiles || []).filter((p) => {
+    if (!canViewOnlineSellerRevenues()) {
+      const rc = String(p.role_code || '').toUpperCase();
+      const un = String(p.username || '').toLowerCase();
+      if (rc === 'ONLINE_SELLER' || un === 'website.online') return false;
+    }
+    return true;
+  });
   const isAdmin = hasPerm('bi.view_executive');
   const photosCnt = list.filter((p) => !!p.avatar_url).length;
   const phonesCnt = list.filter((p) => !!p.phone).length;
@@ -15132,6 +15174,11 @@ async function reloadAccountsHub(filterType = null, searchQ = null) {
 
 async function openEntityDossier(entityType, entityCode) {
   if (!entityCode) return;
+  const codeNorm = String(entityCode || '').trim().toLowerCase();
+  if ((codeNorm === 'website.online' || codeNorm === 'website') && !canViewOnlineSellerRevenues()) {
+    showToast(STATE.lang === 'ar' ? '🔒 كشف حساب بائع الأونلاين مقيد عن الحجز والتشغيل' : '🔒 Online Seller financial statement is restricted from Reservation & Dispatch');
+    return;
+  }
   if (STATE.activeTab && STATE.activeTab !== 'entity_dossier') {
     STATE.prevTabBeforeDossier = STATE.activeTab;
     pushErpNavSnapshot();
@@ -15161,6 +15208,10 @@ function openMyOwnStatement() {
 function openTeamProfileDossier(uname, roleCode) {
   const rc = String(roleCode || '').toUpperCase();
   const un = String(uname || '');
+  if ((rc === 'ONLINE_SELLER' || un.toLowerCase() === 'website.online') && !canViewOnlineSellerRevenues()) {
+    showToast(STATE.lang === 'ar' ? '🔒 كشف حساب بائع الأونلاين مقيد عن الحجز والتشغيل' : '🔒 Online Seller financial statement is restricted from Reservation & Dispatch');
+    return;
+  }
   if (rc === 'SALES_REP' || rc === 'ONLINE_SELLER') return openEntityDossier('SALES_REP', un);
   if (rc === 'FLEET_PARTNER') {
     const pCode = un.toLowerCase().includes('darwish') ? 'PA_DARWISH_LEASE' : 'PA_FARID_LEASE';
@@ -15780,6 +15831,7 @@ async function openNationalityReportModal(month = '2026-11', dateFrom = '', date
     return;
   }
   const nats = res.nationalities || [];
+  const showRev = !isResOrOpsDeskOnly() && res.total_revenue_egp !== undefined;
   const csvUrl = `/handlers/erp_api.php?action=export_nationality_report_csv&month=${encodeURIComponent(res.month || 'ALL')}&date_from=${encodeURIComponent(res.date_from || '')}&date_to=${encodeURIComponent(res.date_to || '')}`;
 
   body.innerHTML = `
@@ -15804,7 +15856,7 @@ async function openNationalityReportModal(month = '2026-11', dateFrom = '', date
       <div class="card"><div class="kpi-label">${ar ? 'عدد الجنسيات' : 'Active Nationalities'}</div><div class="kpi-val" style="color:var(--cyan);">${fmt(nats.length)}</div></div>
       <div class="card"><div class="kpi-label">${ar ? 'إجمالي الفوتشرات' : 'Total Vouchers'}</div><div class="kpi-val">${fmt(res.total_vouchers || 0)}</div></div>
       <div class="card"><div class="kpi-label">${ar ? 'إجمالي الأفراد (PAX)' : 'Total Guests (PAX)'}</div><div class="kpi-val" style="color:#fde68a;">${fmt(res.total_pax || 0)} PAX</div></div>
-      <div class="card"><div class="kpi-label">${ar ? 'إجمالي الإيراد' : 'Gross Revenue'}</div><div class="kpi-val pos">${fmt(res.total_revenue_egp || 0)} EGP</div></div>
+      ${showRev ? `<div class="card"><div class="kpi-label">${ar ? 'إجمالي الإيراد' : 'Gross Revenue'}</div><div class="kpi-val pos">${fmt(res.total_revenue_egp || 0)} EGP</div></div>` : ''}
     </div>
 
     <div class="res-sheet-wrap" style="max-height:520px;">
@@ -15820,12 +15872,12 @@ async function openNationalityReportModal(month = '2026-11', dateFrom = '', date
             <th class="grp-pax">Inf</th>
             <th class="grp-pax">Total PAX</th>
             <th>${ar ? 'النسبة %' : 'PAX Share %'}</th>
-            <th>${ar ? 'الإيراد (EGP)' : 'Revenue (EGP)'}</th>
+            ${showRev ? `<th>${ar ? 'الإيراد (EGP)' : 'Revenue (EGP)'}</th>` : ''}
             <th>${ar ? 'الرحلة الأكثر طلباً' : 'Top Booked Trip'}</th>
           </tr>
         </thead>
         <tbody>
-          ${!nats.length ? `<tr><td colspan="11" class="c-center" style="padding:18px;color:var(--muted);">No reservations in selected period.</td></tr>` : nats.map((n) => `
+          ${!nats.length ? `<tr><td colspan="${showRev ? 11 : 10}" class="c-center" style="padding:18px;color:var(--muted);">No reservations in selected period.</td></tr>` : nats.map((n) => `
             <tr>
               <td class="c-center"><b>#${Number(n.rank)}</b></td>
               <td><b>${esc(ar ? (n.label_ar || n.label_en) : n.label_en)}</b></td>
@@ -15836,7 +15888,7 @@ async function openNationalityReportModal(month = '2026-11', dateFrom = '', date
               <td class="c-center">${fmt(n.infants)}</td>
               <td class="c-center" style="font-weight:900;color:#fde68a;">${fmt(n.total_pax)}</td>
               <td class="c-center" style="color:#34d399;font-weight:800;">${fmt(n.pax_share_pct, 1)}%</td>
-              <td class="c-num pos">${fmt(n.revenue_egp)}</td>
+              ${showRev ? `<td class="c-num pos">${fmt(n.revenue_egp)}</td>` : ''}
               <td>${esc(n.top_trip || '—')}</td>
             </tr>
           `).join('')}
