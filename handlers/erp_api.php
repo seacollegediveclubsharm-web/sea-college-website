@@ -4022,6 +4022,26 @@ if ($action === 'b2b_client_period_invoice' || $action === 'export_b2b_client_in
     exit;
 }
 
+/* ---------------- FRESH RESERVATION DETAIL FOR EDIT (`get_reservation_detail` — v3.20.3) ---------------- */
+if ($action === 'get_reservation_detail') {
+    if (!$ctx || strtoupper((string) ($ctx['user']['role_code'] ?? '')) === 'GUEST_CUSTOMER') {
+        http_response_code($ctx ? 403 : 401);
+        echo json_encode(['ok' => false, 'error' => $ctx ? 'Staff authorization required' : 'Authentication required']);
+        exit;
+    }
+    try {
+        $det = sc_erp_get_reservation_detail_for_edit($pdo, $_GET, $ctx['user'], $ctx['perms']);
+        echo json_encode($det, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    } catch (RuntimeException $forbErr) {
+        http_response_code(str_starts_with($forbErr->getMessage(), 'FORBIDDEN') ? 403 : 404);
+        echo json_encode(['ok' => false, 'error' => $forbErr->getMessage()]);
+    } catch (Throwable $detErr) {
+        http_response_code(404);
+        echo json_encode(['ok' => false, 'error' => $detErr->getMessage()]);
+    }
+    exit;
+}
+
 /* ---------------- RESERVATION CHANGE AUDIT LOG (`reservation_change_history` — v3.20) ---------------- */
 if ($action === 'reservation_change_history' || $action === 'export_reservation_change_history_csv') {
     if (!$ctx || strtoupper((string) ($ctx['user']['role_code'] ?? '')) === 'GUEST_CUSTOMER') {

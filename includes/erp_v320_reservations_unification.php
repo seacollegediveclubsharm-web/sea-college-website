@@ -944,6 +944,69 @@ function sc_erp_approve_pending_supplier(PDO $pdo, array $in, array $actorUser, 
 }
 
 /**
+ * Fetch latest saved reservation row for Full Reservation Editor (`get_reservation_detail` — v3.20.3).
+ *
+ * @param array<string,mixed> $q
+ * @param array<string,mixed> $actorUser
+ * @param list<string>        $actorPerms
+ * @return array<string,mixed>
+ */
+function sc_erp_get_reservation_detail_for_edit(PDO $pdo, array $q, array $actorUser, array $actorPerms = []): array
+{
+    sc_erp_ensure_v320_schema($pdo);
+
+    $resId = (int) ($q['id'] ?? $q['reservation_id'] ?? 0);
+    $voNo  = trim((string) ($q['voucher_no'] ?? ''));
+    if ($resId <= 0 && $voNo === '') {
+        throw new InvalidArgumentException('Reservation id or voucher_no is required.');
+    }
+
+    if ($resId > 0) {
+        $st = $pdo->prepare('SELECT * FROM reservations_fact WHERE id = ? LIMIT 1');
+        $st->execute([$resId]);
+    } else {
+        $st = $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? ORDER BY id DESC LIMIT 1');
+        $st->execute([$voNo]);
+    }
+    $rawRow = $st->fetch();
+    if (!$rawRow) {
+        throw new InvalidArgumentException('Reservation not found.');
+    }
+
+    $canSeeCost   = sc_erp_can_view_trip_costs($actorUser, $actorPerms);
+    $deskOnly     = sc_erp_is_reservation_or_operation_desk_only($actorUser, $actorPerms);
+    $canSeeOnline = sc_erp_can_view_online_seller_revenues($actorUser, $actorPerms);
+    $rowVoUp      = strtoupper((string) ($rawRow['voucher_no'] ?? ''));
+
+    if (!$canSeeOnline && (
+        strtolower((string) ($rawRow['seller_username'] ?? '')) === 'website.online'
+        || in_array(strtoupper((string) ($rawRow['seller_type'] ?? '')), ['ONLINE_SELLER', 'ONLINE_DIRECT'], true)
+        || str_starts_with($rowVoUp, 'WEB-')
+    )) {
+        throw new RuntimeException('FORBIDDEN: Online bookings cannot be viewed or edited by this account.');
+    }
+
+    if (function_exists('sc_erp_reservations_role_scope_sql')) {
+        [$rbacSql, $rbacArgs] = sc_erp_reservations_role_scope_sql($actorUser, $actorPerms);
+        $scSt = $pdo->prepare("SELECT * FROM reservations_fact WHERE id = ? AND ({$rbacSql}) LIMIT 1");
+        $scSt->execute(array_merge([(int) $rawRow['id']], $rbacArgs));
+        $scopedRow = $scSt->fetch();
+        if (!$scopedRow) {
+            throw new RuntimeException('FORBIDDEN: You do not have permission to access this reservation.');
+        }
+        $rawRow = $scopedRow;
+    }
+
+    $formatted = sc_erp_format_sheet_row($rawRow, gmdate('Y-m-d'));
+    $formatted = sc_erp_scrub_financials_for_role($formatted, $canSeeCost, $deskOnly);
+
+    return [
+        'ok'          => true,
+        'reservation' => $formatted,
+    ];
+}
+
+/**
  * Full Reservation Editor (`update_reservation_full`) — v3.20.
  *
  * Allows adjusting EVERY reservation detail (voucher #, trip date, hotel with autocorrect, room, pickup time,
@@ -1011,11 +1074,11 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         : (string) $row['trip_date'];
     [$pWeek, $pMonth, $pQuarter, $pYear] = sc_erp_period_parts($tripDate);
 
-    // Hotel autocorrect (note: helper returns `'hotel_name'`, `'zone_code'`, `'pickup_window'`)
+    // Hotel autocorrect (preserve exact existing hotel & pickup zone if hotel_name did not change)
     $hotelName  = (string) $row['hotel_name'];
     $pickupZone = (string) $row['pickup_zone'];
     $pickupTime = (string) $row['pickup_time'];
-    if (array_key_exists('hotel_name', $in)) {
+    if (array_key_exists('hotel_name', $in) && trim((string) $in['hotel_name']) !== trim((string) $row['hotel_name'])) {
         $rawHotel = trim((string) $in['hotel_name']);
         if ($rawHotel !== '') {
             $allowCust = !empty($in['allow_custom_hotel']) || !empty($in['keep_custom_hotel']);
@@ -1036,13 +1099,20 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     }
     $roomNo = array_key_exists('room_no', $in) ? trim((string) $in['room_no']) : (string) $row['room_no'];
 
-    // Guest & Nationality
+    // Guest & Nationality (preserve exact blank or legacy nationality if unchanged)
     $guestName  = array_key_exists('guest_name', $in) ? trim((string) $in['guest_name']) : (string) $row['divers_names'];
     $guestPhone = array_key_exists('guest_phone', $in) ? trim((string) $in['guest_phone']) : (string) ($row['guest_phone'] ?? '');
     $natCode    = (string) $row['nationality'];
-    if (array_key_exists('nationality', $in) && trim((string) $in['nationality']) !== '') {
-        $natMeta = sc_erp_canonicalize_nationality((string) $in['nationality']);
-        $natCode = (string) ($natMeta['code'] ?? strtoupper(trim((string) $in['nationality'])));
+    if (array_key_exists('nationality', $in)) {
+        $rawNatIn = trim((string) $in['nationality']);
+        if ($rawNatIn === trim((string) $row['nationality'])) {
+            $natCode = (string) $row['nationality'];
+        } elseif ($rawNatIn === '') {
+            $natCode = '';
+        } else {
+            $natMeta = sc_erp_canonicalize_nationality($rawNatIn);
+            $natCode = (string) ($natMeta['code'] ?? strtoupper($rawNatIn));
+        }
     }
 
     // 2. PAX counts
@@ -1058,31 +1128,41 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     $totalPax = $adults + $children + $infants;
 
     // 3. Trip & English Trip Title + Attributes + Safari Breakdown
-    $prodCode = array_key_exists('product_code', $in) && trim((string) $in['product_code']) !== ''
-        ? trim((string) $in['product_code'])
-        : (string) ($row['unified_trip_code'] ?: '');
-    $uniTrip = $prodCode !== '' ? sc_erp_lookup_unified_trip($pdo, $prodCode) : sc_erp_lookup_unified_trip($pdo, (string) $row['trip_name']);
+    $keepCurrentTrip = !empty($in['keep_current_trip'])
+        || (array_key_exists('product_code', $in) && trim((string) $in['product_code']) === '__KEEP_CURRENT_TRIP__');
 
-    $tripChanged = array_key_exists('product_code', $in)
-        && trim((string) $in['product_code']) !== ''
-        && strtolower(trim((string) $in['product_code'])) !== strtolower((string) ($row['unified_trip_code'] ?? ''));
-
-    if (array_key_exists('trip_name', $in) && trim((string) $in['trip_name']) !== '') {
-        $tripName = sc_erp_normalize_english_trip_title($prodCode, trim((string) $in['trip_name']));
-    } elseif ($tripChanged && $uniTrip) {
-        $tripName = (string) $uniTrip['unified_name_en'];
+    if ($keepCurrentTrip) {
+        $prodCode    = (string) ($row['unified_trip_code'] ?? '');
+        $uniTrip     = $prodCode !== '' ? sc_erp_lookup_unified_trip($pdo, $prodCode) : sc_erp_lookup_unified_trip($pdo, (string) $row['trip_name']);
+        $tripChanged = false;
+        $tripName    = array_key_exists('trip_name', $in) && trim((string) $in['trip_name']) !== '' && trim((string) $in['trip_name']) !== trim((string) $row['trip_name'])
+            ? sc_erp_normalize_english_trip_title($prodCode, trim((string) $in['trip_name']))
+            : (string) $row['trip_name'];
+        $prodCat     = (string) $row['product_category'];
     } else {
-        $tripName = (string) $row['trip_name'];
-        if (preg_match('/[\x{0600}-\x{06FF}]/u', $tripName)) {
-            $tripName = sc_erp_normalize_english_trip_title($prodCode, $tripName);
-        }
-    }
-    $prodCat = $uniTrip ? (string) ($uniTrip['category_code'] ?: $row['product_category']) : (string) $row['product_category'];
+        $prodCode = array_key_exists('product_code', $in) && trim((string) $in['product_code']) !== ''
+            ? trim((string) $in['product_code'])
+            : (string) ($row['unified_trip_code'] ?: '');
+        $uniTrip = $prodCode !== '' ? sc_erp_lookup_unified_trip($pdo, $prodCode) : sc_erp_lookup_unified_trip($pdo, (string) $row['trip_name']);
 
-    // Marine activity counts (auto-cleared on Canyon/Safari/Cairo/Luxor non-sea trips)
+        $tripChanged = array_key_exists('product_code', $in)
+            && trim((string) $in['product_code']) !== ''
+            && strtolower(trim((string) $in['product_code'])) !== strtolower((string) ($row['unified_trip_code'] ?? ''));
+
+        if (array_key_exists('trip_name', $in) && trim((string) $in['trip_name']) !== '') {
+            $tripName = sc_erp_normalize_english_trip_title($prodCode, trim((string) $in['trip_name']));
+        } elseif ($tripChanged && $uniTrip) {
+            $tripName = (string) $uniTrip['unified_name_en'];
+        } else {
+            $tripName = (string) $row['trip_name'];
+        }
+        $prodCat = ($tripChanged && $uniTrip) ? (string) ($uniTrip['category_code'] ?: $row['product_category']) : (string) $row['product_category'];
+    }
+
+    // Marine activity counts (auto-cleared only when an active trip SKU/switch is non-marine)
     $hasExplicitMarine = array_key_exists('snork_pax', $in) || array_key_exists('intro1_pax', $in)
         || array_key_exists('intro2_pax', $in) || array_key_exists('dives_pax', $in);
-    if (sc_erp_is_non_marine_trip($prodCode, $tripName)) {
+    if (!$keepCurrentTrip && sc_erp_is_non_marine_trip($prodCode, $tripName)) {
         $snorkPax          = 0;
         $intro1Pax         = 0;
         $intro2Pax         = 0;
@@ -1105,13 +1185,11 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         }
     }
 
-    // Safari breakdown
-    $safariSpec = [];
-    if (array_key_exists('safari_spec', $in) && is_array($in['safari_spec'])) {
-        $safariSpec = $in['safari_spec'];
-    } elseif (!empty($row['safari_breakdown_json']) && !$tripChanged) {
-        $decSaf = json_decode((string) $row['safari_breakdown_json'], true);
-        if (is_array($decSaf) && isset($decSaf['lines']) && is_array($decSaf['lines'])) {
+    // Existing Safari breakdown comparison
+    $existingSafariSpec = [];
+    if (!empty($row['safari_breakdown_json'])) {
+        $decSafOld = json_decode((string) $row['safari_breakdown_json'], true);
+        if (is_array($decSafOld) && isset($decSafOld['lines']) && is_array($decSafOld['lines'])) {
             $revMap = [
                 'SAF-QUAD-SINGLE' => 'single_quad', 'SAF-QUAD-DOUBLE' => 'double_quad',
                 'SAF-BUGGY-2PAX' => 'buggy_2pax', 'SAF-BUGGY-4PAX' => 'buggy_4pax',
@@ -1120,37 +1198,100 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
                 'SAF-STAR-GAZING' => 'star_gazing', 'SAF-BEDOUIN-DINNER' => 'bedouin_dinner',
                 'SAF-VIP-BEDOUIN-DINNER' => 'vip_bedouin_dinner', 'SAF-PRIVATE-GUIDE' => 'private_guide',
             ];
-            foreach ($decSaf['lines'] as $ln) {
-                $ic = (string) ($ln['item_code'] ?? '');
-                if (isset($revMap[$ic])) {
-                    $safariSpec[$revMap[$ic]] = (int) ($ln['qty'] ?? 0);
+            foreach ($decSafOld['lines'] as $ln) {
+                $ic  = (string) ($ln['item_code'] ?? '');
+                $fld = (string) ($ln['field'] ?? ($revMap[$ic] ?? ''));
+                $qty = (int) ($ln['qty'] ?? 0);
+                if ($fld !== '' && $qty > 0) {
+                    $existingSafariSpec[$fld] = $qty;
                 }
             }
         }
     }
+    $safariSpec = [];
+    if (array_key_exists('safari_spec', $in) && is_array($in['safari_spec'])) {
+        $safariSpec = $in['safari_spec'];
+    } elseif (!$tripChanged) {
+        $safariSpec = $existingSafariSpec;
+    }
 
-    // Excursion / Trip attributes
+    $safFilterNorm = static function (array $arr): array {
+        $out = [];
+        foreach ($arr as $k => $v) {
+            if ((string) $k === 'addon_mode') {
+                continue;
+            }
+            $iv = (int) $v;
+            if ($iv > 0) {
+                $out[(string) $k] = $iv;
+            }
+        }
+        ksort($out);
+        return $out;
+    };
+    $normOldSaf            = $safFilterNorm($existingSafariSpec);
+    $normNewSaf            = $safFilterNorm($safariSpec);
+    $safariActuallyChanged = ($normNewSaf !== $normOldSaf);
+
+    // Excursion / Trip attributes comparison
+    $existingAttrsMap = [];
+    if (!empty($row['trip_attributes_json'])) {
+        $decAttrOld = json_decode((string) $row['trip_attributes_json'], true);
+        if (is_array($decAttrOld)) {
+            foreach ($decAttrOld as $ak => $av) {
+                if (is_array($av) && !empty($av['code']) && (int) ($av['qty'] ?? 0) > 0) {
+                    $existingAttrsMap[strtoupper((string) $av['code'])] = (int) $av['qty'];
+                } elseif (!is_array($av) && (int) $av > 0) {
+                    $existingAttrsMap[strtoupper((string) $ak)] = (int) $av;
+                }
+            }
+        }
+    }
+    ksort($existingAttrsMap);
+
     $rawTripAttrs = [];
     if (array_key_exists('trip_attributes', $in) && is_array($in['trip_attributes'])) {
         $rawTripAttrs = $in['trip_attributes'];
-    } elseif (!empty($row['trip_attributes_json']) && !$tripChanged) {
-        $decAttr = json_decode((string) $row['trip_attributes_json'], true);
-        if (is_array($decAttr)) {
-            $rawTripAttrs = $decAttr;
+    } elseif (!$tripChanged) {
+        $rawTripAttrs = $existingAttrsMap;
+    }
+    $newAttrsMap = [];
+    foreach ($rawTripAttrs as $ak => $av) {
+        if (is_array($av) && !empty($av['code']) && (int) ($av['qty'] ?? 0) > 0) {
+            $newAttrsMap[strtoupper((string) $av['code'])] = (int) $av['qty'];
+        } elseif (!is_array($av) && (int) $av > 0) {
+            $newAttrsMap[strtoupper((string) $ak)] = (int) $av;
         }
     }
+    ksort($newAttrsMap);
+
     $attrRes = sc_erp_validate_and_format_trip_attributes($prodCode, $tripName, $rawTripAttrs, $adults, $children, $fx);
     if (!$attrRes['ok']) {
         throw new InvalidArgumentException(implode(' ', $attrRes['errors']));
     }
+    if (!$tripChanged && $newAttrsMap === $existingAttrsMap) {
+        $attrsActuallyChanged = false;
+        $attrJsonFinal        = (string) ($row['trip_attributes_json'] ?? '');
+    } else {
+        $attrsActuallyChanged = ($attrRes['json'] !== (string) ($row['trip_attributes_json'] ?? ''));
+        $attrJsonFinal        = $attrRes['json'];
+    }
 
     $isCanyonPre = (bool) preg_match('/\b(DAHAB|CANYON)\b|BLUE[\s_-]*HOLE|^sup-dahab$/i', $prodCode . ' ' . $tripName);
     $addonMode   = strtoupper(trim((string) ($safariSpec['addon_mode'] ?? ($in['addon_mode'] ?? ''))));
-    if ($isCanyonPre && $safariSpec) {
+    if ($isCanyonPre && $normNewSaf) {
         $addonMode = 'ADD_TO_BASE_TRIP';
         $safariSpec['addon_mode'] = 'ADD_TO_BASE_TRIP';
     }
-    if ($bookState !== 'CANCELLED') {
+
+    $paxActuallyChanged    = ($adults !== (int) $row['adults']) || ($children !== (int) $row['children']) || ($infants !== (int) $row['infants']);
+    $marineActuallyChanged = ($snorkPax !== (int) $row['snork_pax']) || ($intro1Pax !== (int) $row['intro1_pax'])
+        || ($intro2Pax !== (int) $row['intro2_pax']) || ($divesPax !== (int) $row['dives_pax']);
+
+    if (
+        $bookState !== 'CANCELLED'
+        && ($tripChanged || $paxActuallyChanged || $marineActuallyChanged || $safariActuallyChanged || $attrsActuallyChanged)
+    ) {
         $paxVal = sc_erp_validate_reservation_pax_and_activities($pdo, [
             'product_code'        => $prodCode,
             'master_trip'         => $uniTrip ?: null,
@@ -1171,19 +1312,15 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         }
     }
 
-    // 4. Booking Channel (INTERNAL_SELLER, B2B_CLIENT, DIRECT_CENTER)
-    $channelMode = strtoupper(trim((string) ($in['booking_channel_mode'] ?? $row['booking_channel_mode'] ?? '')));
-    if (!in_array($channelMode, ['INTERNAL_SELLER', 'B2B_CLIENT', 'DIRECT_CENTER'], true)) {
-        if (!empty($row['ar_client_code']) || strtoupper((string) $row['seller_type']) === 'B2B_AGENCY') {
-            $channelMode = 'B2B_CLIENT';
-        } elseif (!empty($row['seller_username']) && strtolower((string) $row['seller_username']) !== 'website.online') {
-            $channelMode = 'INTERNAL_SELLER';
-        } elseif (strtolower((string) ($row['seller_username'] ?? '')) === 'website.online') {
-            $channelMode = 'ONLINE_DIRECT';
-        } else {
-            $channelMode = 'DIRECT_CENTER';
-        }
-    }
+    // 4. Booking Channel (INTERNAL_SELLER, B2B_CLIENT, DIRECT_CENTER, ONLINE_DIRECT)
+    $oldChannelMode = function_exists('sc_erp_detect_booking_channel_mode')
+        ? sc_erp_detect_booking_channel_mode($row)
+        : 'INTERNAL_SELLER';
+    $rawChIn     = strtoupper(trim((string) ($in['booking_channel_mode'] ?? '')));
+    $channelMode = in_array($rawChIn, ['INTERNAL_SELLER', 'B2B_CLIENT', 'DIRECT_CENTER', 'ONLINE_DIRECT'], true)
+        ? $rawChIn
+        : $oldChannelMode;
+    $channelChanged = ($channelMode !== $oldChannelMode);
 
     $sellerUsername = (string) ($row['seller_username'] ?? '');
     $salesRepLabel  = (string) ($row['sales_rep'] ?? '');
@@ -1196,23 +1333,40 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         : (string) ($row['branch_code'] ?: 'CYRENE');
 
     if ($channelMode === 'B2B_CLIENT') {
-        $b2bTok = trim((string) ($in['b2b_client_code'] ?? $in['ar_client_code'] ?? $arClientCode ?: $salesRepLabel));
-        $b2bRow = $b2bTok !== '' ? sc_erp_resolve_b2b_client($pdo, $b2bTok) : null;
-        if (!$b2bRow && $b2bTok !== '') {
-            $b2bRow = sc_erp_quick_add_b2b_client($pdo, ['name_en' => $b2bTok, 'name_ar' => $b2bTok], $actorUser);
+        $b2bTok = trim((string) ($in['b2b_client_code'] ?? $in['ar_client_code'] ?? ''));
+        if (
+            !$channelChanged
+            && ($b2bTok === '' || str_starts_with($b2bTok, '__KEEP_B2B__:') || strcasecmp($b2bTok, $arClientCode) === 0)
+            && ($arClientCode !== '' || strtoupper($sellerType) === 'B2B_AGENCY')
+        ) {
+            // Preserve exact legacy/current B2B client mapping unchanged
+        } else {
+            $b2bLookup = $b2bTok !== '' ? $b2bTok : ($arClientCode ?: $salesRepLabel);
+            $b2bRow    = $b2bLookup !== '' ? sc_erp_resolve_b2b_client($pdo, $b2bLookup) : null;
+            if (!$b2bRow && $b2bLookup !== '') {
+                $b2bRow = sc_erp_quick_add_b2b_client($pdo, ['name_en' => $b2bLookup, 'name_ar' => $b2bLookup], $actorUser);
+            }
+            if (!$b2bRow) {
+                throw new InvalidArgumentException('Please select a valid B2B Business Client for B2B bookings.');
+            }
+            $arClientCode   = (string) $b2bRow['client_code'];
+            $clientAgency   = (string) $b2bRow['name_en'];
+            $salesRepLabel  = (string) $b2bRow['name_en'];
+            $sellerUsername = '';
+            $sellerType     = 'B2B_AGENCY';
+            $channelCol     = 'B2B_AGENCY';
         }
-        if (!$b2bRow) {
-            throw new InvalidArgumentException('Please select a valid B2B Business Client for B2B bookings.');
-        }
-        $arClientCode   = (string) $b2bRow['client_code'];
-        $clientAgency   = (string) $b2bRow['name_en'];
-        $salesRepLabel  = (string) $b2bRow['name_en'];
-        $sellerUsername = '';
-        $sellerType     = 'B2B_AGENCY';
-        $channelCol     = 'B2B_AGENCY';
     } elseif ($channelMode === 'INTERNAL_SELLER') {
-        if (array_key_exists('seller_username', $in) || $arClientCode !== '') {
-            $selTok = trim((string) ($in['seller_username'] ?? $sellerUsername));
+        $hasExplicitSel = array_key_exists('seller_username', $in);
+        $selInRaw       = trim((string) ($in['seller_username'] ?? ''));
+        $keepSameSeller = !$channelChanged && (
+            !$hasExplicitSel
+            || str_starts_with($selInRaw, '__KEEP_REP__:')
+            || ($selInRaw !== '' && strtolower($selInRaw) === strtolower($sellerUsername))
+            || ($selInRaw === '' && $sellerUsername === '')
+        );
+        if (!$keepSameSeller) {
+            $selTok = $selInRaw !== '' ? $selInRaw : $sellerUsername;
             $selObj = sc_erp_resolve_seller($pdo, $selTok);
             if (!$selObj) {
                 throw new InvalidArgumentException('Selected seller is not an active verified internal seller.');
@@ -1225,29 +1379,36 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
             $clientAgency   = 'DIRECT';
         }
     } elseif ($channelMode === 'DIRECT_CENTER') {
-        $sellerUsername = '';
-        $salesRepLabel  = 'CENTER';
-        $sellerType     = 'CENTER_DIRECT';
-        $channelCol     = 'WALK_IN_DIRECT';
-        $arClientCode   = '';
-        $clientAgency   = 'DIRECT';
+        if ($channelChanged) {
+            $sellerUsername = '';
+            $salesRepLabel  = 'CENTER';
+            $sellerType     = 'CENTER_DIRECT';
+            $channelCol     = 'WALK_IN_DIRECT';
+            $arClientCode   = '';
+            $clientAgency   = 'DIRECT';
+        }
     }
 
-    // 5. Supplier & Boat/Executor (strict Canyon -> Ahmed Saad rule & pending check)
+    // 5. Supplier & Boat/Executor (preserve exact values unless trip or field explicitly changed)
     $tripUpCheck  = strtoupper($tripName . ' ' . $prodCode);
     $isCanyonTrip = str_contains($tripUpCheck, 'CANYON') || str_contains($tripUpCheck, 'DAHAB') || str_contains($tripUpCheck, 'BLUE HOLE') || str_contains($tripUpCheck, 'BLUEHOLE');
+    $oldSupCode   = (string) ($row['ap_supplier_code'] ?? '');
 
-    $apSupCode = array_key_exists('supplier_code', $in)
-        ? strtoupper(trim((string) $in['supplier_code']))
-        : (string) ($row['ap_supplier_code'] ?? '');
-    if ($tripChanged && !array_key_exists('supplier_code', $in)) {
-        $apSupCode = (string) ($uniTrip['supplier_code'] ?? '');
+    if (array_key_exists('supplier_code', $in)) {
+        $inSup = strtoupper(trim((string) $in['supplier_code']));
+        if (!$tripChanged && $oldSupCode === '' && ($inSup === '' || $inSup === 'SEA_COLLEGE')) {
+            $apSupCode = '';
+        } else {
+            $apSupCode = ($inSup === strtoupper(trim($oldSupCode))) ? $oldSupCode : $inSup;
+        }
+    } else {
+        $apSupCode = $tripChanged ? (string) ($uniTrip['supplier_code'] ?? '') : $oldSupCode;
     }
-    if ($isCanyonTrip && ($apSupCode === '' || $apSupCode === 'SEA_COLLEGE' || $apSupCode === 'AP_BAKAR')) {
+    if ($tripChanged && $isCanyonTrip && ($apSupCode === '' || $apSupCode === 'SEA_COLLEGE' || $apSupCode === 'AP_BAKAR')) {
         $apSupCode = 'AP_A_SAAD';
     }
 
-    $supPendingFlag = 0;
+    $supPendingFlag = ($apSupCode === '' ? 0 : (int) ($row['supplier_is_pending'] ?? 0));
     if ($apSupCode !== '') {
         $supRowSt = $pdo->prepare('SELECT supplier_code, name_en, sheet_tab_name, verification_status, is_active FROM suppliers_directory WHERE supplier_code = ? LIMIT 1');
         $supRowSt->execute([$apSupCode]);
@@ -1256,21 +1417,32 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
             if (strtoupper((string) ($supRow['verification_status'] ?? 'VERIFIED')) === 'REJECTED') {
                 throw new InvalidArgumentException("Supplier {$apSupCode} was rejected by Accounting and cannot be assigned.");
             }
-            if (strtoupper((string) ($supRow['verification_status'] ?? 'VERIFIED')) === 'PENDING_ACCOUNTING') {
-                $supPendingFlag = 1;
-            }
+            $supPendingFlag = (strtoupper((string) ($supRow['verification_status'] ?? 'VERIFIED')) === 'PENDING_ACCOUNTING') ? 1 : 0;
         }
     }
 
-    $executor = array_key_exists('executor', $in)
-        ? strtoupper(trim((string) $in['executor']))
-        : (string) ($row['executor'] ?? '');
-    if ($isCanyonTrip && ($executor === '' || in_array($executor, ['OCEANO', 'SEA COLLEGE', 'BAKAR'], true)) && $apSupCode === 'AP_A_SAAD') {
-        $executor = 'A.SAAD';
+    $oldExec    = (string) ($row['executor'] ?? '');
+    $oldVessel  = (string) ($row['vessel_code'] ?? '');
+    $inExecRaw  = array_key_exists('executor', $in) ? trim((string) $in['executor']) : $oldExec;
+    if (strtoupper($inExecRaw) === strtoupper(trim($oldExec))) {
+        $executor   = $oldExec;
+        $vesselCode = $oldVessel;
+    } else {
+        $executor   = strtoupper($inExecRaw);
+        $vesselCode = $executor !== '' ? str_replace(' ', '_', $executor) : '';
+    }
+    if ($tripChanged && $isCanyonTrip && ($executor === '' || in_array(strtoupper($executor), ['OCEANO', 'SEA COLLEGE', 'BAKAR'], true)) && strtoupper($apSupCode) === 'AP_A_SAAD') {
+        $executor   = 'A.SAAD';
+        $vesselCode = 'A.SAAD';
     }
 
-    // 6. Rest & Financials recalculation
-    if (
+    // 6. Rest, Deposit & Financials recalculation (keep untouched unless modified)
+    if (!empty($in['keep_current_rest'])) {
+        $restEgp = round((float) $row['rest_egp'], 2);
+        $restUsd = round((float) $row['rest_usd'], 2);
+        $restEur = round((float) $row['rest_eur'], 2);
+        $restGbp = round((float) $row['rest_gbp'], 2);
+    } elseif (
         array_key_exists('rest_amount', $in)
         && !array_key_exists('rest_egp', $in)
         && !array_key_exists('rest_usd', $in)
@@ -1284,47 +1456,53 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         $restEur = $rCurr === 'EUR' ? $rAmt : 0.0;
         $restGbp = $rCurr === 'GBP' ? $rAmt : 0.0;
     } else {
-        $restEgp = array_key_exists('rest_egp', $in) ? max(0.0, round((float) $in['rest_egp'], 2)) : (float) $row['rest_egp'];
-        $restUsd = array_key_exists('rest_usd', $in) ? max(0.0, round((float) $in['rest_usd'], 2)) : (float) $row['rest_usd'];
-        $restEur = array_key_exists('rest_eur', $in) ? max(0.0, round((float) $in['rest_eur'], 2)) : (float) $row['rest_eur'];
-        $restGbp = array_key_exists('rest_gbp', $in) ? max(0.0, round((float) $in['rest_gbp'], 2)) : (float) $row['rest_gbp'];
+        $restEgp = array_key_exists('rest_egp', $in) ? max(0.0, round((float) $in['rest_egp'], 2)) : round((float) $row['rest_egp'], 2);
+        $restUsd = array_key_exists('rest_usd', $in) ? max(0.0, round((float) $in['rest_usd'], 2)) : round((float) $row['rest_usd'], 2);
+        $restEur = array_key_exists('rest_eur', $in) ? max(0.0, round((float) $in['rest_eur'], 2)) : round((float) $row['rest_eur'], 2);
+        $restGbp = array_key_exists('rest_gbp', $in) ? max(0.0, round((float) $in['rest_gbp'], 2)) : round((float) $row['rest_gbp'], 2);
     }
-    $restEquivEgp = round($restEgp + ($restUsd * $usdRate) + ($restEur * $eurRate) + ($restGbp * $gbpRate), 2);
+    $restAmountsMatchRow = (
+        abs($restEgp - (float) $row['rest_egp']) < 0.01
+        && abs($restUsd - (float) $row['rest_usd']) < 0.01
+        && abs($restEur - (float) $row['rest_eur']) < 0.01
+        && abs($restGbp - (float) $row['rest_gbp']) < 0.01
+    );
+    $restEquivEgp = $restAmountsMatchRow
+        ? round((float) $row['rest_egp_equiv'], 2)
+        : round($restEgp + ($restUsd * $usdRate) + ($restEur * $eurRate) + ($restGbp * $gbpRate), 2);
 
-    $depositEgp = (float) ($row['deposit_egp_equiv'] ?? 0.0);
-    if (array_key_exists('deposit_egp_equiv', $in) && !$deskOnly) {
-        $depositEgp = max(0.0, round((float) $in['deposit_egp_equiv'], 2));
-    } elseif (array_key_exists('deposit_amount', $in) && !$deskOnly) {
-        $dAmt  = max(0.0, (float) $in['deposit_amount']);
-        $dCurr = strtoupper(trim((string) ($in['deposit_currency'] ?? 'EGP')));
-        $dRate = $dCurr === 'EUR' ? $eurRate : ($dCurr === 'USD' ? $usdRate : ($dCurr === 'GBP' ? $gbpRate : 1.0));
-        $depositEgp = round($dAmt * $dRate, 2);
-    }
-
-    $safariKeysList = ['single_quad', 'double_quad', 'buggy_2pax', 'buggy_4pax', 'camel_safari', 'camel_1hr', 'horse_ride', 'star_gazing', 'bedouin_dinner', 'vip_bedouin_dinner', 'private_guide'];
-    $safariActive = false;
-    foreach ($safariSpec as $sk => $sq) {
-        if (in_array((string) $sk, $safariKeysList, true) && (int) $sq > 0) {
-            $safariActive = true;
-            break;
+    $depositEgp = round((float) ($row['deposit_egp_equiv'] ?? 0.0), 2);
+    $depMethod  = (string) ($row['deposit_payment_method'] ?? '');
+    $depEvidRef = (string) ($row['deposit_evidence_ref'] ?? '');
+    if (!$deskOnly && empty($in['keep_current_deposit'])) {
+        if (array_key_exists('deposit_egp_equiv', $in)) {
+            $depositEgp = max(0.0, round((float) $in['deposit_egp_equiv'], 2));
+        } elseif (array_key_exists('deposit_amount', $in)) {
+            $dAmt  = max(0.0, (float) $in['deposit_amount']);
+            $dCurr = strtoupper(trim((string) ($in['deposit_currency'] ?? 'EGP')));
+            $dRate = $dCurr === 'EUR' ? $eurRate : ($dCurr === 'USD' ? $usdRate : ($dCurr === 'GBP' ? $gbpRate : 1.0));
+            $depositEgp = round($dAmt * $dRate, 2);
+        }
+        if (array_key_exists('deposit_payment_method', $in)) {
+            $inDm = strtoupper(trim((string) $in['deposit_payment_method']));
+            $depMethod = ($inDm === strtoupper(trim($depMethod))) ? $depMethod : $inDm;
+        }
+        if (array_key_exists('deposit_evidence_ref', $in)) {
+            $depEvidRef = trim((string) $in['deposit_evidence_ref']);
         }
     }
 
-    $prevTotalEgp = (float) ($row['booked_total_egp'] > 0 ? $row['booked_total_egp'] : $row['estimated_revenue_egp']);
-    $prevCostEgp  = (float) ($row['supplier_cost_egp'] > 0 ? $row['supplier_cost_egp'] : $row['estimated_cogs_egp']);
-    $newTotalEgp  = $prevTotalEgp;
-    $newCostEgp   = $prevCostEgp;
-    $safariJson   = (string) ($row['safari_breakdown_json'] ?? '');
-
-    $paxOrTripModified = $tripChanged
-        || ($adults !== (int) $row['adults'])
-        || ($children !== (int) $row['children'])
-        || array_key_exists('safari_spec', $in)
-        || array_key_exists('trip_attributes', $in);
+    $safariActive      = !empty($normNewSaf);
+    $prevTotalEgp      = (float) ($row['booked_total_egp'] > 0 ? $row['booked_total_egp'] : $row['estimated_revenue_egp']);
+    $prevCostEgp       = (float) ($row['supplier_cost_egp'] > 0 ? $row['supplier_cost_egp'] : $row['estimated_cogs_egp']);
+    $newTotalEgp       = $prevTotalEgp;
+    $newCostEgp        = $prevCostEgp;
+    $safariJson        = (string) ($row['safari_breakdown_json'] ?? '');
+    $paxOrTripModified = $tripChanged || $paxActuallyChanged || $attrsActuallyChanged || $safariActuallyChanged;
 
     if (array_key_exists('booked_total_egp', $in) && !$deskOnly && (float) $in['booked_total_egp'] >= 0) {
         $newTotalEgp = round((float) $in['booked_total_egp'], 2);
-    } elseif ($safariActive) {
+    } elseif ($safariActive && $paxOrTripModified) {
         $safCalc    = sc_erp_compute_safari_breakdown_financials($pdo, $safariSpec, $adults, $children, $infants, $fx);
         $baseFinSaf = ($isCanyonPre && $uniTrip) ? sc_erp_compute_trip_financials($uniTrip, $adults, $children, $infants, $fx) : null;
         $newTotalEgp = round((float) ($baseFinSaf['gross_total_egp'] ?? 0.0) + (float) ($safCalc['suggested_sell_egp'] ?? 0.0) + $attrRes['extra_sell_egp'], 2);
@@ -1348,18 +1526,24 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         $newCostEgp = round((float) $in['supplier_cost_egp'], 2);
     }
 
-    $newProfitEgp = ($bookState === 'CANCELLED') ? 0.0 : round($newTotalEgp - $newCostEgp, 2);
+    $newProfitEgp = ($bookState === 'CANCELLED')
+        ? 0.0
+        : ((abs($newTotalEgp - $prevTotalEgp) < 0.01 && abs($newCostEgp - $prevCostEgp) < 0.01 && isset($row['estimated_profit_egp']))
+            ? round((float) $row['estimated_profit_egp'], 2)
+            : round($newTotalEgp - $newCostEgp, 2));
 
-    if ($attrRes['summary_en'] !== '' && !array_key_exists('trip_name', $in) && !$safariActive) {
-        $tripName = sc_erp_normalize_english_trip_title($prodCode, $tripName);
+    $oldRestCollector = (string) ($row['rest_collector_method'] ?? '');
+    if (array_key_exists('rest_collector_method', $in)) {
+        $rcIn          = strtoupper(trim((string) $in['rest_collector_method']));
+        $restCollector = ($rcIn === strtoupper(trim($oldRestCollector))) ? $oldRestCollector : $rcIn;
+    } else {
+        $restCollector = $oldRestCollector;
     }
-
-    $restCollector = array_key_exists('rest_collector_method', $in)
-        ? strtoupper(trim((string) $in['rest_collector_method']))
-        : (string) ($row['rest_collector_method'] ?? '');
     $restBySupCode = (string) ($row['rest_collected_by_supplier_code'] ?? '');
     $restCutSupEgp = (float) ($row['rest_cut_from_supplier_egp'] ?? 0.0);
-    if (in_array($restCollector, ['EXTERNAL_SUPPLIER', 'SUPPLIER_DIRECT', 'SUPPLIER'], true)) {
+    if ($restCollector === $oldRestCollector && abs($restEquivEgp - (float) $row['rest_egp_equiv']) < 0.01 && $apSupCode === $oldSupCode) {
+        // Keep exact rest cut & supplier collector state unchanged
+    } elseif (in_array(strtoupper($restCollector), ['EXTERNAL_SUPPLIER', 'SUPPLIER_DIRECT', 'SUPPLIER'], true)) {
         $restCollector = 'EXTERNAL_SUPPLIER';
         $restBySupCode = $apSupCode !== '' && $apSupCode !== 'SEA_COLLEGE' ? $apSupCode : $restBySupCode;
         $restCutSupEgp = $restBySupCode !== '' ? $restEquivEgp : 0.0;
@@ -1370,136 +1554,188 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         $restCutSupEgp = $restEquivEgp;
     }
 
-    $payStatus = $restEquivEgp > 0.5 ? 'OPEN_REST' : 'PAID';
-    $notes     = array_key_exists('notes', $in)
-        ? trim((string) $in['notes'])
-        : (function_exists('sc_erp_extract_clean_human_reservation_note') ? sc_erp_extract_clean_human_reservation_note($row) : trim((string) ($row['reservation_notes'] ?? '')));
-    $reason    = trim((string) ($in['change_reason'] ?? $in['reason_notes'] ?? $in['reason'] ?? ''));
+    $payStatus = (abs($restEquivEgp - (float) $row['rest_egp_equiv']) < 0.01 && trim((string) ($row['payment_status'] ?? '')) !== '')
+        ? (string) $row['payment_status']
+        : ($restEquivEgp > 0.5 ? 'OPEN_REST' : 'PAID');
 
-    $inferredSec   = sc_erp_infer_sheet_activity_and_section($prodCode, $tripName, $hotelName, $branchCode, $sellerType, $adults, $children);
-    $sectionBanner = (string) ($inferredSec['section_banner'] ?: $row['section_banner']);
+    $cleanExistingNote = function_exists('sc_erp_extract_clean_human_reservation_note')
+        ? sc_erp_extract_clean_human_reservation_note($row)
+        : trim((string) ($row['reservation_notes'] ?? ''));
+    if (array_key_exists('notes', $in)) {
+        $notesIn = trim((string) $in['notes']);
+        $notes   = ($notesIn === $cleanExistingNote) ? (string) ($row['reservation_notes'] ?? '') : $notesIn;
+    } else {
+        $notes = (string) ($row['reservation_notes'] ?? '');
+    }
+    $reason = trim((string) ($in['change_reason'] ?? $in['reason_notes'] ?? $in['reason'] ?? ''));
+
+    if ($tripChanged || $channelChanged || $hotelName !== (string) $row['hotel_name']) {
+        $inferredSec   = sc_erp_infer_sheet_activity_and_section($prodCode, $tripName, $hotelName, $branchCode, $sellerType, $adults, $children);
+        $sectionBanner = (string) ($inferredSec['section_banner'] ?: $row['section_banner']);
+    } else {
+        $sectionBanner = (string) $row['section_banner'];
+    }
 
     $prevCommEgp = (float) ($row['seller_commission_egp'] ?? 0.0);
-    $newCommEgp  = 0.0;
-    $commType    = 'NONE';
-    $commStatus  = 'NONE';
+    $newCommEgp  = $prevCommEgp;
+    $commType    = (string) ($row['commission_type'] ?? 'NONE');
+    $commStatus  = (string) ($row['commission_status'] ?? 'NONE');
 
     $beforeSnap = [
-        'voucher_no'            => $oldVo,
-        'trip_date'             => (string) $row['trip_date'],
-        'booking_channel_mode'  => (string) ($row['booking_channel_mode'] ?? ''),
-        'hotel_name'            => (string) $row['hotel_name'],
-        'room_no'               => (string) $row['room_no'],
-        'pickup_time'           => (string) $row['pickup_time'],
-        'guest_name'            => (string) $row['divers_names'],
-        'guest_phone'           => (string) ($row['guest_phone'] ?? ''),
-        'nationality'           => (string) $row['nationality'],
-        'trip_name'             => (string) $row['trip_name'],
-        'unified_trip_code'     => (string) ($row['unified_trip_code'] ?? ''),
-        'adults'                => (int) $row['adults'],
-        'children'              => (int) $row['children'],
-        'infants'               => (int) $row['infants'],
-        'snork_pax'             => (int) $row['snork_pax'],
-        'intro1_pax'            => (int) $row['intro1_pax'],
-        'intro2_pax'            => (int) $row['intro2_pax'],
-        'dives_pax'             => (int) $row['dives_pax'],
-        'ap_supplier_code'      => (string) ($row['ap_supplier_code'] ?? ''),
-        'executor'              => (string) ($row['executor'] ?? ''),
-        'sales_rep'             => (string) ($row['sales_rep'] ?? ''),
-        'seller_username'       => (string) ($row['seller_username'] ?? ''),
-        'ar_client_code'        => (string) ($row['ar_client_code'] ?? ''),
-        'rest_egp'              => round((float) $row['rest_egp'], 2),
-        'rest_usd'              => round((float) $row['rest_usd'], 2),
-        'rest_eur'              => round((float) $row['rest_eur'], 2),
-        'rest_gbp'              => round((float) $row['rest_gbp'], 2),
-        'rest_egp_equiv'        => round((float) $row['rest_egp_equiv'], 2),
-        'rest_collector_method' => (string) ($row['rest_collector_method'] ?? ''),
-        'booking_state'         => (string) ($row['booking_state'] ?? ''),
-        'booked_total_egp'      => round($prevTotalEgp, 2),
-        'supplier_cost_egp'     => round($prevCostEgp, 2),
-        'trip_attributes_json'  => (string) ($row['trip_attributes_json'] ?? ''),
-        'reservation_notes'     => (string) ($row['reservation_notes'] ?? ''),
+        'voucher_no'             => $oldVo,
+        'trip_date'              => (string) $row['trip_date'],
+        'booking_channel_mode'   => $oldChannelMode,
+        'hotel_name'             => (string) $row['hotel_name'],
+        'room_no'                => (string) $row['room_no'],
+        'pickup_time'            => (string) $row['pickup_time'],
+        'guest_name'             => (string) $row['divers_names'],
+        'guest_phone'            => (string) ($row['guest_phone'] ?? ''),
+        'nationality'            => (string) $row['nationality'],
+        'trip_name'              => (string) $row['trip_name'],
+        'unified_trip_code'      => (string) ($row['unified_trip_code'] ?? ''),
+        'adults'                 => (int) $row['adults'],
+        'children'               => (int) $row['children'],
+        'infants'                => (int) $row['infants'],
+        'snork_pax'              => (int) $row['snork_pax'],
+        'intro1_pax'             => (int) $row['intro1_pax'],
+        'intro2_pax'             => (int) $row['intro2_pax'],
+        'dives_pax'              => (int) $row['dives_pax'],
+        'ap_supplier_code'       => (string) ($row['ap_supplier_code'] ?? ''),
+        'executor'               => (string) ($row['executor'] ?? ''),
+        'vessel_code'            => (string) ($row['vessel_code'] ?? ''),
+        'sales_rep'              => (string) ($row['sales_rep'] ?? ''),
+        'seller_username'        => (string) ($row['seller_username'] ?? ''),
+        'ar_client_code'         => (string) ($row['ar_client_code'] ?? ''),
+        'rest_egp'               => round((float) $row['rest_egp'], 2),
+        'rest_usd'               => round((float) $row['rest_usd'], 2),
+        'rest_eur'               => round((float) $row['rest_eur'], 2),
+        'rest_gbp'               => round((float) $row['rest_gbp'], 2),
+        'rest_egp_equiv'         => round((float) $row['rest_egp_equiv'], 2),
+        'rest_collector_method'  => (string) ($row['rest_collector_method'] ?? ''),
+        'deposit_egp_equiv'      => round((float) ($row['deposit_egp_equiv'] ?? 0.0), 2),
+        'deposit_payment_method' => (string) ($row['deposit_payment_method'] ?? ''),
+        'deposit_evidence_ref'   => (string) ($row['deposit_evidence_ref'] ?? ''),
+        'booking_state'          => strtoupper((string) ($row['booking_state'] ?: 'EXECUTED')),
+        'booked_total_egp'       => round($prevTotalEgp, 2),
+        'supplier_cost_egp'      => round($prevCostEgp, 2),
+        'safari_breakdown_json'  => (string) ($row['safari_breakdown_json'] ?? ''),
+        'trip_attributes_json'   => (string) ($row['trip_attributes_json'] ?? ''),
+        'reservation_notes'      => (string) ($row['reservation_notes'] ?? ''),
     ];
+
+    $afterSnap = [
+        'voucher_no'             => $newVo,
+        'trip_date'              => $tripDate,
+        'booking_channel_mode'   => $channelMode,
+        'hotel_name'             => $hotelName,
+        'room_no'                => $roomNo,
+        'pickup_time'            => $pickupTime,
+        'guest_name'             => $guestName,
+        'guest_phone'            => $guestPhone,
+        'nationality'            => $natCode,
+        'trip_name'              => $tripName,
+        'unified_trip_code'      => $tripChanged ? ($uniTrip ? (string) $uniTrip['trip_code'] : $prodCode) : (string) ($row['unified_trip_code'] ?? ''),
+        'adults'                 => $adults,
+        'children'               => $children,
+        'infants'                => $infants,
+        'snork_pax'              => $snorkPax,
+        'intro1_pax'             => $intro1Pax,
+        'intro2_pax'             => $intro2Pax,
+        'dives_pax'              => $divesPax,
+        'ap_supplier_code'       => $apSupCode,
+        'executor'               => $executor,
+        'vessel_code'            => $vesselCode,
+        'sales_rep'              => $salesRepLabel,
+        'seller_username'        => $sellerUsername,
+        'ar_client_code'         => $arClientCode,
+        'rest_egp'               => $restEgp,
+        'rest_usd'               => $restUsd,
+        'rest_eur'               => $restEur,
+        'rest_gbp'               => $restGbp,
+        'rest_egp_equiv'         => $restEquivEgp,
+        'rest_collector_method'  => $restCollector,
+        'deposit_egp_equiv'      => $depositEgp,
+        'deposit_payment_method' => $depMethod,
+        'deposit_evidence_ref'   => $depEvidRef,
+        'booking_state'          => $bookState,
+        'booked_total_egp'       => round($newTotalEgp, 2),
+        'supplier_cost_egp'      => round($newCostEgp, 2),
+        'safari_breakdown_json'  => $safariJson,
+        'trip_attributes_json'   => $attrJsonFinal,
+        'reservation_notes'      => $notes,
+    ];
+
+    $diffs          = [];
+    $diffShortParts = [];
+    foreach ($afterSnap as $field => $newVal) {
+        $oldVal = $beforeSnap[$field] ?? null;
+        if ((string) $oldVal !== (string) $newVal) {
+            $diffs[$field] = ['before' => $oldVal, 'after' => $newVal];
+            if (!in_array($field, ['trip_attributes_json', 'safari_breakdown_json', 'supplier_cost_egp', 'booked_total_egp'], true)) {
+                $diffShortParts[] = "{$field}: [" . ($oldVal === '' ? '—' : $oldVal) . ' -> ' . ($newVal === '' ? '—' : $newVal) . ']';
+            }
+        }
+    }
+
+    if (empty($diffs)) {
+        $unchangedRow = sc_erp_format_sheet_row($row, gmdate('Y-m-d'));
+        $unchangedRow = sc_erp_scrub_financials_for_role($unchangedRow, $canSeeCost, $deskOnly);
+        return [
+            'reservation_id' => $resId,
+            'voucher_no'     => $oldVo,
+            'audit_log_id'   => 0,
+            'no_changes'     => true,
+            'changes_count'  => 0,
+            'changed_fields' => [],
+            'diffs'          => [],
+            'reservation'    => $unchangedRow,
+        ];
+    }
+
+    $needsCommRecalc = $paxOrTripModified
+        || $channelChanged
+        || ($sellerUsername !== (string) ($row['seller_username'] ?? ''))
+        || ($oldVo !== $newVo)
+        || ($bookState !== strtoupper((string) ($row['booking_state'] ?: 'EXECUTED')))
+        || (abs($newTotalEgp - $prevTotalEgp) > 0.01)
+        || (abs($newCostEgp - $prevCostEgp) > 0.01);
 
     $pdo->beginTransaction();
     try {
-        if ($channelMode === 'INTERNAL_SELLER' && $sellerUsername !== '' && $bookState !== 'CANCELLED') {
-            $saleMode = ($uniTrip && strtoupper((string) ($uniTrip['sale_mode'] ?? 'INSHEET')) === 'OUT_SIDE') ? 'OUT_SIDE' : 'INSHEET';
-            $commRes = sc_erp_record_seller_commission($pdo, [
-                'voucher_no'        => $newVo,
-                'tx_date'           => $tripDate,
-                'seller_username'   => $sellerUsername,
-                'branch_code'       => $branchCode,
-                'sale_mode'         => $saleMode,
-                'source_channel'    => (string) ($row['source_file'] ?: 'LIVE_MOBILE_APP'),
-                'guest_name'        => $guestName !== '' ? $guestName : 'Guest',
-                'product_name'      => $tripName,
-                'pax'               => $adults + $children,
-                'gross_amount_egp'  => $newTotalEgp,
-                'supplier_cost_egp' => $newCostEgp,
-                'status'            => $bookState === 'EXECUTED' ? 'EARNED' : 'PENDING_EXECUTION',
-                'notes'             => 'Updated via Full Reservation Editor by ' . $actor,
-            ]);
-            $newCommEgp = (float) ($commRes['commission_egp'] ?? 0.0);
-            $commType   = (string) ($commRes['commission_type'] ?? 'INSHEET_10');
-            $commStatus = (string) ($commRes['commission_status'] ?? 'PENDING_EXECUTION');
-            if ($oldVo !== $newVo) {
-                $pdo->prepare('DELETE FROM seller_commissions_ledger WHERE voucher_no = ? AND voucher_no != ?')
+        if ($needsCommRecalc) {
+            $newCommEgp = 0.0;
+            $commType   = 'NONE';
+            $commStatus = 'NONE';
+            if ($channelMode === 'INTERNAL_SELLER' && $sellerUsername !== '' && $bookState !== 'CANCELLED') {
+                $saleMode = ($uniTrip && strtoupper((string) ($uniTrip['sale_mode'] ?? 'INSHEET')) === 'OUT_SIDE') ? 'OUT_SIDE' : 'INSHEET';
+                $commRes = sc_erp_record_seller_commission($pdo, [
+                    'voucher_no'        => $newVo,
+                    'tx_date'           => $tripDate,
+                    'seller_username'   => $sellerUsername,
+                    'branch_code'       => $branchCode,
+                    'sale_mode'         => $saleMode,
+                    'source_channel'    => (string) ($row['source_file'] ?: 'LIVE_MOBILE_APP'),
+                    'guest_name'        => $guestName !== '' ? $guestName : 'Guest',
+                    'product_name'      => $tripName,
+                    'pax'               => $adults + $children,
+                    'gross_amount_egp'  => $newTotalEgp,
+                    'supplier_cost_egp' => $newCostEgp,
+                    'status'            => $bookState === 'EXECUTED' ? 'EARNED' : 'PENDING_EXECUTION',
+                    'notes'             => 'Updated via Full Reservation Editor by ' . $actor,
+                ]);
+                $newCommEgp = (float) ($commRes['commission_egp'] ?? 0.0);
+                $commType   = (string) ($commRes['commission_type'] ?? 'INSHEET_10');
+                $commStatus = (string) ($commRes['commission_status'] ?? 'PENDING_EXECUTION');
+                if ($oldVo !== $newVo) {
+                    $pdo->prepare('DELETE FROM seller_commissions_ledger WHERE voucher_no = ? AND voucher_no != ?')
+                        ->execute([$oldVo, $newVo]);
+                }
+            } else {
+                $pdo->prepare("UPDATE seller_commissions_ledger SET commission_egp = 0, status = 'VOIDED_CHANNEL_CHANGE' WHERE voucher_no IN (?, ?)")
                     ->execute([$oldVo, $newVo]);
             }
-        } else {
-            $pdo->prepare("UPDATE seller_commissions_ledger SET commission_egp = 0, status = 'VOIDED_CHANNEL_CHANGE' WHERE voucher_no IN (?, ?)")
-                ->execute([$oldVo, $newVo]);
         }
 
-        $afterSnap = [
-            'voucher_no'            => $newVo,
-            'trip_date'             => $tripDate,
-            'booking_channel_mode'  => $channelMode,
-            'hotel_name'            => $hotelName,
-            'room_no'               => $roomNo,
-            'pickup_time'           => $pickupTime,
-            'guest_name'            => $guestName,
-            'guest_phone'           => $guestPhone,
-            'nationality'           => $natCode,
-            'trip_name'             => $tripName,
-            'unified_trip_code'     => $uniTrip ? (string) $uniTrip['trip_code'] : $prodCode,
-            'adults'                => $adults,
-            'children'              => $children,
-            'infants'               => $infants,
-            'snork_pax'             => $snorkPax,
-            'intro1_pax'            => $intro1Pax,
-            'intro2_pax'            => $intro2Pax,
-            'dives_pax'             => $divesPax,
-            'ap_supplier_code'      => $apSupCode,
-            'executor'              => $executor,
-            'sales_rep'             => $salesRepLabel,
-            'seller_username'       => $sellerUsername,
-            'ar_client_code'        => $arClientCode,
-            'rest_egp'              => $restEgp,
-            'rest_usd'              => $restUsd,
-            'rest_eur'              => $restEur,
-            'rest_gbp'              => $restGbp,
-            'rest_egp_equiv'        => $restEquivEgp,
-            'rest_collector_method' => $restCollector,
-            'booking_state'         => $bookState,
-            'booked_total_egp'      => round($newTotalEgp, 2),
-            'supplier_cost_egp'     => round($newCostEgp, 2),
-            'trip_attributes_json'  => $attrRes['json'],
-            'reservation_notes'     => $notes,
-        ];
-
-        $diffs          = [];
-        $diffShortParts = [];
-        foreach ($afterSnap as $field => $newVal) {
-            $oldVal = $beforeSnap[$field] ?? null;
-            if ((string) $oldVal !== (string) $newVal) {
-                $diffs[$field] = ['before' => $oldVal, 'after' => $newVal];
-                if (!in_array($field, ['trip_attributes_json', 'supplier_cost_egp', 'booked_total_egp'], true)) {
-                    $diffShortParts[] = "{$field}: [" . ($oldVal === '' ? '—' : $oldVal) . ' -> ' . ($newVal === '' ? '—' : $newVal) . ']';
-                }
-            }
-        }
         $changedCsv = implode(',', array_keys($diffs));
         $modSummary = sprintf(
             '%s @ %s: %s%s',
@@ -1556,6 +1792,8 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
                  rest_collected_by_supplier_code = ?,
                  rest_cut_from_supplier_egp = ?,
                  deposit_egp_equiv = ?,
+                 deposit_payment_method = ?,
+                 deposit_evidence_ref = ?,
                  booked_total_egp = ?,
                  estimated_revenue_egp = ?,
                  supplier_cost_egp = ?,
@@ -1609,7 +1847,7 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
             $apSupCode,
             $supPendingFlag,
             $executor,
-            $executor,
+            $vesselCode,
             $restEgp,
             $restUsd,
             $restEur,
@@ -1619,6 +1857,8 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
             $restBySupCode,
             $restCutSupEgp,
             $depositEgp,
+            $depMethod,
+            $depEvidRef,
             $newTotalEgp,
             $newTotalEgp,
             $newCostEgp,
@@ -1628,12 +1868,12 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
             $commType,
             $commStatus,
             $safariJson,
-            $attrRes['json'],
+            $attrJsonFinal,
             $notes,
             $sectionBanner,
             $bookState,
             $payStatus,
-            ($diffs || (int) ($row['has_modification'] ?? 0) === 1) ? 1 : 0,
+            1,
             $modSummary,
             $resId,
         ]);
@@ -1746,6 +1986,7 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         'reservation_id' => $resId,
         'voucher_no'     => $newVo,
         'audit_log_id'   => $auditLogId,
+        'no_changes'     => false,
         'changes_count'  => count($publicDiffs),
         'changed_fields' => array_keys($publicDiffs),
         'diffs'          => $publicDiffs,

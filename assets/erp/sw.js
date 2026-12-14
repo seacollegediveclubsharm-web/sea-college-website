@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sc-erp-shell-v7';
+const CACHE_NAME = 'sc-erp-shell-v8';
 const SHELL_URLS = ['/app', '/assets/erp/manifest.json', '/assets/erp/qrcode.js'];
 
 self.addEventListener('install', (e) => {

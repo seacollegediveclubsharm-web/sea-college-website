@@ -6916,6 +6916,48 @@ function sc_erp_extract_clean_human_reservation_note(array $r): string
 }
 
 /**
+ * Determine canonical booking channel mode (`INTERNAL_SELLER`, `B2B_CLIENT`, `DIRECT_CENTER`, `ONLINE_DIRECT`)
+ * without failing when historical rows store an empty `booking_channel_mode` string.
+ *
+ * @param array<string,mixed> $r
+ */
+function sc_erp_detect_booking_channel_mode(array $r): string
+{
+    $explicit = strtoupper(trim((string) ($r['booking_channel_mode'] ?? '')));
+    if (in_array($explicit, ['INTERNAL_SELLER', 'B2B_CLIENT', 'DIRECT_CENTER', 'ONLINE_DIRECT'], true)) {
+        return $explicit;
+    }
+    $sUser = trim((string) ($r['seller_username'] ?? ''));
+    $sType = strtoupper(trim((string) ($r['seller_type'] ?? '')));
+    $chan  = strtoupper(trim((string) ($r['channel'] ?? '')));
+    $voNo  = strtoupper(trim((string) ($r['voucher_no'] ?? '')));
+    if (
+        strtolower($sUser) === 'website.online'
+        || in_array($sType, ['ONLINE_SELLER', 'ONLINE_DIRECT'], true)
+        || $chan === 'WEBSITE_ONLINE'
+        || str_starts_with($voNo, 'WEB-')
+    ) {
+        return 'ONLINE_DIRECT';
+    }
+    if (trim((string) ($r['ar_client_code'] ?? '')) !== '' || $sType === 'B2B_AGENCY') {
+        return 'B2B_CLIENT';
+    }
+    $sRep = strtoupper(trim((string) ($r['sales_rep'] ?? '')));
+    if (
+        ($sUser !== '' && !in_array(strtoupper($sUser), ['CENTER', 'WALKIN', 'HOUSE'], true))
+        || (
+            $sRep !== ''
+            && !in_array($sRep, ['CENTER', 'WALKIN', 'WALK-IN', 'DIRECT', 'SEA COLLEGE', 'JETTY', 'HOUSE'], true)
+            && !in_array($sType, ['CENTER_DIRECT', 'HOUSE_OPS'], true)
+            && !in_array($chan, ['WALKIN_CENTER', 'HOUSE_OPS'], true)
+        )
+    ) {
+        return 'INTERNAL_SELLER';
+    }
+    return 'DIRECT_CENTER';
+}
+
+/**
  * Enrich a `reservations_fact` row with authentic 17-column Sea College Reservation Sheet fields.
  *
  * @param array<string,mixed> $r
@@ -7104,7 +7146,7 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
     if (!empty($r['trip_name']) && preg_match('/[\x{0600}-\x{06FF}]/u', (string) $r['trip_name']) && function_exists('sc_erp_normalize_english_trip_title')) {
         $r['trip_name'] = sc_erp_normalize_english_trip_title((string) ($r['unified_trip_code'] ?? ''), (string) $r['trip_name']);
     }
-    $r['booking_channel_mode'] = (string) ($r['booking_channel_mode'] ?? (!empty($r['ar_client_code']) ? 'B2B_CLIENT' : (!empty($r['seller_username']) ? 'INTERNAL_SELLER' : 'DIRECT_CENTER')));
+    $r['booking_channel_mode'] = sc_erp_detect_booking_channel_mode($r);
     $r['trip_attributes_json'] = (string) ($r['trip_attributes_json'] ?? '');
     $r['trip_attributes_summary'] = '';
     if ($r['trip_attributes_json'] !== '') {

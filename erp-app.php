@@ -1431,8 +1431,8 @@ $csrf = csrf_token();
           <select id="adjFullB2bClient"></select>
         </div>
         <div>
-          <label>👤 Guest Name *</label>
-          <input type="text" id="adjFullGuest" required>
+          <label>👤 Guest Name</label>
+          <input type="text" id="adjFullGuest" placeholder="Guest Name (or Room guest)">
         </div>
         <div>
           <label>🌍 Nationality (Nat)</label>
@@ -8736,6 +8736,87 @@ async function opsConfirmReservation(id) {
 }
 
 let CURRENT_ADJ_VOUCHER = null;
+let ADJ_MODAL_LOAD_SEQ = 0;
+let ADJ_MODAL_USER_DIRTY = false;
+let ADJ_MODAL_DIRTY_BOUND = false;
+
+function bindAdjModalDirtyTracker() {
+  if (ADJ_MODAL_DIRTY_BOUND) return;
+  const modal = document.getElementById('adjustVoucherModal');
+  if (!modal) return;
+  ADJ_MODAL_DIRTY_BOUND = true;
+  const markDirty = (ev) => {
+    if (ev && ev.target && ev.target.closest && ev.target.closest('#adjFullForm')) {
+      ADJ_MODAL_USER_DIRTY = true;
+    }
+  };
+  modal.addEventListener('input', markDirty);
+  modal.addEventListener('change', markDirty);
+}
+
+function syncUpdatedReservationInState(updatedRow) {
+  if (!updatedRow || !updatedRow.id) return;
+  const targetId = Number(updatedRow.id);
+  const pools = [
+    STATE.resSheetData && STATE.resSheetData.rows,
+    STATE.ws && STATE.ws.vouchers,
+    STATE.sellerBi && STATE.sellerBi.live_confirmation_pipeline,
+    STATE.sellerWallet && STATE.sellerWallet.my_trips,
+  ];
+  pools.forEach((arr) => {
+    if (!Array.isArray(arr)) return;
+    for (let i = 0; i < arr.length; i++) {
+      if (arr[i] && Number(arr[i].id) === targetId) {
+        arr[i] = { ...arr[i], ...updatedRow };
+      }
+    }
+  });
+}
+
+function detectJsBookingChannelMode(v) {
+  if (!v || typeof v !== 'object') return 'DIRECT_CENTER';
+  const explicit = String(v.booking_channel_mode || '').toUpperCase().trim();
+  if (['INTERNAL_SELLER', 'B2B_CLIENT', 'DIRECT_CENTER', 'ONLINE_DIRECT'].includes(explicit)) {
+    return explicit;
+  }
+  const sUser = String(v.seller_username || '').trim();
+  const sType = String(v.seller_type || '').toUpperCase().trim();
+  const chan = String(v.channel || '').toUpperCase().trim();
+  const voNo = String(v.voucher_no || '').toUpperCase().trim();
+  if (sUser.toLowerCase() === 'website.online' || ['ONLINE_SELLER', 'ONLINE_DIRECT'].includes(sType) || chan === 'WEBSITE_ONLINE' || voNo.startsWith('WEB-')) {
+    return 'ONLINE_DIRECT';
+  }
+  if (String(v.b2b_client_code || v.ar_client_code || '').trim() !== '' || sType === 'B2B_AGENCY') {
+    return 'B2B_CLIENT';
+  }
+  const sRep = String(v.sales_rep || '').toUpperCase().trim();
+  if (
+    (sUser !== '' && !['CENTER', 'WALKIN', 'HOUSE'].includes(sUser.toUpperCase()))
+    || (sRep !== '' && !['CENTER', 'WALKIN', 'WALK-IN', 'DIRECT', 'SEA COLLEGE', 'JETTY', 'HOUSE'].includes(sRep) && !['CENTER_DIRECT', 'HOUSE_OPS'].includes(sType) && !['WALKIN_CENTER', 'HOUSE_OPS'].includes(chan))
+  ) {
+    return 'INTERNAL_SELLER';
+  }
+  return 'DIRECT_CENTER';
+}
+
+function inferCatalogTripFamilyForDisplay(v, allTrips) {
+  if (!v || !Array.isArray(allTrips) || !allTrips.length) return null;
+  const code = String(v.unified_trip_code || v.product_code || '').trim();
+  if (code) {
+    const byCode = findNvTripObjByCode(code);
+    if (byCode) return byCode;
+  }
+  const name = formatEnglishTripName(v.trip_name || v.trip_name_en || '').toLowerCase();
+  if (!name) return null;
+  const exact = allTrips.find((t) => formatEnglishTripName(t).toLowerCase() === name);
+  if (exact) return exact;
+  if (/\b(canyon|dahab|blue\s*hole)\b/.test(name)) return findNvTripObjByCode('exc-dahab-canyon-bluehole');
+  if (/\b(safari|moto|quad|buggy|camel|star\s*gaz)\b/.test(name)) return findNvTripObjByCode('exc-safari-quad-single');
+  if (/\b(white\s*island)\b/.test(name)) return findNvTripObjByCode('exc-white-island-yacht');
+  if (/\b(tiran)\b/.test(name)) return findNvTripObjByCode('exc-tiran-island-boat');
+  return null;
+}
+
 function switchAdjustModalTab(tabName) {
   const mode = tabName === 'settle' ? 'settle' : 'full';
   STATE.adjModalTab = mode;
@@ -8750,6 +8831,7 @@ function switchAdjustModalTab(tabName) {
 }
 
 function onAdjFullChannelChange() {
+  ADJ_MODAL_USER_DIRTY = true;
   const ch = (document.getElementById('adjFullChannel') && document.getElementById('adjFullChannel').value) || 'INTERNAL_SELLER';
   const sWrap = document.getElementById('adjFullSellerWrap');
   const bWrap = document.getElementById('adjFullB2bWrap');
@@ -8758,6 +8840,7 @@ function onAdjFullChannelChange() {
 }
 
 function onAdjFullHotelChange(sel) {
+  ADJ_MODAL_USER_DIRTY = true;
   if (!sel || !sel.selectedOptions || !sel.selectedOptions[0]) return;
   const pk = sel.selectedOptions[0].dataset.pick || '';
   const pkInp = document.getElementById('adjFullPick');
@@ -8765,10 +8848,16 @@ function onAdjFullHotelChange(sel) {
 }
 
 function onAdjFullSupplierChange() {
+  ADJ_MODAL_USER_DIRTY = true;
   const tripSel = document.getElementById('adjFullTrip');
   const supSel = document.getElementById('adjFullSupplier');
   const exSel = document.getElementById('adjFullExecutor');
-  const tripObj = findNvTripObjByCode(tripSel ? tripSel.value : '');
+  const ws = STATE.ws || {};
+  const allTrips = (ws.unified_trips_catalog && ws.unified_trips_catalog.length) ? ws.unified_trips_catalog : (ws.catalog || []);
+  const tripCode = tripSel ? tripSel.value : '';
+  const tripObj = tripCode === '__KEEP_CURRENT_TRIP__'
+    ? inferCatalogTripFamilyForDisplay(CURRENT_ADJ_VOUCHER || {}, allTrips)
+    : findNvTripObjByCode(tripCode);
   const supCode = supSel ? supSel.value : 'SEA_COLLEGE';
   const curExec = exSel ? exSel.value : '';
   if (exSel) {
@@ -8783,6 +8872,7 @@ function onAdjFullSupplierChange() {
 }
 
 function onAdjFullSubvariantChange() {
+  ADJ_MODAL_USER_DIRTY = true;
   const svSel = document.getElementById('adjFullSubvariant');
   if (!svSel || !svSel.value) return;
   const subObj = findNvTripObjByCode(svSel.value);
@@ -8808,6 +8898,7 @@ function onAdjFullSubvariantChange() {
 }
 
 function applyAdjFullQuadPreset(sq, dq, isCanyon = false) {
+  ADJ_MODAL_USER_DIRTY = true;
   const sKey = isCanyon ? 'CAN_SINGLE_QUAD' : 'single_quad';
   const dKey = isCanyon ? 'CAN_DOUBLE_QUAD' : 'double_quad';
   document.querySelectorAll('.adj-full-attr-inp').forEach((inp) => {
@@ -8817,12 +8908,19 @@ function applyAdjFullQuadPreset(sq, dq, isCanyon = false) {
 }
 
 function onAdjFullTripChange(presetVoucher = null) {
+  if (!presetVoucher) ADJ_MODAL_USER_DIRTY = true;
   const tripSel = document.getElementById('adjFullTrip');
   const tripCode = tripSel ? tripSel.value : '';
-  const tripObj = findNvTripObjByCode(tripCode);
+  const isKeepMode = (tripCode === '__KEEP_CURRENT_TRIP__');
+  const ws = STATE.ws || {};
+  const allTrips = (ws.unified_trips_catalog && ws.unified_trips_catalog.length) ? ws.unified_trips_catalog : (ws.catalog || []);
+  const curVo = presetVoucher || CURRENT_ADJ_VOUCHER || {};
+  const tripObj = isKeepMode
+    ? inferCatalogTripFamilyForDisplay(curVo, allTrips)
+    : findNvTripObjByCode(tripCode);
   const subWrap = document.getElementById('adjFullSubvariantWrap');
   const svSel = document.getElementById('adjFullSubvariant');
-  const subVars = (tripObj && Array.isArray(tripObj.sub_variants) && tripObj.sub_variants.length) ? tripObj.sub_variants : [];
+  const subVars = (!isKeepMode && tripObj && Array.isArray(tripObj.sub_variants) && tripObj.sub_variants.length) ? tripObj.sub_variants : [];
   if (subWrap && svSel) {
     if (subVars.length) {
       subWrap.style.display = 'block';
@@ -8839,52 +8937,76 @@ function onAdjFullTripChange(presetVoucher = null) {
     }
   }
 
-  const activeObj = (svSel && svSel.value && subWrap && subWrap.style.display !== 'none')
+  const activeObj = (!isKeepMode && svSel && svSel.value && subWrap && subWrap.style.display !== 'none')
     ? (findNvTripObjByCode(svSel.value) || tripObj)
     : tripObj;
-  const isSafTrip = isNvTripSafariFamily(activeObj || tripCode);
-  const showMar = shouldShowNvMarineBreakdown(activeObj || tripCode, isSafTrip);
+  const refProbe = activeObj || (isKeepMode ? (curVo.trip_name || '') : tripCode);
+  const isSafTrip = isNvTripSafariFamily(refProbe);
+  const existingMarineTotal = Number(curVo.snork_pax || 0) + Number(curVo.intro1_pax || 0) + Number(curVo.intro2_pax || 0) + Number(curVo.dives_pax || 0);
+  const showMar = isKeepMode
+    ? (existingMarineTotal > 0 || shouldShowNvMarineBreakdown(refProbe, isSafTrip))
+    : shouldShowNvMarineBreakdown(refProbe, isSafTrip);
   const marWrap = document.getElementById('adjFullMarineWrap');
   if (marWrap) {
     marWrap.style.display = showMar ? 'grid' : 'none';
   }
-  if (!showMar) {
+  if (!showMar && (!presetVoucher || !isKeepMode)) {
     ['adjFullSnk', 'adjFullInt1', 'adjFullInt2', 'adjFullDiv'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.value = '0';
     });
   }
 
-  const presetSup = presetVoucher
-    ? String(presetVoucher.supplier_code || presetVoucher.ap_supplier_code || ((tripObj && tripObj.supplier_code) || 'SEA_COLLEGE'))
-    : ((tripObj && tripObj.supplier_code) || 'SEA_COLLEGE');
-  const presetExec = presetVoucher
-    ? String(presetVoucher.executor_display || presetVoucher.executor || presetVoucher.vessel_code || '')
-    : '';
   const supSel = document.getElementById('adjFullSupplier');
+  const rawSupPreset = presetVoucher ? String(presetVoucher.ap_supplier_code ?? presetVoucher.supplier_code ?? '').trim() : '';
+  const targetSup = presetVoucher ? rawSupPreset : String((tripObj && tripObj.supplier_code) || 'SEA_COLLEGE');
   if (supSel) {
-    supSel.innerHTML = buildNvSupplierOptionsHtml(tripObj, presetSup, false);
-    if (Array.from(supSel.options).some((o) => o.value === presetSup)) {
-      supSel.value = presetSup;
+    supSel.innerHTML = buildNvSupplierOptionsHtml(tripObj, targetSup || 'SEA_COLLEGE', false);
+    if (presetVoucher && rawSupPreset === '') {
+      const blankOpt = document.createElement('option');
+      blankOpt.value = '';
+      blankOpt.textContent = '🏠 Sea College / Unspecified (Current)';
+      supSel.insertBefore(blankOpt, supSel.firstChild);
+      supSel.value = '';
+    } else {
+      const supOpts = Array.from(supSel.options || []);
+      const matchedSup = supOpts.find((o) => o.value === targetSup)
+        || supOpts.find((o) => o.value.toUpperCase() === targetSup.toUpperCase());
+      if (matchedSup) {
+        supSel.value = matchedSup.value;
+      } else if (targetSup) {
+        const curSupOpt = document.createElement('option');
+        curSupOpt.value = targetSup;
+        curSupOpt.textContent = `🏭 ${targetSup} (Current)`;
+        supSel.insertBefore(curSupOpt, supSel.firstChild);
+        supSel.value = targetSup;
+      }
     }
   }
+
   const exSel = document.getElementById('adjFullExecutor');
+  const rawExecPreset = presetVoucher ? String(presetVoucher.executor ?? '').trim() : '';
   if (exSel) {
-    exSel.innerHTML = buildNvExecutorOptionsHtml(tripObj, supSel ? supSel.value : presetSup, presetExec, false);
+    exSel.innerHTML = buildNvExecutorOptionsHtml(tripObj, supSel ? supSel.value : targetSup, rawExecPreset, false);
     const execOpts = Array.from(exSel.options || []);
-    const matchedExec = presetExec
-      ? execOpts.find((o) => String(o.value || '').trim().toUpperCase() === presetExec.trim().toUpperCase())
-      : null;
-    if (matchedExec) {
-      exSel.value = matchedExec.value;
-    } else if (presetExec && presetVoucher && presetExec !== '—') {
-      const extraOpt = document.createElement('option');
-      extraOpt.value = presetExec;
-      extraOpt.textContent = presetExec;
-      exSel.appendChild(extraOpt);
-      exSel.value = presetExec;
+    if (presetVoucher) {
+      if (rawExecPreset === '') {
+        exSel.value = '';
+      } else {
+        const exactExec = execOpts.find((o) => o.value === rawExecPreset)
+          || execOpts.find((o) => o.value.toUpperCase() === rawExecPreset.toUpperCase());
+        if (exactExec) {
+          exSel.value = exactExec.value;
+        } else {
+          const extraOpt = document.createElement('option');
+          extraOpt.value = rawExecPreset;
+          extraOpt.textContent = `${rawExecPreset} (Current)`;
+          exSel.insertBefore(extraOpt, exSel.firstChild);
+          exSel.value = rawExecPreset;
+        }
+      }
     } else {
-      exSel.value = pickBestDefaultExecutorForTrip(tripObj, supSel ? supSel.value : presetSup) || '';
+      exSel.value = pickBestDefaultExecutorForTrip(tripObj, supSel ? supSel.value : targetSup) || '';
     }
   }
 
@@ -8912,7 +9034,7 @@ function onAdjFullTripChange(presetVoucher = null) {
       } catch (_e) {}
     }
     const schemaAttrs = (tripObj && Array.isArray(tripObj.trip_attributes)) ? tripObj.trip_attributes : [];
-    const safSubs = isSafTrip ? (((STATE.ws || {}).excursion_subitems) || []) : [];
+    const safSubs = isSafTrip ? ((ws.excursion_subitems) || []) : [];
     const items = [];
     const seenKeys = new Set();
     schemaAttrs.forEach((a) => {
@@ -8956,13 +9078,11 @@ function onAdjFullTripChange(presetVoucher = null) {
   }
 }
 
-function openAdjustVoucherModalById(id) {
-  const sheetList = (STATE.resSheetData && STATE.resSheetData.rows) || [];
-  const wsList = (STATE.ws && STATE.ws.vouchers) || [];
-  const pipeList = (STATE.sellerBi && STATE.sellerBi.live_confirmation_pipeline) || [];
-  const v = [...sheetList, ...wsList, ...pipeList].find((x) => Number(x.id) === Number(id));
+function populateAdjustVoucherModalFromRow(v) {
   if (!v) return;
-  CURRENT_ADJ_VOUCHER = v;
+  bindAdjModalDirtyTracker();
+  CURRENT_ADJ_VOUCHER = JSON.parse(JSON.stringify(v));
+  ADJ_MODAL_USER_DIRTY = false;
   const ws = STATE.ws || {};
   const hideAdjFin = isResOrOpsDeskOnly();
   const finWrap = document.getElementById('adjFinWrap');
@@ -8972,6 +9092,7 @@ function openAdjustVoucherModalById(id) {
   document.getElementById('adjTitle').textContent = hideAdjFin
     ? `✏️ Edit Full Reservation: ${v.voucher_no} — ${formatEnglishTripName(v.trip_name || v.trip_name_en)}`
     : `✏️ Edit Full Reservation & Settlement: ${v.voucher_no} — ${formatEnglishTripName(v.trip_name || v.trip_name_en)}`;
+
   const adl = Number(v.adults ?? v.total_pax ?? 1);
   const ch = Number(v.children ?? 0);
   const inf = Number(v.infants ?? 0);
@@ -8980,24 +9101,27 @@ function openAdjustVoucherModalById(id) {
   document.getElementById('adjInf').value = String(inf);
 
   const fxEur = 57;
-  const curTotEgp = Number(v.actual_total_egp || v.gross_amount_egp || (Number(v.paid_egp_equiv || 0) + Number(v.rest_egp_equiv || 0)));
+  const curTotEgp = Number(v.booked_total_egp || v.actual_total_egp || v.gross_amount_egp || (Number(v.paid_egp_equiv || 0) + Number(v.rest_egp_equiv || 0)));
   const effUnits = Math.max(0.5, adl + ch * 0.5);
-  const estAdultEur = hideAdjFin ? 0 : Math.max(5, Math.round(((curTotEgp / fxEur) / effUnits) * 2) / 2);
+  const savedAdlEur = Number(v.adult_unit_eur || 0);
+  const savedChdEur = Number(v.child_unit_eur || 0);
+  const estAdultEur = hideAdjFin ? 0 : (savedAdlEur > 0 ? savedAdlEur : Math.max(5, Math.round(((curTotEgp / fxEur) / effUnits) * 2) / 2));
+  const estChildEur = hideAdjFin ? 0 : (savedChdEur > 0 ? savedChdEur : Math.round(estAdultEur * 0.5 * 2) / 2);
   document.getElementById('adjAdultEur').value = String(estAdultEur);
-  document.getElementById('adjChildEur').value = String(hideAdjFin ? 0 : Math.round(estAdultEur * 0.5 * 2) / 2);
-  document.getElementById('adjPaidEgp').value = String(hideAdjFin ? 0 : Math.round(Number(v.paid_egp_equiv || 0)));
-  document.getElementById('adjCollectRestChk').checked = !hideAdjFin;
-  document.getElementById('adjBoardedChk').checked = true;
+  document.getElementById('adjChildEur').value = String(estChildEur);
+  document.getElementById('adjPaidEgp').value = String(hideAdjFin ? 0 : Math.round(Number(v.deposit_egp_equiv ?? v.paid_egp_equiv ?? 0)));
+  const curRestEq = Number(v.rest_egp_equiv || 0);
+  document.getElementById('adjCollectRestChk').checked = !hideAdjFin && curRestEq <= 0.5;
+  document.getElementById('adjBoardedChk').checked = ['BOARDED', 'EXECUTED', 'COMPLETED'].includes(String(v.boarding_status || '').toUpperCase());
   document.getElementById('adjReason').value = '';
   recalcAdjustPreview();
 
-  // Populate Full Reservation Details Editor
   const fullIdEl = document.getElementById('adjFullId');
   if (fullIdEl) {
     fullIdEl.value = String(v.id);
     document.getElementById('adjFullOfflineVouNo').value = String(v.voucher_no || v.offline_voucher_no || '');
     document.getElementById('adjFullDate').value = String(v.trip_date || '').slice(0, 10);
-    document.getElementById('adjFullGuest').value = String(v.guest_name || v.divers_names || '');
+    document.getElementById('adjFullGuest').value = String(v.divers_names ?? v.guest_name ?? '');
     document.getElementById('adjFullRoom').value = String(v.room_no || '');
     document.getElementById('adjFullPick').value = String(v.pickup_time || '');
     document.getElementById('adjFullAdl').value = String(adl);
@@ -9011,11 +9135,20 @@ function openAdjustVoucherModalById(id) {
     document.getElementById('adjFullReason').value = '';
 
     const chSel = document.getElementById('adjFullChannel');
-    const b2bCode = String(v.b2b_client_code || v.ar_client_code || '').trim();
+    const b2bCode = String(v.ar_client_code ?? v.b2b_client_code ?? '').trim();
     const slUser = String(v.seller_username || '').trim();
-    const detectedCh = String(v.booking_channel_mode || (b2bCode || String(v.seller_type || '') === 'B2B_AGENCY' ? 'B2B_CLIENT' : (slUser && !['CENTER', 'WALKIN', ''].includes(slUser.toUpperCase()) ? 'INTERNAL_SELLER' : 'DIRECT_CENTER'))).toUpperCase();
+    const sRepRaw = String(v.sales_rep || '').trim();
+    const cAgencyRaw = String(v.client_agency || sRepRaw || '').trim();
+    const detectedCh = detectJsBookingChannelMode(v);
     if (chSel) {
-      chSel.value = ['INTERNAL_SELLER', 'B2B_CLIENT', 'DIRECT_CENTER'].includes(detectedCh) ? detectedCh : 'INTERNAL_SELLER';
+      let chHtml = `<option value="INTERNAL_SELLER">1. Internal Verified Sellers</option>`
+        + `<option value="B2B_CLIENT">2. B2B Business Clients</option>`
+        + `<option value="DIRECT_CENTER">3. Direct Center / Walk-In</option>`;
+      if (detectedCh === 'ONLINE_DIRECT') {
+        chHtml += `<option value="ONLINE_DIRECT">🌐 Online / Website Direct</option>`;
+      }
+      chSel.innerHTML = chHtml;
+      chSel.value = detectedCh;
     }
 
     const sellersDir = ws.sellers_directory || [];
@@ -9023,27 +9156,49 @@ function openAdjustVoucherModalById(id) {
     if (selEl) {
       let sOpts = sellersDir.map((sl) => `<option value="${esc(sl.username)}">🏷️ ${esc(sl.rep_scope || sl.display_name_en)} (@${esc(sl.username)})</option>`).join('');
       if (slUser && !sellersDir.some((sl) => sl.username === slUser) && !['CENTER', 'WALKIN'].includes(slUser.toUpperCase())) {
-        sOpts += `<option value="${esc(slUser)}">${esc(v.seller_label || v.sales_display || slUser)} (Historical)</option>`;
+        sOpts = `<option value="${esc(slUser)}">${esc(v.seller_label || v.sales_display || sRepRaw || slUser)} (Current)</option>` + sOpts;
+      } else if (!slUser && detectedCh === 'INTERNAL_SELLER' && sRepRaw) {
+        sOpts = `<option value="__KEEP_REP__:${esc(sRepRaw)}">🏷️ ${esc(sRepRaw)} (Current Historical Seller)</option>` + sOpts;
       }
       selEl.innerHTML = sOpts || '<option value="CENTER">CENTER</option>';
-      if (slUser && Array.from(selEl.options).some((o) => o.value === slUser)) selEl.value = slUser;
+      if (slUser && Array.from(selEl.options).some((o) => o.value === slUser)) {
+        selEl.value = slUser;
+      } else if (!slUser && detectedCh === 'INTERNAL_SELLER' && sRepRaw) {
+        selEl.value = `__KEEP_REP__:${sRepRaw}`;
+      }
     }
 
     const b2bList = ws.b2b_clients_directory || [];
     const b2bEl = document.getElementById('adjFullB2bClient');
     if (b2bEl) {
-      b2bEl.innerHTML = `<option value="">— Select B2B Client —</option>` + b2bList.map((bc) => `<option value="${esc(bc.client_code)}">🏢 ${esc(bc.name_en)} [${esc(bc.client_code)}]</option>`).join('');
-      b2bEl.value = b2bCode;
+      let bOpts = `<option value="">— Select B2B Client —</option>`
+        + b2bList.map((bc) => `<option value="${esc(bc.client_code)}">🏢 ${esc(bc.name_en)} [${esc(bc.client_code)}]</option>`).join('');
+      if (b2bCode && !b2bList.some((bc) => String(bc.client_code) === b2bCode)) {
+        bOpts += `<option value="${esc(b2bCode)}">🏢 ${esc(cAgencyRaw || b2bCode)} [${esc(b2bCode)}] (Current)</option>`;
+      } else if (!b2bCode && detectedCh === 'B2B_CLIENT') {
+        const keepB2bKey = `__KEEP_B2B__:${cAgencyRaw || 'B2B'}`;
+        bOpts = `<option value="${esc(keepB2bKey)}">🏢 ${esc(cAgencyRaw || 'Current B2B Client')} (Current)</option>` + bOpts;
+      }
+      b2bEl.innerHTML = bOpts;
+      if (b2bCode) {
+        b2bEl.value = b2bCode;
+      } else if (detectedCh === 'B2B_CLIENT') {
+        b2bEl.value = `__KEEP_B2B__:${cAgencyRaw || 'B2B'}`;
+      } else {
+        b2bEl.value = '';
+      }
     }
     onAdjFullChannelChange();
+    ADJ_MODAL_USER_DIRTY = false;
 
     const natEl = document.getElementById('adjFullNat');
     const nats = ws.ranked_nationalities || [];
-    const vNat = String(v.nationality || 'ITALY');
+    const vNat = String(v.nationality ?? '').trim();
     if (natEl) {
-      let nHtml = nats.map((n) => `<option value="${esc(n.code)}" data-alpha="${esc(n.label_en || n.code)}">${esc(n.label_en || n.code)} (${esc(n.short || n.code)})</option>`).join('');
-      if (vNat && !nats.some((n) => String(n.code).toUpperCase() === vNat.toUpperCase())) {
-        nHtml += `<option value="${esc(vNat)}">${esc(vNat)}</option>`;
+      let nHtml = `<option value="">— Unspecified —</option>`
+        + nats.map((n) => `<option value="${esc(n.code)}" data-alpha="${esc(n.label_en || n.code)}">${esc(n.label_en || n.code)} (${esc(n.short || n.code)})</option>`).join('');
+      if (vNat && !nats.some((n) => String(n.code) === vNat)) {
+        nHtml = `<option value="${esc(vNat)}">${esc(vNat)} (Current)</option>` + nHtml;
       }
       natEl.innerHTML = nHtml;
       natEl.value = vNat;
@@ -9051,14 +9206,15 @@ function openAdjustVoucherModalById(id) {
 
     const hotEl = document.getElementById('adjFullHotel');
     const hotels = ws.hotels || [];
-    const vHot = String(v.hotel_name || '');
+    const vHot = String(v.hotel_name ?? '').trim();
     if (hotEl) {
-      let hHtml = hotels.map((h) => `<option value="${esc(h.name_en)}" data-alpha="${esc(h.name_en)}" data-pick="${esc(h.pickup_window || '08:00')}">${esc(h.name_en)} (${esc(h.pickup_window || '08:00')})</option>`).join('');
-      if (vHot && !hotels.some((h) => String(h.name_en).toLowerCase() === vHot.toLowerCase())) {
-        hHtml += `<option value="${esc(vHot)}">${esc(vHot)}</option>`;
+      let hHtml = `<option value="">— No Hotel / Direct —</option>`
+        + hotels.map((h) => `<option value="${esc(h.name_en)}" data-alpha="${esc(h.name_en)}" data-pick="${esc(h.pickup_window || '08:00')}">${esc(h.name_en)} (${esc(h.pickup_window || '08:00')})</option>`).join('');
+      if (vHot && !hotels.some((h) => String(h.name_en) === vHot)) {
+        hHtml = `<option value="${esc(vHot)}">${esc(vHot)} (Current)</option>` + hHtml;
       }
       hotEl.innerHTML = hHtml;
-      if (vHot) hotEl.value = vHot;
+      hotEl.value = vHot;
     }
 
     const tripEl = document.getElementById('adjFullTrip');
@@ -9066,20 +9222,27 @@ function openAdjustVoucherModalById(id) {
     if (tripEl) {
       const sortedMain = allTrips.filter((t) => t && (t.is_unified_main || !t.main_family_code)).slice().sort((a, b) => formatEnglishTripName(a).localeCompare(formatEnglishTripName(b)));
       const tripsPool = sortedMain.length ? sortedMain : allTrips.slice().sort((a, b) => formatEnglishTripName(a).localeCompare(formatEnglishTripName(b)));
-      const vProdCode = String(v.product_code || v.unified_trip_code || '').trim();
-      const matchedTrip = allTrips.find((t) => String(t.code) === vProdCode)
-        || tripsPool.find((t) => Array.isArray(t.sub_variants) && t.sub_variants.some((sv) => String(sv.code) === vProdCode))
-        || tripsPool.find((t) => formatEnglishTripName(t).toLowerCase() === formatEnglishTripName(v.trip_name || '').toLowerCase())
-        || null;
-      const targetMainCode = matchedTrip
-        ? (matchedTrip.is_unified_main ? matchedTrip.code : ((tripsPool.find((m) => m.main_family_code === matchedTrip.main_family_code) || matchedTrip).code))
-        : (vProdCode || (tripsPool[0] && tripsPool[0].code) || '');
+      const vProdCode = String(v.unified_trip_code ?? v.product_code ?? '').trim();
+      const rawTripTitle = String(v.trip_name || v.trip_name_en || '').trim();
       let tHtml = tripsPool.map((c) => `<option value="${esc(c.code)}" data-alpha="${esc(formatEnglishTripName(c))}">${esc(formatEnglishTripName(c))}</option>`).join('');
-      if (targetMainCode && !tripsPool.some((t) => String(t.code) === String(targetMainCode))) {
-        tHtml += `<option value="${esc(targetMainCode)}">${esc(formatEnglishTripName(v.trip_name || targetMainCode))}</option>`;
+      let selectedTripVal = '';
+      if (vProdCode !== '') {
+        const matchedTrip = allTrips.find((t) => String(t.code) === vProdCode)
+          || tripsPool.find((t) => Array.isArray(t.sub_variants) && t.sub_variants.some((sv) => String(sv.code) === vProdCode))
+          || null;
+        selectedTripVal = matchedTrip
+          ? (matchedTrip.is_unified_main ? String(matchedTrip.code) : String((tripsPool.find((m) => m.main_family_code === matchedTrip.main_family_code) || matchedTrip).code))
+          : vProdCode;
+        if (!tripsPool.some((t) => String(t.code) === selectedTripVal)) {
+          tHtml = `<option value="${esc(selectedTripVal)}" data-alpha="${esc(rawTripTitle || selectedTripVal)}">${esc(rawTripTitle || selectedTripVal)} (Current)</option>` + tHtml;
+        }
+      } else {
+        const keepLbl = rawTripTitle || 'Current Saved Trip';
+        tHtml = `<option value="__KEEP_CURRENT_TRIP__" data-alpha="${esc(keepLbl)}">📌 ${esc(keepLbl)} (Current Saved Trip)</option>` + tHtml;
+        selectedTripVal = '__KEEP_CURRENT_TRIP__';
       }
       tripEl.innerHTML = tHtml;
-      if (targetMainCode) tripEl.value = targetMainCode;
+      tripEl.value = selectedTripVal;
       onAdjFullTripChange(v);
     }
 
@@ -9090,41 +9253,93 @@ function openAdjustVoucherModalById(id) {
       { code: 'B2B_AGENCY_INVOICE', label_en: 'B2B Agency Invoice' }
     ];
     const rcEl = document.getElementById('adjFullRestCollector');
+    const rawRc = String(v.rest_collector_method ?? '').trim();
     if (rcEl) {
-      rcEl.innerHTML = colPlaces.map((cp) => `<option value="${esc(cp.code)}">${esc(cp.label_en || cp.code)}</option>`).join('');
-      rcEl.value = String(v.rest_collector_method || 'SAFE_JETTY');
+      let rcHtml = `<option value="">— Unspecified —</option>`
+        + colPlaces.map((cp) => `<option value="${esc(cp.code)}">${esc(cp.label_en || cp.code)}</option>`).join('');
+      if (rawRc !== '' && !colPlaces.some((cp) => String(cp.code) === rawRc)) {
+        rcHtml = `<option value="${esc(rawRc)}">${esc(rawRc)} (Current)</option>` + rcHtml;
+      }
+      rcEl.innerHTML = rcHtml;
+      rcEl.value = rawRc;
     }
+
     const rEur = Number(v.rest_eur || 0);
     const rUsd = Number(v.rest_usd || 0);
     const rGbp = Number(v.rest_gbp || 0);
     const rEgp = Number(v.rest_egp || 0);
-    let initRestVal = Number(v.rest_amount || 0);
-    let initRestCurr = String(v.rest_currency || '').toUpperCase();
-    if (!initRestCurr) {
-      if (rEur > 0.01) { initRestVal = rEur; initRestCurr = 'EUR'; }
-      else if (rUsd > 0.01) { initRestVal = rUsd; initRestCurr = 'USD'; }
-      else if (rGbp > 0.01) { initRestVal = rGbp; initRestCurr = 'GBP'; }
-      else if (rEgp > 0.01) { initRestVal = rEgp; initRestCurr = 'EGP'; }
-      else { initRestVal = Number(v.rest_egp_equiv || 0); initRestCurr = 'EGP'; }
-    }
-    document.getElementById('adjFullRest').value = String(initRestVal);
-    document.getElementById('adjFullRestCurr').value = initRestCurr;
+    let initRestVal = 0;
+    let initRestCurr = 'EUR';
+    if (rEur > 0.01) { initRestVal = rEur; initRestCurr = 'EUR'; }
+    else if (rUsd > 0.01) { initRestVal = rUsd; initRestCurr = 'USD'; }
+    else if (rGbp > 0.01) { initRestVal = rGbp; initRestCurr = 'GBP'; }
+    else if (rEgp > 0.01) { initRestVal = rEgp; initRestCurr = 'EGP'; }
+    else if (v.rest_currency) { initRestVal = Number(v.rest_amount || 0); initRestCurr = String(v.rest_currency).toUpperCase(); }
+    else if (Number(v.rest_egp_equiv || 0) > 0.01) { initRestVal = Number(v.rest_egp_equiv); initRestCurr = 'EGP'; }
+    const restInpEl = document.getElementById('adjFullRest');
+    const restCurrEl = document.getElementById('adjFullRestCurr');
+    restInpEl.value = String(initRestVal);
+    restCurrEl.value = initRestCurr;
+    restInpEl.dataset.initVal = restInpEl.value;
+    restCurrEl.dataset.initCurr = restCurrEl.value;
 
     const fullFinWrap = document.getElementById('adjFullFinWrap');
     if (fullFinWrap) fullFinWrap.style.display = hideAdjFin ? 'none' : 'grid';
     if (!hideAdjFin) {
-      document.getElementById('adjFullDepAmt').value = String(Number(v.deposit_amount || v.paid_egp_equiv || 0));
-      document.getElementById('adjFullDepCurr').value = String(v.deposit_currency || 'EGP').toUpperCase();
+      const depAmtVal = (v.deposit_egp_equiv !== undefined && v.deposit_egp_equiv !== null)
+        ? Number(v.deposit_egp_equiv || 0)
+        : Number(v.deposit_amount || 0);
+      const depAmtEl = document.getElementById('adjFullDepAmt');
+      const depCurrEl = document.getElementById('adjFullDepCurr');
       const dmEl = document.getElementById('adjFullDepMethod');
+      const depRefEl = document.getElementById('adjFullDepRef');
+      depAmtEl.value = String(depAmtVal);
+      depCurrEl.value = String(v.deposit_currency || 'EGP').toUpperCase();
+      depAmtEl.dataset.initVal = depAmtEl.value;
+      depCurrEl.dataset.initVal = depCurrEl.value;
+      const rawDm = String(v.deposit_payment_method ?? '').trim();
       if (dmEl) {
-        dmEl.innerHTML = colPlaces.map((cp) => `<option value="${esc(cp.code)}">${esc(cp.label_en || cp.code)}</option>`).join('');
-        dmEl.value = String(v.deposit_payment_method || 'HELD_BY_SELLER');
+        let dmHtml = `<option value="">— Unspecified —</option>`
+          + colPlaces.map((cp) => `<option value="${esc(cp.code)}">${esc(cp.label_en || cp.code)}</option>`).join('');
+        if (rawDm !== '' && !colPlaces.some((cp) => String(cp.code) === rawDm)) {
+          dmHtml = `<option value="${esc(rawDm)}">${esc(rawDm)} (Current)</option>` + dmHtml;
+        }
+        dmEl.innerHTML = dmHtml;
+        dmEl.value = rawDm;
+        dmEl.dataset.initVal = dmEl.value;
       }
-      document.getElementById('adjFullDepRef').value = String(v.deposit_evidence_ref || '');
+      depRefEl.value = String(v.deposit_evidence_ref || '');
+      depRefEl.dataset.initVal = depRefEl.value;
     }
   }
-  switchAdjustModalTab('full');
-  document.getElementById('adjustVoucherModal').style.display = 'flex';
+}
+
+async function openAdjustVoucherModalById(id) {
+  const reqSeq = ++ADJ_MODAL_LOAD_SEQ;
+  const sheetList = (STATE.resSheetData && STATE.resSheetData.rows) || [];
+  const wsList = (STATE.ws && STATE.ws.vouchers) || [];
+  const pipeList = (STATE.sellerBi && STATE.sellerBi.live_confirmation_pipeline) || [];
+  const walletList = (STATE.sellerWallet && STATE.sellerWallet.my_trips) || [];
+  const localV = [...sheetList, ...wsList, ...pipeList, ...walletList].find((x) => x && Number(x.id) === Number(id));
+  const modal = document.getElementById('adjustVoucherModal');
+  if (localV) {
+    populateAdjustVoucherModalFromRow(localV);
+    switchAdjustModalTab('full');
+    if (modal) modal.style.display = 'flex';
+  }
+  try {
+    const liveRes = await apiGet({ action: 'get_reservation_detail', id: Number(id) });
+    if (reqSeq !== ADJ_MODAL_LOAD_SEQ || !liveRes || !liveRes.ok || !liveRes.reservation) return;
+    syncUpdatedReservationInState(liveRes.reservation);
+    const modalIsVisible = Boolean(modal && modal.style.display !== 'none');
+    if (!localV || (modalIsVisible && !ADJ_MODAL_USER_DIRTY)) {
+      populateAdjustVoucherModalFromRow(liveRes.reservation);
+      if (!localV) {
+        switchAdjustModalTab('full');
+        if (modal) modal.style.display = 'flex';
+      }
+    }
+  } catch (_e) {}
 }
 
 async function submitFullReservationEditForm(e) {
@@ -9133,11 +9348,21 @@ async function submitFullReservationEditForm(e) {
   const channel = document.getElementById('adjFullChannel').value || 'INTERNAL_SELLER';
   const svSel = document.getElementById('adjFullSubvariant');
   const tripSel = document.getElementById('adjFullTrip');
-  const prodCode = (svSel && svSel.value && document.getElementById('adjFullSubvariantWrap').style.display !== 'none')
-    ? svSel.value
-    : (tripSel ? tripSel.value : '');
-  const activeObj = findNvTripObjByCode(prodCode) || findNvTripObjByCode(tripSel ? tripSel.value : '');
-  const showMar = shouldShowNvMarineBreakdown(activeObj || prodCode, isNvTripSafariFamily(activeObj || prodCode));
+  const keepCurrentTrip = Boolean(tripSel && tripSel.value === '__KEEP_CURRENT_TRIP__');
+  const prodCode = keepCurrentTrip
+    ? '__KEEP_CURRENT_TRIP__'
+    : ((svSel && svSel.value && document.getElementById('adjFullSubvariantWrap').style.display !== 'none')
+      ? svSel.value
+      : (tripSel ? tripSel.value : ''));
+  const curVo = CURRENT_ADJ_VOUCHER || {};
+  const activeObj = keepCurrentTrip
+    ? inferCatalogTripFamilyForDisplay(curVo, ((STATE.ws || {}).unified_trips_catalog || (STATE.ws || {}).catalog || []))
+    : (findNvTripObjByCode(prodCode) || findNvTripObjByCode(tripSel ? tripSel.value : ''));
+  const refProbe = activeObj || (keepCurrentTrip ? (curVo.trip_name || '') : prodCode);
+  const existingMarineTot = Number(curVo.snork_pax || 0) + Number(curVo.intro1_pax || 0) + Number(curVo.intro2_pax || 0) + Number(curVo.dives_pax || 0);
+  const showMar = keepCurrentTrip
+    ? (existingMarineTot > 0 || shouldShowNvMarineBreakdown(refProbe, isNvTripSafariFamily(refProbe)))
+    : shouldShowNvMarineBreakdown(refProbe, isNvTripSafariFamily(refProbe));
 
   const attrs = {};
   const safSpec = {};
@@ -9167,6 +9392,22 @@ async function submitFullReservationEditForm(e) {
     return;
   }
 
+  const restInpEl = document.getElementById('adjFullRest');
+  const restCurrEl = document.getElementById('adjFullRestCurr');
+  const keepCurrentRest = (restInpEl.value === (restInpEl.dataset.initVal ?? '') && restCurrEl.value === (restCurrEl.dataset.initCurr ?? ''));
+
+  const hideAdjFin = isResOrOpsDeskOnly();
+  const depAmtEl = document.getElementById('adjFullDepAmt');
+  const depCurrEl = document.getElementById('adjFullDepCurr');
+  const depMethodEl = document.getElementById('adjFullDepMethod');
+  const depRefEl = document.getElementById('adjFullDepRef');
+  const keepCurrentDeposit = !hideAdjFin && Boolean(
+    depAmtEl && depAmtEl.value === (depAmtEl.dataset.initVal ?? '')
+    && depCurrEl && depCurrEl.value === (depCurrEl.dataset.initVal ?? '')
+    && (!depMethodEl || depMethodEl.value === (depMethodEl.dataset.initVal ?? ''))
+    && depRefEl && depRefEl.value === (depRefEl.dataset.initVal ?? '')
+  );
+
   const supSel = document.getElementById('adjFullSupplier');
   const exSel = document.getElementById('adjFullExecutor');
   const payload = {
@@ -9184,36 +9425,47 @@ async function submitFullReservationEditForm(e) {
     room_no: document.getElementById('adjFullRoom').value.trim(),
     pickup_time: document.getElementById('adjFullPick').value.trim(),
     product_code: prodCode,
+    keep_current_trip: keepCurrentTrip ? 1 : 0,
     supplier_code: supSel && supSel.value !== '__LINK_SUP__' && supSel.value !== '__PROPOSE_SUP__' ? supSel.value : '',
     executor: exSel && exSel.value !== '__ADD_EXEC__' ? exSel.value : '',
     adults: adlVal,
     children: chVal,
     infants: Number(document.getElementById('adjFullInf').value || 0),
-    snork_pax: showMar ? Number(document.getElementById('adjFullSnk').value || 0) : 0,
-    intro1_pax: showMar ? Number(document.getElementById('adjFullInt1').value || 0) : 0,
-    intro2_pax: showMar ? Number(document.getElementById('adjFullInt2').value || 0) : 0,
-    dives_pax: showMar ? Number(document.getElementById('adjFullDiv').value || 0) : 0,
+    snork_pax: (showMar || keepCurrentTrip) ? Number(document.getElementById('adjFullSnk').value || 0) : 0,
+    intro1_pax: (showMar || keepCurrentTrip) ? Number(document.getElementById('adjFullInt1').value || 0) : 0,
+    intro2_pax: (showMar || keepCurrentTrip) ? Number(document.getElementById('adjFullInt2').value || 0) : 0,
+    dives_pax: (showMar || keepCurrentTrip) ? Number(document.getElementById('adjFullDiv').value || 0) : 0,
     trip_attributes: attrs,
     safari_spec: safSpec,
-    rest_amount: Number(document.getElementById('adjFullRest').value || 0),
-    rest_currency: document.getElementById('adjFullRestCurr').value,
+    keep_current_rest: keepCurrentRest ? 1 : 0,
+    rest_amount: Number(restInpEl.value || 0),
+    rest_currency: restCurrEl.value,
     rest_collector_method: document.getElementById('adjFullRestCollector').value,
+    keep_current_deposit: keepCurrentDeposit ? 1 : 0,
     notes: document.getElementById('adjFullNotes').value.trim(),
     change_reason: document.getElementById('adjFullReason').value.trim()
   };
-  if (!isResOrOpsDeskOnly()) {
-    payload.deposit_amount = Number(document.getElementById('adjFullDepAmt').value || 0);
-    payload.deposit_currency = document.getElementById('adjFullDepCurr').value;
-    payload.deposit_payment_method = document.getElementById('adjFullDepMethod').value;
-    payload.deposit_evidence_ref = document.getElementById('adjFullDepRef').value.trim();
+  if (!hideAdjFin && !keepCurrentDeposit) {
+    payload.deposit_amount = Number(depAmtEl.value || 0);
+    payload.deposit_currency = depCurrEl.value;
+    payload.deposit_payment_method = depMethodEl ? depMethodEl.value : '';
+    payload.deposit_evidence_ref = depRefEl.value.trim();
   }
   const res = await apiPost(payload);
   if (!res || !res.ok) {
     alert((res && res.error) || 'Could not update reservation');
     return;
   }
+  if (res.reservation) {
+    syncUpdatedReservationInState(res.reservation);
+  }
+  ADJ_MODAL_USER_DIRTY = false;
   document.getElementById('adjustVoucherModal').style.display = 'none';
-  showToast(`✅ Updated ${res.voucher_no} (${Number(res.changes_count || 0)} field change(s) audited & Owners notified)!`);
+  if (res.no_changes || Number(res.changes_count || 0) === 0) {
+    showToast(`ℹ️ No changes made — booking #${res.voucher_no} kept unchanged.`);
+  } else {
+    showToast(`✅ Updated ${res.voucher_no} (${Number(res.changes_count || 0)} field change(s) audited & Owners notified)!`);
+  }
   await loadUserData();
 }
 
