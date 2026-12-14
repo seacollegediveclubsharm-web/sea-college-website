@@ -1253,7 +1253,7 @@ $csrf = csrf_token();
           </div>
         </div>
         <div style="display:flex;gap:6px;">
-          <input type="number" step="0.01" min="0" id="fbkDepAmt" value="40" oninput="recalcFastBookRestFromDeposit()">
+          <input type="number" step="0.01" min="0" id="fbkDepAmt" value="40" oninput="this.dataset.userPicked='1';recalcFastBookRestFromDeposit()">
           <select id="fbkDepCur" style="width:92px;" onchange="syncFastBookCurrency(this.value)">
             <option value="EUR">EUR</option>
             <option value="USD">USD</option>
@@ -1265,8 +1265,8 @@ $csrf = csrf_token();
       <div>
         <label style="font-weight:700;color:var(--text);">🚐 الباقي عند الباص • Rest at Pickup</label>
         <div style="display:flex;gap:6px;">
-          <input type="number" step="0.01" min="0" id="fbkRestAmt" value="0" oninput="recalcFastBookSummaryBox()">
-          <select id="fbkRestCur" style="width:92px;" onchange="recalcFastBookSummaryBox()">
+          <input type="number" step="0.01" min="0" id="fbkRestAmt" value="0" oninput="this.dataset.userPicked='1';recalcFastBookSummaryBox()">
+          <select id="fbkRestCur" style="width:92px;" onchange="this.dataset.userPicked='1';recalcFastBookSummaryBox()">
             <option value="EUR">EUR</option>
             <option value="USD">USD</option>
             <option value="GBP">GBP</option>
@@ -2540,6 +2540,21 @@ function extractCleanHumanNote(vOrText) {
     }
   }
   return '';
+}
+
+function formatNativeCurrencyChip(amt, curr) {
+  const num = Number(amt || 0);
+  if (!(num > 0.005)) return '';
+  const c = String(curr || 'EGP').trim().toUpperCase();
+  const isWhole = Math.abs(num - Math.round(num)) < 0.005;
+  const numStr = num.toLocaleString('en-US', {
+    minimumFractionDigits: isWhole ? 0 : 2,
+    maximumFractionDigits: isWhole ? 0 : 2,
+  });
+  if (c === 'EUR') return `${numStr}€`;
+  if (c === 'USD') return `${numStr}$`;
+  if (c === 'GBP') return `${numStr}£`;
+  return `${numStr} LE`;
 }
 
 function filterSelectAlphabetically(selectId, rawQuery, onMatchCallback = null) {
@@ -7243,10 +7258,34 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
       intro2_pax: Number(v.intro2_pax || 0),
       dives_pax: Number(v.dives_pax || 0),
       nat_short: v.nat_short || (v.nationality ? String(v.nationality).slice(0, 7).toUpperCase() : '—'),
-      rest_sheet_display: v.rest_sheet_display || (restEgp > 0.5 ? `${fmt(restEgp)} LE` : 'PAID'),
+      rest_sheet_display: v.rest_sheet_display || (() => {
+        const rc = String(v.rest_currency || '').trim().toUpperCase();
+        const ra = Number(v.rest_amount || 0);
+        if (['EGP', 'USD', 'EUR', 'GBP'].includes(rc) && ra > 0.01) return formatNativeCurrencyChip(ra, rc);
+        if (Number(v.rest_eur || 0) > 0.01) return formatNativeCurrencyChip(Number(v.rest_eur), 'EUR');
+        if (Number(v.rest_usd || 0) > 0.01) return formatNativeCurrencyChip(Number(v.rest_usd), 'USD');
+        if (Number(v.rest_gbp || 0) > 0.01) return formatNativeCurrencyChip(Number(v.rest_gbp), 'GBP');
+        if (Number(v.rest_egp || 0) > 0.01) return formatNativeCurrencyChip(Number(v.rest_egp), 'EGP');
+        return restEgp > 0.5 ? `${fmt(restEgp)} LE` : 'PAID';
+      })(),
       executor_display: v.executor_display || v.executor || v.vessel_code || 'SEA COLLEGE',
       sales_display: v.sales_display || v.sales_rep || 'CENTER',
-      notes_sheet_display: (v.notes_sheet_display && !isSystemAuditNoteString(v.notes_sheet_display)) ? v.notes_sheet_display : (paidEgp > 0.5 ? `${fmt(paidEgp)} LE${extractCleanHumanNote(v) ? ' · ' + extractCleanHumanNote(v) : ''}` : (extractCleanHumanNote(v) || '—')),
+      deposit_sheet_display: v.deposit_sheet_display || (() => {
+        const dc = String(v.deposit_currency || '').trim().toUpperCase();
+        const da = Number(v.deposit_amount || 0);
+        if (['EGP', 'USD', 'EUR', 'GBP'].includes(dc) && da > 0.01) return formatNativeCurrencyChip(da, dc);
+        return paidEgp > 0.5 ? formatNativeCurrencyChip(paidEgp, 'EGP') : '';
+      })(),
+      notes_sheet_display: (v.notes_sheet_display && !isSystemAuditNoteString(v.notes_sheet_display)) ? v.notes_sheet_display : (() => {
+        const dc = String(v.deposit_currency || '').trim().toUpperCase();
+        const da = Number(v.deposit_amount || 0);
+        const depChip = (['EGP', 'USD', 'EUR', 'GBP'].includes(dc) && da > 0.01)
+          ? formatNativeCurrencyChip(da, dc)
+          : (paidEgp > 0.5 ? formatNativeCurrencyChip(paidEgp, 'EGP') : '');
+        const cleanNote = extractCleanHumanNote(v);
+        if (depChip) return `${depChip}${cleanNote ? ' · ' + cleanNote : ''}`;
+        return cleanNote || '—';
+      })(),
       is_edited_booking: Boolean(v.is_edited_booking) || Number(v.has_modification || 0) === 1,
       sheet_section_key: v.sheet_section_key || 'CYRENE_ISLAND',
       sheet_section_icon: v.sheet_section_icon || '⚓',
@@ -9264,17 +9303,24 @@ function populateAdjustVoucherModalFromRow(v) {
       rcEl.value = rawRc;
     }
 
+    const rCurrRaw = String(v.rest_currency || '').trim().toUpperCase();
     const rEur = Number(v.rest_eur || 0);
     const rUsd = Number(v.rest_usd || 0);
     const rGbp = Number(v.rest_gbp || 0);
     const rEgp = Number(v.rest_egp || 0);
     let initRestVal = 0;
     let initRestCurr = 'EUR';
-    if (rEur > 0.01) { initRestVal = rEur; initRestCurr = 'EUR'; }
+    if (['EGP', 'USD', 'EUR', 'GBP'].includes(rCurrRaw)) {
+      initRestCurr = rCurrRaw;
+      if (v.rest_amount !== undefined && v.rest_amount !== null && String(v.rest_amount) !== '') {
+        initRestVal = Number(v.rest_amount || 0);
+      } else {
+        initRestVal = rCurrRaw === 'EUR' ? rEur : (rCurrRaw === 'USD' ? rUsd : (rCurrRaw === 'GBP' ? rGbp : rEgp));
+      }
+    } else if (rEur > 0.01) { initRestVal = rEur; initRestCurr = 'EUR'; }
     else if (rUsd > 0.01) { initRestVal = rUsd; initRestCurr = 'USD'; }
     else if (rGbp > 0.01) { initRestVal = rGbp; initRestCurr = 'GBP'; }
     else if (rEgp > 0.01) { initRestVal = rEgp; initRestCurr = 'EGP'; }
-    else if (v.rest_currency) { initRestVal = Number(v.rest_amount || 0); initRestCurr = String(v.rest_currency).toUpperCase(); }
     else if (Number(v.rest_egp_equiv || 0) > 0.01) { initRestVal = Number(v.rest_egp_equiv); initRestCurr = 'EGP'; }
     const restInpEl = document.getElementById('adjFullRest');
     const restCurrEl = document.getElementById('adjFullRestCurr');
@@ -9286,15 +9332,20 @@ function populateAdjustVoucherModalFromRow(v) {
     const fullFinWrap = document.getElementById('adjFullFinWrap');
     if (fullFinWrap) fullFinWrap.style.display = hideAdjFin ? 'none' : 'grid';
     if (!hideAdjFin) {
-      const depAmtVal = (v.deposit_egp_equiv !== undefined && v.deposit_egp_equiv !== null)
-        ? Number(v.deposit_egp_equiv || 0)
-        : Number(v.deposit_amount || 0);
+      const dCurrRaw = String(v.deposit_currency || '').trim().toUpperCase();
+      const hasNativeDepCurr = ['EGP', 'USD', 'EUR', 'GBP'].includes(dCurrRaw);
+      const depCurrVal = hasNativeDepCurr ? dCurrRaw : 'EGP';
+      const depAmtVal = (hasNativeDepCurr && v.deposit_amount !== undefined && v.deposit_amount !== null && String(v.deposit_amount) !== '')
+        ? Number(v.deposit_amount || 0)
+        : ((v.deposit_egp_equiv !== undefined && v.deposit_egp_equiv !== null)
+            ? Number(v.deposit_egp_equiv || 0)
+            : Number(v.deposit_amount || 0));
       const depAmtEl = document.getElementById('adjFullDepAmt');
       const depCurrEl = document.getElementById('adjFullDepCurr');
       const dmEl = document.getElementById('adjFullDepMethod');
       const depRefEl = document.getElementById('adjFullDepRef');
       depAmtEl.value = String(depAmtVal);
-      depCurrEl.value = String(v.deposit_currency || 'EGP').toUpperCase();
+      depCurrEl.value = depCurrVal;
       depAmtEl.dataset.initVal = depAmtEl.value;
       depCurrEl.dataset.initVal = depCurrEl.value;
       const rawDm = String(v.deposit_payment_method ?? '').trim();
@@ -11448,13 +11499,6 @@ function recalcNvExcursionSubitems() {
 
   const mode = (document.getElementById('nvAddonMode') && document.getElementById('nvAddonMode').value) || 'STANDALONE_SAFARI';
   const totalEur = parts.length ? (mode === 'ADD_TO_BASE_TRIP' ? (baseEur + subEur) : subEur) : baseEur;
-
-  const restEl = document.getElementById('nvRest');
-  const restCurrEl = document.getElementById('nvRestCurr');
-  const depEl = document.getElementById('nvDepAmt');
-  if (restEl && restCurrEl && restCurrEl.value === 'EUR' && Number((depEl && depEl.value) || 0) === 0 && totalEur > 0) {
-    restEl.value = String(Math.round(totalEur * 100) / 100);
-  }
 
   if (parts.length > 0) {
     const rcSel = document.getElementById('nvRestCollector');
@@ -14377,6 +14421,7 @@ function setFastBookQuickDeposit(mode) {
   const dCalc = getFastBookComputedDiscount();
   const depEl = document.getElementById('fbkDepAmt');
   if (!depEl) return;
+  depEl.dataset.userPicked = '1';
   if (mode === 'FULL') {
     depEl.value = String(dCalc.netTotal);
   } else {
@@ -14503,8 +14548,22 @@ function openFastBookModal(itemCode) {
   document.getElementById('fbkCh').value = String(Math.max(0, Number(STATE.pitchChildren || 0)));
   document.getElementById('fbkInf').value = String(Math.max(0, Number(STATE.pitchInfants || 0)));
   const cur = STATE.pitchCurr || 'EUR';
-  document.getElementById('fbkDepCur').value = cur;
-  document.getElementById('fbkRestCur').value = cur;
+  const fbkDepAmt = document.getElementById('fbkDepAmt');
+  const fbkDepCur = document.getElementById('fbkDepCur');
+  const fbkRestCur = document.getElementById('fbkRestCur');
+  const fbkRestAmt = document.getElementById('fbkRestAmt');
+  if (fbkDepAmt) fbkDepAmt.dataset.userPicked = '0';
+  if (fbkDepCur) {
+    fbkDepCur.value = cur;
+    fbkDepCur.dataset.userPicked = '0';
+  }
+  if (fbkRestCur) {
+    fbkRestCur.value = cur;
+    fbkRestCur.dataset.userPicked = '0';
+  }
+  if (fbkRestAmt) {
+    fbkRestAmt.dataset.userPicked = '0';
+  }
 
   const pol = getSellerDiscountPolicy();
   const dRow = document.getElementById('fbkDiscountRow');
@@ -14521,8 +14580,9 @@ function openFastBookModal(itemCode) {
 }
 
 function syncFastBookCurrency(newCur) {
-  document.getElementById('fbkRestCur').value = newCur;
-  recalcFastBookGuestTotal(true);
+  const depCurEl = document.getElementById('fbkDepCur');
+  if (depCurEl) depCurEl.dataset.userPicked = '1';
+  recalcFastBookSummaryBox();
 }
 
 function getFastBookComputedDiscount() {
@@ -14552,9 +14612,16 @@ function recalcFastBookGuestTotal(resetDepositFull = false) {
   if (!CURRENT_FBK_ITEM) return;
   const dCalc = getFastBookComputedDiscount();
   const tot = dCalc.netTotal;
+  const depEl = document.getElementById('fbkDepAmt');
+  const depCurEl = document.getElementById('fbkDepCur');
+  const restEl = document.getElementById('fbkRestAmt');
   if (resetDepositFull) {
-    document.getElementById('fbkDepAmt').value = String(tot);
-    document.getElementById('fbkRestAmt').value = '0';
+    if (depEl && depEl.dataset.userPicked !== '1' && (!depCurEl || depCurEl.dataset.userPicked !== '1')) {
+      depEl.value = String(tot);
+    }
+    if (restEl && restEl.dataset.userPicked !== '1') {
+      restEl.value = '0';
+    }
   } else {
     recalcFastBookRestFromDeposit();
     return;
@@ -14565,12 +14632,18 @@ function recalcFastBookGuestTotal(resetDepositFull = false) {
 function recalcFastBookRestFromDeposit() {
   if (!CURRENT_FBK_ITEM) return;
   const cur = document.getElementById('fbkDepCur').value || 'EUR';
+  const restCurEl = document.getElementById('fbkRestCur');
+  const restAmtEl = document.getElementById('fbkRestAmt');
   const dCalc = getFastBookComputedDiscount();
   const tot = dCalc.netTotal;
   const dep = Math.max(0, Number(document.getElementById('fbkDepAmt').value || 0));
-  const rest = Math.max(0, Math.round((tot - dep) * 100) / 100);
-  document.getElementById('fbkRestCur').value = cur;
-  document.getElementById('fbkRestAmt').value = String(rest);
+  if (restCurEl && restCurEl.dataset.userPicked !== '1') {
+    restCurEl.value = cur;
+  }
+  if (restAmtEl && restAmtEl.dataset.userPicked !== '1' && (!restCurEl || restCurEl.value === cur)) {
+    const rest = Math.max(0, Math.round((tot - dep) * 100) / 100);
+    restAmtEl.value = String(rest);
+  }
   recalcFastBookSummaryBox();
 }
 

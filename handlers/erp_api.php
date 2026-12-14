@@ -1172,7 +1172,9 @@ if ($action === 'seller_wallet') {
                 booked_adults, booked_children, booked_infants, booked_total_egp,
                 list_total_egp, discount_type, discount_value, discount_currency, discount_egp, discount_reason,
                 divers_names, guest_phone, guest_email, guest_account_username, online_hub_source,
-                deposit_egp_equiv, collected_rest_egp, rest_egp_equiv,
+                deposit_amount, deposit_currency, deposit_egp_equiv,
+                rest_amount, rest_currency, rest_egp, rest_usd, rest_eur, rest_gbp,
+                collected_rest_egp, rest_egp_equiv,
                 estimated_revenue_egp, actual_paid_total_egp, supplier_cost_egp,
                 seller_commission_egp, commission_type, commission_status,
                 boarding_status, payment_status, booking_state, workflow_stage,
@@ -4812,6 +4814,9 @@ if ($method === 'POST') {
         $infants  = max(0, min(20, (int) ($rawIn['infants'] ?? 0)));
         $pax      = $adults + $children + $infants;
 
+        if (function_exists('sc_erp_ensure_v320_schema')) {
+            sc_erp_ensure_v320_schema($pdo);
+        }
         $fx = sc_erp_fx_rates($pdo);
 
         // Multi-currency deposit & rest calculation
@@ -4820,7 +4825,9 @@ if ($method === 'POST') {
         if (!isset($fx[$depCurr])) {
             $depCurr = 'EGP';
         }
-        $depositEgp = round($depAmt * $fx[$depCurr], 2);
+        $depositEgp    = round($depAmt * $fx[$depCurr], 2);
+        $storedDepAmt  = round($depAmt, 2);
+        $storedDepCurr = array_key_exists('deposit_currency', $rawIn) ? $depCurr : ($depAmt > 0.0 ? $depCurr : '');
 
         $restEur  = max(0.0, (float) ($rawIn['rest_eur'] ?? 0.0));
         $restAmt  = max(0.0, (float) ($rawIn['rest_amount'] ?? 0.0));
@@ -4828,6 +4835,9 @@ if ($method === 'POST') {
         if (!isset($fx[$restCurr])) {
             $restCurr = 'EGP';
         }
+        $hasExplicitRestCurr = array_key_exists('rest_currency', $rawIn) && trim((string) $rawIn['rest_currency']) !== '';
+        $storedRestCurr      = $hasExplicitRestCurr ? $restCurr : ($restEur > 0.0 ? 'EUR' : ($restAmt > 0.0 ? $restCurr : ''));
+        $storedRestAmt       = $restAmt > 0.0 ? round($restAmt, 2) : ($restEur > 0.0 ? round($restEur, 2) : 0.0);
 
         $rEgp = 0.0;
         $rUsd = 0.0;
@@ -4981,7 +4991,9 @@ if ($method === 'POST') {
                 : (!empty($safariCalc['has_items']) && $isAddToBaseTrip
                     ? round($baseCatalogRevEur + (float) $safariCalc['suggested_sell_eur'], 2)
                     : $baseCatalogRevEur);
-            $restEq = $catalogRevEgp;
+            $restEq         = $catalogRevEgp;
+            $storedRestAmt  = $rEur;
+            $storedRestCurr = 'EUR';
         }
 
         // Hidden automatic accounting mode & Adult/Child/Safari supplier cost from live DB unless explicitly overridden
@@ -5099,22 +5111,28 @@ if ($method === 'POST') {
             if ($depositEgp > $grossEgp) {
                 $depositEgp = $grossEgp;
             }
-            if (abs(($depositEgp + $restEq) - $grossEgp) > 1.50) {
+            if ((!array_key_exists('rest_amount', $rawIn) && !array_key_exists('rest_eur', $rawIn)) || ($depositEgp + $restEq) > ($grossEgp + 1.50)) {
                 $restEq = round(max(0.0, $grossEgp - $depositEgp), 2);
                 $rEgp = 0.0;
                 $rUsd = 0.0;
                 $rEur = 0.0;
                 $rGbp = 0.0;
+                $storedRestAmt = 0.0;
                 if ($restEq > 0.0) {
-                    $targetRestCurr = array_key_exists('rest_currency', $rawIn) ? $restCurr : 'EUR';
+                    $targetRestCurr = $storedRestCurr !== '' ? $storedRestCurr : (array_key_exists('rest_currency', $rawIn) ? $restCurr : 'EUR');
+                    $storedRestCurr = $targetRestCurr;
                     if ($targetRestCurr === 'EGP') {
                         $rEgp = $restEq;
+                        $storedRestAmt = $restEq;
                     } elseif ($targetRestCurr === 'USD') {
                         $rUsd = round($restEq / $fx['USD'], 2);
+                        $storedRestAmt = $rUsd;
                     } elseif ($targetRestCurr === 'GBP') {
                         $rGbp = round($restEq / $fx['GBP'], 2);
+                        $storedRestAmt = $rGbp;
                     } else {
                         $rEur = round($restEq / $fx['EUR'], 2);
+                        $storedRestAmt = $rEur;
                     }
                 }
             }
@@ -5443,8 +5461,9 @@ if ($method === 'POST') {
               online_hub_source, online_seller_account, modification_summary,
               deposit_verification_status, deposit_payment_method, deposit_evidence_ref,
               rest_collector_method, rest_collected_by_supplier_code, rest_cut_from_supplier_egp, excursion_items_json, b2b_direct_collected_egp,
-              booking_channel_mode, trip_attributes_json, supplier_is_pending, reservation_notes)
-             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?, ?,?,?, ?,?,?,?,?,?, ?,?,?,?,?, ?,?,?, ?,?,?, ?,?,?,?,?, ?,?,?,?)'
+              booking_channel_mode, trip_attributes_json, supplier_is_pending, reservation_notes,
+              deposit_amount, deposit_currency, rest_amount, rest_currency)
+             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?, ?,?,?, ?,?,?,?,?,?, ?,?,?,?,?, ?,?,?, ?,?,?, ?,?,?,?,?, ?,?,?,?, ?,?,?,?)'
         );
         $ins->execute([
             $voNo, $qrTok, $tripDt, $wk, $mo, $qr, $yr,
@@ -5479,6 +5498,10 @@ if ($method === 'POST') {
             $tripAttrsJson,
             $supIsPending,
             $notes,
+            $storedDepAmt,
+            $storedDepCurr,
+            $storedRestAmt,
+            $storedRestCurr,
         ]);
         $createdVid = (int) $pdo->lastInsertId();
 
@@ -5490,8 +5513,8 @@ if ($method === 'POST') {
                 $voNo,
                 "🏦 Deposit Claim Awaiting Treasury Receipt ({$voNo})",
                 "🏦 عربون معلن بانتظار إيصال استلام المحاسب ({$voNo})",
-                "{$repName} recorded " . number_format($depositEgp) . " EGP deposit ({$depPayMethod}" . ($depEvidRef !== '' ? " · Ref: {$depEvidRef}" : '') . ") on {$voNo} ({$guest}). Verify receipt in Safe/Bank!",
-                "سجل {$repName} عربون بقيمة " . number_format($depositEgp) . " ج.م ({$depPayMethod}" . ($depEvidRef !== '' ? " · مرجع: {$depEvidRef}" : '') . ") على فوتشر {$voNo} ({$guest}). يرجى تأكيد الاستلام بالخزينة!"
+                "{$repName} recorded " . ($storedDepAmt > 0 ? ($storedDepAmt . ' ' . $storedDepCurr) : (number_format($depositEgp) . ' EGP')) . " deposit ({$depPayMethod}" . ($depEvidRef !== '' ? " · Ref: {$depEvidRef}" : '') . ") on {$voNo} ({$guest}). Verify receipt in Safe/Bank!",
+                "سجل {$repName} عربون بقيمة " . ($storedDepAmt > 0 ? ($storedDepAmt . ' ' . $storedDepCurr) : (number_format($depositEgp) . ' ج.م')) . " ({$depPayMethod}" . ($depEvidRef !== '' ? " · مرجع: {$depEvidRef}" : '') . ") على فوتشر {$voNo} ({$guest}). يرجى تأكيد الاستلام بالخزينة!"
             );
         }
 
@@ -5574,6 +5597,10 @@ if ($method === 'POST') {
             'estimated_revenue_egp'           => $grossEgp,
             'gross_amount_egp'                => $grossEgp,
             'deposit_egp'                     => $depositEgp,
+            'deposit_amount'                  => $storedDepAmt,
+            'deposit_currency'                => $storedDepCurr,
+            'rest_amount'                     => $storedRestAmt,
+            'rest_currency'                   => $storedRestCurr,
             'rest_egp'                        => $restEq,
             'deposit_verification_status'     => $depVerStatus,
             'deposit_payment_method'          => $depPayMethod,
@@ -5618,7 +5645,8 @@ if ($method === 'POST') {
                 $cvOut['list_total_egp'], $cvOut['discount_type'], $cvOut['discount_value'],
                 $cvOut['discount_currency'], $cvOut['discount_egp'], $cvOut['was_discount_clamped'],
                 $cvOut['net_total_egp'], $cvOut['estimated_revenue_egp'], $cvOut['gross_amount_egp'],
-                $cvOut['deposit_egp'], $cvOut['deposit_verification_status'],
+                $cvOut['deposit_egp'], $cvOut['deposit_amount'], $cvOut['deposit_currency'],
+                $cvOut['deposit_verification_status'],
                 $cvOut['deposit_payment_method'], $cvOut['deposit_evidence_ref'],
                 $cvOut['b2b_direct_collected_egp'], $cvOut['b2b_net_receivable_egp'],
                 $cvOut['commission_egp'], $cvOut['commission_type'], $cvOut['commission_status']

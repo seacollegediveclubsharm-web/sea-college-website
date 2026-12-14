@@ -5332,23 +5332,45 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
         $grossEgp = round($grossEur * $eurRate, 2);
     }
 
+    if (function_exists('sc_erp_ensure_v320_schema')) {
+        sc_erp_ensure_v320_schema($pdo);
+    }
+    $saleCurrOut = strtoupper(trim((string) $saleCurr));
+    if (!in_array($saleCurrOut, ['EGP', 'USD', 'EUR', 'GBP'], true)) {
+        $saleCurrOut = 'EUR';
+    }
+    $saleRateOut = $saleCurrOut === 'EGP' ? 1.0 : max(1.0, (float) ($fx[$saleCurrOut] ?? $eurRate));
+
     // Paid Deposit / Online Payment vs Remaining REST due at Jetty/Pickup
-    $paidCurr = strtoupper(trim((string) ($in['paid_currency'] ?? $saleCurr)));
+    $paidCurr = strtoupper(trim((string) ($in['paid_currency'] ?? $saleCurrOut)));
     $paidRate = max(1.0, (float) ($fx[$paidCurr] ?? ($paidCurr === 'EGP' ? 1.0 : $eurRate)));
     if (array_key_exists('paid_amount', $in) && $in['paid_amount'] !== '' && $in['paid_amount'] !== null) {
-        $paidOrig = max(0.0, (float) $in['paid_amount']);
-        $paidEgp  = round(min($grossEgp, $paidOrig * $paidRate), 2);
+        $paidOrig    = max(0.0, (float) $in['paid_amount']);
+        $paidEgp     = round(min($grossEgp, $paidOrig * $paidRate), 2);
+        $paidOrigAmt = round($paidOrig, 2);
+        $paidCurrOut = in_array($paidCurr, ['EGP', 'USD', 'EUR', 'GBP'], true) ? $paidCurr : $saleCurrOut;
     } elseif (array_key_exists('final_paid_eur', $in) && (float) $in['final_paid_eur'] > 0.0) {
-        $paidEgp  = round(min($grossEgp, (float) $in['final_paid_eur'] * $eurRate), 2);
+        $paidOrigAmt = round((float) $in['final_paid_eur'], 2);
+        $paidCurrOut = 'EUR';
+        $paidEgp     = round(min($grossEgp, (float) $in['final_paid_eur'] * $eurRate), 2);
     } elseif (!empty($in['mark_fully_paid'])) {
-        $paidEgp  = $grossEgp;
+        $paidEgp     = $grossEgp;
+        $paidOrigAmt = round($grossEgp / $saleRateOut, 2);
+        $paidCurrOut = $saleCurrOut;
     } else {
-        $paidEgp  = 0.0;
+        $paidEgp     = 0.0;
+        $paidOrigAmt = 0.0;
+        $paidCurrOut = (array_key_exists('paid_currency', $in) && in_array($paidCurr, ['EGP', 'USD', 'EUR', 'GBP'], true)) ? $paidCurr : '';
     }
 
-    $restEgp = round(max(0.0, $grossEgp - $paidEgp), 2);
-    $restEur = round($restEgp / $eurRate, 2);
-    $payStatus = $restEgp <= 0.50 ? 'PAID' : 'OPEN_REST';
+    $restEgp     = round(max(0.0, $grossEgp - $paidEgp), 2);
+    $restOrigAmt = $restEgp <= 0.50 ? 0.0 : round($restEgp / $saleRateOut, 2);
+    $rEgpOnl     = $saleCurrOut === 'EGP' ? $restOrigAmt : 0.0;
+    $rUsdOnl     = $saleCurrOut === 'USD' ? $restOrigAmt : 0.0;
+    $rEurOnl     = $saleCurrOut === 'EUR' ? $restOrigAmt : 0.0;
+    $rGbpOnl     = $saleCurrOut === 'GBP' ? $restOrigAmt : 0.0;
+    $restEur     = $rEurOnl;
+    $payStatus   = $restEgp <= 0.50 ? 'PAID' : 'OPEN_REST';
 
     $supplierCostEgp = array_key_exists('supplier_cost_egp', $in) && (float) $in['supplier_cost_egp'] >= 0.0 && $in['supplier_cost_egp'] !== ''
         ? round((float) $in['supplier_cost_egp'], 2)
@@ -5445,7 +5467,8 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
                      snork_pax = ?, intro1_pax = ?, intro2_pax = ?, dives_pax = ?,
                      divers_names = ?, guest_phone = ?, guest_email = ?,
                      sales_rep = 'WEBSITE', client_agency = ?,
-                     deposit_egp_equiv = ?, rest_eur = ?, rest_egp_equiv = ?,
+                     deposit_amount = ?, deposit_currency = ?, deposit_egp_equiv = ?,
+                     rest_amount = ?, rest_currency = ?, rest_egp = ?, rest_usd = ?, rest_eur = ?, rest_gbp = ?, rest_egp_equiv = ?,
                      estimated_revenue_egp = ?, actual_paid_total_egp = ?,
                      supplier_cost_egp = ?, estimated_cogs_egp = ?, estimated_profit_egp = ?, ap_supplier_code = ?,
                      payment_status = ?, booking_state = 'EXECUTED', workflow_stage = 'CONFIRMED_OPS',
@@ -5467,7 +5490,8 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
                 $sheetAct['snork_pax'], $sheetAct['intro1_pax'], $sheetAct['intro2_pax'], $sheetAct['dives_pax'],
                 $guestName, $guestPhone, $guestEmail,
                 $hubCode,
-                $paidEgp, $restEur, $restEgp,
+                $paidOrigAmt, $paidCurrOut, $paidEgp,
+                $restOrigAmt, $saleCurrOut, $rEgpOnl, $rUsdOnl, $rEurOnl, $rGbpOnl, $restEgp,
                 $grossEgp, $paidEgp,
                 $supplierCostEgp, $supplierCostEgp, $profitEgp, $apSupCode !== 'SEA_COLLEGE' ? $apSupCode : '',
                 $payStatus,
@@ -5488,14 +5512,15 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
                   adults, children, infants, total_pax, snork_pax, intro1_pax, intro2_pax, dives_pax,
                   divers_names, guest_phone, guest_email,
                   sales_rep, executor, client_agency,
-                  deposit_egp_equiv, rest_egp, rest_usd, rest_eur, rest_gbp, rest_egp_equiv,
+                  deposit_amount, deposit_currency, deposit_egp_equiv,
+                  rest_amount, rest_currency, rest_egp, rest_usd, rest_eur, rest_gbp, rest_egp_equiv,
                   estimated_revenue_egp, actual_paid_total_egp, supplier_cost_egp, estimated_cogs_egp, estimated_profit_egp, ap_supplier_code,
                   vessel_code, boarding_status, payment_status, booking_state, workflow_stage, source_file,
                   seller_type, seller_username, seller_commission_egp, commission_type, commission_status,
                   online_hub_source, online_seller_account,
                   booked_adults, booked_children, booked_infants, booked_total_egp, list_total_egp,
                   deposit_verification_status, deposit_payment_method, deposit_evidence_ref)
-                 VALUES (?,?,?,?,?,?,?, 'WEBSITE','WEBSITE_ONLINE',?,?,?,?,?,?, ?,?,?, ?,?,?,?,?,?,?,?, ?,?,?, 'WEBSITE','SEA COLLEGE',?, ?,0,0,?,0,?, ?,?,?,?,?,?, '', 'CONFIRMED',?,'EXECUTED','CONFIRMED_OPS',?, 'ONLINE_DIRECT','',0,'NONE','NONE', ?,'website.online', ?,?,?,?,?, ?,?,?)"
+                 VALUES (?,?,?,?,?,?,?, 'WEBSITE','WEBSITE_ONLINE',?,?,?,?,?,?, ?,?,?, ?,?,?,?,?,?,?,?, ?,?,?, 'WEBSITE','SEA COLLEGE',?, ?,?,?, ?,?,?,?,?,?,?, ?,?,?,?,?,?, '', 'CONFIRMED',?,'EXECUTED','CONFIRMED_OPS',?, 'ONLINE_DIRECT','',0,'NONE','NONE', ?,'website.online', ?,?,?,?,?, ?,?,?)"
             );
             $iRes->execute([
                 $voNo, $qrTok, $tripDate, $wk, $mo, $qr, $yr,
@@ -5505,7 +5530,8 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
                 $sheetAct['snork_pax'], $sheetAct['intro1_pax'], $sheetAct['intro2_pax'], $sheetAct['dives_pax'],
                 $guestName, $guestPhone, $guestEmail,
                 $hubCode,
-                $paidEgp, $restEur, $restEgp,
+                $paidOrigAmt, $paidCurrOut, $paidEgp,
+                $restOrigAmt, $saleCurrOut, $rEgpOnl, $rUsdOnl, $rEurOnl, $rGbpOnl, $restEgp,
                 $grossEgp, $paidEgp, $supplierCostEgp, $supplierCostEgp, $profitEgp, $apSupCode !== 'SEA_COLLEGE' ? $apSupCode : '',
                 $payStatus, $sourceFile,
                 $hubCode,
@@ -6958,6 +6984,25 @@ function sc_erp_detect_booking_channel_mode(array $r): string
 }
 
 /**
+ * Format an amount with its native input currency symbol (`40€`, `50$`, `30£`, `3,000 LE`) without FX conversion.
+ */
+function sc_erp_format_native_currency_amount(float $amt, string $curr): string
+{
+    $c        = strtoupper(trim($curr));
+    $cleanNum = abs($amt - round($amt)) < 0.005 ? (string) (int) round($amt) : (string) round($amt, 2);
+    if ($c === 'EUR') {
+        return $cleanNum . '€';
+    }
+    if ($c === 'USD') {
+        return $cleanNum . '$';
+    }
+    if ($c === 'GBP') {
+        return $cleanNum . '£';
+    }
+    return (abs($amt - round($amt)) < 0.005 ? number_format($amt, 0) : number_format($amt, 2)) . ' LE';
+}
+
+/**
  * Enrich a `reservations_fact` row with authentic 17-column Sea College Reservation Sheet fields.
  *
  * @param array<string,mixed> $r
@@ -6982,13 +7027,15 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
     $rawNat = strtoupper(trim((string) ($r['nationality'] ?? '')));
     $r['nat_short'] = $natShortMap[$rawNat] ?? ($rawNat !== '' ? mb_substr($rawNat, 0, 7, 'UTF-8') : '—');
 
-    // Reconstruct authentic Column N (`Rest`) string
-    $rUsd  = round((float) ($r['rest_usd'] ?? 0.0), 2);
-    $rEur  = round((float) ($r['rest_eur'] ?? 0.0), 2);
-    $rGbp  = round((float) ($r['rest_gbp'] ?? 0.0), 2);
-    $rEgp  = round((float) ($r['rest_egp'] ?? 0.0), 2);
-    $rVisa = round((float) ($r['rest_visa_egp'] ?? 0.0), 2);
-    $rEq   = round((float) ($r['rest_egp_equiv'] ?? 0.0), 2);
+    // Reconstruct authentic Column N (`Rest`) string in native currency without converting foreign amounts to EGP
+    $rUsd         = round((float) ($r['rest_usd'] ?? 0.0), 2);
+    $rEur         = round((float) ($r['rest_eur'] ?? 0.0), 2);
+    $rGbp         = round((float) ($r['rest_gbp'] ?? 0.0), 2);
+    $rEgp         = round((float) ($r['rest_egp'] ?? 0.0), 2);
+    $rVisa        = round((float) ($r['rest_visa_egp'] ?? 0.0), 2);
+    $rEq          = round((float) ($r['rest_egp_equiv'] ?? 0.0), 2);
+    $origRestAmt  = round((float) ($r['rest_amount'] ?? 0.0), 2);
+    $origRestCurr = strtoupper(trim((string) ($r['rest_currency'] ?? '')));
 
     $restParts = [];
     if ($rUsd > 0.01) {
@@ -7002,6 +7049,9 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
     }
     if ($rEgp > 0.01) {
         $restParts[] = number_format($rEgp, 0) . ' LE';
+    }
+    if (empty($restParts) && $origRestAmt > 0.01 && in_array($origRestCurr, ['EUR', 'USD', 'GBP', 'EGP'], true)) {
+        $restParts[] = sc_erp_format_native_currency_amount($origRestAmt, $origRestCurr);
     }
     if ($rVisa > 0.01) {
         $restParts[] = number_format($rVisa, 0) . ' VISA';
@@ -7017,6 +7067,8 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
     } else {
         $restDisplay = 'PAID';
     }
+    $r['rest_amount']        = $origRestAmt;
+    $r['rest_currency']      = $origRestCurr;
     $r['rest_sheet_display'] = $restDisplay;
     $r['has_open_rest']      = ($rEq > 0.5 && $rVisa < $rEq - 0.5 && $payStat !== 'PAID');
 
@@ -7031,12 +7083,14 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
     $r['sales_display'] = $salesRep !== '' ? $salesRep : ($sUser !== '' ? strtoupper($sUser) : 'CENTER');
 
     // Evaluate Accountant Deposit Verification Status & Evidence
-    $srcFile   = (string) ($r['source_file'] ?? '');
-    $isLiveRow = str_starts_with($srcFile, 'LIVE_') || $srcFile === 'SELLER_SHARE_LINK';
-    $deskPaid  = round((float) ($r['desk_paid_egp'] ?? 0.0), 2);
-    $depPaid   = round((float) ($r['deposit_egp_equiv'] ?? 0.0), 2);
-    $actPaid   = round((float) ($r['actual_paid_total_egp'] ?? 0.0), 2);
-    $paidBase  = $deskPaid > 0.01 ? $deskPaid : ($depPaid > 0.01 ? $depPaid : ($isLiveRow && $rEq <= 0.5 && $actPaid > 0.01 ? $actPaid : 0.0));
+    $srcFile     = (string) ($r['source_file'] ?? '');
+    $isLiveRow   = str_starts_with($srcFile, 'LIVE_') || $srcFile === 'SELLER_SHARE_LINK';
+    $deskPaid    = round((float) ($r['desk_paid_egp'] ?? 0.0), 2);
+    $depPaid     = round((float) ($r['deposit_egp_equiv'] ?? 0.0), 2);
+    $actPaid     = round((float) ($r['actual_paid_total_egp'] ?? 0.0), 2);
+    $paidBase    = $deskPaid > 0.01 ? $deskPaid : ($depPaid > 0.01 ? $depPaid : ($isLiveRow && $rEq <= 0.5 && $actPaid > 0.01 ? $actPaid : 0.0));
+    $origDepAmt  = round((float) ($r['deposit_amount'] ?? 0.0), 2);
+    $origDepCurr = strtoupper(trim((string) ($r['deposit_currency'] ?? '')));
 
     $rawVerSt  = strtoupper(trim((string) ($r['deposit_verification_status'] ?? 'NONE')));
     $rcpNo     = trim((string) ($r['deposit_receipt_no'] ?? ''));
@@ -7065,6 +7119,12 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
     $r['is_deposit_unverified']       = $isUnverified;
     $r['deposit_claimed_egp']         = $paidBase;
     $r['deposit_verified_egp']        = $isUnverified ? 0.0 : $paidBase;
+    $r['deposit_amount']              = $origDepAmt;
+    $r['deposit_currency']            = $origDepCurr;
+    $depNativeChip = ($origDepAmt > 0.01 && in_array($origDepCurr, ['EUR', 'USD', 'GBP', 'EGP'], true))
+        ? sc_erp_format_native_currency_amount($origDepAmt, $origDepCurr)
+        : ($paidBase > 0.01 ? (number_format($paidBase, 0) . ' LE') : '');
+    $r['deposit_sheet_display'] = $depNativeChip;
     if ($isUnverified) {
         $r['deposit_badge_en'] = '⚠️ Unverified Deposit — No Accountant Receipt';
         $r['deposit_badge_ar'] = '⚠️ عربون غير مؤكد بالخزينة (لا يوجد إيصال محاسب)';
@@ -7080,10 +7140,10 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
         $r['deposit_badge_ar'] = '';
     }
 
-    // Reconstruct authentic Column Q (`NOTS` — Deposit / Desk Paid / Treasury Receipt Evidence / Notes)
+    // Reconstruct authentic Column Q (`NOTS` — Native Deposit / Desk Paid / Treasury Receipt Evidence / Notes)
     $noteBits = [];
-    if ($paidBase > 0.01) {
-        $noteBits[] = number_format($paidBase, 0) . ' LE';
+    if ($paidBase > 0.01 || $origDepAmt > 0.01) {
+        $noteBits[] = $depNativeChip !== '' ? $depNativeChip : (number_format($paidBase, 0) . ' LE');
         if ($isUnverified) {
             $noteBits[] = '⚠️ بدون إيصال محاسب' . ($evidRef !== '' ? " (Ref: {$evidRef})" : '');
         } elseif ($verStatus === 'VERIFIED_SAFE') {

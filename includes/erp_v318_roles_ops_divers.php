@@ -1811,6 +1811,9 @@ function sc_erp_scrub_financials_for_role(array $row, bool $canSeeCost, bool $de
             $row['child_unit_eur'],
             $row['infant_unit_eur'],
             $row['deposit_claimed_egp'],
+            $row['deposit_amount'],
+            $row['deposit_currency'],
+            $row['deposit_sheet_display'],
             $row['b2b_direct_collected_egp']
         );
     }

@@ -58,6 +58,10 @@ function sc_erp_ensure_v320_schema(PDO $pdo): void
         'trip_attributes_json' => "TEXT NOT NULL DEFAULT ''",
         'supplier_is_pending'  => 'INTEGER NOT NULL DEFAULT 0',
         'reservation_notes'    => "TEXT NOT NULL DEFAULT ''",
+        'deposit_amount'       => 'REAL NOT NULL DEFAULT 0.0',
+        'deposit_currency'     => "TEXT NOT NULL DEFAULT ''",
+        'rest_amount'          => 'REAL NOT NULL DEFAULT 0.0',
+        'rest_currency'        => "TEXT NOT NULL DEFAULT ''",
     ]);
 
     $addColumns('voucher_change_audit_log', [
@@ -1437,11 +1441,36 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     }
 
     // 6. Rest, Deposit & Financials recalculation (keep untouched unless modified)
+    $rowRestCurrRaw = strtoupper(trim((string) ($row['rest_currency'] ?? '')));
+    $oldRestCurr    = in_array($rowRestCurrRaw, ['EGP', 'USD', 'EUR', 'GBP'], true) ? $rowRestCurrRaw : '';
+    if ($oldRestCurr !== '' && array_key_exists('rest_amount', $row) && $row['rest_amount'] !== null) {
+        $oldRestAmt = max(0.0, round((float) $row['rest_amount'], 2));
+    } elseif (round((float) ($row['rest_eur'] ?? 0.0), 2) > 0.01) {
+        $oldRestAmt  = round((float) $row['rest_eur'], 2);
+        $oldRestCurr = 'EUR';
+    } elseif (round((float) ($row['rest_usd'] ?? 0.0), 2) > 0.01) {
+        $oldRestAmt  = round((float) $row['rest_usd'], 2);
+        $oldRestCurr = 'USD';
+    } elseif (round((float) ($row['rest_gbp'] ?? 0.0), 2) > 0.01) {
+        $oldRestAmt  = round((float) $row['rest_gbp'], 2);
+        $oldRestCurr = 'GBP';
+    } elseif (round((float) ($row['rest_egp'] ?? 0.0), 2) > 0.01) {
+        $oldRestAmt  = round((float) $row['rest_egp'], 2);
+        $oldRestCurr = 'EGP';
+    } elseif (round((float) ($row['rest_egp_equiv'] ?? 0.0), 2) > 0.01) {
+        $oldRestAmt  = round((float) $row['rest_egp_equiv'], 2);
+        $oldRestCurr = 'EGP';
+    } else {
+        $oldRestAmt = 0.0;
+    }
+
     if (!empty($in['keep_current_rest'])) {
         $restEgp = round((float) $row['rest_egp'], 2);
         $restUsd = round((float) $row['rest_usd'], 2);
         $restEur = round((float) $row['rest_eur'], 2);
         $restGbp = round((float) $row['rest_gbp'], 2);
+        $restAmountOut = $oldRestAmt;
+        $restCurrOut   = $oldRestCurr;
     } elseif (
         array_key_exists('rest_amount', $in)
         && !array_key_exists('rest_egp', $in)
@@ -1450,16 +1479,49 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         && !array_key_exists('rest_gbp', $in)
     ) {
         $rAmt  = max(0.0, round((float) $in['rest_amount'], 2));
-        $rCurr = strtoupper(trim((string) ($in['rest_currency'] ?? 'EUR')));
+        $rCurr = strtoupper(trim((string) ($in['rest_currency'] ?? ($oldRestCurr !== '' ? $oldRestCurr : 'EUR'))));
+        if (!in_array($rCurr, ['EGP', 'USD', 'EUR', 'GBP'], true)) {
+            $rCurr = 'EUR';
+        }
         $restEgp = $rCurr === 'EGP' ? $rAmt : 0.0;
         $restUsd = $rCurr === 'USD' ? $rAmt : 0.0;
         $restEur = $rCurr === 'EUR' ? $rAmt : 0.0;
         $restGbp = $rCurr === 'GBP' ? $rAmt : 0.0;
+        $restAmountOut = $rAmt;
+        $restCurrOut   = $rCurr;
     } else {
         $restEgp = array_key_exists('rest_egp', $in) ? max(0.0, round((float) $in['rest_egp'], 2)) : round((float) $row['rest_egp'], 2);
         $restUsd = array_key_exists('rest_usd', $in) ? max(0.0, round((float) $in['rest_usd'], 2)) : round((float) $row['rest_usd'], 2);
         $restEur = array_key_exists('rest_eur', $in) ? max(0.0, round((float) $in['rest_eur'], 2)) : round((float) $row['rest_eur'], 2);
         $restGbp = array_key_exists('rest_gbp', $in) ? max(0.0, round((float) $in['rest_gbp'], 2)) : round((float) $row['rest_gbp'], 2);
+        if (array_key_exists('rest_currency', $in) && trim((string) $in['rest_currency']) !== '') {
+            $rCurrRaw    = strtoupper(trim((string) $in['rest_currency']));
+            $restCurrOut = in_array($rCurrRaw, ['EGP', 'USD', 'EUR', 'GBP'], true) ? $rCurrRaw : ($oldRestCurr !== '' ? $oldRestCurr : 'EGP');
+            $restAmountOut = array_key_exists('rest_amount', $in)
+                ? max(0.0, round((float) $in['rest_amount'], 2))
+                : ($restCurrOut === 'EUR' ? $restEur : ($restCurrOut === 'USD' ? $restUsd : ($restCurrOut === 'GBP' ? $restGbp : $restEgp)));
+        } elseif ($restEur > 0.01) {
+            $restAmountOut = $restEur;
+            $restCurrOut   = 'EUR';
+        } elseif ($restUsd > 0.01) {
+            $restAmountOut = $restUsd;
+            $restCurrOut   = 'USD';
+        } elseif ($restGbp > 0.01) {
+            $restAmountOut = $restGbp;
+            $restCurrOut   = 'GBP';
+        } elseif ($restEgp > 0.01) {
+            $restAmountOut = $restEgp;
+            $restCurrOut   = 'EGP';
+        } elseif (array_key_exists('rest_amount', $in)) {
+            $restAmountOut = max(0.0, round((float) $in['rest_amount'], 2));
+            $restCurrOut   = $oldRestCurr;
+        } elseif (array_key_exists('rest_egp', $in) || array_key_exists('rest_usd', $in) || array_key_exists('rest_eur', $in) || array_key_exists('rest_gbp', $in)) {
+            $restAmountOut = 0.0;
+            $restCurrOut   = $oldRestCurr;
+        } else {
+            $restAmountOut = $oldRestAmt;
+            $restCurrOut   = $oldRestCurr;
+        }
     }
     $restAmountsMatchRow = (
         abs($restEgp - (float) $row['rest_egp']) < 0.01
@@ -1471,17 +1533,35 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         ? round((float) $row['rest_egp_equiv'], 2)
         : round($restEgp + ($restUsd * $usdRate) + ($restEur * $eurRate) + ($restGbp * $gbpRate), 2);
 
+    $rowDepCurrRaw = strtoupper(trim((string) ($row['deposit_currency'] ?? '')));
+    $oldDepCurr    = in_array($rowDepCurrRaw, ['EGP', 'USD', 'EUR', 'GBP'], true) ? $rowDepCurrRaw : '';
+    $oldDepAmt     = ($oldDepCurr !== '' && array_key_exists('deposit_amount', $row) && $row['deposit_amount'] !== null)
+        ? max(0.0, round((float) $row['deposit_amount'], 2))
+        : round((float) ($row['deposit_egp_equiv'] ?? 0.0), 2);
+    if ($oldDepCurr === '' && $oldDepAmt > 0.01) {
+        $oldDepCurr = 'EGP';
+    }
+    $depAmountOut = $oldDepAmt;
+    $depCurrOut   = $oldDepCurr;
+
     $depositEgp = round((float) ($row['deposit_egp_equiv'] ?? 0.0), 2);
     $depMethod  = (string) ($row['deposit_payment_method'] ?? '');
     $depEvidRef = (string) ($row['deposit_evidence_ref'] ?? '');
     if (!$deskOnly && empty($in['keep_current_deposit'])) {
-        if (array_key_exists('deposit_egp_equiv', $in)) {
-            $depositEgp = max(0.0, round((float) $in['deposit_egp_equiv'], 2));
-        } elseif (array_key_exists('deposit_amount', $in)) {
-            $dAmt  = max(0.0, (float) $in['deposit_amount']);
-            $dCurr = strtoupper(trim((string) ($in['deposit_currency'] ?? 'EGP')));
-            $dRate = $dCurr === 'EUR' ? $eurRate : ($dCurr === 'USD' ? $usdRate : ($dCurr === 'GBP' ? $gbpRate : 1.0));
-            $depositEgp = round($dAmt * $dRate, 2);
+        if (array_key_exists('deposit_amount', $in)) {
+            $dAmt     = max(0.0, round((float) $in['deposit_amount'], 2));
+            $dCurrRaw = array_key_exists('deposit_currency', $in) ? strtoupper(trim((string) $in['deposit_currency'])) : $oldDepCurr;
+            $dCurr    = in_array($dCurrRaw, ['EGP', 'USD', 'EUR', 'GBP'], true) ? $dCurrRaw : ($dAmt > 0.0 ? 'EGP' : '');
+            $dRate    = $dCurr === 'EUR' ? $eurRate : ($dCurr === 'USD' ? $usdRate : ($dCurr === 'GBP' ? $gbpRate : 1.0));
+            $depositEgp = array_key_exists('deposit_egp_equiv', $in)
+                ? max(0.0, round((float) $in['deposit_egp_equiv'], 2))
+                : round($dAmt * $dRate, 2);
+            $depAmountOut = $dAmt;
+            $depCurrOut   = $dCurr;
+        } elseif (array_key_exists('deposit_egp_equiv', $in)) {
+            $depositEgp   = max(0.0, round((float) $in['deposit_egp_equiv'], 2));
+            $depAmountOut = $depositEgp;
+            $depCurrOut   = $depositEgp > 0.0 ? 'EGP' : ($oldDepCurr !== '' ? $oldDepCurr : '');
         }
         if (array_key_exists('deposit_payment_method', $in)) {
             $inDm = strtoupper(trim((string) $in['deposit_payment_method']));
@@ -1610,8 +1690,12 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         'rest_usd'               => round((float) $row['rest_usd'], 2),
         'rest_eur'               => round((float) $row['rest_eur'], 2),
         'rest_gbp'               => round((float) $row['rest_gbp'], 2),
+        'rest_amount'            => $oldRestAmt,
+        'rest_currency'          => $oldRestCurr,
         'rest_egp_equiv'         => round((float) $row['rest_egp_equiv'], 2),
         'rest_collector_method'  => (string) ($row['rest_collector_method'] ?? ''),
+        'deposit_amount'         => $oldDepAmt,
+        'deposit_currency'       => $oldDepCurr,
         'deposit_egp_equiv'      => round((float) ($row['deposit_egp_equiv'] ?? 0.0), 2),
         'deposit_payment_method' => (string) ($row['deposit_payment_method'] ?? ''),
         'deposit_evidence_ref'   => (string) ($row['deposit_evidence_ref'] ?? ''),
@@ -1652,8 +1736,12 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         'rest_usd'               => $restUsd,
         'rest_eur'               => $restEur,
         'rest_gbp'               => $restGbp,
+        'rest_amount'            => $restAmountOut,
+        'rest_currency'          => $restCurrOut,
         'rest_egp_equiv'         => $restEquivEgp,
         'rest_collector_method'  => $restCollector,
+        'deposit_amount'         => $depAmountOut,
+        'deposit_currency'       => $depCurrOut,
         'deposit_egp_equiv'      => $depositEgp,
         'deposit_payment_method' => $depMethod,
         'deposit_evidence_ref'   => $depEvidRef,
@@ -1788,9 +1876,13 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
                  rest_eur = ?,
                  rest_gbp = ?,
                  rest_egp_equiv = ?,
+                 rest_amount = ?,
+                 rest_currency = ?,
                  rest_collector_method = ?,
                  rest_collected_by_supplier_code = ?,
                  rest_cut_from_supplier_egp = ?,
+                 deposit_amount = ?,
+                 deposit_currency = ?,
                  deposit_egp_equiv = ?,
                  deposit_payment_method = ?,
                  deposit_evidence_ref = ?,
@@ -1853,9 +1945,13 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
             $restEur,
             $restGbp,
             $restEquivEgp,
+            $restAmountOut,
+            $restCurrOut,
             $restCollector,
             $restBySupCode,
             $restCutSupEgp,
+            $depAmountOut,
+            $depCurrOut,
             $depositEgp,
             $depMethod,
             $depEvidRef,
@@ -1979,7 +2075,7 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         unset($publicDiffs['supplier_cost_egp']);
     }
     if ($deskOnly) {
-        unset($publicDiffs['booked_total_egp']);
+        unset($publicDiffs['booked_total_egp'], $publicDiffs['deposit_amount'], $publicDiffs['deposit_currency'], $publicDiffs['deposit_egp_equiv']);
     }
 
     return [
