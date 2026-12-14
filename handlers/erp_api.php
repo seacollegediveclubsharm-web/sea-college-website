@@ -5867,7 +5867,8 @@ if ($method === 'POST') {
         }
         $newPax = $newAdl + $newChd + $newInf;
 
-        $reason = clean_line($rawIn['reason'] ?? 'PAX / Settlement updated at pickup/Jetty', 240);
+        $rawReason = clean_line($rawIn['reason'] ?? '', 240);
+        $reason    = $rawReason !== '' ? $rawReason : ($newPax === 0 ? 'Full cancellation (<N>)' : 'PAX / Settlement updated at pickup/Jetty');
         if ($newPax === 0) {
             $pdo->prepare(
                 "UPDATE reservations_fact
@@ -6494,7 +6495,8 @@ if ($method === 'POST') {
         erp_require_perm($ctx, 'ops.assign_boat_driver', 'jetty.scan_boarding_collect_rest', 'bi.view_executive', 'gl.view_all_ledgers');
         $id   = (int) ($rawIn['id'] ?? 0);
         $voIn = trim((string) ($rawIn['voucher_no'] ?? ''));
-        $reason = clean_line($rawIn['reason'] ?? 'Cancelled', 200);
+        $rawCancelReason = clean_line($rawIn['reason'] ?? '', 200);
+        $reason          = $rawCancelReason !== '' ? $rawCancelReason : 'Cancelled';
 
         if ($id > 0) {
             $vSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE id = ?');

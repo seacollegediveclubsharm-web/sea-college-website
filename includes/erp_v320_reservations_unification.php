@@ -1374,7 +1374,7 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     $notes     = array_key_exists('notes', $in)
         ? trim((string) $in['notes'])
         : (function_exists('sc_erp_extract_clean_human_reservation_note') ? sc_erp_extract_clean_human_reservation_note($row) : trim((string) ($row['reservation_notes'] ?? '')));
-    $reason    = trim((string) ($in['change_reason'] ?? $in['reason_notes'] ?? $in['reason'] ?? $notes));
+    $reason    = trim((string) ($in['change_reason'] ?? $in['reason_notes'] ?? $in['reason'] ?? ''));
 
     $inferredSec   = sc_erp_infer_sheet_activity_and_section($prodCode, $tripName, $hotelName, $branchCode, $sellerType, $adults, $children);
     $sectionBanner = (string) ($inferredSec['section_banner'] ?: $row['section_banner']);

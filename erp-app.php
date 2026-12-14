@@ -1525,8 +1525,8 @@ $csrf = csrf_token();
           <input type="text" id="adjFullNotes" placeholder="Pickup, room, diving gear or operational notes...">
         </div>
         <div style="grid-column:1/-1;">
-          <label>🛡️ Change Audit Reason (Notifies Owners &amp; Accounting) *</label>
-          <input type="text" id="adjFullReason" required placeholder="e.g. Guest changed trip date / updated quad split / corrected hotel">
+          <label>🛡️ Change Audit Reason (Optional — Notifies Owners &amp; Accounting)</label>
+          <input type="text" id="adjFullReason" placeholder="Optional: e.g. Guest changed trip date / updated quad split / corrected hotel">
         </div>
         <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;">
           <button type="button" class="btn" onclick="document.getElementById('adjustVoucherModal').style.display='none'">Cancel</button>
@@ -1592,8 +1592,8 @@ $csrf = csrf_token();
           </label>
         </div>
         <div style="grid-column:1/-1;">
-          <label>Audit Reason / Note (Visible to Accounting, Audit &amp; Owners) *</label>
-          <input type="text" id="adjReason" required placeholder="e.g. Jetty age check: infant is 3 yrs -> upgraded to child (+15 EUR collected)">
+          <label>Audit Reason / Note (Optional — Visible to Accounting, Audit &amp; Owners)</label>
+          <input type="text" id="adjReason" placeholder="Optional: e.g. Jetty age check: infant is 3 yrs -> upgraded to child (+15 EUR collected)">
         </div>
         <div id="adjPreviewBox" style="grid-column:1/-1;padding:10px 12px;border-radius:10px;background:rgba(0,210,255,0.08);border:1px solid var(--border);font-size:12px;"></div>
         <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;">
