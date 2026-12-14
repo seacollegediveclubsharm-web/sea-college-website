@@ -1071,8 +1071,11 @@ function toggleLang() {
 }
 
 async function apiGet(action, params = {}) {
-  const qs = new URLSearchParams({ action, ...params });
-  const res = await fetch(`${API_URL}?${qs.toString()}`, { credentials: 'same-origin' });
+  const qs = new URLSearchParams({ action, portal: 'admin', ...params });
+  const res = await fetch(`${API_URL}?${qs.toString()}`, {
+    credentials: 'same-origin',
+    headers: { 'X-ERP-Portal': 'admin' }
+  });
   const data = await res.json().catch(() => ({ ok: false, error: 'Invalid response' }));
   if (data.csrf_token) CSRF_TOKEN = data.csrf_token;
   return { status: res.status, data };
@@ -1082,8 +1085,8 @@ async function apiPost(action, payload = {}) {
   const res = await fetch(API_URL, {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN },
-    body: JSON.stringify({ action, csrf_token: CSRF_TOKEN, ...payload })
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN, 'X-ERP-Portal': 'admin' },
+    body: JSON.stringify({ action, portal: 'admin', csrf_token: CSRF_TOKEN, ...payload })
   });
   const data = await res.json().catch(() => ({ ok: false, error: 'Invalid JSON response' }));
   if (data.csrf_token) CSRF_TOKEN = data.csrf_token;
@@ -1133,7 +1136,7 @@ async function submitAdminLogin(ev) {
 }
 
 async function doLogout() {
-  try { await fetch(`${API_URL}?action=logout`, { credentials: 'same-origin' }); } catch (_) {}
+  try { await fetch(`${API_URL}?action=logout&portal=admin`, { credentials: 'same-origin', headers: { 'X-ERP-Portal': 'admin' } }); } catch (_) {}
   window.location.reload();
 }
 
@@ -1813,10 +1816,21 @@ function renderUsers() {
       <td><span class="pill ${act?'pill-ok':'pill-off'}">${act?'نشط':'موقوف'}</span></td>
       <td style="display:flex;gap:5px;flex-wrap:wrap">
         <button class="btn btn-sm btn-green" onclick='openEntityDossierModal("${dType}", ${JSON.stringify(u.username)})'>📒 كشف الحساب</button>
+        ${act && String(u.role_code || '').toUpperCase() !== 'GUEST_CUSTOMER' ? `<button type="button" class="btn btn-sm btn-primary" onclick='switchAndOpenAppAsUser(${JSON.stringify(u.username)})'>📱 فتح التطبيق كـ @${esc(u.username)}</button>` : ''}
         <button class="btn btn-sm" onclick='openUserModal(${JSON.stringify(u.username)})'>🔑 تعديل / كلمة المرور</button>
       </td>
     </tr>`;
   }).join('');
+}
+
+async function switchAndOpenAppAsUser(username) {
+  try {
+    await apiPost('admin_switch_app_user', { username });
+    toast(`📱 تم التبديل إلى حساب @${username} — جاري فتح التطبيق...`);
+    window.open('/app', '_blank');
+  } catch (e) {
+    toast(e.message, true);
+  }
 }
 
 function openUserModal(username) {

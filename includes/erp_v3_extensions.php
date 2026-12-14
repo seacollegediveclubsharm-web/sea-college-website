@@ -4999,7 +4999,7 @@ function sc_erp_build_online_seller_financial_dossier(PDO $pdo, array $uRow): ar
  *
  * @return array<string,mixed>
  */
-function sc_erp_build_online_sales_hub(PDO $pdo, string $monthFilter = 'ALL', string $hubFilter = 'ALL'): array
+function sc_erp_build_online_sales_hub(PDO $pdo, string $monthFilter = 'ALL', string $hubFilter = 'ALL', bool $canSeeCosts = true): array
 {
     sc_erp_ensure_online_seller_v37($pdo);
     $fx      = sc_erp_fx_rates($pdo);
@@ -5145,6 +5145,9 @@ function sc_erp_build_online_sales_hub(PDO $pdo, string $monthFilter = 'ALL', st
             $r['open_rest_egp']          = $effectiveRest;
             $r['is_live_online']         = $isLive;
             $r['is_deposit_unverified']  = $isUnver;
+            if (!$canSeeCosts) {
+                unset($r['supplier_cost_egp'], $r['estimated_cogs_egp']);
+            }
             $confirmedOut[]              = $r;
         }
     }
@@ -5194,32 +5197,37 @@ function sc_erp_build_online_sales_hub(PDO $pdo, string $monthFilter = 'ALL', st
         $leadsOut[] = $l;
     }
 
+    $kpisOut = [
+        'confirmed_vouchers_count' => $totCount,
+        'historical_online_count'  => $histCount,
+        'live_confirmed_count'     => $liveCount,
+        'cancelled_count'          => $cancelCount,
+        'total_pax'                => $totPax,
+        'gross_revenue_egp'        => $totRevEgp,
+        'gross_revenue_eur_equiv'  => round($totRevEgp / $eurRate, 2),
+        'collected_paid_egp'       => $totPaidEgp,
+        'unverified_claimed_egp'   => $totUnverDep,
+        'open_rest_egp'            => $totRestEgp,
+        'pending_leads_count'      => $pendingLeadsCnt,
+        'confirmed_leads_count'    => $confirmedLeadsCnt,
+    ];
+    if ($canSeeCosts) {
+        $kpisOut['supplier_cost_egp']      = $totCostEgp;
+        $kpisOut['net_company_margin_egp'] = round($totRevEgp - $totCostEgp, 2);
+    }
+
     return [
-        'ok'                 => true,
-        'month_filter'       => $normMonth,
-        'hub_filter'         => $normHub,
-        'fx_rates'           => $fx,
-        'seller_profile'     => sc_erp_get_online_seller_user($pdo),
-        'kpis'               => [
-            'confirmed_vouchers_count'   => $totCount,
-            'historical_online_count'    => $histCount,
-            'live_confirmed_count'       => $liveCount,
-            'cancelled_count'            => $cancelCount,
-            'total_pax'                  => $totPax,
-            'gross_revenue_egp'          => $totRevEgp,
-            'gross_revenue_eur_equiv'    => round($totRevEgp / $eurRate, 2),
-            'collected_paid_egp'         => $totPaidEgp,
-            'unverified_claimed_egp'     => $totUnverDep,
-            'open_rest_egp'              => $totRestEgp,
-            'supplier_cost_egp'          => $totCostEgp,
-            'net_company_margin_egp'     => round($totRevEgp - $totCostEgp, 2),
-            'pending_leads_count'        => $pendingLeadsCnt,
-            'confirmed_leads_count'      => $confirmedLeadsCnt,
-        ],
-        'hubs_breakdown'     => array_values($hubBuckets),
-        'hubs_catalog'       => array_values($hubsCat),
-        'confirmed_sales'    => $confirmedOut,
-        'website_leads'      => $leadsOut,
+        'ok'                  => true,
+        'month_filter'        => $normMonth,
+        'hub_filter'          => $normHub,
+        'can_view_trip_costs' => $canSeeCosts,
+        'fx_rates'            => $fx,
+        'seller_profile'      => sc_erp_get_online_seller_user($pdo),
+        'kpis'                => $kpisOut,
+        'hubs_breakdown'      => array_values($hubBuckets),
+        'hubs_catalog'        => array_values($hubsCat),
+        'confirmed_sales'     => $confirmedOut,
+        'website_leads'       => $leadsOut,
     ];
 }
 

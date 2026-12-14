@@ -53,14 +53,32 @@ if ($action === '') {
     exit;
 }
 
+$isAdminPortalReq = strtolower(trim((string) ($_SERVER['HTTP_X_ERP_PORTAL'] ?? ($rawIn['portal'] ?? ($_GET['portal'] ?? ''))))) === 'admin';
+
 /**
  * Resolve authenticated user + permission list from session.
+ * `/erp-admin` uses `sc_erp_admin_user` while `/app` uses `sc_erp_user` so opening both in separate browser tabs never collides.
  *
  * @return array{user: array<string,mixed>, perms: list<string>}|null
  */
-function erp_auth_context(PDO $pdo): ?array
+function erp_auth_context(PDO $pdo, bool $forAdminPortal = false): ?array
 {
-    $uname = (string) ($_SESSION['sc_erp_user'] ?? '');
+    $uname = '';
+    if ($forAdminPortal) {
+        $uname = (string) ($_SESSION['sc_erp_admin_user'] ?? '');
+        if ($uname === '' && !empty($_SESSION['sc_erp_user'])) {
+            $cand = (string) $_SESSION['sc_erp_user'];
+            $chkSt = $pdo->prepare("SELECT role_code FROM users WHERE username = ? AND is_active = 1 LIMIT 1");
+            $chkSt->execute([$cand]);
+            $candRole = strtoupper((string) ($chkSt->fetchColumn() ?: ''));
+            if ($candRole === 'OWNER_ADMIN') {
+                $_SESSION['sc_erp_admin_user'] = $cand;
+            }
+            $uname = $cand;
+        }
+    } else {
+        $uname = (string) ($_SESSION['sc_erp_user'] ?? '');
+    }
     if ($uname === '') {
         return null;
     }
@@ -70,7 +88,11 @@ function erp_auth_context(PDO $pdo): ?array
     $stmt->execute([$uname]);
     $u = $stmt->fetch();
     if (!$u) {
-        unset($_SESSION['sc_erp_user']);
+        if ($forAdminPortal) {
+            unset($_SESSION['sc_erp_admin_user']);
+        } else {
+            unset($_SESSION['sc_erp_user']);
+        }
         return null;
     }
     unset($u['password_hash'], $u['pin_hint']);
@@ -89,10 +111,11 @@ function erp_auth_context(PDO $pdo): ?array
         }
     } catch (Throwable $e) {
     }
-    $u['extra_permissions']   = $extraPerms;
-    $u['can_view_trip_costs'] = function_exists('sc_erp_can_view_trip_costs') ? sc_erp_can_view_trip_costs($u, $perms) : false;
-    $u['has_reservation_role'] = function_exists('sc_erp_user_has_reservation_role') ? sc_erp_user_has_reservation_role($u, $perms) : false;
-    $u['has_operation_role']  = function_exists('sc_erp_user_has_operation_role') ? sc_erp_user_has_operation_role($u, $perms) : false;
+    $u['extra_permissions']               = $extraPerms;
+    $u['can_view_trip_costs']             = function_exists('sc_erp_can_view_trip_costs') ? sc_erp_can_view_trip_costs($u, $perms) : false;
+    $u['can_view_online_seller_revenues'] = function_exists('sc_erp_can_view_online_seller_revenues') ? sc_erp_can_view_online_seller_revenues($u, $perms) : false;
+    $u['has_reservation_role']            = function_exists('sc_erp_user_has_reservation_role') ? sc_erp_user_has_reservation_role($u, $perms) : false;
+    $u['has_operation_role']              = function_exists('sc_erp_user_has_operation_role') ? sc_erp_user_has_operation_role($u, $perms) : false;
     return ['user' => $u, 'perms' => $perms];
 }
 
@@ -436,15 +459,23 @@ if ($action === 'login') {
         exit;
     }
     session_regenerate_id(true);
-    $_SESSION['sc_erp_user'] = $u['username'];
+    if ($isAdminPortalReq) {
+        $_SESSION['sc_erp_admin_user'] = $u['username'];
+    } else {
+        $_SESSION['sc_erp_user'] = $u['username'];
+    }
     sc_erp_audit($pdo, (string) $u['username'], (string) $u['role_code'], 'USER_LOGIN', 'AUTH', (string) $u['username']);
-    $ctx = erp_auth_context($pdo);
+    $ctx = erp_auth_context($pdo, $isAdminPortalReq);
     echo json_encode(['ok' => true, 'user' => $ctx['user'], 'permissions' => $ctx['perms'], 'csrf_token' => csrf_token()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
 if ($action === 'logout') {
-    unset($_SESSION['sc_erp_user']);
+    if ($isAdminPortalReq) {
+        unset($_SESSION['sc_erp_admin_user']);
+    } else {
+        unset($_SESSION['sc_erp_user']);
+    }
     echo json_encode(['ok' => true]);
     exit;
 }
@@ -489,7 +520,7 @@ if ($method !== 'POST' && in_array($action, [
     'record_party_transaction', 'confirm_website_lead_sale', 'register_online_hub_sale',
     'admin_save_settings', 'admin_save_fx_rates', 'admin_save_master_trip',
     'admin_save_hotel', 'admin_delete_hotel', 'admin_save_vessel', 'admin_save_branch',
-    'admin_manage_user', 'admin_save_role_permissions', 'admin_override_reservation',
+    'admin_manage_user', 'admin_save_role_permissions', 'admin_override_reservation', 'admin_switch_app_user',
     'crm_ingest_lead', 'crm_update_stage', 'crm_assign_lead', 'crm_append_message', 'crm_issue_voucher', 'crm_mark_paid',
     'save_diver_profile', 'save_boat_diver_allocation', 'delete_boat_diver_allocation', 'save_boat_extra_dive', 'delete_boat_extra_dive',
 ], true)) {
@@ -498,7 +529,7 @@ if ($method !== 'POST' && in_array($action, [
     exit;
 }
 
-$ctx = erp_auth_context($pdo);
+$ctx = erp_auth_context($pdo, $isAdminPortalReq);
 if ($action === 'me') {
     if (!$ctx) {
         echo json_encode(['ok' => true, 'authenticated' => false, 'csrf_token' => csrf_token()]);
@@ -3657,7 +3688,10 @@ if ($action === 'online_sales_hub') {
     }
     $mFilter = trim((string) ($_GET['month'] ?? 'ALL'));
     $hFilter = trim((string) ($_GET['hub'] ?? 'ALL'));
-    $payload = sc_erp_build_online_sales_hub($pdo, $mFilter, $hFilter);
+    $canSeeCostOnl = function_exists('sc_erp_can_view_trip_costs')
+        ? sc_erp_can_view_trip_costs($ctx['user'], $ctx['perms'])
+        : false;
+    $payload = sc_erp_build_online_sales_hub($pdo, $mFilter, $hFilter, $canSeeCostOnl);
     $payload['can_confirm_online_sales'] = sc_erp_can_view_online_seller_revenues($ctx['user'], $ctx['perms']);
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
@@ -4407,7 +4441,7 @@ if ($method === 'POST') {
             sc_erp_audit($pdo, (string) $meUser['username'], (string) $meUser['role_code'], 'UPDATE_USER_PROFILE', 'USER', $targetUsername, ['photo_updated' => $savedAvatarUrl !== null, 'phone' => $phone]);
         }
 
-        $freshCtx = erp_auth_context($pdo);
+        $freshCtx = erp_auth_context($pdo, $isAdminPortalReq);
         echo json_encode(['ok' => true, 'mode' => $mode, 'username' => $targetUsername, 'me' => $freshCtx ? $freshCtx['user'] : null], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
@@ -7429,8 +7463,11 @@ if ($method === 'POST') {
 
     /* ---------------- v3.8 MASTER BACKEND CONTROL PORTAL MUTATIONS (`admin_*` — Owner RBAC + Audit) ---------------- */
     if (str_starts_with($action, 'admin_')) {
-        erp_require_perm($ctx, 'bi.view_executive');
-        $me = $ctx['user'];
+        $admCtx = ($ctx && strtoupper((string) ($ctx['user']['role_code'] ?? '')) === 'OWNER_ADMIN')
+            ? $ctx
+            : ($action === 'admin_switch_app_user' ? erp_auth_context($pdo, true) : $ctx);
+        erp_require_perm($admCtx, 'bi.view_executive');
+        $me = $admCtx['user'];
         $actorUser = (string) $me['username'];
         $actorRole = (string) $me['role_code'];
         if (strtoupper($actorRole) !== 'OWNER_ADMIN') {
@@ -7440,6 +7477,30 @@ if ($method === 'POST') {
         }
 
         try {
+            if ($action === 'admin_switch_app_user') {
+                $targetUname = strtolower(trim((string) ($rawIn['username'] ?? '')));
+                if ($targetUname === '') {
+                    throw new InvalidArgumentException('Target username required');
+                }
+                $tSt = $pdo->prepare('SELECT username, role_code, display_name_en, display_name_ar FROM users WHERE LOWER(username) = ? AND is_active = 1 LIMIT 1');
+                $tSt->execute([$targetUname]);
+                $tUser = $tSt->fetch();
+                if (!$tUser) {
+                    throw new InvalidArgumentException('Target user account not found or inactive');
+                }
+                $_SESSION['sc_erp_admin_user'] = $actorUser;
+                $_SESSION['sc_erp_user']       = (string) $tUser['username'];
+                sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SWITCH_APP_USER', 'AUTH', (string) $tUser['username']);
+                echo json_encode([
+                    'ok'              => true,
+                    'switched_to'     => (string) $tUser['username'],
+                    'role_code'       => (string) $tUser['role_code'],
+                    'display_name_en' => (string) $tUser['display_name_en'],
+                    'display_name_ar' => (string) $tUser['display_name_ar'],
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+                exit;
+            }
+
             if ($action === 'admin_save_settings') {
                 $settings = sc_erp_save_system_settings($pdo, is_array($rawIn['settings'] ?? null) ? $rawIn['settings'] : $rawIn, $actorUser);
                 sc_erp_audit($pdo, $actorUser, $actorRole, 'ADMIN_SAVE_SETTINGS', 'SYSTEM_SETTINGS', 'GLOBAL', $settings);

@@ -807,7 +807,7 @@ $csrf = csrf_token();
     <div>
       <div class="brand-overline">
         <span>⚓ PADI 5★ DIVE RESORT • CDWS SHARM EL SHEIKH</span>
-        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">📗 SHEETS v3.17 LIVE</span>
+        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">📗 SHEETS v3.19 LIVE</span>
       </div>
       <h1 id="appTitle">SEA COLLEGE DIVE CLUB — Reservations &amp; Accounting Sheets</h1>
       <p id="appSub">RESERVATION • OPERTION • TRANSFIR • الخزينة • اجمالى الايراد • ACC P&amp;L</p>
@@ -2763,8 +2763,13 @@ async function boot() {
   } catch (_) {}
   syncSheetThemeButton();
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/assets/erp/sw.js').catch(() => {});
+    navigator.serviceWorker.register('/assets/erp/sw.js').then((reg) => { try { reg.update(); } catch (_) {} }).catch(() => {});
   }
+  try {
+    if (typeof window !== 'undefined' && window.location && String(window.location.search || '').includes('switch_user=1')) {
+      await apiGet({ action: 'logout' }).catch(() => {});
+    }
+  } catch (_) {}
   const dirRes = await apiGet({ action: 'directory_roles' });
   if (dirRes && dirRes.ok) {
     STATE.directory = dirRes.accounts || [];
@@ -2861,6 +2866,48 @@ async function doLogin(e) {
   await loadUserData();
 }
 
+async function switchAppUserPreview(targetUsername) {
+  const un = String(targetUsername || '').trim();
+  if (!un) return;
+  const res = await apiPost({ action: 'admin_switch_app_user', username: un });
+  if (!res || !res.ok) {
+    alert((res && res.error) || 'Could not switch account');
+    return;
+  }
+  STATE.activeTab = '';
+  STATE.navHistory = [];
+  STATE.bi = null;
+  STATE.ws = null;
+  STATE.sellerBi = null;
+  STATE.sellerCatalog = null;
+  STATE.sellerWallet = null;
+  STATE.monthlyPack = null;
+  STATE.inboxData = null;
+  STATE.onlineSalesHub = null;
+  STATE.omniCrm = null;
+  STATE.guestCrm = null;
+  STATE.resSheetData = null;
+  STATE.workbookData = null;
+  STATE.suppliersHub = null;
+  STATE.staffRewards = null;
+  STATE.accountsDir = null;
+  STATE.activeDossier = null;
+  STATE.boatOpsBoard = null;
+  STATE.diverLedgersData = null;
+  STATE.accSheetTab = 'all';
+  STATE.resHorizon = 'auto';
+  STATE.resDate = '';
+  const me = await apiGet({ action: 'me' });
+  if (me && me.csrf_token) STATE.csrf = me.csrf_token;
+  if (me && me.authenticated) {
+    STATE.user = me.user;
+    STATE.perms = me.permissions || [];
+    STATE.systemSettings = me.system_settings || {};
+    await loadUserData();
+    showToast(STATE.lang === 'ar' ? `🔄 تم فتح التطبيق بحساب @${un}` : `🔄 Switched /app session to @${un}`);
+  }
+}
+
 async function doLogout() {
   await apiGet({ action: 'logout' });
   STATE.user = null;
@@ -2872,6 +2919,9 @@ async function doLogout() {
   STATE.sellerWallet = null;
   STATE.monthlyPack = null;
   STATE.inboxData = null;
+  STATE.onlineSalesHub = null;
+  STATE.omniCrm = null;
+  STATE.guestCrm = null;
   STATE.resSheetData = null;
   STATE.workbookData = null;
   STATE.accSheetTab = 'all';
@@ -2879,6 +2929,8 @@ async function doLogout() {
   STATE.staffRewards = null;
   STATE.accountsDir = null;
   STATE.activeDossier = null;
+  STATE.boatOpsBoard = null;
+  STATE.diverLedgersData = null;
   STATE.notifications = [];
   STATE.unreadNotifs = 0;
   STATE.unreadInbox = 0;
@@ -2989,10 +3041,13 @@ async function loadUserData() {
   document.getElementById('fabFeedback').style.display = isGuest ? 'none' : 'block';
   const ub = document.getElementById('userBadge');
   ub.style.display = 'inline-flex';
+  const isOwnerSession = String(STATE.user.role_code || '').toUpperCase() === 'OWNER_ADMIN';
+  ub.style.borderColor = isOwnerSession ? 'rgba(251,191,36,0.72)' : 'rgba(56,189,248,0.35)';
+  ub.style.background = isOwnerSession ? 'rgba(251,191,36,0.14)' : '';
   const dispName = STATE.lang === 'ar'
     ? (STATE.user.display_name_ar || STATE.user.display_name_en || STATE.user.username)
     : (STATE.user.display_name_en || STATE.user.username);
-  ub.innerHTML = `${renderAvatarHtml(STATE.user, 24)} <span>${esc(dispName)}</span>`;
+  ub.innerHTML = `${renderAvatarHtml(STATE.user, 24)} <span>${esc(dispName)} <small style="opacity:0.85;font-weight:900;">(@${esc(STATE.user.username)})</small></span>`;
 
   if (isGuest) {
     await Promise.all([
@@ -11310,7 +11365,25 @@ function renderWebsiteCrm(ar) {
   const curHub = STATE.onlineHubFilter || 'ALL';
   const subView = STATE.onlineSubView || 'all';
 
+  const isOwnerActingHere = Boolean(STATE.user && String(STATE.user.role_code || '').toUpperCase() === 'OWNER_ADMIN');
+  const showMarginCard = canViewTripCosts() && k.net_company_margin_egp !== undefined;
+
   return `
+    ${isOwnerActingHere ? `
+      <div class="card" style="margin-bottom:12px;background:rgba(251,191,36,0.12);border-color:rgba(251,191,36,0.55);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="font-size:12.5px;color:#fef3c7;">
+          🛡️ <b>${ar ? 'تنبيه الجلسة النشطة:' : 'Active Session Notice:'}</b>
+          ${ar
+            ? `أنت مسجل الدخول حالياً بصلاحية المالك <code>@${esc(STATE.user.username)}</code> (تظهر كل إيرادات الأونلاين والتكاليف). لفتح التطبيق كـ <b>أحمد نصر (الحجز والتشغيل)</b> اضغط:`
+            : `You are currently signed in as Owner <code>@${esc(STATE.user.username)}</code> (full Online revenue & COGS visibility). To preview or open as <b>Ahmed Nasr (Reservations & Dispatch)</b>:`}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" style="padding:7px 12px;font-weight:900;" onclick="switchAppUserPreview('ahmed.nasr')">🎫 ${ar ? 'افتح كـ أحمد نصر (@ahmed.nasr)' : 'Switch to @ahmed.nasr'}</button>
+          <button type="button" class="btn btn-amber" style="padding:7px 12px;font-weight:900;" onclick="doLogout()">🚪 ${ar ? 'خروج وتغيير المستخدم' : 'Sign Out &amp; Switch'}</button>
+        </div>
+      </div>
+    ` : ''}
+
     <div class="card" style="margin-bottom:14px;background:linear-gradient(135deg,rgba(0,210,255,0.16),rgba(16,185,129,0.13),rgba(11,34,57,0.96));border-color:rgba(0,210,255,0.48);">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <div>
@@ -11358,11 +11431,13 @@ function renderWebsiteCrm(ar) {
         <div class="kpi-val" style="color:${Number(k.open_rest_egp || 0) > 0 ? '#fde68a' : '#94a3b8'};">${fmt(k.open_rest_egp)} EGP</div>
         <div class="kpi-sub">${ar ? 'يُحصل بالسقالة أو الفندق يوم الرحلة' : 'Collect at Jetty / Pickup on Trip Day'}</div>
       </div>
-      <div class="card">
-        <div class="kpi-label">🏆 ${ar ? 'صافي ربح الشركة المباشر (0% عمولة)' : 'Net Direct Margin (0% Rep Comm)'}</div>
-        <div class="kpi-val" style="color:var(--cyan);">${fmt(k.net_company_margin_egp)} EGP</div>
-        <div class="kpi-sub">${ar ? 'بعد خصم تكلفة الموردين' : 'After Supplier COGS'}</div>
-      </div>
+      ${showMarginCard ? `
+        <div class="card">
+          <div class="kpi-label">🏆 ${ar ? 'صافي ربح الشركة المباشر (0% عمولة)' : 'Net Direct Margin (0% Rep Comm)'}</div>
+          <div class="kpi-val" style="color:var(--cyan);">${fmt(k.net_company_margin_egp)} EGP</div>
+          <div class="kpi-sub">${ar ? 'بعد خصم تكلفة الموردين' : 'After Supplier COGS'}</div>
+        </div>
+      ` : ''}
       <div class="card">
         <div class="kpi-label">🔔 ${ar ? 'طلبات الموقع والواتساب للتأكيد' : 'Website &amp; WA Leads'}</div>
         <div class="kpi-val" style="color:#fbbf24;">${fmt(k.pending_leads_count)}</div>
