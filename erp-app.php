@@ -9053,9 +9053,13 @@ function onAdjFullTripChange(presetVoucher = null) {
   const tripObj = isKeepMode
     ? inferCatalogTripFamilyForDisplay(curVo, allTrips)
     : findNvTripObjByCode(tripCode);
+  const isCanyonFamTop = Boolean(tripObj && (
+    String(tripObj.main_family_code || '').toUpperCase() === 'MAIN_CANYON_DAHAB'
+    || /\b(canyon|dahab)\b|blue[\s_-]*hole/i.test(`${tripObj.code || ''} ${tripObj.name_en || ''} ${tripObj.main_trip_name_en || ''}`)
+  ));
   const subWrap = document.getElementById('adjFullSubvariantWrap');
   const svSel = document.getElementById('adjFullSubvariant');
-  const subVars = (!isKeepMode && tripObj && Array.isArray(tripObj.sub_variants) && tripObj.sub_variants.length) ? tripObj.sub_variants : [];
+  const subVars = (!isKeepMode && !isCanyonFamTop && tripObj && Array.isArray(tripObj.sub_variants) && tripObj.sub_variants.length) ? tripObj.sub_variants : [];
   if (subWrap && svSel) {
     if (subVars.length) {
       subWrap.style.display = 'block';
@@ -9170,7 +9174,7 @@ function onAdjFullTripChange(presetVoucher = null) {
     }
     const schemaAttrs = (tripObj && Array.isArray(tripObj.trip_attributes)) ? tripObj.trip_attributes : [];
     const safSubs = isSafTrip ? ((ws.excursion_subitems) || []) : [];
-    const items = [];
+    let items = [];
     const seenKeys = new Set();
     schemaAttrs.forEach((a) => {
       const k = String(a.code || a.key || '');
@@ -9185,12 +9189,22 @@ function onAdjFullTripChange(presetVoucher = null) {
       items.push({ key: k, label: String(s.name_en || k), kind: 'safari' });
     });
     const isCanyonFam = String((tripObj && tripObj.main_family_code) || '').toUpperCase() === 'MAIN_CANYON_DAHAB'
+      || /\b(canyon|dahab)\b|blue[\s_-]*hole/i.test(`${(tripObj && (tripObj.code || '')) || ''} ${(tripObj && (tripObj.name_en || tripObj.main_trip_name_en)) || ''}`)
       || items.some((it) => it.key === 'CAN_SINGLE_QUAD' || it.key === 'CAN_DOUBLE_QUAD');
+    if (isCanyonFam) {
+      items = items.filter((it) => it.key === 'CAN_SINGLE_QUAD' || it.key === 'CAN_DOUBLE_QUAD');
+      if (!items.length) {
+        items = [
+          { key: 'CAN_SINGLE_QUAD', label: 'Quad Safari Single (1 Rider)', kind: 'attr' },
+          { key: 'CAN_DOUBLE_QUAD', label: 'Quad Safari Double (2 Riders)', kind: 'attr' }
+        ];
+      }
+    }
     const hasQuadButtons = isCanyonFam || isSafTrip;
     if (items.length) {
       attrsBox.style.display = 'block';
       attrsBox.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">`
-        + `<div style="font-size:11.5px;font-weight:900;color:#fde68a;">${isCanyonFam ? '🏜️🏍️ Canyon Quads &amp; Activity Options (Always 0 unless specified)' : '🎯 Trip Attributes &amp; Sub-Item Quantities (Always 0 unless specified)'}</div>`
+        + `<div style="font-size:11.5px;font-weight:900;color:#fde68a;">${isCanyonFam ? '🏜️🏍️ Canyon &amp; Dahab — Quad Safari Single &amp; Double (Always 0 unless specified)' : '🎯 Trip Attributes &amp; Sub-Item Quantities (Always 0 unless specified)'}</div>`
         + (hasQuadButtons
           ? `<div style="display:flex;gap:4px;flex-wrap:wrap;">`
             + `<button type="button" class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyAdjFullQuadPreset(1, 0, ${isCanyonFam ? 'true' : 'false'})">1× Single Quad</button>`
@@ -10485,26 +10499,33 @@ function resolveMainNvTripCode(code) {
 function buildNvTripAttributesHtml(tripObj, ar) {
   if (!tripObj) return '';
   const deskOnly = isResOrOpsDeskOnly();
-  const subVars = Array.isArray(tripObj.sub_variants) ? tripObj.sub_variants : [];
+  const isCanyonFam = String(tripObj.main_family_code || '').toUpperCase() === 'MAIN_CANYON_DAHAB'
+    || /\b(canyon|dahab)\b|blue[\s_-]*hole/i.test(`${tripObj.code || ''} ${tripObj.name_en || ''} ${tripObj.main_trip_name_en || ''}`);
+  const subVars = (!isCanyonFam && Array.isArray(tripObj.sub_variants)) ? tripObj.sub_variants : [];
   const rawAttrs = Array.isArray(tripObj.trip_attributes) ? tripObj.trip_attributes : [];
   const safFields = new Set(['single_quad', 'double_quad', 'buggy_2pax', 'buggy_4pax', 'camel_safari', 'camel_1hr', 'star_gazing', 'bedouin_dinner', 'vip_bedouin_dinner', 'private_guide']);
+  const canyonQuadOnly = new Set(['CAN_SINGLE_QUAD', 'CAN_DOUBLE_QUAD']);
   const isSaf = isNvTripSafariFamily(tripObj);
-  const attrs = rawAttrs
+  let attrs = rawAttrs
     .map((a) => {
       if (!a) return null;
       const k = String(a.code || a.key || '').trim();
       const lbl = String(a.label_en || a.name_en || k).trim();
       return k ? { ...a, _k: k, _lbl: lbl } : null;
     })
-    .filter((a) => a && !(isSaf && safFields.has(a._k)));
+    .filter((a) => a && !(isSaf && safFields.has(a._k)) && (!isCanyonFam || canyonQuadOnly.has(a._k)));
+  if (isCanyonFam && !attrs.length) {
+    attrs = [
+      { _k: 'CAN_SINGLE_QUAD', _lbl: 'Quad Safari Single (1 Rider)', unit_sell_eur: deskOnly ? 0 : 12 },
+      { _k: 'CAN_DOUBLE_QUAD', _lbl: 'Quad Safari Double (2 Riders)', unit_sell_eur: deskOnly ? 0 : 18 }
+    ];
+  }
   if (!subVars.length && !attrs.length) return '';
 
   const curVariant = (document.getElementById('nvTripSubvariant') && document.getElementById('nvTripSubvariant').value)
     || STATE.nvSelectedVariantSku
     || tripObj.primary_sku
     || tripObj.code;
-  const isCanyonFam = String(tripObj.main_family_code || '').toUpperCase() === 'MAIN_CANYON_DAHAB'
-    || attrs.some((a) => a._k === 'CAN_SINGLE_QUAD' || a._k === 'CAN_DOUBLE_QUAD');
 
   return `
     <div style="padding:8px 10px;border-radius:9px;background:rgba(16,185,129,0.07);border:1px solid rgba(16,185,129,0.28);">
@@ -10519,7 +10540,7 @@ function buildNvTripAttributesHtml(tripObj, ar) {
       ${attrs.length ? `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
           <div style="font-size:11px;font-weight:900;color:#6ee7b7;">
-            ${isCanyonFam ? '🏜️🏍️ Canyon &amp; Dahab Quads / Add-Ons (Always 0 Default — Set Exact Units):' : '✅ Activity Attribute Counts (Always 0 Default — Set Exact Guests per Option):'}
+            ${isCanyonFam ? '🏜️🏍️ Canyon &amp; Dahab — Quad Safari Single &amp; Double (Always 0 Default — Set Exact Units):' : '✅ Activity Attribute Counts (Always 0 Default — Set Exact Guests per Option):'}
           </div>
           ${isCanyonFam ? `
             <div style="display:flex;gap:4px;flex-wrap:wrap;">
@@ -11143,6 +11164,8 @@ function onNvTripChange() {
   const optWrap = document.getElementById('nvOptionalAddonsToggleWrap');
   const hideBtn = document.getElementById('nvHideSafariCardBtn');
   const modeSel = document.getElementById('nvAddonMode');
+  const isCanyonSelected = String((tripObj && tripObj.main_family_code) || '').toUpperCase() === 'MAIN_CANYON_DAHAB'
+    || /\b(canyon|dahab)\b|blue[\s_-]*hole/i.test(`${codeLow} ${(tripObj && (tripObj.name_en || tripObj.main_trip_name_en)) || ''}`);
   const nextMode = isSafari ? 'STANDALONE_SAFARI' : 'ADD_TO_BASE_TRIP';
   if (modeSel) {
     modeSel.value = nextMode;
@@ -11154,7 +11177,7 @@ function onNvTripChange() {
   } else {
     clearNvSafariInputs();
     if (safCard) safCard.style.display = 'none';
-    if (optWrap) optWrap.style.display = 'flex';
+    if (optWrap) optWrap.style.display = isCanyonSelected ? 'none' : 'flex';
     if (hideBtn) hideBtn.style.display = 'none';
   }
 

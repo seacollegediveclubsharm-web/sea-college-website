@@ -238,13 +238,8 @@ function sc_erp_get_unified_main_trips_schema(): array
             'category_bucket'    => 'EXCURSIONS',
             'variant_skus'       => ['exc-dahab-canyon-bluehole', 'sup-dahab'],
             'attributes'         => [
-                ['code' => 'CAN_SINGLE_QUAD',  'label_en' => 'Single Quad Bike (1 Rider)',                      'unit_sell_eur' => 12.0, 'unit_cost_egp' => 200.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX', 'rider_min' => 1, 'rider_max' => 1],
-                ['code' => 'CAN_DOUBLE_QUAD',  'label_en' => 'Double Quad Bike (2 Riders Sharing)',             'unit_sell_eur' => 18.0, 'unit_cost_egp' => 300.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX', 'rider_min' => 2, 'rider_max' => 2],
-                ['code' => 'CAN_BUGGY_2PAX',   'label_en' => 'Dune Buggy (2-Seater)',                           'unit_sell_eur' => 30.0, 'unit_cost_egp' => 600.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX', 'rider_min' => 1, 'rider_max' => 2],
-                ['code' => 'CAN_BUGGY_4PAX',   'label_en' => 'Family Buggy (4-Seater)',                         'unit_sell_eur' => 45.0, 'unit_cost_egp' => 900.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX', 'rider_min' => 2, 'rider_max' => 4],
-                ['code' => 'CAN_CAMEL_RIDE',   'label_en' => 'Blue Hole Coastal Camel Ride',                    'unit_sell_eur' => 5.0,  'unit_cost_egp' => 120.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX'],
-                ['code' => 'CAN_SNORKEL_GEAR', 'label_en' => 'Blue Hole Snorkel Gear & Life Jacket',            'unit_sell_eur' => 7.0,  'unit_cost_egp' => 180.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX'],
-                ['code' => 'CAN_BLUEHOLE_STD', 'label_en' => 'Canyon & Blue Hole Standard Program',             'unit_sell_eur' => 0.0,  'unit_cost_egp' => 0.0,   'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX'],
+                ['code' => 'CAN_SINGLE_QUAD',  'label_en' => 'Quad Safari Single (1 Rider)',  'unit_sell_eur' => 12.0, 'unit_cost_egp' => 200.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX', 'rider_min' => 1, 'rider_max' => 1],
+                ['code' => 'CAN_DOUBLE_QUAD',  'label_en' => 'Quad Safari Double (2 Riders)', 'unit_sell_eur' => 18.0, 'unit_cost_egp' => 300.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX', 'rider_min' => 2, 'rider_max' => 2],
             ],
         ],
         'MAIN_RAS_MOHAMMED_BUS' => [
@@ -585,6 +580,7 @@ function sc_erp_validate_and_format_trip_attributes(
         }
     }
 
+    $isCanyonMainFam = strtoupper(trim((string) ($fam['family_code'] ?? ''))) === 'MAIN_CANYON_DAHAB';
     $normalizedQty = [];
     foreach ($rawAttrs as $k => $v) {
         if (is_array($v)) {
@@ -596,6 +592,14 @@ function sc_erp_validate_and_format_trip_attributes(
         }
         if ($code === '' || $qty <= 0) {
             continue;
+        }
+        if ($isCanyonMainFam) {
+            if ($code === 'CAN_QUAD_ADDON') {
+                $code = 'CAN_SINGLE_QUAD';
+            }
+            if (!in_array($code, ['CAN_SINGLE_QUAD', 'CAN_DOUBLE_QUAD'], true)) {
+                continue;
+            }
         }
         $normalizedQty[$code] = ($normalizedQty[$code] ?? 0) + $qty;
     }
