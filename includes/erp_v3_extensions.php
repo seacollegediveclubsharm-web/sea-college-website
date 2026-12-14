@@ -6784,13 +6784,14 @@ function sc_erp_infer_sheet_activity_and_section(
     $int2 = 0;
     $div  = 0;
 
-    $isSafari = str_contains($blob, 'SAFARI') || str_contains($blob, 'QUAD') || str_contains($blob, 'MOTO')
-        || str_contains($blob, 'BUGGY') || str_contains($blob, 'CAMEL') || str_contains($blob, 'BEDOUIN') || str_contains($blob, 'STAR GAZ');
+    $isCanyonOrDahab = str_contains($blob, 'CANYON') || str_contains($blob, 'DAHAB') || str_contains($blob, 'BLUE HOLE');
+    $isSafari = !$isCanyonOrDahab && (str_contains($blob, 'SAFARI') || str_contains($blob, 'QUAD') || str_contains($blob, 'MOTO')
+        || str_contains($blob, 'BUGGY') || str_contains($blob, 'CAMEL') || str_contains($blob, 'BEDOUIN') || str_contains($blob, 'STAR GAZ'));
     $isWaterSports = str_contains($blob, 'SPEED') || str_contains($blob, 'ZODIAC') || str_contains($blob, 'ZODIC')
         || str_contains($blob, 'PARASAIL') || str_contains($blob, 'PARASIL') || str_contains($blob, 'BANANA')
         || str_contains($blob, 'TUBE') || str_contains($blob, 'ROUND') || str_contains($blob, 'GLASS BOAT') || str_contains($blob, 'WATERSPORT');
-    $isOutCity = str_contains($blob, 'CAIRO') || str_contains($blob, 'LUXOR') || str_contains($blob, 'PETRA')
-        || str_contains($blob, 'CATHERINE') || str_contains($blob, 'MOSES') || str_contains($blob, 'DAHAB')
+    $isOutCity = $isCanyonOrDahab || str_contains($blob, 'CAIRO') || str_contains($blob, 'LUXOR') || str_contains($blob, 'PETRA')
+        || str_contains($blob, 'CATHERINE') || str_contains($blob, 'MOSES')
         || str_contains($blob, 'BY BUS') || str_contains($blob, 'SUBMARINE') || str_contains($blob, 'SUB MARINE')
         || str_contains($blob, 'DOLPHIN') || str_contains($blob, 'DINNER CRUISE') || str_contains($blob, 'HORSE');
     $isBeachDive = str_contains($blob, 'SHORE') || str_contains($blob, 'BEACH') || str_contains($blob, 'HOUSE REEF') || str_contains($blob, 'FANAR');
@@ -6874,6 +6875,47 @@ function sc_erp_resolve_sheet_section_meta(array $r): array
 }
 
 /**
+ * Determine whether a string is machine audit/diff code rather than a human sheet note.
+ */
+function sc_erp_is_system_audit_note_string(string $s): bool
+{
+    $t = trim($s);
+    if ($t === '') {
+        return false;
+    }
+    if (preg_match('/^[a-z0-9._-]+\s*@\s*\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}\s*:/i', $t)) {
+        return true;
+    }
+    if (preg_match('/\b(ap_supplier_code|ar_client_code|unified_trip_code|booked_total_egp|supplier_cost_egp|trip_attributes_json|reservation_notes|sales_rep|booking_channel_mode|rest_collector_method|executor)\s*:\s*\[/i', $t)) {
+        return true;
+    }
+    if (preg_match('/^(\[Adjusted\b|FULL_CANCEL:|Rest→[A-Z0-9_]+$)/i', $t)) {
+        return true;
+    }
+    return false;
+}
+
+/**
+ * Extract only genuine human reservation/sheet notes (never machine edit diffs).
+ *
+ * @param array<string,mixed> $r
+ */
+function sc_erp_extract_clean_human_reservation_note(array $r): string
+{
+    $resNote = trim((string) ($r['reservation_notes'] ?? ''));
+    if ($resNote !== '' && !sc_erp_is_system_audit_note_string($resNote)) {
+        return $resNote;
+    }
+    if ((int) ($r['has_modification'] ?? 0) === 0) {
+        $modSum = trim((string) ($r['modification_summary'] ?? ''));
+        if ($modSum !== '' && !sc_erp_is_system_audit_note_string($modSum)) {
+            return $modSum;
+        }
+    }
+    return '';
+}
+
+/**
  * Enrich a `reservations_fact` row with authentic 17-column Sea College Reservation Sheet fields.
  *
  * @param array<string,mixed> $r
@@ -6881,7 +6923,7 @@ function sc_erp_resolve_sheet_section_meta(array $r): array
  */
 function sc_erp_format_sheet_row(array $r, string $refToday): array
 {
-    foreach (['trip_name', 'divers_names', 'hotel_name', 'room_no', 'nationality', 'modification_summary', 'executor', 'sales_rep'] as $strCol) {
+    foreach (['trip_name', 'divers_names', 'hotel_name', 'room_no', 'nationality', 'reservation_notes', 'modification_summary', 'executor', 'sales_rep'] as $strCol) {
         if (isset($r[$strCol]) && is_string($r[$strCol])) {
             $r[$strCol] = sc_erp_scrub_utf8($r[$strCol]);
         }
@@ -7011,16 +7053,15 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
     $restColMethod = strtoupper(trim((string) ($r['rest_collector_method'] ?? '')));
     if ($restColMethod === 'EXTERNAL_SUPPLIER' && ((float) ($r['rest_cut_from_supplier_egp'] ?? 0.0) > 0.5 || $rEq > 0.5)) {
         $noteBits[] = '✂️ باقي محصل بالمورد (مخصوم من الفاتورة)';
-    } elseif ($restColMethod !== '' && $rEq > 0.5 && $restColMethod !== 'SAFE_JETTY') {
-        $noteBits[] = 'Rest→' . $restColMethod;
     }
     if ((float) ($r['discount_egp'] ?? 0.0) > 0.5) {
         $dType = (string) ($r['discount_type'] ?? '');
         $dVal  = (float) ($r['discount_value'] ?? 0.0);
         $noteBits[] = '🎁 ' . ($dType === 'PERCENT' ? "-{$dVal}%" : "-{$dVal} " . ($r['discount_currency'] ?? 'EUR'));
     }
-    if (!empty($r['modification_summary'])) {
-        $noteBits[] = (string) $r['modification_summary'];
+    $humanNote = sc_erp_extract_clean_human_reservation_note($r);
+    if ($humanNote !== '') {
+        $noteBits[] = $humanNote;
     }
     $r['notes_sheet_display'] = $noteBits ? implode(' · ', $noteBits) : '—';
 
@@ -7097,6 +7138,7 @@ function sc_erp_format_sheet_row(array $r, string $refToday): array
     $r['reservation_notes']    = (string) ($r['reservation_notes'] ?? '');
     $r['has_modification']     = (int) ($r['has_modification'] ?? 0);
     $r['modification_summary'] = (string) ($r['modification_summary'] ?? '');
+    $r['is_edited_booking']    = ($r['has_modification'] === 1 && !str_starts_with($bState, 'CANCEL'));
 
     $tDate = (string) ($r['trip_date'] ?? '');
     $r['time_bucket'] = $tDate < $refToday ? 'PAST' : ($tDate > $refToday ? 'FUTURE' : 'CURRENT');

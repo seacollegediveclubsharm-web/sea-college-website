@@ -2374,6 +2374,9 @@ function sc_erp_validate_reservation_pax_and_activities(PDO $pdo, array $params)
     $b2 = max(0, (int) ($safSpec['buggy_2pax'] ?? 0));
     $b4 = max(0, (int) ($safSpec['buggy_4pax'] ?? 0));
     $totalVehicles = $sq + $dq + $b2 + $b4;
+    $isCanyonSku = in_array($tripCodeCanon, ['exc-dahab-canyon-bluehole', 'sup-dahab'], true)
+        || str_contains($tripCodeCanon, 'canyon')
+        || str_contains($tripCodeCanon, 'dahab');
 
     if ($totalVehicles > 0) {
         $minRiders = ($sq * 1) + ($dq * 2) + ($b2 * 1) + ($b4 * 2);
@@ -2382,7 +2385,7 @@ function sc_erp_validate_reservation_pax_and_activities(PDO $pdo, array $params)
 
         if ($minRiders > $eligiblePax) {
             $errors[] = "Vehicle mismatch: selected Quads/Buggies require at least {$minRiders} riders, but reservation only has {$eligiblePax} active PAX ({$adults} Adults + {$children} Child" . ($infants > 0 ? "; {$infants} Infant free excluded" : '') . "). Valid options: {$suggest}. (عدد الموتوسيكلات/الباجي أكبر من عدد الأفراد البالغين والأطفال — المتاح لـ {$eligiblePax} أفراد: {$suggest})";
-        } elseif ($maxRiders < $eligiblePax && $addonMode !== 'ADD_TO_BASE_TRIP') {
+        } elseif ($maxRiders < $eligiblePax && $addonMode !== 'ADD_TO_BASE_TRIP' && !$isCanyonSku) {
             $errors[] = "Vehicle capacity short: selected Quads/Buggies carry max {$maxRiders} riders, leaving " . ($eligiblePax - $maxRiders) . " of {$eligiblePax} active PAX without a vehicle. Valid options: {$suggest}. (عدد مقاعد الموتوسيكلات أقل من {$eligiblePax} أفراد — المتاح: {$suggest})";
         }
     }
@@ -2468,7 +2471,7 @@ function sc_erp_validate_reservation_pax_and_activities(PDO $pdo, array $params)
         $marineSum = $snk + $int1 + $int2 + $div;
 
         $pureLandPrefixes = ['exc-safari-', 'ops-safari-', 'exc-horse-', 'saf-', 'exc-cairo-', 'cai-', 'exc-luxor-', 'ext-luxor-', 'lux-', 'petra-', 'exc-mount-moses-'];
-        $pureLandExact    = ['sinai-st-catherine', 'exc-dolphin-show', 'dolphin-show-pax'];
+        $pureLandExact    = ['sinai-st-catherine', 'exc-dolphin-show', 'dolphin-show-pax', 'exc-dahab-canyon-bluehole', 'sup-dahab'];
         $isPureLandTrip   = in_array($tripCodeCanon, $pureLandExact, true) || in_array($itemCodeCanon, $pureLandExact, true);
         if (!$isPureLandTrip) {
             foreach ($pureLandPrefixes as $pfx) {
@@ -2478,8 +2481,8 @@ function sc_erp_validate_reservation_pax_and_activities(PDO $pdo, array $params)
                 }
             }
         }
-        // Explicitly exclude mixed-land-snorkel or glass/sub/dinner trips
-        if (in_array($tripCodeCanon, ['exc-dahab-canyon-bluehole', 'exc-ras-mohammed-bus', 'snork-ras-land', 'exc-glass-bottom-boat', 'exc-royal-submarine', 'exc-romantic-dinner-cruise'], true)) {
+        // Explicitly exclude mixed-land-snorkel (Ras Mohammed bus) or glass/sub/dinner trips
+        if (in_array($tripCodeCanon, ['exc-ras-mohammed-bus', 'snork-ras-land', 'exc-glass-bottom-boat', 'exc-royal-submarine', 'exc-romantic-dinner-cruise'], true)) {
             $isPureLandTrip = false;
         }
 
@@ -2493,7 +2496,7 @@ function sc_erp_validate_reservation_pax_and_activities(PDO $pdo, array $params)
                 'ws-parasail-single', 'ws-parasail-double', 'ops-banana-boat', 'ws-banana-tube',
                 'ops-tube-sofa', 'mtc-ops-tube-sofa', 'exc-royal-submarine', 'sub-royal-seascope',
                 'exc-glass-bottom-boat', 'boat-glass-bottom', 'exc-dolphin-show', 'dolphin-show-pax',
-                'exc-dolphin-swim', 'dolphin-swim-pax', 'exc-dahab-canyon-bluehole',
+                'exc-dolphin-swim', 'dolphin-swim-pax',
                 'exc-ras-mohammed-bus', 'exc-romantic-dinner-cruise', 'boat-dinner-cruise',
             ];
             if (!in_array($tripCodeCanon, $nonMarineWaterOrDry, true) && !in_array($itemCodeCanon, $nonMarineWaterOrDry, true) && $marineSum < $eligiblePax) {

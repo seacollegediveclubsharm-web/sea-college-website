@@ -198,10 +198,13 @@ function sc_erp_get_unified_main_trips_schema(): array
             'category_bucket'    => 'EXCURSIONS',
             'variant_skus'       => ['exc-dahab-canyon-bluehole', 'sup-dahab'],
             'attributes'         => [
-                ['code' => 'CAN_BLUEHOLE_STD', 'label_en' => 'Canyon & Blue Hole Standard Program',             'unit_sell_eur' => 0.0,  'unit_cost_egp' => 0.0,   'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX'],
-                ['code' => 'CAN_SNORKEL_GEAR', 'label_en' => 'Full Snorkel Gear & Life Jacket (Blue Hole)',     'unit_sell_eur' => 7.0,  'unit_cost_egp' => 180.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX'],
+                ['code' => 'CAN_SINGLE_QUAD',  'label_en' => 'Single Quad Bike (1 Rider)',                      'unit_sell_eur' => 12.0, 'unit_cost_egp' => 200.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX', 'rider_min' => 1, 'rider_max' => 1],
+                ['code' => 'CAN_DOUBLE_QUAD',  'label_en' => 'Double Quad Bike (2 Riders Sharing)',             'unit_sell_eur' => 18.0, 'unit_cost_egp' => 300.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX', 'rider_min' => 2, 'rider_max' => 2],
+                ['code' => 'CAN_BUGGY_2PAX',   'label_en' => 'Dune Buggy (2-Seater)',                           'unit_sell_eur' => 30.0, 'unit_cost_egp' => 600.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX', 'rider_min' => 1, 'rider_max' => 2],
+                ['code' => 'CAN_BUGGY_4PAX',   'label_en' => 'Family Buggy (4-Seater)',                         'unit_sell_eur' => 45.0, 'unit_cost_egp' => 900.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX', 'rider_min' => 2, 'rider_max' => 4],
                 ['code' => 'CAN_CAMEL_RIDE',   'label_en' => 'Blue Hole Coastal Camel Ride',                    'unit_sell_eur' => 5.0,  'unit_cost_egp' => 120.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX'],
-                ['code' => 'CAN_QUAD_ADDON',   'label_en' => 'Dahab Wadi Quad Bike Add-On',                     'unit_sell_eur' => 12.0, 'unit_cost_egp' => 350.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX'],
+                ['code' => 'CAN_SNORKEL_GEAR', 'label_en' => 'Blue Hole Snorkel Gear & Life Jacket',            'unit_sell_eur' => 7.0,  'unit_cost_egp' => 180.0, 'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX'],
+                ['code' => 'CAN_BLUEHOLE_STD', 'label_en' => 'Canyon & Blue Hole Standard Program',             'unit_sell_eur' => 0.0,  'unit_cost_egp' => 0.0,   'supplier_code' => 'AP_A_SAAD', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX'],
             ],
         ],
         'MAIN_RAS_MOHAMMED_BUS' => [
@@ -470,6 +473,34 @@ function sc_erp_normalize_english_trip_title(string $tripCode, string $rawTitle)
 }
 
 /**
+ * Determine whether a trip SKU / title is a non-sea trip where marine Snk/1-Intro/2-Intro/Diver boxes must stay 0/hidden.
+ */
+function sc_erp_is_non_marine_trip(string $tripCode, string $tripName = ''): bool
+{
+    $codeLow = strtolower(trim($tripCode));
+    $fam     = sc_erp_classify_trip_to_main_family($tripCode, $tripName);
+    $famCode = strtoupper((string) ($fam['family_code'] ?? ''));
+
+    if (in_array($famCode, [
+        'MAIN_CANYON_DAHAB', 'MAIN_SAFARI', 'MAIN_CAIRO', 'MAIN_LUXOR',
+        'MAIN_ST_CATHERINE', 'MAIN_HORSE_RIDING', 'MAIN_DOLPHIN',
+        'MAIN_SUBMARINE', 'MAIN_DINNER_CRUISE', 'MAIN_WATERSPORTS',
+    ], true)) {
+        return true;
+    }
+
+    if (in_array($codeLow, ['exc-ras-mohammed-bus', 'snork-ras-land'], true)) {
+        return false;
+    }
+
+    $blob = strtoupper(trim($tripCode . ' ' . $tripName));
+    if (preg_match('/\b(CANYON|DAHAB|SAFARI|QUAD|BUGGY|CAIRO|LUXOR|PETRA|CATHERINE|MOSES|HORSE|DOLPHIN|SUBMARINE|SEASCOPE|GLASS[\s_-]*BOAT|DINNER[\s_-]*CRUISE|PARASAIL|BANANA|TUBE)\b|BLUE[\s_-]*HOLE/', $blob)) {
+        return true;
+    }
+    return (bool) preg_match('/^(exc-safari-|ops-safari-|exc-horse-|saf-|exc-cairo-|cai-|exc-luxor-|ext-luxor-|lux-|petra-|exc-mount-moses-|sinai-st-catherine|exc-dolphin-|dolphin-|exc-dahab-|sup-dahab)/i', $codeLow);
+}
+
+/**
  * Validate and format per-item Trip Attribute quantities (`trip_attributes`), computing extra sell EUR/EGP,
  * extra supplier COGS EGP, and an English summary badge (e.g. `2x With Mask & Snorkel Included + 1x With Full Snorkeling Equipment`).
  *
@@ -491,7 +522,17 @@ function sc_erp_validate_and_format_trip_attributes(
     $eurRate   = (float) ($fx['EUR'] ?? 57.0);
     $fam       = sc_erp_classify_trip_to_main_family($tripCode, $tripNameEn);
 
-    $catalogByCode = [];
+    $catalogByCode = [
+        'CAN_QUAD_ADDON' => [
+            'code'          => 'CAN_QUAD_ADDON',
+            'label_en'      => 'Dahab Wadi Quad Bike Add-On',
+            'unit_sell_eur' => 12.0,
+            'unit_cost_egp' => 350.0,
+            'supplier_code' => 'AP_A_SAAD',
+            'max_mode'      => 'ACTIVE_PAX',
+            'rider_min'     => 1,
+        ],
+    ];
     foreach (($fam['attributes'] ?? []) as $a) {
         $catalogByCode[strtoupper(trim((string) $a['code']))] = $a;
     }
@@ -519,12 +560,13 @@ function sc_erp_validate_and_format_trip_attributes(
         $normalizedQty[$code] = ($normalizedQty[$code] ?? 0) + $qty;
     }
 
-    $errors       = [];
-    $itemsOut     = [];
-    $extraSellEur = 0.0;
-    $extraCostEgp = 0.0;
-    $labels       = [];
-    $equipSum     = 0;
+    $errors           = [];
+    $itemsOut         = [];
+    $extraSellEur     = 0.0;
+    $extraCostEgp     = 0.0;
+    $labels           = [];
+    $equipSum         = 0;
+    $minVehicleRiders = 0;
 
     foreach ($normalizedQty as $code => $qty) {
         $meta = $catalogByCode[$code] ?? [
@@ -535,8 +577,11 @@ function sc_erp_validate_and_format_trip_attributes(
             'supplier_code' => 'SEA_COLLEGE',
             'max_mode'      => 'ANY',
         ];
-        $maxMode = strtoupper((string) ($meta['max_mode'] ?? 'ANY'));
-        if ($maxMode === 'ACTIVE_PAX' && $activePax > 0 && $qty > $activePax) {
+        $riderMin = (int) ($meta['rider_min'] ?? 0);
+        $maxMode  = strtoupper((string) ($meta['max_mode'] ?? 'ANY'));
+        if ($riderMin > 0) {
+            $minVehicleRiders += ($qty * $riderMin);
+        } elseif ($maxMode === 'ACTIVE_PAX' && $activePax > 0 && $qty > $activePax) {
             $errors[] = sprintf(
                 'Attribute "%s" count (%d) cannot exceed active PAX (%d Adults + Children).',
                 (string) $meta['label_en'],
@@ -570,6 +615,13 @@ function sc_erp_validate_and_format_trip_attributes(
         ];
     }
 
+    if ($activePax > 0 && $minVehicleRiders > $activePax) {
+        $errors[] = sprintf(
+            'Selected Quads/Buggies require at least %d riders, exceeding active PAX (%d Adults + Children).',
+            $minVehicleRiders,
+            $activePax
+        );
+    }
     if ($activePax > 0 && $equipSum > $activePax) {
         $errors[] = sprintf(
             'Combined equipment tier counts (%d) exceed active PAX (%d Adults + Children).',
@@ -1027,10 +1079,16 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     }
     $prodCat = $uniTrip ? (string) ($uniTrip['category_code'] ?: $row['product_category']) : (string) $row['product_category'];
 
-    // Marine activity counts
+    // Marine activity counts (auto-cleared on Canyon/Safari/Cairo/Luxor non-sea trips)
     $hasExplicitMarine = array_key_exists('snork_pax', $in) || array_key_exists('intro1_pax', $in)
         || array_key_exists('intro2_pax', $in) || array_key_exists('dives_pax', $in);
-    if ($hasExplicitMarine) {
+    if (sc_erp_is_non_marine_trip($prodCode, $tripName)) {
+        $snorkPax          = 0;
+        $intro1Pax         = 0;
+        $intro2Pax         = 0;
+        $divesPax          = 0;
+        $hasExplicitMarine = false;
+    } elseif ($hasExplicitMarine) {
         $snorkPax  = max(0, (int) ($in['snork_pax']  ?? $row['snork_pax']));
         $intro1Pax = max(0, (int) ($in['intro1_pax'] ?? $row['intro1_pax']));
         $intro2Pax = max(0, (int) ($in['intro2_pax'] ?? $row['intro2_pax']));
@@ -1086,7 +1144,12 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         throw new InvalidArgumentException(implode(' ', $attrRes['errors']));
     }
 
-    $addonMode = strtoupper(trim((string) ($safariSpec['addon_mode'] ?? ($in['addon_mode'] ?? ''))));
+    $isCanyonPre = (bool) preg_match('/\b(DAHAB|CANYON)\b|BLUE[\s_-]*HOLE|^sup-dahab$/i', $prodCode . ' ' . $tripName);
+    $addonMode   = strtoupper(trim((string) ($safariSpec['addon_mode'] ?? ($in['addon_mode'] ?? ''))));
+    if ($isCanyonPre && $safariSpec) {
+        $addonMode = 'ADD_TO_BASE_TRIP';
+        $safariSpec['addon_mode'] = 'ADD_TO_BASE_TRIP';
+    }
     if ($bookState !== 'CANCELLED') {
         $paxVal = sc_erp_validate_reservation_pax_and_activities($pdo, [
             'product_code'        => $prodCode,
@@ -1262,11 +1325,14 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     if (array_key_exists('booked_total_egp', $in) && !$deskOnly && (float) $in['booked_total_egp'] >= 0) {
         $newTotalEgp = round((float) $in['booked_total_egp'], 2);
     } elseif ($safariActive) {
-        $safCalc     = sc_erp_compute_safari_breakdown_financials($pdo, $safariSpec, $adults, $children, $infants, $fx);
-        $newTotalEgp = round((float) ($safCalc['suggested_sell_egp'] ?? 0.0) + $attrRes['extra_sell_egp'], 2);
-        $newCostEgp  = round((float) ($safCalc['total_cost_egp'] ?? 0.0) + $attrRes['extra_cost_egp'], 2);
+        $safCalc    = sc_erp_compute_safari_breakdown_financials($pdo, $safariSpec, $adults, $children, $infants, $fx);
+        $baseFinSaf = ($isCanyonPre && $uniTrip) ? sc_erp_compute_trip_financials($uniTrip, $adults, $children, $infants, $fx) : null;
+        $newTotalEgp = round((float) ($baseFinSaf['gross_total_egp'] ?? 0.0) + (float) ($safCalc['suggested_sell_egp'] ?? 0.0) + $attrRes['extra_sell_egp'], 2);
+        $newCostEgp  = round((float) ($baseFinSaf['supplier_cost_egp'] ?? 0.0) + (float) ($safCalc['total_cost_egp'] ?? 0.0) + $attrRes['extra_cost_egp'], 2);
         $safariJson  = json_encode($safCalc, JSON_UNESCAPED_UNICODE) ?: '';
-        if (!empty($safCalc['sheet_activity_code']) && !array_key_exists('trip_name', $in)) {
+        if ($isCanyonPre && $uniTrip && !array_key_exists('trip_name', $in)) {
+            $tripName = sc_erp_normalize_english_trip_title($prodCode, (string) $uniTrip['unified_name_en']);
+        } elseif (!empty($safCalc['sheet_activity_code']) && !array_key_exists('trip_name', $in)) {
             $tripName = 'Safari (' . $safCalc['sheet_activity_code'] . ')';
         }
     } elseif ($paxOrTripModified && $uniTrip) {
@@ -1305,7 +1371,9 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     }
 
     $payStatus = $restEquivEgp > 0.5 ? 'OPEN_REST' : 'PAID';
-    $notes     = array_key_exists('notes', $in) ? trim((string) $in['notes']) : (string) ($row['reservation_notes'] ?? '');
+    $notes     = array_key_exists('notes', $in)
+        ? trim((string) $in['notes'])
+        : (function_exists('sc_erp_extract_clean_human_reservation_note') ? sc_erp_extract_clean_human_reservation_note($row) : trim((string) ($row['reservation_notes'] ?? '')));
     $reason    = trim((string) ($in['change_reason'] ?? $in['reason_notes'] ?? $in['reason'] ?? $notes));
 
     $inferredSec   = sc_erp_infer_sheet_activity_and_section($prodCode, $tripName, $hotelName, $branchCode, $sellerType, $adults, $children);
@@ -1502,7 +1570,7 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
                  section_banner = ?,
                  booking_state = ?,
                  payment_status = ?,
-                 has_modification = 1,
+                 has_modification = ?,
                  modification_summary = ?
              WHERE id = ?'
         )->execute([
@@ -1565,6 +1633,7 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
             $sectionBanner,
             $bookState,
             $payStatus,
+            ($diffs || (int) ($row['has_modification'] ?? 0) === 1) ? 1 : 0,
             $modSummary,
             $resId,
         ]);

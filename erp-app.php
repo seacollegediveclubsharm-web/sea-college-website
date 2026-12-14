@@ -407,6 +407,8 @@ $csrf = csrf_token();
     .res-sheet-table tr.res-row-b2b td:first-child { border-inline-start: 3px solid #38bdf8; }
     .res-sheet-table tr.res-row-online td:first-child { border-inline-start: 3px solid #10b981; }
     .res-sheet-table tr.res-row-awaiting td { background: rgba(245,158,11,0.14) !important; }
+    .res-sheet-table tr.res-row-edited td { background: rgba(168,85,247,0.18) !important; }
+    .res-sheet-table tr.res-row-edited td:first-child { border-inline-start: 3px solid #c084fc !important; }
     .res-sheet-table td.c-center { text-align: center; font-variant-numeric: tabular-nums; }
     .res-sheet-table td.c-num { text-align: end; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
     .res-sheet-table td.c-zero { color: rgba(148,163,184,0.35); text-align: center; }
@@ -612,6 +614,9 @@ $csrf = csrf_token();
     }
     body.sheet-paper-mode .res-sheet-table tr.res-row-cancelled td {
       background: #fee2e2 !important; color: #991b1b !important;
+    }
+    body.sheet-paper-mode .res-sheet-table tr.res-row-edited td {
+      background: #f3e8ff !important; color: #4c1d95 !important;
     }
     body.sheet-paper-mode .res-sheet-table tfoot tr td {
       background: #dcfce7 !important; color: #064e3b !important; border-top: 2px solid #059669;
@@ -2492,6 +2497,49 @@ function formatEnglishTripName(itemOrName) {
   if (!itemOrName) return '';
   if (typeof itemOrName === 'string') return itemOrName.trim();
   return String(itemOrName.main_trip_name_en || itemOrName.label_en || itemOrName.name_en || itemOrName.name || itemOrName.trip_name || itemOrName.code || '').trim();
+}
+
+function isSystemAuditNoteString(text) {
+  const s = String(text ?? '').trim();
+  if (!s) return false;
+  if (/@\s*20\d{2}-\d{2}-\d{2}/.test(s)) return true;
+  if (/\b(?:ap_supplier_code|ar_client_code|unified_trip_code|trip_attributes_json|booking_channel|rest_collection_method|snork_pax|intro1_pax|intro2_pax|dives_pax|reservation_notes|modification_summary|modification_note)\b\s*[:=→\-]/i.test(s)) return true;
+  if (/Rest→[A-Z0-9_]+/i.test(s)) return true;
+  if (/\b(?:B2B_AGENCY_INVOICE|DIRECT_CASH_CENTER|COLLECTED_BY_SUPPLIER|COLLECTED_ON_TRIP|COLLECTED_ON_BOAT|AWAITING_SELLER_CONFIRM|ADD_TO_BASE_TRIP)\b/.test(s)) return true;
+  if (/^\s*\[(?:AUDIT|MOD|EDIT|SYS|AUTO)[^\]]*\]/i.test(s)) return true;
+  if (/[a-z0-9_]+\s*:\s*\[[^\]\n]*(?:->|→)[^\]\n]*\]/i.test(s)) return true;
+  if (/^\s*\{["'][a-z0-9_]+["']\s*:/i.test(s)) return true;
+  return false;
+}
+
+function extractCleanHumanNote(vOrText) {
+  if (vOrText == null) return '';
+  const cleanSingle = (raw) => {
+    const s = String(raw ?? '').trim();
+    if (!s || s === '—' || s === '-') return '';
+    if (!isSystemAuditNoteString(s)) return s;
+    const parts = s.split(/(?:\r?\n|\s*\|\s*|\s*·\s*|\s*;\s*)+/)
+      .map(p => p.trim())
+      .filter(p => p && p !== '—' && p !== '-' && !isSystemAuditNoteString(p));
+    return parts.join(' · ').trim();
+  };
+  if (typeof vOrText === 'string' || typeof vOrText === 'number') {
+    return cleanSingle(vOrText);
+  }
+  if (typeof vOrText === 'object') {
+    const candidates = [
+      vOrText.reservation_notes,
+      vOrText.notes,
+      vOrText.notes_summary,
+      vOrText.user_notes,
+      vOrText.note,
+    ];
+    for (const c of candidates) {
+      const cleaned = cleanSingle(c);
+      if (cleaned) return cleaned;
+    }
+  }
+  return '';
 }
 
 function filterSelectAlphabetically(selectId, rawQuery, onMatchCallback = null) {
@@ -7198,7 +7246,8 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
       rest_sheet_display: v.rest_sheet_display || (restEgp > 0.5 ? `${fmt(restEgp)} LE` : 'PAID'),
       executor_display: v.executor_display || v.executor || v.vessel_code || 'SEA COLLEGE',
       sales_display: v.sales_display || v.sales_rep || 'CENTER',
-      notes_sheet_display: v.notes_sheet_display || (paidEgp > 0.5 ? `${fmt(paidEgp)} LE` : (v.modification_note || '—')),
+      notes_sheet_display: (v.notes_sheet_display && !isSystemAuditNoteString(v.notes_sheet_display)) ? v.notes_sheet_display : (paidEgp > 0.5 ? `${fmt(paidEgp)} LE${extractCleanHumanNote(v) ? ' · ' + extractCleanHumanNote(v) : ''}` : (extractCleanHumanNote(v) || '—')),
+      is_edited_booking: Boolean(v.is_edited_booking) || Number(v.has_modification || 0) === 1,
       sheet_section_key: v.sheet_section_key || 'CYRENE_ISLAND',
       sheet_section_icon: v.sheet_section_icon || '⚓',
       sheet_section_en: v.sheet_section_en || 'RESERVATIONS SHEET',
@@ -7350,7 +7399,9 @@ function renderSingleMobileResCard(v, ar, canOpsConfirm, canAdjust, dayAttr = ''
   const isCancel = v.row_style === 'CANCELLED' || String(v.booking_state || '').startsWith('CANCEL');
   const needsMe = wf === 'AWAITING_SELLER_CONFIRM';
   const isUnverDep = !isResOrOpsDeskOnly() && Boolean(v.is_deposit_unverified);
+  const isEdited = !isCancel && !isUnverDep && !needsMe && (Boolean(v.is_edited_booking) || Number(v.has_modification || 0) === 1);
   const isDone = !isCancel && !isUnverDep && (v.boarding_status === 'BOARDED' || v.boarding_status === 'EXECUTED' || v.time_bucket === 'PAST') && restEgp <= 0.5;
+  const noteCardClean = (v.notes_sheet_display && !isSystemAuditNoteString(v.notes_sheet_display)) ? v.notes_sheet_display : (extractCleanHumanNote(v) || '—');
   const timePill = v.time_bucket === 'CURRENT'
     ? (ar ? '🟢 اليوم' : '🟢 Today')
     : (v.time_bucket === 'FUTURE' ? (ar ? '🔵 قادمة' : '🔵 Future') : (ar ? '⚪ سابقة' : '⚪ Past'));
@@ -7363,7 +7414,7 @@ function renderSingleMobileResCard(v, ar, canOpsConfirm, canAdjust, dayAttr = ''
   const isHidden = dayAttr && STATE.collapsedResDates && STATE.collapsedResDates[dayAttr];
 
   return `
-    <div class="trip-mobile-card" ${dayAttr ? `data-res-day-row="${esc(dayAttr)}"` : ''} style="${isHidden ? 'display:none;' : ''}border-color:${isCancel ? 'rgba(239,68,68,0.6)' : (isUnverDep ? '#f59e0b' : (needsMe ? '#f59e0b' : (isDone ? 'rgba(16,185,129,0.5)' : 'var(--border)')))};background:${isCancel ? 'rgba(127,29,29,0.22)' : (isUnverDep ? 'rgba(245,158,11,0.11)' : (needsMe ? 'rgba(245,158,11,0.12)' : 'rgba(11,34,57,0.94)'))};">
+    <div class="trip-mobile-card" ${dayAttr ? `data-res-day-row="${esc(dayAttr)}"` : ''} style="${isHidden ? 'display:none;' : ''}border-color:${isCancel ? 'rgba(239,68,68,0.6)' : (isUnverDep ? '#f59e0b' : (needsMe ? '#f59e0b' : (isEdited ? 'rgba(192,132,252,0.65)' : (isDone ? 'rgba(16,185,129,0.5)' : 'var(--border)'))))};background:${isCancel ? 'rgba(127,29,29,0.22)' : (isUnverDep ? 'rgba(245,158,11,0.11)' : (needsMe ? 'rgba(245,158,11,0.12)' : (isEdited ? 'rgba(168,85,247,0.14)' : 'rgba(11,34,57,0.94)')))};">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:6px;">
           <span style="font-size:13.5px;font-weight:900;color:var(--cyan);">🎫 #${esc(v.voucher_no)}</span>
@@ -7373,6 +7424,7 @@ function renderSingleMobileResCard(v, ar, canOpsConfirm, canAdjust, dayAttr = ''
           <span class="pill" style="font-size:10.5px;">${timePill} • ${esc(v.trip_date)}${v.weekday_ar ? ' ' + esc(v.weekday_ar) : ''}</span>
           ${isUnverDep ? `<span class="pill" style="border-color:#f59e0b;color:#fde68a;">⚠️ ${ar ? 'عربون معلن' : 'Unverified'}</span>` : ''}
           ${isCancel ? `<span class="pill" style="border-color:#ef4444;color:#fca5a5;">❌ CANCEL</span>` : ''}
+          ${isEdited ? `<span class="pill" style="border-color:#c084fc;color:#e9d5ff;">✏️ ${ar ? 'معدّل' : 'Edited'}</span>` : ''}
         </div>
       </div>
 
@@ -7405,7 +7457,7 @@ function renderSingleMobileResCard(v, ar, canOpsConfirm, canAdjust, dayAttr = ''
 
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid rgba(148,163,184,0.14);font-size:11.5px;">
         <span style="color:#6ee7b7;font-weight:800;">🤿 ${actBits.length ? esc(actBits.join(' • ')) : (ar ? 'رحلة / نشاط' : 'Trip / Excursion')}</span>
-        <span style="color:${isUnverDep ? '#fbbf24' : '#fde68a'};font-weight:700;">📝 ${esc(v.notes_sheet_display || '—')}</span>
+        <span style="color:${isUnverDep ? '#fbbf24' : '#fde68a'};font-weight:700;">📝 ${esc(noteCardClean)}</span>
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -7599,11 +7651,13 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
   };
 
   const renderTr = (v, dayGroupIso = '', customGrpKey = '') => {
-    const rowCls = v.row_style === 'CANCELLED'
+    const isEditedRow = v.row_style !== 'CANCELLED' && (Boolean(v.is_edited_booking) || Number(v.has_modification || 0) === 1);
+    const baseCls = v.row_style === 'CANCELLED'
       ? 'res-row-cancelled'
       : (v.row_style === 'AWAITING_CONFIRM'
         ? 'res-row-awaiting'
         : (v.row_style === 'OUTSIDE_B2B' ? 'res-row-b2b' : (v.row_style === 'ONLINE' ? 'res-row-online' : '')));
+    const rowCls = [baseCls, isEditedRow ? 'res-row-edited' : ''].filter(Boolean).join(' ');
     const restStr = String(v.rest_sheet_display || 'PAID');
     const isUnver = !deskHiddenFin && Boolean(v.is_deposit_unverified);
     const isPaid = restStr === 'PAID' && !isUnver;
@@ -7613,6 +7667,9 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
     const isCollapsed = (dayGroupIso && STATE.collapsedResDates && STATE.collapsedResDates[dayGroupIso])
       || (customGrpKey && STATE.collapsedResGroups && STATE.collapsedResGroups[customGrpKey]);
     const rowStyle = `${isCollapsed ? 'display:none;' : ''}${isUnver ? 'background:rgba(245,158,11,0.11);' : ''}`;
+    const noteSheetClean = (v.notes_sheet_display && !isSystemAuditNoteString(v.notes_sheet_display))
+      ? v.notes_sheet_display
+      : (extractCleanHumanNote(v) || '—');
     return `
       <tr class="${rowCls}"${dayGroupIso ? ` data-res-day-row="${esc(dayGroupIso)}"` : ''}${customGrpKey ? ` data-res-grp-row="${esc(customGrpKey)}"` : ''} style="${rowStyle}">
         <td style="font-weight:900;white-space:nowrap;color:${v.row_style === 'CANCELLED' ? '#fca5a5' : 'var(--cyan)'};">
@@ -7637,7 +7694,7 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
         <td class="c-center" style="font-weight:900;white-space:nowrap;color:${isUnver ? '#fbbf24' : (isPaid ? '#34d399' : '#fda4af')};">${esc(restStr)}</td>
         <td class="c-center col-wrap" style="font-weight:800;color:#7dd3fc;max-width:94px;${v.executor_display && v.executor_display !== '—' ? 'cursor:pointer;text-decoration:underline;' : ''}" ${v.executor_display && v.executor_display !== '—' ? `onclick="openExecutorLedgerModal('${esc(v.executor_display)}')" title="${ar ? 'افتح كشف وشيت هذا المركب / المنفذ' : 'Open Executor Sheet & Ledger'}"` : ''}>${esc(v.executor_display || '—')}</td>
         <td class="c-center col-wrap" style="font-weight:800;max-width:74px;">${esc(v.sales_display || '—')}</td>
-        <td class="col-wrap" style="font-size:10.5px;color:${isUnver ? '#fbbf24;font-weight:800' : '#fde68a'};max-width:136px;">${esc(v.notes_sheet_display || '—')}</td>
+        <td class="col-wrap" style="font-size:10.5px;color:${isUnver ? '#fbbf24;font-weight:800' : '#fde68a'};max-width:136px;">${esc(noteSheetClean)}</td>
         <td style="white-space:nowrap;"><div class="row-act-wrap" style="display:flex;gap:2px;flex-wrap:wrap;justify-content:center;">${renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust)}</div></td>
       </tr>
     `;
@@ -8008,7 +8065,7 @@ function renderExcursionsReservSheet(data, ar) {
                   const rightInfo = `<b>${fmt(grp.rows.length)}</b> ${ar ? 'رحلة خارجية' : 'Excursions'} • <b>${fmt(dayPax)}</b> PAX`;
                   return renderUniversalDateBannerTrHtml(excScope, grp.date, grp.rows.length, rightInfo, 12, ar)
                     + grp.rows.map((r) => `
-                      <tr data-u-day-row="${esc(excScope)}:${esc(grp.date)}" style="${isHidden ? 'display:none;' : ''}">
+                      <tr data-u-day-row="${esc(excScope)}:${esc(grp.date)}" style="${isHidden ? 'display:none;' : ''}" class="${r.row_style === 'CANCELLED' ? 'res-row-cancelled' : ((r.is_edited_booking || Number(r.has_modification || 0) === 1) ? 'res-row-edited' : '')}">
                         <td class="c-center" style="font-weight:900;color:var(--cyan);">${esc(r.voucher_no)}</td>
                         <td class="c-center"><b>${Number(r.adults || 0)}</b></td>
                         <td class="c-center">${Number(r.children || 0) || '·'}</td>
@@ -8498,6 +8555,7 @@ function renderVouchersOps(ar) {
         ${canViewSellerLedgerUi() ? `<button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;border-color:rgba(245,158,11,0.52);color:#fde68a;font-weight:900;" onclick="openSellerLedgerFromResSheet()">📒 ${ar ? 'دفتر حسابات وعمولات البائع' : 'Seller Period Ledger'}</button>` : ''}
         ${showCostReports || hasPerm('hr.manage_payroll') ? `<button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;border-color:rgba(168,85,247,0.45);color:#e9d5ff;" onclick="openSalariesCommissionsModal(STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-10')">💼 ${ar ? 'مرتبات الموظفين وعمولات البائعين' : 'Staff Salaries & Seller Commissions'}</button>` : ''}
         ${!sellerOnlyView ? `<button type="button" id="resAuditLogBtn" class="btn" style="padding:5px 10px;font-size:11.5px;border-color:rgba(245,158,11,0.48);color:#fde68a;" onclick="openReservationAuditLogModal()">🛡️ ${ar ? 'سجل رقابة تعديلات الحجوزات' : 'Reservation Change Audit'}</button>` : ''}
+        <span class="pill" style="border-color:rgba(192,132,252,0.5);color:#e9d5ff;background:rgba(168,85,247,0.16);font-size:10.5px;">🟣 ${ar ? 'الصف الملون = حجز معدّل' : 'Purple Row = Edited'}</span>
       </div>
     </div>
 
@@ -8735,7 +8793,27 @@ function onAdjFullSubvariantChange() {
     supSel.innerHTML = buildNvSupplierOptionsHtml(subObj, sup, false);
     supSel.value = sup;
   }
+  const marWrap = document.getElementById('adjFullMarineWrap');
+  const showMar = shouldShowNvMarineBreakdown(subObj, isNvTripSafariFamily(subObj));
+  if (marWrap) {
+    marWrap.style.display = showMar ? 'grid' : 'none';
+  }
+  if (!showMar) {
+    ['adjFullSnk', 'adjFullInt1', 'adjFullInt2', 'adjFullDiv'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = '0';
+    });
+  }
   onAdjFullSupplierChange();
+}
+
+function applyAdjFullQuadPreset(sq, dq, isCanyon = false) {
+  const sKey = isCanyon ? 'CAN_SINGLE_QUAD' : 'single_quad';
+  const dKey = isCanyon ? 'CAN_DOUBLE_QUAD' : 'double_quad';
+  document.querySelectorAll('.adj-full-attr-inp').forEach((inp) => {
+    if (inp.dataset.key === sKey) inp.value = String(Math.max(0, Number(sq || 0)));
+    if (inp.dataset.key === dKey) inp.value = String(Math.max(0, Number(dq || 0)));
+  });
 }
 
 function onAdjFullTripChange(presetVoucher = null) {
@@ -8749,7 +8827,7 @@ function onAdjFullTripChange(presetVoucher = null) {
     if (subVars.length) {
       subWrap.style.display = 'block';
       svSel.innerHTML = subVars.map((sv) => `<option value="${esc(sv.code)}">${esc(formatEnglishTripName(sv))}</option>`).join('');
-      const wantCode = presetVoucher ? String(presetVoucher.product_code || '') : '';
+      const wantCode = presetVoucher ? String(presetVoucher.product_code || presetVoucher.unified_trip_code || '') : '';
       if (wantCode && subVars.some((sv) => String(sv.code) === wantCode)) {
         svSel.value = wantCode;
       } else {
@@ -8761,8 +8839,28 @@ function onAdjFullTripChange(presetVoucher = null) {
     }
   }
 
-  const presetSup = presetVoucher && presetVoucher.supplier_code ? String(presetVoucher.supplier_code) : ((tripObj && tripObj.supplier_code) || 'SEA_COLLEGE');
-  const presetExec = presetVoucher && presetVoucher.executor_display ? String(presetVoucher.executor_display) : '';
+  const activeObj = (svSel && svSel.value && subWrap && subWrap.style.display !== 'none')
+    ? (findNvTripObjByCode(svSel.value) || tripObj)
+    : tripObj;
+  const isSafTrip = isNvTripSafariFamily(activeObj || tripCode);
+  const showMar = shouldShowNvMarineBreakdown(activeObj || tripCode, isSafTrip);
+  const marWrap = document.getElementById('adjFullMarineWrap');
+  if (marWrap) {
+    marWrap.style.display = showMar ? 'grid' : 'none';
+  }
+  if (!showMar) {
+    ['adjFullSnk', 'adjFullInt1', 'adjFullInt2', 'adjFullDiv'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = '0';
+    });
+  }
+
+  const presetSup = presetVoucher
+    ? String(presetVoucher.supplier_code || presetVoucher.ap_supplier_code || ((tripObj && tripObj.supplier_code) || 'SEA_COLLEGE'))
+    : ((tripObj && tripObj.supplier_code) || 'SEA_COLLEGE');
+  const presetExec = presetVoucher
+    ? String(presetVoucher.executor_display || presetVoucher.executor || presetVoucher.vessel_code || '')
+    : '';
   const supSel = document.getElementById('adjFullSupplier');
   if (supSel) {
     supSel.innerHTML = buildNvSupplierOptionsHtml(tripObj, presetSup, false);
@@ -8773,7 +8871,17 @@ function onAdjFullTripChange(presetVoucher = null) {
   const exSel = document.getElementById('adjFullExecutor');
   if (exSel) {
     exSel.innerHTML = buildNvExecutorOptionsHtml(tripObj, supSel ? supSel.value : presetSup, presetExec, false);
-    if (presetExec && Array.from(exSel.options).some((o) => o.value === presetExec)) {
+    const execOpts = Array.from(exSel.options || []);
+    const matchedExec = presetExec
+      ? execOpts.find((o) => String(o.value || '').trim().toUpperCase() === presetExec.trim().toUpperCase())
+      : null;
+    if (matchedExec) {
+      exSel.value = matchedExec.value;
+    } else if (presetExec && presetVoucher && presetExec !== '—') {
+      const extraOpt = document.createElement('option');
+      extraOpt.value = presetExec;
+      extraOpt.textContent = presetExec;
+      exSel.appendChild(extraOpt);
       exSel.value = presetExec;
     } else {
       exSel.value = pickBestDefaultExecutorForTrip(tripObj, supSel ? supSel.value : presetSup) || '';
@@ -8787,8 +8895,14 @@ function onAdjFullTripChange(presetVoucher = null) {
       try {
         const rawA = typeof presetVoucher.trip_attributes_json === 'string' && presetVoucher.trip_attributes_json
           ? JSON.parse(presetVoucher.trip_attributes_json)
-          : (presetVoucher.trip_attributes || {});
-        if (rawA && typeof rawA === 'object') Object.assign(savedMap, rawA);
+          : (presetVoucher.trip_attributes || null);
+        if (Array.isArray(rawA)) {
+          rawA.forEach((it) => {
+            if (it && it.code) savedMap[String(it.code).toUpperCase()] = Number(it.qty || 0);
+          });
+        } else if (rawA && typeof rawA === 'object') {
+          Object.assign(savedMap, rawA);
+        }
       } catch (_e) {}
       try {
         const rawS = typeof presetVoucher.safari_spec_json === 'string' && presetVoucher.safari_spec_json
@@ -8798,28 +8912,41 @@ function onAdjFullTripChange(presetVoucher = null) {
       } catch (_e) {}
     }
     const schemaAttrs = (tripObj && Array.isArray(tripObj.trip_attributes)) ? tripObj.trip_attributes : [];
-    const safSubs = isNvTripSafariFamily(tripObj) ? (((STATE.ws || {}).excursion_subitems) || []) : [];
+    const safSubs = isSafTrip ? (((STATE.ws || {}).excursion_subitems) || []) : [];
     const items = [];
     const seenKeys = new Set();
     schemaAttrs.forEach((a) => {
       const k = String(a.code || a.key || '');
       if (!k || seenKeys.has(k)) return;
       seenKeys.add(k);
-      items.push({ key: k, label: String(a.label_en || a.name_en || k) });
+      items.push({ key: k, label: String(a.label_en || a.name_en || k), kind: 'attr' });
     });
     safSubs.forEach((s) => {
       const k = String(s.field || '');
       if (!k || seenKeys.has(k)) return;
       seenKeys.add(k);
-      items.push({ key: k, label: String(s.name_en || k) });
+      items.push({ key: k, label: String(s.name_en || k), kind: 'safari' });
     });
+    const isCanyonFam = String((tripObj && tripObj.main_family_code) || '').toUpperCase() === 'MAIN_CANYON_DAHAB'
+      || items.some((it) => it.key === 'CAN_SINGLE_QUAD' || it.key === 'CAN_DOUBLE_QUAD');
+    const hasQuadButtons = isCanyonFam || isSafTrip;
     if (items.length) {
       attrsBox.style.display = 'block';
-      attrsBox.innerHTML = `<div style="font-size:11.5px;font-weight:900;color:#fde68a;margin-bottom:6px;">🎯 Trip Attributes &amp; Sub-Item Quantities (Always 0 unless specified)</div>`
+      attrsBox.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">`
+        + `<div style="font-size:11.5px;font-weight:900;color:#fde68a;">${isCanyonFam ? '🏜️🏍️ Canyon Quads &amp; Activity Options (Always 0 unless specified)' : '🎯 Trip Attributes &amp; Sub-Item Quantities (Always 0 unless specified)'}</div>`
+        + (hasQuadButtons
+          ? `<div style="display:flex;gap:4px;flex-wrap:wrap;">`
+            + `<button type="button" class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyAdjFullQuadPreset(1, 0, ${isCanyonFam ? 'true' : 'false'})">1× Single Quad</button>`
+            + `<button type="button" class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyAdjFullQuadPreset(0, 1, ${isCanyonFam ? 'true' : 'false'})">1× Double Quad</button>`
+            + `<button type="button" class="btn" style="padding:2px 7px;font-size:10px;" onclick="applyAdjFullQuadPreset(2, 0, ${isCanyonFam ? 'true' : 'false'})">2× Single Quads</button>`
+            + `<button type="button" class="btn" style="padding:2px 7px;font-size:10px;color:#fda4af;" onclick="applyAdjFullQuadPreset(0, 0, ${isCanyonFam ? 'true' : 'false'})">Clear Quads</button>`
+            + `</div>`
+          : '')
+        + `</div>`
         + `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;">`
         + items.map((it) => {
-          const val = Math.max(0, Number(savedMap[it.key] || 0));
-          return `<div><label style="font-size:10.5px;">${esc(it.label)}</label><input type="number" min="0" max="80" class="adj-full-attr-inp" data-key="${esc(it.key)}" value="${val}"></div>`;
+          const val = Math.max(0, Number(savedMap[it.key] || savedMap[String(it.key).toUpperCase()] || 0));
+          return `<div><label style="font-size:10.5px;">${esc(it.label)}</label><input type="number" min="0" max="80" class="adj-full-attr-inp" data-key="${esc(it.key)}" data-kind="${esc(it.kind)}" value="${val}"></div>`;
         }).join('')
         + `</div>`;
     } else {
@@ -8868,9 +8995,9 @@ function openAdjustVoucherModalById(id) {
   const fullIdEl = document.getElementById('adjFullId');
   if (fullIdEl) {
     fullIdEl.value = String(v.id);
-    document.getElementById('adjFullOfflineVouNo').value = String(v.offline_voucher_no || '');
+    document.getElementById('adjFullOfflineVouNo').value = String(v.voucher_no || v.offline_voucher_no || '');
     document.getElementById('adjFullDate').value = String(v.trip_date || '').slice(0, 10);
-    document.getElementById('adjFullGuest').value = String(v.guest_name || '');
+    document.getElementById('adjFullGuest').value = String(v.guest_name || v.divers_names || '');
     document.getElementById('adjFullRoom').value = String(v.room_no || '');
     document.getElementById('adjFullPick').value = String(v.pickup_time || '');
     document.getElementById('adjFullAdl').value = String(adl);
@@ -8880,13 +9007,13 @@ function openAdjustVoucherModalById(id) {
     document.getElementById('adjFullInt1').value = String(Number(v.intro1_pax || 0));
     document.getElementById('adjFullInt2').value = String(Number(v.intro2_pax || 0));
     document.getElementById('adjFullDiv').value = String(Number(v.dives_pax || 0));
-    document.getElementById('adjFullNotes').value = String(v.notes || v.notes_summary || '');
+    document.getElementById('adjFullNotes').value = extractCleanHumanNote(v);
     document.getElementById('adjFullReason').value = '';
 
     const chSel = document.getElementById('adjFullChannel');
-    const b2bCode = String(v.b2b_client_code || '').trim();
+    const b2bCode = String(v.b2b_client_code || v.ar_client_code || '').trim();
     const slUser = String(v.seller_username || '').trim();
-    const detectedCh = String(v.booking_channel_mode || (b2bCode ? 'B2B_CLIENT' : (slUser && !['CENTER', 'WALKIN', ''].includes(slUser.toUpperCase()) ? 'INTERNAL_SELLER' : 'DIRECT_CENTER'))).toUpperCase();
+    const detectedCh = String(v.booking_channel_mode || (b2bCode || String(v.seller_type || '') === 'B2B_AGENCY' ? 'B2B_CLIENT' : (slUser && !['CENTER', 'WALKIN', ''].includes(slUser.toUpperCase()) ? 'INTERNAL_SELLER' : 'DIRECT_CENTER'))).toUpperCase();
     if (chSel) {
       chSel.value = ['INTERNAL_SELLER', 'B2B_CLIENT', 'DIRECT_CENTER'].includes(detectedCh) ? detectedCh : 'INTERNAL_SELLER';
     }
@@ -8896,7 +9023,7 @@ function openAdjustVoucherModalById(id) {
     if (selEl) {
       let sOpts = sellersDir.map((sl) => `<option value="${esc(sl.username)}">🏷️ ${esc(sl.rep_scope || sl.display_name_en)} (@${esc(sl.username)})</option>`).join('');
       if (slUser && !sellersDir.some((sl) => sl.username === slUser) && !['CENTER', 'WALKIN'].includes(slUser.toUpperCase())) {
-        sOpts += `<option value="${esc(slUser)}">${esc(v.seller_label || slUser)} (Historical)</option>`;
+        sOpts += `<option value="${esc(slUser)}">${esc(v.seller_label || v.sales_display || slUser)} (Historical)</option>`;
       }
       selEl.innerHTML = sOpts || '<option value="CENTER">CENTER</option>';
       if (slUser && Array.from(selEl.options).some((o) => o.value === slUser)) selEl.value = slUser;
@@ -8939,12 +9066,14 @@ function openAdjustVoucherModalById(id) {
     if (tripEl) {
       const sortedMain = allTrips.filter((t) => t && (t.is_unified_main || !t.main_family_code)).slice().sort((a, b) => formatEnglishTripName(a).localeCompare(formatEnglishTripName(b)));
       const tripsPool = sortedMain.length ? sortedMain : allTrips.slice().sort((a, b) => formatEnglishTripName(a).localeCompare(formatEnglishTripName(b)));
-      const matchedTrip = allTrips.find((t) => String(t.code) === String(v.product_code || ''))
-        || tripsPool.find((t) => Array.isArray(t.sub_variants) && t.sub_variants.some((sv) => String(sv.code) === String(v.product_code || '')))
+      const vProdCode = String(v.product_code || v.unified_trip_code || '').trim();
+      const matchedTrip = allTrips.find((t) => String(t.code) === vProdCode)
+        || tripsPool.find((t) => Array.isArray(t.sub_variants) && t.sub_variants.some((sv) => String(sv.code) === vProdCode))
+        || tripsPool.find((t) => formatEnglishTripName(t).toLowerCase() === formatEnglishTripName(v.trip_name || '').toLowerCase())
         || null;
       const targetMainCode = matchedTrip
         ? (matchedTrip.is_unified_main ? matchedTrip.code : ((tripsPool.find((m) => m.main_family_code === matchedTrip.main_family_code) || matchedTrip).code))
-        : (v.product_code || (tripsPool[0] && tripsPool[0].code) || '');
+        : (vProdCode || (tripsPool[0] && tripsPool[0].code) || '');
       let tHtml = tripsPool.map((c) => `<option value="${esc(c.code)}" data-alpha="${esc(formatEnglishTripName(c))}">${esc(formatEnglishTripName(c))}</option>`).join('');
       if (targetMainCode && !tripsPool.some((t) => String(t.code) === String(targetMainCode))) {
         tHtml += `<option value="${esc(targetMainCode)}">${esc(formatEnglishTripName(v.trip_name || targetMainCode))}</option>`;
@@ -8965,8 +9094,21 @@ function openAdjustVoucherModalById(id) {
       rcEl.innerHTML = colPlaces.map((cp) => `<option value="${esc(cp.code)}">${esc(cp.label_en || cp.code)}</option>`).join('');
       rcEl.value = String(v.rest_collector_method || 'SAFE_JETTY');
     }
-    document.getElementById('adjFullRest').value = String(Number(v.rest_amount || v.rest_egp_equiv || 0));
-    document.getElementById('adjFullRestCurr').value = String(v.rest_currency || (Number(v.rest_amount || 0) > 0 ? 'EUR' : 'EGP')).toUpperCase();
+    const rEur = Number(v.rest_eur || 0);
+    const rUsd = Number(v.rest_usd || 0);
+    const rGbp = Number(v.rest_gbp || 0);
+    const rEgp = Number(v.rest_egp || 0);
+    let initRestVal = Number(v.rest_amount || 0);
+    let initRestCurr = String(v.rest_currency || '').toUpperCase();
+    if (!initRestCurr) {
+      if (rEur > 0.01) { initRestVal = rEur; initRestCurr = 'EUR'; }
+      else if (rUsd > 0.01) { initRestVal = rUsd; initRestCurr = 'USD'; }
+      else if (rGbp > 0.01) { initRestVal = rGbp; initRestCurr = 'GBP'; }
+      else if (rEgp > 0.01) { initRestVal = rEgp; initRestCurr = 'EGP'; }
+      else { initRestVal = Number(v.rest_egp_equiv || 0); initRestCurr = 'EGP'; }
+    }
+    document.getElementById('adjFullRest').value = String(initRestVal);
+    document.getElementById('adjFullRestCurr').value = initRestCurr;
 
     const fullFinWrap = document.getElementById('adjFullFinWrap');
     if (fullFinWrap) fullFinWrap.style.display = hideAdjFin ? 'none' : 'grid';
@@ -8994,12 +9136,37 @@ async function submitFullReservationEditForm(e) {
   const prodCode = (svSel && svSel.value && document.getElementById('adjFullSubvariantWrap').style.display !== 'none')
     ? svSel.value
     : (tripSel ? tripSel.value : '');
+  const activeObj = findNvTripObjByCode(prodCode) || findNvTripObjByCode(tripSel ? tripSel.value : '');
+  const showMar = shouldShowNvMarineBreakdown(activeObj || prodCode, isNvTripSafariFamily(activeObj || prodCode));
+
   const attrs = {};
+  const safSpec = {};
   document.querySelectorAll('.adj-full-attr-inp').forEach((inp) => {
     const k = inp.dataset.key;
+    const kind = inp.dataset.kind || 'attr';
     const val = Math.max(0, Math.floor(Number(inp.value || 0)));
-    if (k && val > 0) attrs[k] = val;
+    if (k && val > 0) {
+      if (kind === 'safari') safSpec[k] = val;
+      else attrs[k] = val;
+    }
   });
+
+  const adlVal = Math.max(0, Number(document.getElementById('adjFullAdl').value || 0));
+  const chVal = Math.max(0, Number(document.getElementById('adjFullCh').value || 0));
+  const activePax = adlVal + chVal;
+  const totalAttrRiders = (Number(attrs.CAN_SINGLE_QUAD || 0) * 1)
+    + (Number(attrs.CAN_DOUBLE_QUAD || 0) * 2)
+    + (Number(attrs.CAN_BUGGY_2PAX || 0) * 1)
+    + (Number(attrs.CAN_BUGGY_4PAX || 0) * 2)
+    + (Number(safSpec.single_quad || 0) * 1)
+    + (Number(safSpec.double_quad || 0) * 2)
+    + (Number(safSpec.buggy_2pax || 0) * 1)
+    + (Number(safSpec.buggy_4pax || 0) * 2);
+  if (activePax > 0 && totalAttrRiders > activePax) {
+    alert(`Selected Quads/Buggies require at least ${totalAttrRiders} riders, exceeding ${activePax} active PAX.`);
+    return;
+  }
+
   const supSel = document.getElementById('adjFullSupplier');
   const exSel = document.getElementById('adjFullExecutor');
   const payload = {
@@ -9019,15 +9186,15 @@ async function submitFullReservationEditForm(e) {
     product_code: prodCode,
     supplier_code: supSel && supSel.value !== '__LINK_SUP__' && supSel.value !== '__PROPOSE_SUP__' ? supSel.value : '',
     executor: exSel && exSel.value !== '__ADD_EXEC__' ? exSel.value : '',
-    adults: Number(document.getElementById('adjFullAdl').value || 0),
-    children: Number(document.getElementById('adjFullCh').value || 0),
+    adults: adlVal,
+    children: chVal,
     infants: Number(document.getElementById('adjFullInf').value || 0),
-    snork_pax: Number(document.getElementById('adjFullSnk').value || 0),
-    intro1_pax: Number(document.getElementById('adjFullInt1').value || 0),
-    intro2_pax: Number(document.getElementById('adjFullInt2').value || 0),
-    dives_pax: Number(document.getElementById('adjFullDiv').value || 0),
+    snork_pax: showMar ? Number(document.getElementById('adjFullSnk').value || 0) : 0,
+    intro1_pax: showMar ? Number(document.getElementById('adjFullInt1').value || 0) : 0,
+    intro2_pax: showMar ? Number(document.getElementById('adjFullInt2').value || 0) : 0,
+    dives_pax: showMar ? Number(document.getElementById('adjFullDiv').value || 0) : 0,
     trip_attributes: attrs,
-    safari_spec: attrs,
+    safari_spec: safSpec,
     rest_amount: Number(document.getElementById('adjFullRest').value || 0),
     rest_currency: document.getElementById('adjFullRestCurr').value,
     rest_collector_method: document.getElementById('adjFullRestCollector').value,
@@ -9916,6 +10083,8 @@ function buildNvTripAttributesHtml(tripObj, ar) {
     || STATE.nvSelectedVariantSku
     || tripObj.primary_sku
     || tripObj.code;
+  const isCanyonFam = String(tripObj.main_family_code || '').toUpperCase() === 'MAIN_CANYON_DAHAB'
+    || attrs.some((a) => a._k === 'CAN_SINGLE_QUAD' || a._k === 'CAN_DOUBLE_QUAD');
 
   return `
     <div style="padding:8px 10px;border-radius:9px;background:rgba(16,185,129,0.07);border:1px solid rgba(16,185,129,0.28);">
@@ -9928,8 +10097,18 @@ function buildNvTripAttributesHtml(tripObj, ar) {
         </div>
       ` : ''}
       ${attrs.length ? `
-        <div style="font-size:11px;font-weight:900;color:#6ee7b7;margin-bottom:5px;">
-          ✅ Activity Attribute Counts (Always 0 Default — Set Exact Guests per Option):
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+          <div style="font-size:11px;font-weight:900;color:#6ee7b7;">
+            ${isCanyonFam ? '🏜️🏍️ Canyon &amp; Dahab Quads / Add-Ons (Always 0 Default — Set Exact Units):' : '✅ Activity Attribute Counts (Always 0 Default — Set Exact Guests per Option):'}
+          </div>
+          ${isCanyonFam ? `
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button type="button" class="btn" style="padding:2px 7px;font-size:10.5px;" onclick="applyNvCanyonQuadPreset(1, 0)">1× Single Quad</button>
+              <button type="button" class="btn" style="padding:2px 7px;font-size:10.5px;" onclick="applyNvCanyonQuadPreset(0, 1)">1× Double Quad</button>
+              <button type="button" class="btn" style="padding:2px 7px;font-size:10.5px;" onclick="applyNvCanyonQuadPreset(2, 0)">2× Single Quads</button>
+              <button type="button" class="btn" style="padding:2px 7px;font-size:10.5px;color:#fda4af;" onclick="applyNvCanyonQuadPreset(0, 0)">Clear Quads</button>
+            </div>
+          ` : ''}
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:6px;">
           ${attrs.map((a) => `
@@ -9944,6 +10123,16 @@ function buildNvTripAttributesHtml(tripObj, ar) {
   `;
 }
 
+function applyNvCanyonQuadPreset(sq, dq) {
+  const sEl = document.getElementById('nvTripAttr_CAN_SINGLE_QUAD');
+  const dEl = document.getElementById('nvTripAttr_CAN_DOUBLE_QUAD');
+  if (sEl) sEl.value = String(Math.max(0, Number(sq || 0)));
+  if (dEl) dEl.value = String(Math.max(0, Number(dq || 0)));
+  if (typeof recalcNvExcursionSubitems === 'function') {
+    recalcNvExcursionSubitems();
+  }
+}
+
 function onNvSubvariantChange(subCode) {
   STATE.nvSelectedVariantSku = String(subCode || '');
   const subObj = findNvTripObjByCode(subCode);
@@ -9955,6 +10144,17 @@ function onNvSubvariantChange(subCode) {
     supSel.innerHTML = buildNvSupplierOptionsHtml(subObj, sup, ar);
     supSel.value = sup;
     onNvSupplierChange(supSel);
+  }
+  const showMar = shouldShowNvMarineBreakdown(subObj, isNvTripSafariFamily(subObj));
+  const marCard = document.getElementById('nvMarineBreakdownCard');
+  if (marCard) {
+    marCard.style.display = showMar ? 'block' : 'none';
+  }
+  if (!showMar) {
+    ['nvSnk', 'nvInt1', 'nvInt2', 'nvDiv'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
   }
 }
 
@@ -9982,14 +10182,36 @@ function isNvTripSafariFamily(tripObjOrCode) {
   return /\b(safari|quad|buggy|moto|camel|bedouin|horse)\b|star[\s_-]*gaz/.test(s);
 }
 
-function shouldShowNvMarineBreakdown(tripCode, isSafari) {
+function shouldShowNvMarineBreakdown(tripCodeOrObj, isSafari = false) {
   if (isSafari) return false;
-  const codeLow = String(tripCode || '').trim().toLowerCase();
-  if (!codeLow) return true;
-  if (['exc-dahab-canyon-bluehole', 'exc-ras-mohammed-bus', 'snork-ras-land'].includes(codeLow)) {
+  const codeLow = (typeof tripCodeOrObj === 'object' && tripCodeOrObj)
+    ? String(tripCodeOrObj.code || tripCodeOrObj.primary_sku || '').trim().toLowerCase()
+    : String(tripCodeOrObj || '').trim().toLowerCase();
+  const famCode = (typeof tripCodeOrObj === 'object' && tripCodeOrObj)
+    ? String(tripCodeOrObj.main_family_code || '').trim().toUpperCase()
+    : '';
+  const blob = (typeof tripCodeOrObj === 'object' && tripCodeOrObj)
+    ? `${tripCodeOrObj.code || ''} ${tripCodeOrObj.name_en || ''} ${tripCodeOrObj.main_trip_name_en || ''}`.toLowerCase()
+    : codeLow;
+
+  if (!codeLow && !famCode) return true;
+  if (['exc-ras-mohammed-bus', 'snork-ras-land'].includes(codeLow)) {
     return true;
   }
-  return !/^(exc-safari-|ops-safari-|exc-horse-|saf-|exc-cairo-|cai-|exc-luxor-|ext-luxor-|lux-|petra-|exc-mount-moses-|sinai-st-catherine|exc-dolphin-show|dolphin-show-pax)/i.test(codeLow);
+  if ([
+    'MAIN_CANYON_DAHAB', 'MAIN_SAFARI', 'MAIN_CAIRO', 'MAIN_LUXOR',
+    'MAIN_ST_CATHERINE', 'MAIN_HORSE_RIDING', 'MAIN_DOLPHIN',
+    'MAIN_SUBMARINE', 'MAIN_DINNER_CRUISE', 'MAIN_WATERSPORTS'
+  ].includes(famCode)) {
+    return false;
+  }
+  if (/^(exc-dahab-|sup-dahab|exc-safari-|ops-safari-|exc-horse-|saf-|exc-cairo-|cai-|exc-luxor-|ext-luxor-|lux-|petra-|exc-mount-moses-|sinai-st-catherine|exc-dolphin-|dolphin-|exc-royal-submarine|sub-royal-|exc-glass-bottom|boat-glass|exc-romantic-dinner|boat-dinner|ops-parasailing-|ws-parasail-|ops-banana|ws-banana|ops-tube|mtc-ops-tube)/i.test(codeLow)) {
+    return false;
+  }
+  if (/\b(canyon|dahab|safari|quad|buggy|cairo|luxor|petra|catherine|moses|horse|dolphin|submarine|seascope|parasail)\b|blue[\s_-]*hole/.test(blob)) {
+    return false;
+  }
+  return true;
 }
 
 function getRelatedSuppliersForNvTrip(tripObj) {
@@ -10518,7 +10740,7 @@ function onNvTripChange() {
 
   // 5) Show Marine breakdown card only for Marine/Diving trips, and clear stale inputs when hidden
   const marCard = document.getElementById('nvMarineBreakdownCard');
-  const showMar = shouldShowNvMarineBreakdown(codeLow, isSafari);
+  const showMar = shouldShowNvMarineBreakdown(tripObj || codeLow, isSafari);
   if (marCard) {
     marCard.style.display = showMar ? 'block' : 'none';
   }
@@ -10787,6 +11009,19 @@ function validateReservationPaxRules(input, ar = (STATE.lang === 'ar')) {
     if (totalPax > 12) errors.push(ar ? `❌ الحد الأقصى للانش السريع 12 فرداً (الحالي ${totalPax}).` : `❌ Private Speedboat max capacity is 12 total PAX (currently ${totalPax}).`);
   }
 
+  const tAttrs = (input.tripAttributes && typeof input.tripAttributes === 'object') ? input.tripAttributes : {};
+  const canSq = Math.max(0, Math.floor(Number(tAttrs.CAN_SINGLE_QUAD || 0)));
+  const canDq = Math.max(0, Math.floor(Number(tAttrs.CAN_DOUBLE_QUAD || 0)));
+  const canB2 = Math.max(0, Math.floor(Number(tAttrs.CAN_BUGGY_2PAX || 0)));
+  const canB4 = Math.max(0, Math.floor(Number(tAttrs.CAN_BUGGY_4PAX || 0)));
+  const canQa = Math.max(0, Math.floor(Number(tAttrs.CAN_QUAD_ADDON || 0)));
+  const canRiders = canSq + (canDq * 2) + canB2 + (canB4 * 2) + canQa;
+  if (canRiders > eligiblePax && eligiblePax > 0) {
+    errors.push(ar
+      ? `❌ الدراجات الرباعية/الباجي المختارة في كانيون (${canRiders} راكب) تتجاوز عدد الأفراد (${eligiblePax}).`
+      : `❌ Canyon Quads/Buggies selected require at least ${canRiders} riders, exceeding ${eligiblePax} active PAX.`);
+  }
+
   const snk = Math.max(0, Math.floor(Number(input.snorkPax || 0)));
   const int1 = Math.max(0, Math.floor(Number(input.intro1Pax || 0)));
   const int2 = Math.max(0, Math.floor(Number(input.intro2Pax || 0)));
@@ -10794,8 +11029,8 @@ function validateReservationPaxRules(input, ar = (STATE.lang === 'ar')) {
   const marineSum = snk + int1 + int2 + div;
 
   if (input.hasExplicitMarine) {
-    let isPureLand = /^(exc-safari-|ops-safari-|exc-horse-|saf-|exc-cairo-|cai-|exc-luxor-|ext-luxor-|lux-|petra-|exc-mount-moses-|sinai-st-catherine|exc-dolphin-show|dolphin-show-pax)/i.test(tripCodeCanon);
-    if (['exc-dahab-canyon-bluehole', 'exc-ras-mohammed-bus', 'snork-ras-land', 'exc-glass-bottom-boat', 'exc-royal-submarine', 'exc-romantic-dinner-cruise'].includes(tripCodeCanon)) {
+    let isPureLand = /^(exc-safari-|ops-safari-|exc-horse-|saf-|exc-cairo-|cai-|exc-luxor-|ext-luxor-|lux-|petra-|exc-mount-moses-|sinai-st-catherine|exc-dolphin-show|dolphin-show-pax|exc-dahab-|sup-dahab)/i.test(tripCodeCanon);
+    if (['exc-ras-mohammed-bus', 'snork-ras-land', 'exc-glass-bottom-boat', 'exc-royal-submarine', 'exc-romantic-dinner-cruise'].includes(tripCodeCanon)) {
       isPureLand = false;
     }
     const isDryOrWaterRide = [
@@ -10803,7 +11038,7 @@ function validateReservationPaxRules(input, ar = (STATE.lang === 'ar')) {
       'ws-parasail-single', 'ws-parasail-double', 'ops-banana-boat', 'ws-banana-tube',
       'ops-tube-sofa', 'mtc-ops-tube-sofa', 'exc-royal-submarine', 'sub-royal-seascope',
       'exc-glass-bottom-boat', 'boat-glass-bottom', 'exc-dolphin-show', 'dolphin-show-pax',
-      'exc-dolphin-swim', 'dolphin-swim-pax', 'exc-dahab-canyon-bluehole',
+      'exc-dolphin-swim', 'dolphin-swim-pax',
       'exc-ras-mohammed-bus', 'exc-romantic-dinner-cruise', 'boat-dinner-cruise'
     ].includes(tripCodeCanon);
 
@@ -10813,8 +11048,8 @@ function validateReservationPaxRules(input, ar = (STATE.lang === 'ar')) {
         : `❌ Marine breakdown (${marineSum}) exceeds active PAX (${eligiblePax} Adults+Children).`);
     } else if (isPureLand && addonMode !== 'ADD_TO_BASE_TRIP' && marineSum > 0) {
       errors.push(ar
-        ? '❌ لا يمكن تسجيل أعداد سنوركل أو غوص على رحلة سفاري/برية/طيران خالصة — اترك خانات الغوص فارغة.'
-        : '❌ Cannot assign diving/snorkeling PAX on a pure land/safari/flight trip; clear Snk/Intro/Diver boxes.');
+        ? '❌ لا يمكن تسجيل أعداد سنوركل أو غوص على رحلة سفاري/كانيون/برية خالصة — اترك خانات الغوص فارغة.'
+        : '❌ Cannot assign diving/snorkeling PAX on a land/desert/Canyon trip; clear Snk/Intro/Diver boxes.');
     } else if (!isPureLand && !isDryOrWaterRide && marineSum > 0 && marineSum < eligiblePax) {
       errors.push(ar
         ? `⚠️ تم توزيع ${marineSum} فقط من أصل ${eligiblePax} أفراد على الأنشطة البحرية (متبقي ${eligiblePax - marineSum} بدون نشاط). أكمل التوزيع أو اتركه فارغاً للتحديد التلقائي.`
@@ -10907,6 +11142,7 @@ function getCurrentNvPaxValidation() {
     productCode: prodCode,
     safariSpec: spec,
     rawSafariSpec: rawSpec,
+    tripAttributes: collectNvTripAttributes(),
     addonMode,
     hasExplicitMarine,
     snorkPax: snkEl ? Number(snkEl.value || 0) : 0,
@@ -17184,7 +17420,7 @@ async function openExecutorLedgerModal(executorCode = 'OCEANO', month = '2026-11
                 : `<b>${fmt(grp.rows.length)}</b> ${ar ? 'حجز' : 'Trips'} • <b>${fmt(dPax)}</b> PAX`;
               return renderUniversalDateBannerTrHtml(exScope, grp.date, grp.rows.length, rightInfo, colSpanCount, ar)
                 + grp.rows.map((t) => `
-                  <tr data-u-day-row="${esc(exScope)}:${esc(grp.date)}" style="${isHidden ? 'display:none;' : ''}" class="${t.row_style === 'CANCELLED' ? 'res-row-cancelled' : ''}">
+                  <tr data-u-day-row="${esc(exScope)}:${esc(grp.date)}" style="${isHidden ? 'display:none;' : ''}" class="${t.row_style === 'CANCELLED' ? 'res-row-cancelled' : ((t.is_edited_booking || Number(t.has_modification || 0) === 1) ? 'res-row-edited' : '')}">
                     <td style="white-space:nowrap;"><b>${esc(t.trip_date)}</b></td>
                     <td style="font-weight:900;color:var(--cyan);">${esc(t.voucher_no)}</td>
                     <td>${esc(t.hotel_name || '—')}</td>

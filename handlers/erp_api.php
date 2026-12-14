@@ -4844,7 +4844,12 @@ if ($method === 'POST') {
             $decodedSaf = json_decode($rawSafariSpec, true);
             $rawSafariSpec = is_array($decodedSaf) ? $decodedSaf : null;
         }
-        $addonMode  = is_array($rawSafariSpec) ? strtoupper(trim((string) ($rawSafariSpec['addon_mode'] ?? ($rawIn['addon_mode'] ?? '')))) : strtoupper(trim((string) ($rawIn['addon_mode'] ?? '')));
+        $isCanyonCreate  = (bool) preg_match('/\b(DAHAB|CANYON)\b|BLUE[\s_-]*HOLE|^sup-dahab$/i', $prodCode . ' ' . ($masterTrip['unified_name_en'] ?? ($prod['name_en'] ?? '')));
+        $addonMode       = is_array($rawSafariSpec) ? strtoupper(trim((string) ($rawSafariSpec['addon_mode'] ?? ($rawIn['addon_mode'] ?? '')))) : strtoupper(trim((string) ($rawIn['addon_mode'] ?? '')));
+        if ($isCanyonCreate && is_array($rawSafariSpec) && $addonMode === '') {
+            $addonMode = 'ADD_TO_BASE_TRIP';
+            $rawSafariSpec['addon_mode'] = 'ADD_TO_BASE_TRIP';
+        }
         $isAddToBaseTrip = ($addonMode === 'ADD_TO_BASE_TRIP');
 
         $hasExplicitAct = (array_key_exists('snork_pax', $rawIn) && $rawIn['snork_pax'] !== '' && $rawIn['snork_pax'] !== null)
@@ -5115,7 +5120,7 @@ if ($method === 'POST') {
             : ($masterTrip ? (string) $masterTrip['supplier_name'] : ($costItemDirect ? (string) $costItemDirect['sup_name'] : 'SEA COLLEGE'));
 
         $explicitSupIn = strtoupper(trim((string) ($rawIn['supplier_code'] ?? ($rawIn['ap_supplier_code'] ?? ''))));
-        if ($explicitSupIn === '' && preg_match('/\b(DAHAB|CANYON)\b|BLUE\s*HOLE/i', $prodCode . ' ' . $tripName) && $supCode === 'SEA_COLLEGE') {
+        if ($explicitSupIn === '' && $isCanyonCreate && in_array($supCode, ['SEA_COLLEGE', 'AP_BAKAR', ''], true)) {
             $supCode = 'AP_A_SAAD';
             $supName = 'A.SAAD';
         }
@@ -5323,10 +5328,11 @@ if ($method === 'POST') {
         ]);
 
         $inferredSheet = sc_erp_infer_sheet_activity_and_section($prodCode, $tripName, $hotel, $branch, $sellerType, $adults, $children);
-        $snkPaxVal  = $hasExplicitAct ? $expSnkVal : $inferredSheet['snork_pax'];
-        $int1PaxVal = $hasExplicitAct ? $expInt1Val : $inferredSheet['intro1_pax'];
-        $int2PaxVal = $hasExplicitAct ? $expInt2Val : $inferredSheet['intro2_pax'];
-        $divPaxVal  = $hasExplicitAct ? $expDivVal : $inferredSheet['dives_pax'];
+        $isNonMarineCv = function_exists('sc_erp_is_non_marine_trip') && sc_erp_is_non_marine_trip($prodCode, $tripName);
+        $snkPaxVal  = $isNonMarineCv ? 0 : ($hasExplicitAct ? $expSnkVal : $inferredSheet['snork_pax']);
+        $int1PaxVal = $isNonMarineCv ? 0 : ($hasExplicitAct ? $expInt1Val : $inferredSheet['intro1_pax']);
+        $int2PaxVal = $isNonMarineCv ? 0 : ($hasExplicitAct ? $expInt2Val : $inferredSheet['intro2_pax']);
+        $divPaxVal  = $isNonMarineCv ? 0 : ($hasExplicitAct ? $expDivVal : $inferredSheet['dives_pax']);
 
         $secBannerVal = trim((string) ($rawIn['section_banner'] ?? '')) !== ''
             ? clean_line($rawIn['section_banner'], 60)
