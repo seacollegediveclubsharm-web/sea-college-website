@@ -1790,10 +1790,10 @@ function renderUsers() {
   const rf = document.getElementById('userRoleFilter')?.value || 'ALL';
   const rows = (STATE.users || []).filter(u => {
     const rc = String(u.role_code || '').toUpperCase();
-    if (rf === 'RES_OPS' && !['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER'].includes(rc)) return false;
+    if (rf === 'RES_OPS' && !['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER', 'TECHNICAL_MANAGER'].includes(rc)) return false;
     if (rf === 'SELLERS' && !['SALES_REP', 'ONLINE_SELLER'].includes(rc)) return false;
     if (rf === 'EXEC_FIN' && !['OWNER_ADMIN', 'GENERAL_MANAGER', 'CHIEF_ACCOUNTANT', 'ACCOUNTING_MANAGER', 'CASHIER_TREASURY', 'HR_ADMIN', 'FLEET_PARTNER'].includes(rc)) return false;
-    if (rf === 'OPS_CREW' && !['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER', 'JETTY_SUPERVISOR', 'DIVE_INSTRUCTOR', 'BOAT_CAPTAIN', 'BOAT_CAPTAIN_CREW', 'CUSTOMER_CARE'].includes(rc)) return false;
+    if (rf === 'OPS_CREW' && !['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER', 'TECHNICAL_MANAGER', 'JETTY_SUPERVISOR', 'DIVE_INSTRUCTOR', 'BOAT_CAPTAIN', 'BOAT_CAPTAIN_CREW', 'CUSTOMER_CARE'].includes(rc)) return false;
     return !q || `${u.username} ${u.display_name_en} ${u.display_name_ar} ${u.role_code} ${u.rep_scope}`.toLowerCase().includes(q);
   });
   document.getElementById('usersTbody').innerHTML = rows.map(u => {

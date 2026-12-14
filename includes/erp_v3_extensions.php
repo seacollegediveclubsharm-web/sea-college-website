@@ -2524,9 +2524,9 @@ function sc_erp_can_access_entity_dossier(array $user, array $perms, string $ent
     if (in_array('safe.view_balances', $perms, true)) {
         return in_array($eType, ['SUPPLIER', 'SALES_REP', 'STAFF', 'CLIENT_AR'], true);
     }
-    // Reservation & Operation Agents (`RESERVATION_AGENT`, `OPERATION_AGENT`, `RESERVATION_OPERATION`, `OPERATIONS_MANAGER`) see STRICTLY their own personal STAFF statement (NEVER supplier costs or company finances!)
+    // Reservation, Operation & Technical Manager Agents see STRICTLY their own personal STAFF statement (NEVER supplier costs or company finances!)
     if (
-        in_array($role, ['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER'], true)
+        in_array($role, ['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER', 'TECHNICAL_MANAGER'], true)
         || in_array('ops.assign_boat_driver', $perms, true)
         || in_array('ops.allocate_divers_extras', $perms, true)
         || in_array('res.manage_bookings', $perms, true)

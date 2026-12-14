@@ -2651,7 +2651,7 @@ if ($action === 'role_workspace') {
                     u.phone, u.email, u.avatar_url, u.bio_notes, u.role_code, u.branch_scope, u.vessel_scope, u.rep_scope, u.referral_code, u.is_active, u.updated_at,
                     r.name_en AS role_en, r.name_ar AS role_ar, r.department
              FROM users u JOIN roles r ON r.role_code = u.role_code
-             WHERE u.is_active = 1 AND (u.role_code IN ('OWNER_ADMIN','CHIEF_ACCOUNTANT','OPERATIONS_MANAGER','JETTY_SUPERVISOR') OR u.username = ?)
+             WHERE u.is_active = 1 AND (u.role_code IN ('OWNER_ADMIN','CHIEF_ACCOUNTANT','OPERATIONS_MANAGER','TECHNICAL_MANAGER','JETTY_SUPERVISOR') OR u.username = ?)
              ORDER BY r.hierarchy_level DESC, u.id ASC"
         );
         $tpSt->execute([$user['username']]);

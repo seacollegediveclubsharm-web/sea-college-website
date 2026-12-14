@@ -2299,7 +2299,7 @@ function isResOrOpsDeskOnly() {
   if (canViewTripCosts()) return false;
   const u = STATE.user || {};
   const rc = String(u.role_code || '').toUpperCase();
-  if (['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER'].includes(rc)) {
+  if (['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER', 'TECHNICAL_MANAGER'].includes(rc)) {
     return true;
   }
   return hasPerm('res.manage_bookings', 'ops.allocate_divers_extras');
@@ -2316,7 +2316,7 @@ function hasOperationDeskPerm() {
 function isSalesRepUser() {
   const u = STATE.user || {};
   const rc = String(u.role_code || '').toUpperCase();
-  if (['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION'].includes(rc)) return false;
+  if (['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'TECHNICAL_MANAGER'].includes(rc)) return false;
   return u.role_code === 'SALES_REP' || (
     hasPerm('sales.create_voucher', 'sales.view_own_sales') &&
     !hasPerm('bi.view_executive', 'gl.view_all_ledgers', 'ops.view_manifests', 'safe.view_balances', 'bi.view_partner_fleet', 'crew.view_own_manifest', 'res.manage_bookings', 'ops.allocate_divers_extras', 'finance.view_costs')
@@ -3011,6 +3011,8 @@ async function loadUserData() {
       STATE.activeTab = 'treasury_safe';
     } else if (rc === 'OPERATION_AGENT' && !hasPerm('res.manage_bookings') && hasOperationDeskPerm()) {
       STATE.activeTab = 'boat_divers_ops';
+    } else if (rc === 'TECHNICAL_MANAGER' && hasOperationDeskPerm()) {
+      STATE.activeTab = 'boat_divers_ops';
     } else if (['RESERVATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER', 'JETTY_SUPERVISOR', 'JETTY_DISPATCH', 'BOAT_CAPTAIN_CREW', 'DIVE_INSTRUCTOR'].includes(rc) && (hasPerm('ops.view_manifests', 'jetty.scan_boarding_collect_rest', 'crew.view_own_manifest', 'res.manage_bookings', 'ops.allocate_divers_extras'))) {
       STATE.activeTab = 'vouchers_ops';
     }
@@ -3238,6 +3240,19 @@ function buildTabsForUser() {
       { id: 'my_profile', ico: '👤', short: ar ? 'ملفي' : 'Profile', label: ar ? '👤 ملفي الشخصي' : '👤 My Profile' }
     );
     return rTabs;
+  }
+
+  if (rcUpper === 'TECHNICAL_MANAGER' && !canViewTripCosts()) {
+    return [
+      { id: 'boat_divers_ops', ico: '🛥️', short: ar ? 'المراكب والغواصين' : 'Boats & Divers', label: ar ? '🛥️🤿 توزيع المراكب والغواصين والإكسترا' : '🛥️🤿 Boats, Divers & Extra Dives' },
+      { id: 'vouchers_ops', ico: '🎫', short: ar ? 'شيت الحجوزات' : 'Reservations', label: ar ? '🎫 شيت الحجوزات ورحلات الغوص' : '🎫 Reservations, Dive Trips & Jetty' },
+      { id: 'gear_assets', ico: '🤿', short: ar ? 'معدات الغوص' : 'Dive Gear', label: ar ? '🤿 جرد معدات مركز الغوص S.C#' : '🤿 Dive Center Gear Assets (S.C #)' },
+      { id: 'new_voucher', ico: '➕', short: ar ? 'حجز جديد' : 'New Booking', label: ar ? '➕ حجز جديد / دورات وغوص' : '➕ Fast New Dive / Trip Booking' },
+      { id: 'seller_pitch', ico: '⚡', short: ar ? 'كتالوج الغوص' : 'Catalog', label: ar ? '⚡ كتالوج دورات الغوص والرحلات' : '⚡ Diving Courses & Trips Catalog' },
+      { id: 'company_inbox', ico: '📨', short: ar ? 'الرسائل' : 'Inbox', badge: STATE.unreadInbox, label: (ar ? '📨 صندوق الرسائل والتنبيهات' : '📨 Company Inbox') + inbBadgeTxt },
+      { id: 'team_profiles', ico: '👥', short: ar ? 'الفريق' : 'Team', label: ar ? '👥 دليل أرقام الفريق' : '👥 Team Contacts Directory' },
+      { id: 'my_profile', ico: '👤', short: ar ? 'ملفي' : 'Profile', label: ar ? '👤 ملفي الشخصي' : '👤 My Profile' }
+    ];
   }
 
   const tabs = [];
@@ -11535,6 +11550,7 @@ function openProfileModal(username, mode = 'update') {
     { role_code: 'FLEET_PARTNER', name_en: 'Yacht Equity Partner' },
     { role_code: 'CHIEF_ACCOUNTANT', name_en: 'Chief Accountant & Auditor' },
     { role_code: 'CASHIER_TREASURY', name_en: 'Cashier & Multi-Currency Safe' },
+    { role_code: 'TECHNICAL_MANAGER', name_en: 'Technical Manager — Diving Center' },
     { role_code: 'OPERATIONS_MANAGER', name_en: 'Operations & Boat Dispatch' },
     { role_code: 'JETTY_SUPERVISOR', name_en: 'Jetty Supervisor, Gear & Photo' },
     { role_code: 'DIVE_INSTRUCTOR', name_en: 'PADI Instructor / Boat Captain' },

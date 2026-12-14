@@ -28,7 +28,7 @@ function sc_erp_is_reservation_or_operation_desk_only(array $user, array $perms)
         return false;
     }
     $role = strtoupper((string) ($user['role_code'] ?? ''));
-    if (in_array($role, ['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER'], true)) {
+    if (in_array($role, ['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER', 'TECHNICAL_MANAGER'], true)) {
         return true;
     }
     return in_array('res.manage_bookings', $perms, true) || in_array('ops.allocate_divers_extras', $perms, true);
@@ -158,6 +158,7 @@ function sc_erp_ensure_v318_schema(PDO $pdo): void
     $newRoles = [
         ['GENERAL_MANAGER', 'General Manager', 'المدير العام', 'EXECUTIVE', 95, 'exec_bi', 'General Manager with full operational, reservation, accounting & trip cost visibility', 'المدير العام بصلاحية كاملة على التشغيل والحجوزات والتكاليف والتقارير'],
         ['ACCOUNTING_MANAGER', 'Accounting Manager', 'مدير الحسابات', 'FINANCE', 85, 'accounting_gl', 'Accounting Manager overseeing GL ledgers, supplier invoices, diver commissions, and full trip costs', 'مدير الحسابات المسؤول عن الدفاتر المحاسبية وفواتير الموردين وعمولات الغواصين وتكاليف الرحلات'],
+        ['TECHNICAL_MANAGER', 'Technical Manager — Diving Center', 'المدير الفني لمركز الغوص', 'OPERATIONS', 65, 'boat_divers_ops', 'Diving Center Technical Manager overseeing dive safety, CDWS/PADI standards, boats/divers allocation, onboard extra dive counts, and dive gear inventory with ZERO financial/cost visibility', 'المدير الفني لمركز الغوص المسؤول عن الإشراف الفني والغواصين وتوزيع المراكب واللنشات وجرد معدات الغوص بدون عرض التكاليف أو الأرباح'],
         ['RESERVATION_AGENT', 'Reservation Agent', 'موظف الحجز وإدخال الفوتشرات', 'RESERVATIONS', 54, 'vouchers_ops', 'Dedicated Reservation Desk Agent for fast offline voucher entry & trip grouping with ZERO financial/cost visibility', 'موظف الحجز المختص بإدخال الفوتشرات الورقية والرحلات وتوزيع الأنشطة والباقي بدون عرض التكاليف أو الأرباح'],
         ['OPERATION_AGENT', 'Operation & Dispatch Agent', 'مسؤول التشغيل وتوزيع المراكب والغواصين', 'OPERATIONS', 58, 'vouchers_ops', 'Dedicated Operations Agent allocating boats, zodiacs, divers (Permanent/Freelance), and recording onboard extra dive counts with ZERO price/cost visibility', 'مسؤول التشغيل المختص بتوزيع المراكب واللنشات والغواصين (دائم/فري لانس) وعدد الإكسترا دايف بدون مبالغ مالية'],
         ['RESERVATION_OPERATION', 'Reservation & Operation Combined', 'مسؤول الحجز والتشغيل المشترك', 'OPERATIONS', 60, 'vouchers_ops', 'Combined Reservation + Operation Agent handling both fast voucher entry and boat/diver dispatch with ZERO trip cost/finance visibility', 'موظف يجمع بين صلاحيتي الحجز والتشغيل وتوزيع المراكب والغواصين بدون أي بيانات مالية أو تكاليف'],
@@ -174,13 +175,14 @@ function sc_erp_ensure_v318_schema(PDO $pdo): void
         $rbacAlreadySeeded = '';
     }
 
-    if ($rbacAlreadySeeded !== '1') {
+    if ($rbacAlreadySeeded !== '2') {
         $rpIns = $pdo->prepare('INSERT OR IGNORE INTO role_permissions (role_code, perm_code) VALUES (?,?)');
         $grantMap = [
             'OWNER_ADMIN' => ['finance.view_costs', 'res.manage_bookings', 'ops.allocate_divers_extras'],
             'GENERAL_MANAGER' => ['finance.view_costs', 'bi.view_executive', 'bi.view_partner_fleet', 'gl.view_all_ledgers', 'hr.manage_payroll', 'safe.view_balances', 'ops.view_manifests', 'ops.assign_boat_driver', 'ops.allocate_divers_extras', 'res.manage_bookings', 'sales.create_voucher', 'crm.manage_leads_ads'],
             'CHIEF_ACCOUNTANT' => ['finance.view_costs', 'res.manage_bookings', 'ops.allocate_divers_extras'],
             'ACCOUNTING_MANAGER' => ['finance.view_costs', 'gl.view_all_ledgers', 'gl.post_journal', 'bi.view_executive', 'hr.manage_payroll', 'safe.view_balances', 'safe.record_tx', 'ops.view_manifests', 'ops.allocate_divers_extras', 'res.manage_bookings'],
+            'TECHNICAL_MANAGER' => ['ops.view_manifests', 'ops.assign_boat_driver', 'ops.allocate_divers_extras', 'crew.view_own_manifest', 'jetty.manage_gear_photo', 'jetty.scan_boarding_collect_rest', 'res.manage_bookings', 'sales.create_voucher'],
             'RESERVATION_AGENT' => ['res.manage_bookings', 'sales.create_voucher'],
             'OPERATION_AGENT' => ['ops.view_manifests', 'ops.assign_boat_driver', 'ops.allocate_divers_extras'],
             'RESERVATION_OPERATION' => ['res.manage_bookings', 'sales.create_voucher', 'ops.view_manifests', 'ops.assign_boat_driver', 'ops.allocate_divers_extras'],
@@ -194,7 +196,7 @@ function sc_erp_ensure_v318_schema(PDO $pdo): void
         // Strictly guarantee finance.view_costs belongs ONLY to Owner / GM / Chief Accountant / Accounting Manager initially
         $pdo->exec("DELETE FROM role_permissions WHERE perm_code = 'finance.view_costs' AND role_code NOT IN ('OWNER_ADMIN', 'GENERAL_MANAGER', 'CHIEF_ACCOUNTANT', 'ACCOUNTING_MANAGER')");
         try {
-            $pdo->prepare("INSERT OR REPLACE INTO app_system_settings (setting_key, setting_val, updated_by, updated_at) VALUES ('v318_rbac_seeded', '1', 'SYSTEM', ?)")
+            $pdo->prepare("INSERT OR REPLACE INTO app_system_settings (setting_key, setting_val, updated_by, updated_at) VALUES ('v318_rbac_seeded', '2', 'SYSTEM', ?)")
                 ->execute([gmdate('Y-m-d\TH:i:s\Z')]);
         } catch (Throwable $e) {}
     }
@@ -203,12 +205,13 @@ function sc_erp_ensure_v318_schema(PDO $pdo): void
     $seedUsers = [
         ['gm.sharm', 'GmSea@2026', 'EMP_GM_01', 'General Manager (Sea College)', 'المدير العام — سي كوليدج', 'General Manager', 'المدير العام', 'GENERAL_MANAGER', 'ALL', 'ALL', ''],
         ['sebaey.acc', 'SebaiAcc@2026', 'EMP_ACC_02', 'Mohamed El-Sebaey (Accounting Manager)', 'محمد محمود السباعى (مدير الحسابات)', 'Accounting Manager', 'مدير الحسابات', 'ACCOUNTING_MANAGER', 'ALL', 'ALL', ''],
+        ['capt.haitham', 'HaithamTech@2026', 'EMP_TECH_01', 'Capt. Haitham Elidey (Technical Manager — Diving Center)', 'كابتن هيثم العايدي (المدير الفني لمركز الغوص)', 'Technical Manager — Diving Center', 'المدير الفني لمركز الغوص', 'TECHNICAL_MANAGER', 'ALL', 'ALL', 'CAPT.HAITHAM'],
         ['res.agent', 'ResAgent@2026', 'EMP_RES_01', 'Reservation Desk Agent', 'موظف مكتب الحجز وإدخال الفوتشرات', 'Reservation Agent', 'موظف الحجز', 'RESERVATION_AGENT', 'ALL', 'ALL', 'RES'],
         ['omar.ops', 'OmarOps@2026', 'EMP_OPS_02', 'Omar Atef Abu Zeid (Operation)', 'عمر عاطف أبو زيد (مسؤول التشغيل)', 'Operations Dispatcher', 'مسؤول التشغيل والغواصين', 'OPERATION_AGENT', 'ALL', 'ALL', ''],
         ['res.ops', 'ResOps@2026', 'EMP_RO_01', 'Combined Reservation & Operation Desk', 'مسؤول الحجز والتشغيل المشترك', 'Reservation & Operation Specialist', 'مسؤول الحجز والتشغيل المشترك', 'RESERVATION_OPERATION', 'ALL', 'ALL', 'RES'],
     ];
     $existingNewUsers = array_flip(array_map('strtolower', array_column(
-        $pdo->query("SELECT username FROM users WHERE LOWER(username) IN ('gm.sharm','sebaey.acc','res.agent','omar.ops','res.ops')")->fetchAll(),
+        $pdo->query("SELECT username FROM users WHERE LOWER(username) IN ('gm.sharm','sebaey.acc','capt.haitham','res.agent','omar.ops','res.ops')")->fetchAll(),
         'username'
     )));
     if (count($existingNewUsers) < count($seedUsers)) {
@@ -218,7 +221,7 @@ function sc_erp_ensure_v318_schema(PDO $pdo): void
               role_code, branch_scope, vessel_scope, rep_scope, is_active, created_at,
               job_title_en, job_title_ar, phone, email, avatar_url, bio_notes, updated_at,
               referral_code, default_comm_insheet_pct, default_comm_outside_pct)
-             VALUES (?,?,?,?,?,?, ?,?,?,?,1,?, ?,?,"","","","", "", "",0.10,0.25)'
+             VALUES (?,?,?,?,?,?, ?,?,?,?,1,?, ?,?,"",?,"","", "", "",0.10,0.25)'
         );
         $nowIso = gmdate('Y-m-d\TH:i:s\Z');
         foreach ($seedUsers as $su) {
@@ -226,10 +229,11 @@ function sc_erp_ensure_v318_schema(PDO $pdo): void
                 continue;
             }
             $pwHash = password_hash($su[1], PASSWORD_DEFAULT);
+            $emailAddr = strtolower($su[0]) . '@seacollegediveclub.com';
             $uIns->execute([
                 $su[0], $pwHash, 'Staff Login', $su[2], $su[3], $su[4],
                 $su[7], $su[8], $su[9], $su[10], $nowIso,
-                $su[5], $su[6],
+                $su[5], $su[6], $emailAddr,
             ]);
         }
     }
@@ -248,6 +252,7 @@ function sc_erp_ensure_v318_schema(PDO $pdo): void
         // Permanent Salaried Divers (`Sheet1` — `New Microsoft Excel Worksheet (3).xlsx` & `SALERY NOV 2026`):
         // Max 4 intro dives or 2 double intro dives per day covered by monthly salary; commission starts from 5th intro dive unit!
         $permDivers = [
+            ['DIV_HAITHAM', 'ك/هيثم العايدي (CAPT. HAITHAM)', 'Capt. Haitham Elidey', 'INSTRUCTOR', 'CDWS-19558', 'capt.haitham', 'CYRENE', 0, 4, 100, 250, 0.33, 'Technical Manager of Diving Center — Permanent salaried instructor (max 4 intros/day covered by salary)'],
             ['DIV_SAMEH', 'ك/سامح عبدالوهاب (SAMEH)', 'Capt. Sameh Abdelwahab', 'INSTRUCTOR', 'CDWS-13992', 'capt.sameh', 'CYRENE', 0, 4, 100, 250, 0.33, 'Permanent salaried instructor — commission starts from 5th intro dive/day + 33% extra dive'],
             ['DIV_DOLPHIN', 'أحمد علي عبدالمتجلي - دولفين (DOLPHIN)', 'Ahmed Ali Dolphin', 'INSTRUCTOR', 'CDWS-19033', '', 'JETTY', 0, 4, 100, 250, 0.33, 'Permanent salaried instructor — max 4 intros/day (or 2 double intros), comm from 5th intro'],
             ['DIV_KAREEM', 'كريم أشرف فوزي الغمري (KAREEM)', 'Kareem Ashraf El-Ghamry', 'INSTRUCTOR', 'CDWS-20415', '', 'CYRENE', 0, 4, 100, 250, 0.33, 'Permanent salaried instructor — max 4 intros/day included in salary'],
@@ -281,6 +286,22 @@ function sc_erp_ensure_v318_schema(PDO $pdo): void
         ];
         foreach ($freelanceDivers as $fd) {
             $dIns->execute([$fd[0], $fd[1], $fd[2], 'FREELANCE', $fd[3], $fd[4], $fd[5], $fd[6], $fd[7], $fd[8], $fd[9], $fd[10], $fd[11], $fd[12], $now]);
+        }
+    } else {
+        $haithamDivChk = (int) $pdo->query("SELECT COUNT(*) FROM divers_directory WHERE diver_code = 'DIV_HAITHAM'")->fetchColumn();
+        if ($haithamDivChk === 0) {
+            $pdo->prepare(
+                'INSERT OR IGNORE INTO divers_directory
+                 (diver_code, name_ar, name_en, employment_type, specialty, cdws_no, linked_username, branch_code,
+                  daily_wage_egp, daily_free_intro_quota, intro_comm_rate_egp, cert_dive_rate_egp, extra_dive_comm_pct,
+                  notes, is_active, updated_by, updated_at)
+                 VALUES (?,?,?,?,?,?,?,?, ?,?,?,?,?, ?,1,"SYSTEM",?)'
+            )->execute([
+                'DIV_HAITHAM', 'ك/هيثم العايدي (CAPT. HAITHAM)', 'Capt. Haitham Elidey', 'PERMANENT', 'INSTRUCTOR',
+                'CDWS-19558', 'capt.haitham', 'CYRENE', 0, 4, 100, 250, 0.33,
+                'Technical Manager of Diving Center — Permanent salaried instructor (max 4 intros/day covered by salary)',
+                gmdate('Y-m-d\TH:i:s\Z'),
+            ]);
         }
     }
 
