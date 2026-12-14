@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/erp_v314_connected_ops.php';
 require_once __DIR__ . '/erp_v316_b2b_and_ledgers.php';
+require_once __DIR__ . '/erp_v318_roles_ops_divers.php';
 
 /**
  * Resolve any catalog/excursion/operational image path to a verified web path on disk.
@@ -462,6 +463,7 @@ function sc_erp_ensure_v3_extensions(PDO $pdo): void
     sc_erp_ensure_dedup_and_deposit_verification_v310($pdo);
     sc_erp_ensure_v314_schema($pdo);
     sc_erp_ensure_v316_schema($pdo);
+    sc_erp_ensure_v318_schema($pdo);
 }
 
 /**
@@ -2509,9 +2511,10 @@ function sc_erp_can_access_entity_dossier(array $user, array $perms, string $ent
     if ($role === 'GUEST_CUSTOMER' || $uname === '' || $eCode === '') {
         return false;
     }
-    // Owners, CFO, GM & Chief Accountant have full 360° visibility across all counterparties & staff
+    // ONLY Owners, General Manager, CFO, Chief Accountant, Accounting Manager & HR Payroll have full 360° visibility across counterparties, supplier costs & staff
     if (
-        in_array('bi.view_executive', $perms, true)
+        (function_exists('sc_erp_can_view_trip_costs') && sc_erp_can_view_trip_costs($user, $perms))
+        || in_array('bi.view_executive', $perms, true)
         || in_array('gl.view_all_ledgers', $perms, true)
         || in_array('hr.manage_payroll', $perms, true)
     ) {
@@ -2521,19 +2524,14 @@ function sc_erp_can_access_entity_dossier(array $user, array $perms, string $ent
     if (in_array('safe.view_balances', $perms, true)) {
         return in_array($eType, ['SUPPLIER', 'SALES_REP', 'STAFF', 'CLIENT_AR'], true);
     }
-    // Operations Manager (`ahmed.nasr`) can inspect Suppliers & operational Staff/Crew + Unified Online Seller + own statement
-    if (in_array('ops.assign_boat_driver', $perms, true)) {
-        if ($eType === 'SUPPLIER') {
-            return true;
-        }
-        if ($eType === 'SALES_REP' && strtolower($eCode) === 'website.online') {
-            return true;
-        }
-        if ($eType === 'STAFF') {
-            $execUsers = ['islam.samir', 'eng.sayed', 'tarek.cfo', 'nadia.acc'];
-            return !in_array(strtolower($eCode), $execUsers, true) || strtolower($eCode) === $uname;
-        }
-        return false;
+    // Reservation & Operation Agents (`RESERVATION_AGENT`, `OPERATION_AGENT`, `RESERVATION_OPERATION`, `OPERATIONS_MANAGER`) see STRICTLY their own personal STAFF statement (NEVER supplier costs or company finances!)
+    if (
+        in_array($role, ['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER'], true)
+        || in_array('ops.assign_boat_driver', $perms, true)
+        || in_array('ops.allocate_divers_extras', $perms, true)
+        || in_array('res.manage_bookings', $perms, true)
+    ) {
+        return $eType === 'STAFF' && strtolower($eCode) === $uname;
     }
     // Sales Reps & Unified Online Seller see strictly their own dossier
     if ($role === 'SALES_REP' || $role === 'ONLINE_SELLER') {
@@ -5792,6 +5790,17 @@ function sc_erp_build_admin_control_overview(PDO $pdo): array
         $rolePermMap[$rc][] = (string) $rp['perm_code'];
     }
 
+    $userExtraPermsMap = [];
+    try {
+        foreach ($pdo->query('SELECT username, perm_code FROM user_extra_permissions ORDER BY username, perm_code')->fetchAll() as $uep) {
+            $uu = strtolower((string) $uep['username']);
+            if (!isset($userExtraPermsMap[$uu])) {
+                $userExtraPermsMap[$uu] = [];
+            }
+            $userExtraPermsMap[$uu][] = (string) $uep['perm_code'];
+        }
+    } catch (Throwable $e) {}
+
     $whereOnl = sc_erp_online_seller_sql_where();
     $systemKpis = [
         'active_users_count'        => (int) $pdo->query("SELECT COUNT(*) FROM users WHERE is_active = 1 AND role_code != 'GUEST_CUSTOMER'")->fetchColumn(),
@@ -5826,6 +5835,10 @@ function sc_erp_build_admin_control_overview(PDO $pdo): array
          WHERE u.role_code != 'GUEST_CUSTOMER'
          ORDER BY CASE WHEN u.role_code = 'OWNER_ADMIN' THEN 0 WHEN u.role_code = 'ONLINE_SELLER' THEN 1 WHEN u.role_code = 'SALES_REP' THEN 2 ELSE 3 END, u.id ASC"
     )->fetchAll();
+    foreach ($users as &$uRow) {
+        $uRow['extra_permissions'] = $userExtraPermsMap[strtolower((string) $uRow['username'])] ?? [];
+    }
+    unset($uRow);
 
     $whTableDefs = [
         ['reservations_fact', '🧾 سجل الحجوزات والفوتشرات الموحد', 'Master Reservations & Vouchers Fact'],
@@ -5837,6 +5850,9 @@ function sc_erp_build_admin_control_overview(PDO $pdo): array
         ['subledger_lines', '📑 سطور الأستاذ المساعد والشركاء', 'Counterparty & Partner Subledger Lines'],
         ['payroll_monthly_fact', '👥 مسيرات الرواتب والعمولات الشهرية', 'Monthly Staff Payroll & Commissions'],
         ['seller_commissions_ledger', '🏷️ دفتر عمولات البائعين التفصيلي', 'Itemized Seller Commissions Ledger'],
+        ['divers_directory', '🤿 دليل الغواصين الدائمين والفري لانس', 'Permanent & Freelance Divers Directory'],
+        ['boat_daily_diver_allocations', '🛥️ توزيع الغواصين اليومي على المراكب', 'Daily Boat Diver Allocations & Comm'],
+        ['boat_daily_extra_dives', '➕ غطسات الإكسترا دايف على المراكب', 'Onboard Boat Extra Dives & Upgrade Log'],
         ['trip_supplier_cost_items', '🏜️ مصفوفة تكاليف الرحلات والسفاري', 'Trip & Safari Supplier Cost Matrix'],
         ['master_trips_catalog', '🤿 كتالوج الرحلات والبرامج الموحد', 'Master Trips & Courses Catalog'],
         ['suppliers_directory', '🤝 دليل الموردين والوكلاء', 'Suppliers & Vendors Directory'],
@@ -5863,6 +5879,12 @@ function sc_erp_build_admin_control_overview(PDO $pdo): array
         $etlWorkbooks = $pdo->query('SELECT rel_path, category, sheet_count, rows_ingested, status FROM etl_workbooks_catalog ORDER BY rows_ingested DESC LIMIT 60')->fetchAll();
     } catch (Throwable $e) {}
 
+    $permsList = array_map(static function (array $pm): array {
+        $pm['description_en'] = (string) ($pm['description_en'] ?? $pm['name_en'] ?? '');
+        $pm['description_ar'] = (string) ($pm['description_ar'] ?? $pm['name_ar'] ?? '');
+        return $pm;
+    }, $pdo->query('SELECT * FROM permissions ORDER BY module ASC, perm_code ASC')->fetchAll());
+
     return [
         'ok'                   => true,
         'system_kpis'          => $systemKpis,
@@ -5876,7 +5898,7 @@ function sc_erp_build_admin_control_overview(PDO $pdo): array
         'branches'             => $pdo->query('SELECT * FROM branches ORDER BY code ASC')->fetchAll(),
         'users'                => $users,
         'roles'                => $pdo->query("SELECT * FROM roles WHERE role_code != 'GUEST_CUSTOMER' ORDER BY hierarchy_level DESC")->fetchAll(),
-        'permissions'          => $pdo->query('SELECT * FROM permissions ORDER BY module ASC, perm_code ASC')->fetchAll(),
+        'permissions'          => $permsList,
         'role_permissions_map' => $rolePermMap,
         'seller_targets'       => $pdo->query('SELECT * FROM seller_targets_config ORDER BY CASE WHEN seller_username = "__GLOBAL__" THEN 0 ELSE 1 END, seller_username ASC')->fetchAll(),
         'warehouse_tables'     => $warehouseTables,
@@ -6394,7 +6416,8 @@ function sc_erp_admin_manage_user(PDO $pdo, array $in, array $actor): array
             $inPct,
             $outPct,
         ]);
-        return ['username' => $username, 'created' => true, 'role_code' => $roleCode];
+        $savedExtra = sc_erp_apply_user_role_combo_and_extra_perms($pdo, $username, $in, $actor);
+        return ['username' => $username, 'created' => true, 'role_code' => $roleCode, 'extra_permissions' => $savedExtra];
     }
 
     $uSt = $pdo->prepare('SELECT * FROM users WHERE LOWER(username) = ? LIMIT 1');
@@ -6415,6 +6438,9 @@ function sc_erp_admin_manage_user(PDO $pdo, array $in, array $actor): array
             $pdo->prepare('UPDATE users SET is_active = 0, updated_at = ? WHERE id = ?')->execute([$now, (int) $u['id']]);
             return ['username' => $username, 'deleted' => false, 'deactivated' => true];
         }
+        try {
+            $pdo->prepare('DELETE FROM user_extra_permissions WHERE LOWER(username) = ?')->execute([$username]);
+        } catch (Throwable $e) {}
         $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([(int) $u['id']]);
         return ['username' => $username, 'deleted' => true];
     }
@@ -6470,12 +6496,73 @@ function sc_erp_admin_manage_user(PDO $pdo, array $in, array $actor): array
         (int) $u['id'],
     ]);
 
+    $savedExtra = sc_erp_apply_user_role_combo_and_extra_perms($pdo, $username, $in, $actor);
+
     return [
-        'username'       => $username,
-        'role_code'      => $roleCode,
-        'is_active'      => $nextActive,
-        'password_reset' => $pwReset,
+        'username'          => $username,
+        'role_code'         => $roleCode,
+        'is_active'         => $nextActive,
+        'password_reset'    => $pwReset,
+        'extra_permissions' => $savedExtra,
     ];
+}
+
+/**
+ * Helper to grant/separate Reservation and Operation permissions per user via `user_extra_permissions`.
+ *
+ * @param array<string,mixed> $in
+ * @param array<string,mixed> $actor
+ * @return list<string>
+ */
+function sc_erp_apply_user_role_combo_and_extra_perms(PDO $pdo, string $username, array $in, array $actor): array
+{
+    if (function_exists('sc_erp_ensure_v318_schema')) {
+        sc_erp_ensure_v318_schema($pdo);
+    }
+    $uLower = strtolower(trim($username));
+    $resPerms = ['res.manage_bookings', 'sales.create_voucher'];
+    $opsPerms = ['ops.view_manifests', 'ops.assign_boat_driver', 'ops.allocate_divers_extras'];
+    $comboPerms = array_merge($resPerms, $opsPerms);
+
+    if (isset($in['role_combo'])) {
+        $combo = strtoupper(trim((string) $in['role_combo']));
+        $ph = implode(',', array_fill(0, count($comboPerms), '?'));
+        $pdo->prepare("DELETE FROM user_extra_permissions WHERE LOWER(username) = ? AND perm_code IN ({$ph})")
+            ->execute(array_merge([$uLower], $comboPerms));
+
+        $toGrant = match ($combo) {
+            'GRANT_RESERVATION'     => $resPerms,
+            'GRANT_OPERATION'       => $opsPerms,
+            'GRANT_BOTH_RES_AND_OPS'=> $comboPerms,
+            default                 => [],
+        };
+        if ($toGrant) {
+            $ins = $pdo->prepare('INSERT OR REPLACE INTO user_extra_permissions (username, perm_code, granted_by, granted_at) VALUES (?,?,?,?)');
+            $now = gmdate('Y-m-d\TH:i:s\Z');
+            $by  = (string) ($actor['username'] ?? 'admin');
+            foreach ($toGrant as $gp) {
+                $ins->execute([$uLower, $gp, $by, $now]);
+            }
+        }
+    }
+
+    if (isset($in['extra_permissions']) && is_array($in['extra_permissions'])) {
+        $validPerms = array_flip(array_column($pdo->query('SELECT perm_code FROM permissions')->fetchAll(), 'perm_code'));
+        $pdo->prepare('DELETE FROM user_extra_permissions WHERE LOWER(username) = ?')->execute([$uLower]);
+        $ins = $pdo->prepare('INSERT OR IGNORE INTO user_extra_permissions (username, perm_code, granted_by, granted_at) VALUES (?,?,?,?)');
+        $now = gmdate('Y-m-d\TH:i:s\Z');
+        $by  = (string) ($actor['username'] ?? 'admin');
+        foreach ($in['extra_permissions'] as $ep) {
+            $p = trim((string) $ep);
+            if ($p !== '' && isset($validPerms[$p]) && $p !== 'finance.view_costs') {
+                $ins->execute([$uLower, $p, $by, $now]);
+            }
+        }
+    }
+
+    $st = $pdo->prepare('SELECT perm_code FROM user_extra_permissions WHERE LOWER(username) = ? ORDER BY perm_code');
+    $st->execute([$uLower]);
+    return array_column($st->fetchAll(), 'perm_code');
 }
 
 /**
@@ -6979,6 +7066,8 @@ function sc_erp_reservations_role_scope_sql(array $user, array $perms): array
         || in_array('ops.view_manifests', $perms, true)
         || in_array('jetty.scan_boarding_collect_rest', $perms, true)
         || in_array('safe.view_balances', $perms, true)
+        || in_array('res.manage_bookings', $perms, true)
+        || in_array('ops.allocate_divers_extras', $perms, true)
     ) {
         return ['1=1', []];
     }
@@ -7529,6 +7618,9 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
     $canVerifyDeposit = in_array('gl.view_all_ledgers', $perms, true)
         || in_array('safe.record_tx', $perms, true)
         || in_array('bi.view_executive', $perms, true);
+    if (sc_erp_is_reservation_or_operation_desk_only($user, $perms)) {
+        $canVerifyDeposit = false;
+    }
 
     $safesList = [];
     if ($canVerifyDeposit) {
@@ -7668,13 +7760,14 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
         'per_page'                 => $perPage,
         'total_pages'              => max(1, (int) ceil($totalMatched / $perPage)),
         'can_verify_deposit'       => $canVerifyDeposit,
+        'can_view_trip_costs'      => sc_erp_can_view_trip_costs($user, $perms),
         'safes_list'               => $safesList,
-        'global_unverified_alert'  => [
+        'global_unverified_alert'  => sc_erp_is_reservation_or_operation_desk_only($user, $perms) ? null : [
             'count'      => (int) ($globalUnver['cnt'] ?? 0),
             'amount_egp' => (float) ($globalUnver['egp'] ?? 0.0),
         ],
         'timeline_summary'         => [
-            'current_today'   => [
+            'current_today'   => sc_erp_scrub_sheet_totals_array([
                 'date'           => $refToday,
                 'weekday_ar'     => sc_erp_arabic_weekday($refToday),
                 'vouchers_count' => $curVouchers,
@@ -7682,39 +7775,41 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
                 'total_pax'      => (int) ($tlRaw['cur_pax'] ?? 0),
                 'rev_egp'        => (float) ($tlRaw['cur_rev_egp'] ?? 0.0),
                 'rest_egp'       => (float) ($tlRaw['cur_rest_egp'] ?? 0.0),
-            ],
-            'future_upcoming' => [
+            ], $user, $perms),
+            'future_upcoming' => sc_erp_scrub_sheet_totals_array([
                 'vouchers_count' => $futVouchers,
                 'cancelled_count'=> (int) ($tlRaw['fut_cancelled'] ?? 0),
                 'total_pax'      => (int) ($tlRaw['fut_pax'] ?? 0),
                 'rev_egp'        => (float) ($tlRaw['fut_rev_egp'] ?? 0.0),
                 'rest_egp'       => (float) ($tlRaw['fut_rest_egp'] ?? 0.0),
                 'next_date'      => $nextFutDate,
-            ],
-            'past_completed'  => [
+            ], $user, $perms),
+            'past_completed'  => sc_erp_scrub_sheet_totals_array([
                 'vouchers_count' => $pastVouchers,
                 'cancelled_count'=> (int) ($tlRaw['past_cancelled'] ?? 0),
                 'total_pax'      => (int) ($tlRaw['past_pax'] ?? 0),
                 'rev_egp'        => (float) ($tlRaw['past_rev_egp'] ?? 0.0),
                 'rest_egp'       => (float) ($tlRaw['past_rest_egp'] ?? 0.0),
                 'latest_date'    => $lastPastDate,
-            ],
+            ], $user, $perms),
         ],
-        'sheet_totals'             => $sheetTotals,
+        'sheet_totals'             => sc_erp_scrub_sheet_totals_array($sheetTotals, $user, $perms),
         'recent_dates'             => $recentDates,
         'month_days_strip'         => $monthDaysStrip,
         'calendar_days_map'        => $calendarDaysMap,
         'available_months'         => $availMonths,
         'available_months_summary' => $availMonthsSummary,
         'available_executors'      => $availExecutors,
-        'rows'                     => $formattedRows,
-        'sections_grouped'         => $sectionsGrouped,
-        'days_grouped'             => array_values($daysMap),
-        'executors_manifest'       => $executorsList,
+        'rows'                     => ($scV318ScrubRows = sc_erp_scrub_sheet_rows_array($formattedRows, $user, $perms)),
+        'categories_grouped'       => ($scV318Groups = sc_erp_build_reservations_category_and_supplier_groups($scV318ScrubRows))['categories_grouped'],
+        'suppliers_grouped'        => $scV318Groups['suppliers_grouped'],
+        'sections_grouped'         => sc_erp_scrub_sheet_buckets_array($sectionsGrouped, $user, $perms),
+        'days_grouped'             => sc_erp_scrub_sheet_buckets_array(array_values($daysMap), $user, $perms),
+        'executors_manifest'       => sc_erp_scrub_sheet_buckets_array($executorsList, $user, $perms),
         'operation_gear_loadout'   => $operationGearLoadout,
-        'transfers_manifest'       => $transfersList,
-        'excursions_manifest'      => $excursionsManifest,
-        'excursions_vendors'       => array_values($vendorTallyMap),
+        'transfers_manifest'       => sc_erp_scrub_sheet_rows_array($transfersList, $user, $perms),
+        'excursions_manifest'      => sc_erp_scrub_sheet_rows_array($excursionsManifest, $user, $perms),
+        'excursions_vendors'       => sc_erp_scrub_sheet_buckets_array(array_values($vendorTallyMap), $user, $perms),
         'marine_crew_roster'       => $marineCrewCols,
     ];
 }

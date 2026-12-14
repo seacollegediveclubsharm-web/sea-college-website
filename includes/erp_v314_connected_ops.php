@@ -179,12 +179,12 @@ function sc_erp_ensure_v314_schema(PDO $pdo): void
  *
  * @return list<array{code:string,label_en:string,label_ar:string,is_external_supplier:bool}>
  */
-function sc_erp_collector_places_catalog(): array
+function sc_erp_collector_places_catalog(bool $canSeeCost = true): array
 {
     return [
         ['code' => 'SAFE_JETTY',         'label_en' => '⚓ Jetty Cashier / Safe (Travco Jetty)',                                  'label_ar' => '⚓ كاشير / خزينة السقالة (ترافكو)',                               'is_external_supplier' => false],
         ['code' => 'SAFE_CYRENE',        'label_en' => '🏦 Cyrene Center Safe / Cashier',                                         'label_ar' => '🏦 خزينة فرع سيرين (الكاشير)',                                    'is_external_supplier' => false],
-        ['code' => 'EXTERNAL_SUPPLIER',  'label_en' => '🏭 External Trip Supplier (Cut / Deducted from Supplier Invoice)',        'label_ar' => '🏭 المورد الخارجي للرحلة (يُخصم تلقائياً من فاتورة المورد)',        'is_external_supplier' => true],
+        ['code' => 'EXTERNAL_SUPPLIER',  'label_en' => $canSeeCost ? '🏭 External Trip Supplier (Cut / Deducted from Supplier Invoice)' : '🏭 External Trip Supplier (Collects Rest from Guest)', 'label_ar' => $canSeeCost ? '🏭 المورد الخارجي للرحلة (يُخصم تلقائياً من فاتورة المورد)' : '🏭 المورد الخارجي للرحلة (يحصل الباقي من الضيف)', 'is_external_supplier' => true],
         ['code' => 'HELD_BY_SELLER',     'label_en' => '👤 Sales Rep / Seller (Pending Safe Handover)',                           'label_ar' => '👤 مع البائع (لم يُسلّم للخزينة بعد)',                            'is_external_supplier' => false],
         ['code' => 'BUS_DRIVER_TRANSFER','label_en' => '🚐 Transfer Bus / HiAce Driver at Hotel Pickup',                          'label_ar' => '🚐 سائق الباص / الهاي إس عند الاستلام من الفندق',                  'is_external_supplier' => false],
         ['code' => 'BOAT_CAPTAIN_GUIDE', 'label_en' => '🛥️ Boat Executor / Dive Guide Onboard',                                  'label_ar' => '🛥️ مسؤول المركب / الجايد على المركب',                             'is_external_supplier' => false],
@@ -646,7 +646,7 @@ function sc_erp_build_nationality_period_report(PDO $pdo, array $q, array $user,
  *
  * @return list<array<string,mixed>>
  */
-function sc_erp_get_executors_directory(PDO $pdo): array
+function sc_erp_get_executors_directory(PDO $pdo, bool $canSeeCost = true): array
 {
     sc_erp_ensure_v314_schema($pdo);
     $execRows = $pdo->query(
@@ -691,10 +691,14 @@ function sc_erp_get_executors_directory(PDO $pdo): array
                 $rCut += (float) $rawCounts[$tk]['rest_cut_egp'];
             }
         }
-        $ex['trips_count']            = $tCnt;
-        $ex['total_pax']              = $tPax;
-        $ex['rest_collected_cut_egp'] = round($rCut, 2);
-        $ex['is_external_supplier']   = ($ex['executor_type'] === 'EXTERNAL_LAND_SUPPLIER' || $ex['executor_type'] === 'EXTERNAL_BOAT');
+        $ex['trips_count']          = $tCnt;
+        $ex['total_pax']            = $tPax;
+        $ex['is_external_supplier'] = ($ex['executor_type'] === 'EXTERNAL_LAND_SUPPLIER' || $ex['executor_type'] === 'EXTERNAL_BOAT');
+        if ($canSeeCost) {
+            $ex['rest_collected_cut_egp'] = round($rCut, 2);
+        } else {
+            unset($ex['rest_collected_cut_egp'], $ex['linked_supplier_code']);
+        }
     }
     unset($ex);
 
@@ -948,9 +952,9 @@ function sc_erp_quick_add_catalog_trip(PDO $pdo, array $in, array $actor): array
 function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array $perms): array
 {
     sc_erp_ensure_v314_schema($pdo);
-    $canSeeCost = in_array('gl.view_all_ledgers', $perms, true)
-        || in_array('bi.view_executive', $perms, true)
-        || in_array('ops.view_manifests', $perms, true);
+    $canSeeCost = function_exists('sc_erp_can_view_trip_costs')
+        ? sc_erp_can_view_trip_costs($user, $perms)
+        : (in_array('finance.view_costs', $perms, true) || in_array('gl.view_all_ledgers', $perms, true) || in_array('bi.view_executive', $perms, true));
 
     $fxEur = (float) (sc_erp_fx_rates($pdo)['EUR'] ?? 57.0);
     $out   = [];
@@ -1023,17 +1027,17 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
 /**
  * Return Safari & Excursion Add-On Sub-Items (`Single Quad`, `Double Quad`, `Buggy`, `Camel`, `Horse`,
  * `Bedouin Dinner`, `VIP Dinner`, `Stargazing`, `Private Guide`) for the Reservation Form.
- * Strips internal `unit_cost_egp` if user is `SALES_REP` (guest-safe screen protection).
+ * Strips internal `unit_cost_egp` unless user has `finance.view_costs` (Owners, GM, Chief Accountant, Accounting Manager).
  *
  * @param list<string> $perms
  * @return list<array<string,mixed>>
  */
-function sc_erp_get_excursion_subitems_catalog(PDO $pdo, array $perms): array
+function sc_erp_get_excursion_subitems_catalog(PDO $pdo, array $perms, array $user = []): array
 {
     sc_erp_ensure_v314_schema($pdo);
-    $canSeeCost = in_array('gl.view_all_ledgers', $perms, true)
-        || in_array('bi.view_executive', $perms, true)
-        || in_array('ops.view_manifests', $perms, true);
+    $canSeeCost = function_exists('sc_erp_can_view_trip_costs')
+        ? sc_erp_can_view_trip_costs($user, $perms)
+        : (in_array('finance.view_costs', $perms, true) || in_array('gl.view_all_ledgers', $perms, true) || in_array('bi.view_executive', $perms, true));
 
     $rows = $pdo->query(
         "SELECT item_code, supplier_code, name_en, name_ar, pricing_basis, capacity_pax,
@@ -1101,9 +1105,19 @@ function sc_erp_get_excursion_subitems_catalog(PDO $pdo, array $perms): array
  * @param array<string,mixed> $q
  * @return array<string,mixed>
  */
-function sc_erp_build_executor_ledger_report(PDO $pdo, string $executorKey, array $q): array
+function sc_erp_build_executor_ledger_report(PDO $pdo, string $executorKey, array $q, array $user = [], array $perms = []): array
 {
     sc_erp_ensure_v314_schema($pdo);
+    if (function_exists('sc_erp_ensure_v318_schema')) {
+        sc_erp_ensure_v318_schema($pdo);
+    }
+    $canSeeCost = (!empty($user) || !empty($perms))
+        ? (function_exists('sc_erp_can_view_trip_costs') ? sc_erp_can_view_trip_costs($user, $perms) : false)
+        : false;
+    $deskOnly = function_exists('sc_erp_is_reservation_or_operation_desk_only')
+        ? sc_erp_is_reservation_or_operation_desk_only($user, $perms)
+        : false;
+
     $keyTrim = trim($executorKey);
     if ($keyTrim === '') {
         throw new InvalidArgumentException('Executor code or name is required.');
@@ -1184,14 +1198,19 @@ function sc_erp_build_executor_ledger_report(PDO $pdo, string $executorKey, arra
         'snk'                   => 0,
         'intro1'                => 0,
         'intro2'                => 0,
+        'booked_intro_units'    => 0,
+        'extra_dives_count'     => 0,
         'diver'                 => 0,
-        'gross_revenue_egp'     => 0.0,
-        'executor_cost_egp'     => 0.0,
         'rest_due_on_sheet_egp' => 0.0,
-        'rest_collected_cut_egp'=> 0.0,
-        'net_payable_egp'       => 0.0,
     ];
+    if ($canSeeCost) {
+        $tot['gross_revenue_egp']      = 0.0;
+        $tot['executor_cost_egp']      = 0.0;
+        $tot['rest_collected_cut_egp'] = 0.0;
+        $tot['net_payable_egp']        = 0.0;
+    }
     $daysSet = [];
+    $dailyMap = [];
 
     foreach ($st->fetchAll() as $rr) {
         $fr = sc_erp_format_sheet_row($rr, $refToday);
@@ -1200,38 +1219,145 @@ function sc_erp_build_executor_ledger_report(PDO $pdo, string $executorKey, arra
         if ($restCut <= 0.0 && strtoupper((string) ($rr['rest_collector_method'] ?? '')) === 'EXTERNAL_SUPPLIER') {
             $restCut = round((float) ($rr['rest_egp_equiv'] ?? 0.0), 2);
         }
-        $fr['executor_cost_egp']      = $supCost;
-        $fr['rest_collected_cut_egp'] = $restCut;
-        $fr['net_line_payable_egp']   = round($supCost - $restCut, 2);
+        if ($canSeeCost) {
+            $fr['executor_cost_egp']      = $supCost;
+            $fr['rest_collected_cut_egp'] = $restCut;
+            $fr['net_line_payable_egp']   = round($supCost - $restCut, 2);
+        } elseif (function_exists('sc_erp_scrub_financials_for_role')) {
+            $fr = sc_erp_scrub_financials_for_role($fr, false, $deskOnly);
+        }
         $trips[] = $fr;
+
+        $dDt = (string) ($fr['trip_date'] ?? '');
+        if ($dDt !== '' && !isset($dailyMap[$dDt])) {
+            $dailyMap[$dDt] = [
+                'trip_date'            => $dDt,
+                'vouchers_count'       => 0,
+                'adl'                  => 0,
+                'ch'                   => 0,
+                'inf'                  => 0,
+                'total_pax'            => 0,
+                'snk'                  => 0,
+                'intro1'               => 0,
+                'intro2'               => 0,
+                'booked_intro_units'   => 0,
+                'diver'                => 0,
+                'allocated_divers'     => [],
+                'extra_dives'          => [],
+                'extra_dives_count'    => 0,
+            ];
+        }
 
         if ($fr['row_style'] === 'CANCELLED') {
             $tot['cancelled_vouchers']++;
             continue;
         }
         $tot['active_vouchers']++;
-        if (!empty($fr['trip_date'])) {
-            $daysSet[(string) $fr['trip_date']] = true;
+        if ($dDt !== '') {
+            $daysSet[$dDt] = true;
+            $dailyMap[$dDt]['vouchers_count']++;
+            $dailyMap[$dDt]['adl']       += (int) $fr['adults'];
+            $dailyMap[$dDt]['ch']        += (int) $fr['children'];
+            $dailyMap[$dDt]['inf']       += (int) $fr['infants'];
+            $dailyMap[$dDt]['total_pax'] += (int) $fr['total_pax'];
+            $dailyMap[$dDt]['snk']       += (int) $fr['snork_pax'];
+            $dailyMap[$dDt]['intro1']    += (int) $fr['intro1_pax'];
+            $dailyMap[$dDt]['intro2']    += (int) $fr['intro2_pax'];
+            $dailyMap[$dDt]['booked_intro_units'] += (int) $fr['intro1_pax'] + (2 * (int) $fr['intro2_pax']);
+            $dailyMap[$dDt]['diver']     += (int) $fr['dives_pax'];
         }
-        $tot['adl']       += (int) $fr['adults'];
-        $tot['ch']        += (int) $fr['children'];
-        $tot['inf']       += (int) $fr['infants'];
-        $tot['total_pax'] += (int) $fr['total_pax'];
-        $tot['snk']       += (int) $fr['snork_pax'];
-        $tot['intro1']    += (int) $fr['intro1_pax'];
-        $tot['intro2']    += (int) $fr['intro2_pax'];
-        $tot['diver']     += (int) $fr['dives_pax'];
-        $tot['gross_revenue_egp']      = round($tot['gross_revenue_egp'] + (float) ($fr['actual_total_egp'] ?? 0.0), 2);
-        $tot['executor_cost_egp']      = round($tot['executor_cost_egp'] + $supCost, 2);
+        $tot['adl']                += (int) $fr['adults'];
+        $tot['ch']                 += (int) $fr['children'];
+        $tot['inf']                += (int) $fr['infants'];
+        $tot['total_pax']          += (int) $fr['total_pax'];
+        $tot['snk']                += (int) $fr['snork_pax'];
+        $tot['intro1']             += (int) $fr['intro1_pax'];
+        $tot['intro2']             += (int) $fr['intro2_pax'];
+        $tot['booked_intro_units'] += (int) $fr['intro1_pax'] + (2 * (int) $fr['intro2_pax']);
+        $tot['diver']              += (int) $fr['dives_pax'];
         $tot['rest_due_on_sheet_egp']  = round($tot['rest_due_on_sheet_egp'] + (float) ($fr['rest_egp_equiv'] ?? 0.0), 2);
-        $tot['rest_collected_cut_egp'] = round($tot['rest_collected_cut_egp'] + $restCut, 2);
+        if ($canSeeCost) {
+            $tot['gross_revenue_egp']      = round($tot['gross_revenue_egp'] + (float) ($fr['actual_total_egp'] ?? 0.0), 2);
+            $tot['executor_cost_egp']      = round($tot['executor_cost_egp'] + $supCost, 2);
+            $tot['rest_collected_cut_egp'] = round($tot['rest_collected_cut_egp'] + $restCut, 2);
+        }
     }
     $tot['operating_days']  = count($daysSet);
-    $tot['net_payable_egp'] = round($tot['executor_cost_egp'] - $tot['rest_collected_cut_egp'], 2);
+    if ($canSeeCost) {
+        $tot['net_payable_egp'] = round($tot['executor_cost_egp'] - $tot['rest_collected_cut_egp'], 2);
+    }
 
-    // Pull linked Supplier 360° Dossier summary if linked to `AP_*`
+    // Attach Boat Daily Diver Allocations & Onboard Extra Dives for this executor!
+    try {
+        $divMap = [];
+        foreach ($pdo->query('SELECT * FROM divers_directory')->fetchAll() as $dv) {
+            $divMap[(string) $dv['diver_code']] = $dv;
+        }
+        $btPh = implode(',', array_fill(0, count($tokens), '?'));
+        $btWhere = ["UPPER(TRIM(boat_code)) IN ({$btPh})"];
+        $btArgs  = $tokens;
+        if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+            $btWhere[] = 'trip_date >= ?';
+            $btArgs[]  = $dateFrom;
+        }
+        if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+            $btWhere[] = 'trip_date <= ?';
+            $btArgs[]  = $dateTo;
+        }
+        if ($dateFrom === '' && $dateTo === '' && $month !== '' && $month !== 'ALL' && preg_match('/^\d{4}-\d{2}$/', $month)) {
+            $btWhere[] = 'period_month = ?';
+            $btArgs[]  = $month;
+        }
+        $btSql = implode(' AND ', $btWhere);
+
+        $alSt = $pdo->prepare("SELECT * FROM boat_daily_diver_allocations WHERE {$btSql} ORDER BY trip_date DESC, id ASC");
+        $alSt->execute($btArgs);
+        foreach ($alSt->fetchAll() as $al) {
+            $dt = (string) $al['trip_date'];
+            if (!isset($dailyMap[$dt])) {
+                $dailyMap[$dt] = ['trip_date' => $dt, 'vouchers_count' => 0, 'adl' => 0, 'ch' => 0, 'inf' => 0, 'total_pax' => 0, 'snk' => 0, 'intro1' => 0, 'intro2' => 0, 'booked_intro_units' => 0, 'diver' => 0, 'allocated_divers' => [], 'extra_dives' => [], 'extra_dives_count' => 0];
+            }
+            $dc = (string) $al['diver_code'];
+            $dv = $divMap[$dc] ?? null;
+            $aRow = [
+                'id'                => (int) $al['id'],
+                'diver_code'        => $dc,
+                'diver_name_ar'     => $dv ? (string) $dv['name_ar'] : $dc,
+                'diver_name_en'     => $dv ? (string) $dv['name_en'] : $dc,
+                'employment_type'   => (string) $al['employment_type'],
+                'snk_guided_pax'    => (int) $al['snk_guided_pax'],
+                'intro1_executed'   => (int) $al['intro1_executed'],
+                'intro2_executed'   => (int) $al['intro2_executed'],
+                'total_intro_units' => (int) $al['total_intro_units'],
+                'free_intro_quota'  => (int) $al['free_intro_quota'],
+                'paid_intro_units'  => (int) $al['paid_intro_units'],
+                'notes'             => (string) $al['notes'],
+            ];
+            if ($canSeeCost) {
+                $aRow['intro_comm_egp'] = (float) $al['intro_comm_egp'];
+                $aRow['daily_wage_egp'] = (float) $al['daily_wage_egp'];
+            }
+            $dailyMap[$dt]['allocated_divers'][] = $aRow;
+        }
+
+        $edSt = $pdo->prepare("SELECT * FROM boat_daily_extra_dives WHERE {$btSql} ORDER BY trip_date DESC, id ASC");
+        $edSt->execute($btArgs);
+        foreach ($edSt->fetchAll() as $ed) {
+            $dt = (string) $ed['trip_date'];
+            if (!isset($dailyMap[$dt])) {
+                $dailyMap[$dt] = ['trip_date' => $dt, 'vouchers_count' => 0, 'adl' => 0, 'ch' => 0, 'inf' => 0, 'total_pax' => 0, 'snk' => 0, 'intro1' => 0, 'intro2' => 0, 'booked_intro_units' => 0, 'diver' => 0, 'allocated_divers' => [], 'extra_dives' => [], 'extra_dives_count' => 0];
+            }
+            $dailyMap[$dt]['extra_dives'][]      = sc_erp_format_extra_dive_for_role($ed, $divMap, $canSeeCost);
+            $dailyMap[$dt]['extra_dives_count'] += (int) $ed['extra_dives_count'];
+            $tot['extra_dives_count']           += (int) $ed['extra_dives_count'];
+        }
+    } catch (Throwable $e) {}
+
+    krsort($dailyMap);
+
+    // Pull linked Supplier 360° Dossier summary ONLY if caller has cost visibility!
     $linkedSupSummary = null;
-    if ($exRow && !empty($exRow['linked_supplier_code']) && $exRow['linked_supplier_code'] !== 'SEA_COLLEGE') {
+    if ($canSeeCost && $exRow && !empty($exRow['linked_supplier_code']) && $exRow['linked_supplier_code'] !== 'SEA_COLLEGE') {
         $dos = sc_erp_build_entity_financial_dossier($pdo, 'SUPPLIER', (string) $exRow['linked_supplier_code']);
         if ($dos) {
             $linkedSupSummary = $dos['summary'];
@@ -1240,17 +1366,19 @@ function sc_erp_build_executor_ledger_report(PDO $pdo, string $executorKey, arra
 
     return [
         'ok'                      => true,
+        'can_view_trip_costs'     => $canSeeCost,
         'executor'                => [
             'executor_code'        => $execCode,
             'display_name'         => $displayName,
             'name_ar'              => $exRow ? (string) ($exRow['name_ar'] ?: $displayName) : $displayName,
             'executor_type'        => $exRow ? (string) $exRow['executor_type'] : 'BOAT_OR_VENDOR',
-            'linked_supplier_code' => $exRow ? (string) $exRow['linked_supplier_code'] : '',
+            'linked_supplier_code' => $canSeeCost && $exRow ? (string) $exRow['linked_supplier_code'] : '',
             'linked_vessel_code'   => $exRow ? (string) $exRow['linked_vessel_code'] : '',
             'aliases_matched'      => $tokens,
         ],
         'filters'                 => ['month' => $month, 'date_from' => $dateFrom, 'date_to' => $dateTo],
         'totals'                  => $tot,
+        'daily_boat_ledger'       => array_values($dailyMap),
         'linked_supplier_summary' => $linkedSupSummary,
         'trips'                   => $trips,
     ];
@@ -1332,7 +1460,7 @@ function sc_erp_build_supplier_period_invoice(PDO $pdo, string $supplierCode, ar
         $txParams[] = $month;
     }
 
-    $vSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE ' . implode(' AND ', $where) . ' ORDER BY trip_date ASC, id ASC LIMIT 2000');
+    $vSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE ' . implode(' AND ', $where) . ' ORDER BY trip_date ASC, id ASC LIMIT 10000');
     $vSt->execute($args);
 
     $invoiceLines   = [];

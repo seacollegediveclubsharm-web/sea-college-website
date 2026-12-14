@@ -692,6 +692,7 @@ $csrfToken = csrf_token();
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <select class="inp" style="width:210px" id="userRoleFilter" onchange="renderUsers()">
                   <option value="ALL">👥 كل الموظفين والحسابات</option>
+                  <option value="RES_OPS">🎫🛥️ موظفو الحجز والتشغيل (Reservation &amp; Operation)</option>
                   <option value="SELLERS">🏷️ البائعون والأونلاين فقط (Sellers)</option>
                   <option value="EXEC_FIN">👑 الملاك والمحاسبة والخزينة</option>
                   <option value="OPS_CREW">🛥️ التشغيل والسقالة والطاقم</option>
@@ -1789,19 +1790,24 @@ function renderUsers() {
   const rf = document.getElementById('userRoleFilter')?.value || 'ALL';
   const rows = (STATE.users || []).filter(u => {
     const rc = String(u.role_code || '').toUpperCase();
+    if (rf === 'RES_OPS' && !['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER'].includes(rc)) return false;
     if (rf === 'SELLERS' && !['SALES_REP', 'ONLINE_SELLER'].includes(rc)) return false;
-    if (rf === 'EXEC_FIN' && !['OWNER_ADMIN', 'CHIEF_ACCOUNTANT', 'CASHIER_TREASURY', 'HR_ADMIN', 'FLEET_PARTNER'].includes(rc)) return false;
-    if (rf === 'OPS_CREW' && !['OPERATIONS_MANAGER', 'JETTY_SUPERVISOR', 'DIVE_INSTRUCTOR', 'BOAT_CAPTAIN', 'CUSTOMER_CARE'].includes(rc)) return false;
+    if (rf === 'EXEC_FIN' && !['OWNER_ADMIN', 'GENERAL_MANAGER', 'CHIEF_ACCOUNTANT', 'ACCOUNTING_MANAGER', 'CASHIER_TREASURY', 'HR_ADMIN', 'FLEET_PARTNER'].includes(rc)) return false;
+    if (rf === 'OPS_CREW' && !['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER', 'JETTY_SUPERVISOR', 'DIVE_INSTRUCTOR', 'BOAT_CAPTAIN', 'BOAT_CAPTAIN_CREW', 'CUSTOMER_CARE'].includes(rc)) return false;
     return !q || `${u.username} ${u.display_name_en} ${u.display_name_ar} ${u.role_code} ${u.rep_scope}`.toLowerCase().includes(q);
   });
   document.getElementById('usersTbody').innerHTML = rows.map(u => {
     const act = Number(u.is_active) === 1;
     const isSeller = ['SALES_REP', 'ONLINE_SELLER'].includes(String(u.role_code || '').toUpperCase());
     const dType = isSeller ? 'SALES_REP' : 'STAFF';
+    const exPerms = Array.isArray(u.extra_permissions) ? u.extra_permissions : [];
+    const exBadge = exPerms.length
+      ? `<div style="margin-top:3px;font-size:10.5px;color:#34d399;font-weight:800;">+ ${esc(exPerms.join(', '))}</div>`
+      : '';
     return `<tr>
       <td><code>@${esc(u.username)}</code></td>
       <td><strong>${esc(u.display_name_en)}</strong><div style="font-size:11.5px;color:var(--muted)">${esc(u.display_name_ar)} · ${esc(u.job_title_en)}</div></td>
-      <td><span class="pill ${u.role_code==='OWNER_ADMIN'?'pill-gold':''}">${esc(u.role_code)}</span></td>
+      <td><span class="pill ${u.role_code==='OWNER_ADMIN'?'pill-gold':''}">${esc(u.role_code)}</span>${exBadge}</td>
       <td>${esc(u.branch_scope)} ${u.rep_scope ? `· <code>${esc(u.rep_scope)}</code>` : ''}</td>
       <td>${Math.round((u.default_comm_insheet_pct||0)*100)}% / ${Math.round((u.default_comm_outside_pct||0)*100)}%</td>
       <td><span class="pill ${act?'pill-ok':'pill-off'}">${act?'نشط':'موقوف'}</span></td>
@@ -1816,6 +1822,12 @@ function renderUsers() {
 function openUserModal(username) {
   const u = username ? (STATE.users || []).find(x => x.username === username) : null;
   const rolesOpts = (STATE.roles || []).map(r => `<option value="${esc(r.role_code)}" ${u?.role_code===r.role_code?'selected':(!u && r.role_code==='DIVE_INSTRUCTOR'?'selected':'')}>${esc(r.role_code)} — ${esc(r.name_en)}</option>`).join('');
+  const exPerms = Array.isArray(u?.extra_permissions) ? u.extra_permissions : [];
+  const hasResEx = exPerms.includes('res.manage_bookings');
+  const hasOpsEx = exPerms.includes('ops.allocate_divers_extras');
+  const curCombo = (hasResEx && hasOpsEx)
+    ? 'GRANT_BOTH_RES_AND_OPS'
+    : (hasResEx ? 'GRANT_RESERVATION' : (hasOpsEx ? 'GRANT_OPERATION' : 'SEPARATE_DEFAULT'));
   openModal(u ? `🔑 تحكم بحساب: @${u.username}` : '➕ إنشاء حساب موظف أو بائع جديد', `
     <form onsubmit="submitUserModal(event, ${u ? "'update'" : "'create'"})" style="display:grid;gap:12px">
       <div class="grid-2">
@@ -1829,6 +1841,15 @@ function openUserModal(username) {
         <div><label class="lbl">المسمى الوظيفي (AR)</label><input class="inp" id="mu_tar" value="${esc(u?.job_title_ar || '')}"></div>
         <div><label class="lbl">الدور والصلاحية (Role)</label><select class="inp" id="mu_role">${rolesOpts}</select></div>
         <div><label class="lbl">نطاق الفرع (Branch Scope)</label><input class="inp" id="mu_branch" value="${esc(u?.branch_scope || 'CYRENE')}"></div>
+        <div style="grid-column:1/-1">
+          <label class="lbl">تخصيص صلاحيات الحجز والتشغيل (فصل الدورين أو دمجهما لموظف واحد بدون أي بيانات مالية أو تكلفة)</label>
+          <select class="inp" id="mu_role_combo">
+            <option value="SEPARATE_DEFAULT" ${curCombo==='SEPARATE_DEFAULT'?'selected':''}>🔒 فصل الأدوار — استخدام صلاحيات الدور الأساسي فقط (SEPARATE_DEFAULT)</option>
+            <option value="GRANT_BOTH_RES_AND_OPS" ${curCombo==='GRANT_BOTH_RES_AND_OPS'?'selected':''}>🔄 دمج صلاحيتي الحجز + التشغيل معاً لهذا الموظف (بدون تكلفة أو حسابات)</option>
+            <option value="GRANT_RESERVATION" ${curCombo==='GRANT_RESERVATION'?'selected':''}>🎫 إضافة صلاحية الحجز وإدخال الفوتشرات السريعة</option>
+            <option value="GRANT_OPERATION" ${curCombo==='GRANT_OPERATION'?'selected':''}>🛥️ إضافة صلاحية التشغيل وتوزيع المراكب والغواصين والإكسترا</option>
+          </select>
+        </div>
         <div><label class="lbl">كود المبيعات في الشيت (Rep Scope)</label><input class="inp" id="mu_rep" value="${esc(u?.rep_scope || '')}" placeholder="FADY"></div>
         <div><label class="lbl">كود رابط الـ QR (Referral Slug)</label><input class="inp" id="mu_ref" value="${esc(u?.referral_code || '')}" placeholder="fady"></div>
         <div><label class="lbl">عمولة In-Sheet (0.10 = 10%)</label><input type="number" step="0.01" class="inp" id="mu_in_pct" value="${esc(u?.default_comm_insheet_pct ?? 0.10)}"></div>
@@ -1855,6 +1876,7 @@ async function submitUserModal(ev, mode) {
       job_title_en: document.getElementById('mu_ten').value,
       job_title_ar: document.getElementById('mu_tar').value,
       role_code: document.getElementById('mu_role').value,
+      role_combo: document.getElementById('mu_role_combo') ? document.getElementById('mu_role_combo').value : 'SEPARATE_DEFAULT',
       branch_scope: document.getElementById('mu_branch').value,
       rep_scope: document.getElementById('mu_rep').value,
       referral_code: document.getElementById('mu_ref').value,
