@@ -2959,6 +2959,9 @@ function toggleScNatPicker(inputId, ev = null) {
   if (!menu || !trig) return;
   const opening = !menu.classList.contains('is-open');
   closeAllScNatPickers(opening ? inputId : '');
+  if (opening && window.SCUniversalSelect && typeof window.SCUniversalSelect.closePortal === 'function') {
+    window.SCUniversalSelect.closePortal();
+  }
   if (opening) {
     menu.classList.add('is-open');
     trig.classList.add('is-open');
@@ -10342,7 +10345,7 @@ function renderNewVoucherForm(ar) {
               <label style="margin-bottom:4px;">🏷️ ${ar ? 'البائع المعتمد النشط • Verified Seller' : 'Verified Internal Seller (Active Only)'}</label>
               ${canViewSellerLedgerUi() ? `<button type="button" class="btn" style="padding:2px 7px;font-size:10.5px;color:#fde68a;" onclick="openSellerLedgerFromNvForm()">📒 ${ar ? 'دفتر البائع' : 'Seller Ledger'}</button>` : ''}
             </div>
-            <input type="search" id="nvSellerAlphaSearch" style="font-size:11px;padding:4px 8px;margin-bottom:4px;" placeholder="🔤 ${ar ? 'اكتب أول حرف من اسم البائع...' : 'Type letter to filter verified sellers...'}" oninput="filterSelectAlphabetically('nvSellerUser', this.value, (v)=>{ STATE.nvStickySeller=v; })">
+            <input type="search" id="nvSellerAlphaSearch" style="display:none;font-size:11px;padding:4px 8px;margin-bottom:4px;" placeholder="🔤 ${ar ? 'اكتب أول حرف من اسم البائع...' : 'Type letter to filter verified sellers...'}" oninput="filterSelectAlphabetically('nvSellerUser', this.value, (v)=>{ STATE.nvStickySeller=v; })">
             <select id="nvSellerUser" class="alpha-typeahead-select" onchange="STATE.nvStickySeller=this.value;">
               ${sellersDir.map((sl) => `<option value="${esc(sl.username)}" data-alpha="${esc(sl.rep_scope || sl.display_name_en)}" ${stickySellerVal === sl.username ? 'selected' : ''}>🏷️ ${esc(sl.rep_scope || sl.display_name_en)} — ${esc(sl.display_name_en)} (${esc(sl.branch_scope || 'MAIN')})</option>`).join('')}
             </select>
@@ -10362,7 +10365,7 @@ function renderNewVoucherForm(ar) {
                 ${!deskOnly ? `<button type="button" class="btn" style="padding:2px 8px;font-size:10.5px;color:#7dd3fc;" onclick="openB2bClientInvoiceFromForm()">🧾 ${ar ? 'فتح فاتورة العميل' : 'Open B2B Invoice'}</button>` : ''}
               </div>
             </div>
-            <input type="search" id="nvB2bAlphaSearch" style="font-size:11px;padding:4px 8px;margin-bottom:5px;" placeholder="🔤 ${ar ? 'اكتب اسم العميل التجاري B2B...' : 'Type letter to filter B2B Business Clients...'}" oninput="filterSelectAlphabetically('nvB2bClient', this.value, ()=>{ onNvB2bClientChange(document.getElementById('nvB2bClient')); })">
+            <input type="search" id="nvB2bAlphaSearch" style="display:none;font-size:11px;padding:4px 8px;margin-bottom:5px;" placeholder="🔤 ${ar ? 'اكتب اسم العميل التجاري B2B...' : 'Type letter to filter B2B Business Clients...'}" oninput="filterSelectAlphabetically('nvB2bClient', this.value, ()=>{ onNvB2bClientChange(document.getElementById('nvB2bClient')); })">
             <div style="display:grid;grid-template-columns:${!deskOnly ? '1.8fr 1fr 0.7fr' : '1fr'};gap:6px;align-items:center;">
               <select id="nvB2bClient" class="alpha-typeahead-select" onchange="onNvB2bClientChange(this)">
                 <option value="">— ${ar ? 'اختر عميل B2B أو أضف عميلاً جديداً' : 'Select B2B Business Client'} —</option>
@@ -10433,8 +10436,8 @@ function renderNewVoucherForm(ar) {
             <label style="margin:0;color:#7dd3fc;font-weight:900;">🧭 ${ar ? 'الرحلة الرئيسية (بالإنجليزية دائماً — اكتب W لـ White Island مثلاً)' : 'Main Trip / Activity (English Always — Type W for White Island, S for Safari)'}</label>
             <button type="button" class="btn" style="padding:2px 8px;font-size:10.5px;color:#fde68a;" onclick="toggleNvInlineBox('nvAddTripBox')">➕ ${ar ? 'إضافة رحلة' : 'Add Trip'}</button>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 2fr;gap:7px;align-items:center;">
-            <input type="search" id="nvProdAlphaSearch" placeholder="🔤 ${ar ? 'اكتب حرفاً (W = White Island)...' : 'Type letter (e.g. W → White Island)...'}" value="${esc(STATE.nvTripSearch || '')}" oninput="STATE.nvTripSearch=this.value;filterNvProdAlphabetically(this.value);">
+          <div style="display:grid;grid-template-columns:1fr;gap:7px;align-items:center;">
+            <input type="search" id="nvProdAlphaSearch" style="display:none;" placeholder="🔤 ${ar ? 'اكتب حرفاً (W = White Island)...' : 'Type letter (e.g. W → White Island)...'}" value="${esc(STATE.nvTripSearch || '')}" oninput="STATE.nvTripSearch=this.value;filterNvProdAlphabetically(this.value);">
             <select id="nvProd" class="alpha-typeahead-select" onchange="onNvTripChange()">
               <optgroup label="🤿 Sea College Diving, Courses & Marine Trips">
                 ${seaTrips.map((c) => {
@@ -19510,5 +19513,6 @@ async function openReportScheduleLedgerModal(schedule = 'pnl', month = '2026-10'
 
 boot();
 </script>
+<script src="/assets/js/searchable-select.js" defer></script>
 </body>
 </html>

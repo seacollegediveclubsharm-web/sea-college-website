@@ -536,5 +536,6 @@ if ($activePromoToken !== '') {
       if (found) openBook(found.id);
     }
   </script>
+  <script src="/assets/js/searchable-select.js" defer></script>
 </body>
 </html>

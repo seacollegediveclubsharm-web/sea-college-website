@@ -2522,5 +2522,6 @@ function closeModal() {
 
 window.addEventListener('DOMContentLoaded', checkBootSession);
 </script>
+<script src="/assets/js/searchable-select.js" defer></script>
 </body>
 </html>

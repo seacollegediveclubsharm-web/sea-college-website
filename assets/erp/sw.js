@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sc-erp-shell-v12';
-const SHELL_URLS = ['/app', '/assets/erp/manifest.json', '/assets/erp/qrcode.js'];
+const CACHE_NAME = 'sc-erp-shell-v13';
+const SHELL_URLS = ['/app', '/assets/erp/manifest.json', '/assets/erp/qrcode.js', '/assets/js/searchable-select.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(SHELL_URLS)).catch(() => {}));
