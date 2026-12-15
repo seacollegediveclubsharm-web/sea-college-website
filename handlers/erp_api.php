@@ -2691,6 +2691,7 @@ if ($action === 'role_workspace') {
         $out['can_verify_suppliers']      = sc_erp_can_verify_suppliers($user, $perms);
         $out['hotels']                = $pdo->query('SELECT code, name_en, zone_code, zone_label_en, zone_label_ar, pickup_window FROM hotels_directory ORDER BY zone_code, name_en')->fetchAll();
         $out['ranked_nationalities']  = sc_erp_get_ranked_nationalities($pdo);
+        $out['world_nationalities']   = sc_erp_get_world_nationalities_directory();
         $out['executors_directory']   = sc_erp_get_executors_directory($pdo, $canSeeCostWs);
         $out['collector_places']      = sc_erp_collector_places_catalog($canSeeCostWs);
         $out['excursion_subitems']    = sc_erp_get_excursion_subitems_catalog($pdo, $perms, $user);

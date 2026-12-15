@@ -800,6 +800,54 @@ $csrf = csrf_token();
       }
       .erp-pillar-btn { min-width: 195px; flex-shrink: 0; scroll-snap-align: start; padding: 8px 10px; }
     }
+    /* CDWS-Style Searchable Nationality Dropdown (English Demonyms + Embedded Search Box) */
+    .sc-nat-picker { position: relative; width: 100%; direction: ltr; text-align: left; }
+    .sc-nat-trigger {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 13px; font-weight: 600;
+      cursor: pointer; text-align: left; direction: ltr; transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .sc-nat-trigger:hover { border-color: rgba(56, 189, 248, 0.65); }
+    .sc-nat-trigger.is-placeholder .sc-nat-trigger-text { color: var(--muted); font-weight: 500; }
+    .sc-nat-trigger.is-open {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+    }
+    .sc-nat-chevron { font-size: 11px; color: var(--muted); transition: transform 0.15s ease; flex-shrink: 0; }
+    .sc-nat-trigger.is-open .sc-nat-chevron { transform: rotate(180deg); color: #38bdf8; }
+    .sc-nat-menu {
+      display: none; position: absolute; top: calc(100% + 3px); left: 0; right: 0; z-index: 1600;
+      border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.42);
+      background: #07192d; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+      overflow: hidden; direction: ltr; text-align: left;
+    }
+    .sc-nat-menu.is-open { display: block; }
+    .sc-nat-search-wrap {
+      padding: 8px; border-bottom: 1px solid rgba(148, 163, 184, 0.16); background: rgba(4, 15, 28, 0.72);
+    }
+    .sc-nat-search-input {
+      width: 100%; padding: 7px 10px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.32);
+      background: #04101e; color: #f8fafc; font-size: 12.5px; outline: none; direction: ltr; text-align: left;
+    }
+    .sc-nat-search-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18); }
+    .sc-nat-list { max-height: 225px; overflow-y: auto; padding: 4px 0; }
+    .sc-nat-opt {
+      padding: 7px 12px; font-size: 13px; color: #e2e8f0; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      transition: background 0.1s ease;
+    }
+    .sc-nat-opt:hover, .sc-nat-opt.is-highlighted { background: rgba(56, 189, 248, 0.18); color: #ffffff; }
+    .sc-nat-opt.is-selected { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; font-weight: 800; }
+    .sc-nat-opt-placeholder { color: #94a3b8; font-size: 12.5px; }
+    body.sheet-paper-mode .sc-nat-trigger { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+    body.sheet-paper-mode .sc-nat-trigger.is-open { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.24); }
+    body.sheet-paper-mode .sc-nat-menu { background: #ffffff; border-color: #cbd5e1; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.15); }
+    body.sheet-paper-mode .sc-nat-search-wrap { background: #ffffff; border-bottom-color: #e2e8f0; }
+    body.sheet-paper-mode .sc-nat-search-input { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+    body.sheet-paper-mode .sc-nat-opt { color: #1e293b; }
+    body.sheet-paper-mode .sc-nat-opt:hover, body.sheet-paper-mode .sc-nat-opt.is-highlighted { background: #eef2f6; color: #0f172a; }
+    body.sheet-paper-mode .sc-nat-opt.is-selected { background: #e0f2fe; color: #0369a1; }
   </style>
 </head>
 <body>
@@ -1164,17 +1212,29 @@ $csrf = csrf_token();
       </div>
       <div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:3px;margin-bottom:4px;flex-wrap:wrap;">
-          <label style="margin:0;">🌍 Nationality</label>
+          <label style="margin:0;">🌍 Select Nationality</label>
           <div style="display:flex;gap:3px;">
-            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" onclick="document.getElementById('fbkNat').value='ITALY'">🇮🇹</button>
-            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" onclick="document.getElementById('fbkNat').value='RUSSIA'">🇷🇺</button>
-            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" onclick="document.getElementById('fbkNat').value='UK'">🇬🇧</button>
-            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" onclick="document.getElementById('fbkNat').value='GERMANY'">🇩🇪</button>
-            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" onclick="document.getElementById('fbkNat').value='POLAND'">🇵🇱</button>
-            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" onclick="document.getElementById('fbkNat').value='EGYPT'">🇪🇬</button>
+            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" title="Italian" onclick="setScNatPickerValue('fbkNat','ITALY')">🇮🇹</button>
+            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" title="Russian" onclick="setScNatPickerValue('fbkNat','RUSSIA')">🇷🇺</button>
+            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" title="British" onclick="setScNatPickerValue('fbkNat','UK')">🇬🇧</button>
+            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" title="German" onclick="setScNatPickerValue('fbkNat','GERMANY')">🇩🇪</button>
+            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" title="Polish" onclick="setScNatPickerValue('fbkNat','POLAND')">🇵🇱</button>
+            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" title="Egyptian" onclick="setScNatPickerValue('fbkNat','EGYPT')">🇪🇬</button>
           </div>
         </div>
-        <input type="text" id="fbkNat" value="ITALY">
+        <div class="sc-nat-picker" id="fbkNatPickerWrap">
+          <input type="hidden" id="fbkNat" value="ITALY">
+          <button type="button" class="sc-nat-trigger" id="fbkNatTrigger" onclick="toggleScNatPicker('fbkNat', event)">
+            <span class="sc-nat-trigger-text" id="fbkNatTriggerText">Italian</span>
+            <span class="sc-nat-chevron">▾</span>
+          </button>
+          <div class="sc-nat-menu" id="fbkNatMenu">
+            <div class="sc-nat-search-wrap">
+              <input type="text" class="sc-nat-search-input" id="fbkNatSearch" placeholder="Search nationality (British, Russian, Italian...)" autocomplete="off" oninput="filterScNatPicker('fbkNat', this.value)" onkeydown="onScNatPickerKeydown(event, 'fbkNat')">
+            </div>
+            <div class="sc-nat-list" id="fbkNatList"></div>
+          </div>
+        </div>
       </div>
       <div>
         <label style="font-weight:700;color:var(--text);">🏨 الفندق • Hotel (Auto Pickup)</label>
@@ -1435,8 +1495,20 @@ $csrf = csrf_token();
           <input type="text" id="adjFullGuest" placeholder="Guest Name (or Room guest)">
         </div>
         <div>
-          <label>🌍 Nationality (Nat)</label>
-          <select id="adjFullNat" class="alpha-typeahead-select"></select>
+          <label>🌍 Select Nationality</label>
+          <div class="sc-nat-picker" id="adjFullNatPickerWrap">
+            <input type="hidden" id="adjFullNat" value="">
+            <button type="button" class="sc-nat-trigger is-placeholder" id="adjFullNatTrigger" onclick="toggleScNatPicker('adjFullNat', event)">
+              <span class="sc-nat-trigger-text" id="adjFullNatTriggerText">Select Nationality</span>
+              <span class="sc-nat-chevron">▾</span>
+            </button>
+            <div class="sc-nat-menu" id="adjFullNatMenu">
+              <div class="sc-nat-search-wrap">
+                <input type="text" class="sc-nat-search-input" id="adjFullNatSearch" placeholder="Search nationality (British, Russian, Italian...)" autocomplete="off" oninput="filterScNatPicker('adjFullNat', this.value)" onkeydown="onScNatPickerKeydown(event, 'adjFullNat')">
+              </div>
+              <div class="sc-nat-list" id="adjFullNatList"></div>
+            </div>
+          </div>
         </div>
         <div>
           <label>🏨 Hotel</label>
@@ -2672,6 +2744,361 @@ function filterSelectAlphabetically(selectId, rawQuery, onMatchCallback = null) 
     }
   }
   return firstMatch;
+}
+
+const SC_DEFAULT_WORLD_NATIONALITIES = [
+  { code: 'AFGHANISTAN', demonym_en: 'Afghan', country_en: 'Afghanistan', short: 'AFG', label_ar: 'أفغاني', aliases: ['AF', 'AFGHANISTAN'] },
+  { code: 'ALBANIA', demonym_en: 'Albanian', country_en: 'Albania', short: 'ALB', label_ar: 'ألباني', aliases: ['AL', 'ALBANIA'] },
+  { code: 'ALGERIA', demonym_en: 'Algerian', country_en: 'Algeria', short: 'ALG', label_ar: 'جزائري', aliases: ['ALGER', 'ALG', 'DZ', 'ALGERIA'] },
+  { code: 'USA', demonym_en: 'American', country_en: 'United States', short: 'USA', label_ar: 'أمريكي', aliases: ['USA', 'US', 'UNITED STATES'] },
+  { code: 'ANDORRA', demonym_en: 'Andorran', country_en: 'Andorra', short: 'AND', label_ar: 'أندوري', aliases: ['AD', 'ANDORRA'] },
+  { code: 'ANGOLA', demonym_en: 'Angolan', country_en: 'Angola', short: 'AGO', label_ar: 'أنغولي', aliases: ['AO', 'ANGOLA'] },
+  { code: 'ARAB_GCC', demonym_en: 'Arab / GCC', country_en: 'Arab / GCC Countries', short: 'ARB', label_ar: 'عربي / خليجي', aliases: ['ARB', 'ARAB', 'GCC'] },
+  { code: 'ARGENTINA', demonym_en: 'Argentinian', country_en: 'Argentina', short: 'ARG', label_ar: 'أرجنتيني', aliases: ['ARGENTINE', 'ARGENTINA', 'AR'] },
+  { code: 'ARMENIA', demonym_en: 'Armenian', country_en: 'Armenia', short: 'ARM', label_ar: 'أرميني', aliases: ['ARM', 'ARMENIA'] },
+  { code: 'AUSTRALIA', demonym_en: 'Australian', country_en: 'Australia', short: 'AUS', label_ar: 'أسترالي', aliases: ['AUS', 'AUSTRALIA', 'AU'] },
+  { code: 'AUSTRIA', demonym_en: 'Austrian', country_en: 'Austria', short: 'AUT', label_ar: 'نمساوي', aliases: ['AUT', 'AUSTRIA', 'AT'] },
+  { code: 'AZERBAIJAN', demonym_en: 'Azerbaijani', country_en: 'Azerbaijan', short: 'AZE', label_ar: 'أذربيجاني', aliases: ['AZERI', 'AZERBAIJAN', 'AZ'] },
+  { code: 'BAHRAIN', demonym_en: 'Bahraini', country_en: 'Bahrain', short: 'BHR', label_ar: 'بحريني', aliases: ['BHR', 'BAHRAIN'] },
+  { code: 'BANGLADESH', demonym_en: 'Bangladeshi', country_en: 'Bangladesh', short: 'BGD', label_ar: 'بنغلاديشي', aliases: ['BGD', 'BANGLADESH'] },
+  { code: 'BELARUS', demonym_en: 'Belarusian', country_en: 'Belarus', short: 'BLR', label_ar: 'بيلاروسي', aliases: ['BLR', 'BELARUS'] },
+  { code: 'BELGIUM', demonym_en: 'Belgian', country_en: 'Belgium', short: 'BEL', label_ar: 'بلجيكي', aliases: ['BEL', 'BELGIUM'] },
+  { code: 'BOLIVIA', demonym_en: 'Bolivian', country_en: 'Bolivia', short: 'BOL', label_ar: 'بوليفي', aliases: ['BOL', 'BOLIVIA'] },
+  { code: 'BOSNIA', demonym_en: 'Bosnian', country_en: 'Bosnia and Herzegovina', short: 'BIH', label_ar: 'بوسني', aliases: ['BIH', 'BOSNIA'] },
+  { code: 'BRAZIL', demonym_en: 'Brazilian', country_en: 'Brazil', short: 'BRA', label_ar: 'برازيلي', aliases: ['BRA', 'BRAZIL', 'BR'] },
+  { code: 'UK', demonym_en: 'British', country_en: 'United Kingdom', short: 'ENG', label_ar: 'بريطاني', aliases: ['UK', 'ENG', 'ENGLAND', 'ENGLISH', 'UNITED KINGDOM', 'GREAT BRITAIN', 'GBR', 'GB'] },
+  { code: 'BULGARIA', demonym_en: 'Bulgarian', country_en: 'Bulgaria', short: 'BOLGH', label_ar: 'بلغاري', aliases: ['BOLGH', 'BGR', 'BULGARIA'] },
+  { code: 'CAMBODIA', demonym_en: 'Cambodian', country_en: 'Cambodia', short: 'KHM', label_ar: 'كمبودي', aliases: ['CAMBODIA'] },
+  { code: 'CAMEROON', demonym_en: 'Cameroonian', country_en: 'Cameroon', short: 'CMR', label_ar: 'كاميروني', aliases: ['CAMEROON'] },
+  { code: 'CANADA', demonym_en: 'Canadian', country_en: 'Canada', short: 'CAN', label_ar: 'كندي', aliases: ['CAN', 'CANADA', 'CA'] },
+  { code: 'CHILE', demonym_en: 'Chilean', country_en: 'Chile', short: 'CHL', label_ar: 'تشيلي', aliases: ['CHILE'] },
+  { code: 'CHINA', demonym_en: 'Chinese', country_en: 'China', short: 'CHN', label_ar: 'صيني', aliases: ['CHN', 'CHINA', 'CN'] },
+  { code: 'COLOMBIA', demonym_en: 'Colombian', country_en: 'Colombia', short: 'COL', label_ar: 'كولومبي', aliases: ['COLOMBIA'] },
+  { code: 'COSTA_RICA', demonym_en: 'Costa Rican', country_en: 'Costa Rica', short: 'CRI', label_ar: 'كوستاريكي', aliases: ['COSTA RICA'] },
+  { code: 'CROATIA', demonym_en: 'Croatian', country_en: 'Croatia', short: 'HRV', label_ar: 'كرواتي', aliases: ['CRO', 'CROATIA'] },
+  { code: 'CUBA', demonym_en: 'Cuban', country_en: 'Cuba', short: 'CUB', label_ar: 'كوبي', aliases: ['CUBA'] },
+  { code: 'CYPRUS', demonym_en: 'Cypriot', country_en: 'Cyprus', short: 'CYP', label_ar: 'قبرصي', aliases: ['CYP', 'CYPRUS'] },
+  { code: 'CZECH', demonym_en: 'Czech', country_en: 'Czechia', short: 'CZE', label_ar: 'تشيكي', aliases: ['CZE', 'CZECHIA', 'CZECH REPUBLIC'] },
+  { code: 'DENMARK', demonym_en: 'Danish', country_en: 'Denmark', short: 'DNK', label_ar: 'دنماركي', aliases: ['DEN', 'DENMARK'] },
+  { code: 'DOMINICAN_REPUBLIC', demonym_en: 'Dominican', country_en: 'Dominican Republic', short: 'DOM', label_ar: 'دومينيكاني', aliases: ['DOMINICAN'] },
+  { code: 'NETHERLANDS', demonym_en: 'Dutch', country_en: 'Netherlands', short: 'NED', label_ar: 'هولندي', aliases: ['NED', 'HOLLAND', 'NETHERLANDS', 'NL'] },
+  { code: 'ECUADOR', demonym_en: 'Ecuadorian', country_en: 'Ecuador', short: 'ECU', label_ar: 'إكوادوري', aliases: ['ECUADOR'] },
+  { code: 'EGYPT', demonym_en: 'Egyptian', country_en: 'Egypt', short: 'EGY', label_ar: 'مصري', aliases: ['EGY', 'EGYPT', 'EG'] },
+  { code: 'UAE', demonym_en: 'Emirati', country_en: 'United Arab Emirates', short: 'UAE', label_ar: 'إماراتي', aliases: ['UAE', 'EMIRATES', 'UNITED ARAB EMIRATES'] },
+  { code: 'ESTONIA', demonym_en: 'Estonian', country_en: 'Estonia', short: 'ESTON', label_ar: 'إستوني', aliases: ['ESTON', 'EST', 'ESTONIA'] },
+  { code: 'ETHIOPIA', demonym_en: 'Ethiopian', country_en: 'Ethiopia', short: 'ETH', label_ar: 'إثيوبي', aliases: ['ETHIOPIA'] },
+  { code: 'PHILIPPINES', demonym_en: 'Filipino', country_en: 'Philippines', short: 'PHL', label_ar: 'فلبيني', aliases: ['PHILIPPINES'] },
+  { code: 'FINLAND', demonym_en: 'Finnish', country_en: 'Finland', short: 'FIN', label_ar: 'فنلندي', aliases: ['FIN', 'FINLAND'] },
+  { code: 'FRANCE', demonym_en: 'French', country_en: 'France', short: 'FRA', label_ar: 'فرنسي', aliases: ['FRA', 'FRANCE', 'FR'] },
+  { code: 'GEORGIA', demonym_en: 'Georgian', country_en: 'Georgia', short: 'GEO', label_ar: 'جورجي', aliases: ['GEO', 'GEORGIA'] },
+  { code: 'GERMANY', demonym_en: 'German', country_en: 'Germany', short: 'GER', label_ar: 'ألماني', aliases: ['GER', 'GERMANY', 'DEU', 'DE'] },
+  { code: 'GHANA', demonym_en: 'Ghanaian', country_en: 'Ghana', short: 'GHA', label_ar: 'غاني', aliases: ['GHANA'] },
+  { code: 'GREECE', demonym_en: 'Greek', country_en: 'Greece', short: 'GRE', label_ar: 'يوناني', aliases: ['GRE', 'GREECE'] },
+  { code: 'GUATEMALA', demonym_en: 'Guatemalan', country_en: 'Guatemala', short: 'GTM', label_ar: 'غواتيمالي', aliases: ['GUATEMALA'] },
+  { code: 'HUNGARY', demonym_en: 'Hungarian', country_en: 'Hungary', short: 'HUN', label_ar: 'مجري', aliases: ['HUN', 'HUNGARY'] },
+  { code: 'ICELAND', demonym_en: 'Icelandic', country_en: 'Iceland', short: 'ISL', label_ar: 'آيسلندي', aliases: ['ICELAND'] },
+  { code: 'INDIA', demonym_en: 'Indian', country_en: 'India', short: 'IND', label_ar: 'هندي', aliases: ['IND', 'INDIA', 'IN'] },
+  { code: 'INDONESIA', demonym_en: 'Indonesian', country_en: 'Indonesia', short: 'IDN', label_ar: 'إندونيسي', aliases: ['INDONESIA'] },
+  { code: 'IRAN', demonym_en: 'Iranian', country_en: 'Iran', short: 'IRN', label_ar: 'إيراني', aliases: ['IRAN'] },
+  { code: 'IRAQ', demonym_en: 'Iraqi', country_en: 'Iraq', short: 'IRQ', label_ar: 'عراقي', aliases: ['IRAQ'] },
+  { code: 'IRELAND', demonym_en: 'Irish', country_en: 'Ireland', short: 'IRL', label_ar: 'أيرلندي', aliases: ['IRL', 'IRELAND'] },
+  { code: 'ITALY', demonym_en: 'Italian', country_en: 'Italy', short: 'ITALY', label_ar: 'إيطالي', aliases: ['ITALY', 'ITAL', 'ITA', 'IT'] },
+  { code: 'JAMAICA', demonym_en: 'Jamaican', country_en: 'Jamaica', short: 'JAM', label_ar: 'جامايكي', aliases: ['JAMAICA'] },
+  { code: 'JAPAN', demonym_en: 'Japanese', country_en: 'Japan', short: 'JPN', label_ar: 'ياباني', aliases: ['JPN', 'JAPAN', 'JP'] },
+  { code: 'JORDAN', demonym_en: 'Jordanian', country_en: 'Jordan', short: 'JORDEN', label_ar: 'أردني', aliases: ['JORDEN', 'JORDAN', 'JOR'] },
+  { code: 'KAZAKHSTAN', demonym_en: 'Kazakhstani', country_en: 'Kazakhstan', short: 'KAZ', label_ar: 'كازاخستاني', aliases: ['KAZ', 'KAZAKH', 'KAZAKHSTAN'] },
+  { code: 'KENYA', demonym_en: 'Kenyan', country_en: 'Kenya', short: 'KEN', label_ar: 'كيني', aliases: ['KENYA'] },
+  { code: 'KUWAIT', demonym_en: 'Kuwaiti', country_en: 'Kuwait', short: 'KWT', label_ar: 'كويتي', aliases: ['KWT', 'KUWAIT'] },
+  { code: 'KYRGYZSTAN', demonym_en: 'Kyrgyz', country_en: 'Kyrgyzstan', short: 'KGZ', label_ar: 'قيرغيزي', aliases: ['KYRGYZSTAN'] },
+  { code: 'LATVIA', demonym_en: 'Latvian', country_en: 'Latvia', short: 'LVA', label_ar: 'لاتفي', aliases: ['LATVIA'] },
+  { code: 'LEBANON', demonym_en: 'Lebanese', country_en: 'Lebanon', short: 'LBN', label_ar: 'لبناني', aliases: ['LEB', 'LEBANON'] },
+  { code: 'LIBYA', demonym_en: 'Libyan', country_en: 'Libya', short: 'LBY', label_ar: 'ليبي', aliases: ['LBY', 'LIBYA'] },
+  { code: 'LIECHTENSTEIN', demonym_en: 'Liechtensteiner', country_en: 'Liechtenstein', short: 'LIE', label_ar: 'ليختنشتايني', aliases: ['LIECHTENSTEIN'] },
+  { code: 'LITHUANIA', demonym_en: 'Lithuanian', country_en: 'Lithuania', short: 'LTU', label_ar: 'ليتواني', aliases: ['LTU', 'LITHUANIA'] },
+  { code: 'LUXEMBOURG', demonym_en: 'Luxembourgish', country_en: 'Luxembourg', short: 'LUX', label_ar: 'لوكسمبورغي', aliases: ['LUXEMBOURG'] },
+  { code: 'NORTH_MACEDONIA', demonym_en: 'Macedonian', country_en: 'North Macedonia', short: 'MKD', label_ar: 'مقدوني', aliases: ['MACEDONIA'] },
+  { code: 'MALAYSIA', demonym_en: 'Malaysian', country_en: 'Malaysia', short: 'MYS', label_ar: 'ماليزي', aliases: ['MAS', 'MALAYSIA'] },
+  { code: 'MALDIVES', demonym_en: 'Maldivian', country_en: 'Maldives', short: 'MDV', label_ar: 'مالديفي', aliases: ['MALDIVES'] },
+  { code: 'MALTA', demonym_en: 'Maltese', country_en: 'Malta', short: 'MLT', label_ar: 'مالطي', aliases: ['MALTA'] },
+  { code: 'MAURITIUS', demonym_en: 'Mauritian', country_en: 'Mauritius', short: 'MUS', label_ar: 'موريشيوسي', aliases: ['MAURITIUS'] },
+  { code: 'MEXICO', demonym_en: 'Mexican', country_en: 'Mexico', short: 'MEX', label_ar: 'مكسيكي', aliases: ['MEX', 'MEXICO'] },
+  { code: 'MOLDOVA', demonym_en: 'Moldovan', country_en: 'Moldova', short: 'MOLD', label_ar: 'مولدوفي', aliases: ['MOLD', 'MOLDOVA'] },
+  { code: 'MONGOLIA', demonym_en: 'Mongolian', country_en: 'Mongolia', short: 'MNG', label_ar: 'منغولي', aliases: ['MONGOLIA'] },
+  { code: 'MONTENEGRO', demonym_en: 'Montenegrin', country_en: 'Montenegro', short: 'MNE', label_ar: 'مونتينيغري', aliases: ['MONTENEGRO'] },
+  { code: 'MOROCCO', demonym_en: 'Moroccan', country_en: 'Morocco', short: 'MOROCO', label_ar: 'مغربي', aliases: ['MOROCO', 'MOROCCO', 'MAR'] },
+  { code: 'NAMIBIA', demonym_en: 'Namibian', country_en: 'Namibia', short: 'NAM', label_ar: 'ناميبي', aliases: ['NAMIBIA'] },
+  { code: 'NEPAL', demonym_en: 'Nepalese', country_en: 'Nepal', short: 'NPL', label_ar: 'نيبالي', aliases: ['NEPAL'] },
+  { code: 'NEW_ZEALAND', demonym_en: 'New Zealander', country_en: 'New Zealand', short: 'NZL', label_ar: 'نيوزيلندي', aliases: ['NZL', 'NEW ZEALAND'] },
+  { code: 'NIGERIA', demonym_en: 'Nigerian', country_en: 'Nigeria', short: 'NGA', label_ar: 'نيجيري', aliases: ['NIGERIA'] },
+  { code: 'NORWAY', demonym_en: 'Norwegian', country_en: 'Norway', short: 'NOR', label_ar: 'نرويجي', aliases: ['NOR', 'NORWAY'] },
+  { code: 'OMAN', demonym_en: 'Omani', country_en: 'Oman', short: 'OMN', label_ar: 'عماني', aliases: ['OMN', 'OMAN'] },
+  { code: 'PAKISTAN', demonym_en: 'Pakistani', country_en: 'Pakistan', short: 'PAK', label_ar: 'باكستاني', aliases: ['PAK', 'PAKISTAN'] },
+  { code: 'PALESTINE', demonym_en: 'Palestinian', country_en: 'Palestine', short: 'PSE', label_ar: 'فلسطيني', aliases: ['PALESTINE'] },
+  { code: 'PANAMA', demonym_en: 'Panamanian', country_en: 'Panama', short: 'PAN', label_ar: 'بنمي', aliases: ['PANAMA'] },
+  { code: 'PARAGUAY', demonym_en: 'Paraguayan', country_en: 'Paraguay', short: 'PRY', label_ar: 'باراغواياني', aliases: ['PARAGUAY'] },
+  { code: 'PERU', demonym_en: 'Peruvian', country_en: 'Peru', short: 'PER', label_ar: 'بيروفي', aliases: ['PERU'] },
+  { code: 'POLAND', demonym_en: 'Polish', country_en: 'Poland', short: 'POL', label_ar: 'بولندي', aliases: ['POL', 'POLAND', 'PL'] },
+  { code: 'PORTUGAL', demonym_en: 'Portuguese', country_en: 'Portugal', short: 'POR', label_ar: 'برتغالي', aliases: ['POR', 'PORTUGAL'] },
+  { code: 'QATAR', demonym_en: 'Qatari', country_en: 'Qatar', short: 'QAT', label_ar: 'قطري', aliases: ['QAT', 'QATAR'] },
+  { code: 'ROMANIA', demonym_en: 'Romanian', country_en: 'Romania', short: 'ROM', label_ar: 'روماني', aliases: ['ROM', 'ROMANIA'] },
+  { code: 'RUSSIA', demonym_en: 'Russian', country_en: 'Russia', short: 'RUS', label_ar: 'روسي', aliases: ['RUS', 'RUSSIA', 'RU'] },
+  { code: 'SAUDI_ARABIA', demonym_en: 'Saudi', country_en: 'Saudi Arabia', short: 'KSA', label_ar: 'سعودي', aliases: ['KSA', 'SAUDI', 'SAUDI ARABIA'] },
+  { code: 'SCOTLAND', demonym_en: 'Scottish', country_en: 'Scotland', short: 'SCO', label_ar: 'اسكتلندي', aliases: ['SCOTLAND'] },
+  { code: 'SENEGAL', demonym_en: 'Senegalese', country_en: 'Senegal', short: 'SEN', label_ar: 'سنغالي', aliases: ['SENEGAL'] },
+  { code: 'SERBIA', demonym_en: 'Serbian', country_en: 'Serbia', short: 'SRB', label_ar: 'صربي', aliases: ['SRB', 'SERBIA'] },
+  { code: 'SINGAPORE', demonym_en: 'Singaporean', country_en: 'Singapore', short: 'SGP', label_ar: 'سنغافوري', aliases: ['SINGAPORE'] },
+  { code: 'SLOVAKIA', demonym_en: 'Slovak', country_en: 'Slovakia', short: 'SVK', label_ar: 'سلوفاكي', aliases: ['SVK', 'SLOVAKIA'] },
+  { code: 'SLOVENIA', demonym_en: 'Slovenian', country_en: 'Slovenia', short: 'SVN', label_ar: 'سلوفيني', aliases: ['SVN', 'SLOVENIA'] },
+  { code: 'SOMALIA', demonym_en: 'Somali', country_en: 'Somalia', short: 'SOM', label_ar: 'صومالي', aliases: ['SOMALIA'] },
+  { code: 'SOUTH_AFRICA', demonym_en: 'South African', country_en: 'South Africa', short: 'RSA', label_ar: 'جنوب أفريقي', aliases: ['RSA', 'SOUTH AFRICA'] },
+  { code: 'SOUTH_KOREA', demonym_en: 'South Korean', country_en: 'South Korea', short: 'KOR', label_ar: 'كوري جنوبي', aliases: ['KOR', 'KOREA', 'KOREAN', 'SOUTH KOREA'] },
+  { code: 'SPAIN', demonym_en: 'Spanish', country_en: 'Spain', short: 'SPN', label_ar: 'إسباني', aliases: ['SPN', 'SPAIN', 'ES'] },
+  { code: 'SRI_LANKA', demonym_en: 'Sri Lankan', country_en: 'Sri Lanka', short: 'LKA', label_ar: 'سريلانكي', aliases: ['SRI LANKA'] },
+  { code: 'SUDAN', demonym_en: 'Sudanese', country_en: 'Sudan', short: 'SDN', label_ar: 'سوداني', aliases: ['SUDAN'] },
+  { code: 'SWEDEN', demonym_en: 'Swedish', country_en: 'Sweden', short: 'SWED', label_ar: 'سويدي', aliases: ['SWED', 'SWEDEN', 'SE'] },
+  { code: 'SWITZERLAND', demonym_en: 'Swiss', country_en: 'Switzerland', short: 'SUI', label_ar: 'سويسري', aliases: ['SUI', 'SWITZERLAND', 'CH'] },
+  { code: 'SYRIA', demonym_en: 'Syrian', country_en: 'Syria', short: 'SYR', label_ar: 'سوري', aliases: ['SYR', 'SYRIA'] },
+  { code: 'TAIWAN', demonym_en: 'Taiwanese', country_en: 'Taiwan', short: 'TWN', label_ar: 'تايواني', aliases: ['TAIWAN'] },
+  { code: 'TAJIKISTAN', demonym_en: 'Tajik', country_en: 'Tajikistan', short: 'TJK', label_ar: 'طاجيكي', aliases: ['TAJIKISTAN'] },
+  { code: 'TANZANIA', demonym_en: 'Tanzanian', country_en: 'Tanzania', short: 'TZA', label_ar: 'تنزاني', aliases: ['TANZANIA'] },
+  { code: 'THAILAND', demonym_en: 'Thai', country_en: 'Thailand', short: 'THA', label_ar: 'تايلاندي', aliases: ['THA', 'THAILAND'] },
+  { code: 'TUNISIA', demonym_en: 'Tunisian', country_en: 'Tunisia', short: 'TUN', label_ar: 'تونسي', aliases: ['TUN', 'TUNISIA'] },
+  { code: 'TURKEY', demonym_en: 'Turkish', country_en: 'Turkey', short: 'TUR', label_ar: 'تركي', aliases: ['TUR', 'TURKEY', 'TURKIYE'] },
+  { code: 'TURKMENISTAN', demonym_en: 'Turkmen', country_en: 'Turkmenistan', short: 'TKM', label_ar: 'تركماني', aliases: ['TURKMENISTAN'] },
+  { code: 'UGANDA', demonym_en: 'Ugandan', country_en: 'Uganda', short: 'UGA', label_ar: 'أوغندي', aliases: ['UGANDA'] },
+  { code: 'UKRAINE', demonym_en: 'Ukrainian', country_en: 'Ukraine', short: 'UKR', label_ar: 'أوكراني', aliases: ['UKR', 'UKRAINE', 'UA'] },
+  { code: 'URUGUAY', demonym_en: 'Uruguayan', country_en: 'Uruguay', short: 'URY', label_ar: 'أوروغواياني', aliases: ['URUGUAY'] },
+  { code: 'UZBEKISTAN', demonym_en: 'Uzbek', country_en: 'Uzbekistan', short: 'UZB', label_ar: 'أوزبكي', aliases: ['UZBEKISTAN'] },
+  { code: 'VENEZUELA', demonym_en: 'Venezuelan', country_en: 'Venezuela', short: 'VEN', label_ar: 'فنزويلي', aliases: ['VENEZUELA'] },
+  { code: 'VIETNAM', demonym_en: 'Vietnamese', country_en: 'Vietnam', short: 'VNM', label_ar: 'فيتنامي', aliases: ['VIETNAM'] },
+  { code: 'WALES', demonym_en: 'Welsh', country_en: 'Wales', short: 'WAL', label_ar: 'ويلزي', aliases: ['WALES'] },
+  { code: 'YEMEN', demonym_en: 'Yemeni', country_en: 'Yemen', short: 'YEM', label_ar: 'يمني', aliases: ['YEM', 'YEMEN'] },
+  { code: 'ZAMBIA', demonym_en: 'Zambian', country_en: 'Zambia', short: 'ZMB', label_ar: 'زامبي', aliases: ['ZAMBIA'] },
+  { code: 'ZIMBABWE', demonym_en: 'Zimbabwean', country_en: 'Zimbabwe', short: 'ZWE', label_ar: 'زيمبابوي', aliases: ['ZIMBABWE'] }
+];
+
+const _scNatHighlightIdx = {};
+
+function getScWorldNationalities() {
+  const wsList = (typeof STATE !== 'undefined' && STATE && STATE.ws && Array.isArray(STATE.ws.world_nationalities) && STATE.ws.world_nationalities.length)
+    ? STATE.ws.world_nationalities
+    : SC_DEFAULT_WORLD_NATIONALITIES;
+  const byCode = new Map();
+  wsList.forEach((n) => {
+    const code = String(n.code || '').trim().toUpperCase();
+    const dem = String(n.demonym_en || n.label_en || code).trim();
+    if (code && dem) {
+      byCode.set(code, {
+        code,
+        demonym_en: dem,
+        country_en: String(n.country_en || dem),
+        short: String(n.short || code),
+        label_ar: String(n.label_ar || ''),
+        aliases: Array.isArray(n.aliases) ? n.aliases.map((a) => String(a).toUpperCase()) : [code, dem.toUpperCase()]
+      });
+    }
+  });
+  return Array.from(byCode.values()).sort((a, b) => a.demonym_en.localeCompare(b.demonym_en, 'en', { sensitivity: 'base' }));
+}
+
+function findScNationalityEntry(rawVal) {
+  const up = String(rawVal || '').trim().toUpperCase();
+  if (!up || up === '—' || up === 'OTHER') return null;
+  const dir = getScWorldNationalities();
+  return dir.find((n) => n.code === up || n.demonym_en.toUpperCase() === up || n.short.toUpperCase() === up || (n.aliases || []).includes(up)) || null;
+}
+
+function resolveScNatDemonymLabel(rawVal) {
+  const clean = String(rawVal || '').trim();
+  if (!clean || clean === '—') return '';
+  if (clean.toUpperCase() === 'OTHER') return 'Other Nationality';
+  const entry = findScNationalityEntry(clean);
+  if (entry) return entry.demonym_en;
+  return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
+}
+
+function renderScNatPickerHtml(inputId, initialVal = '') {
+  const raw = String(initialVal || '').trim();
+  const label = resolveScNatDemonymLabel(raw);
+  const isPh = !label;
+  return `
+    <div class="sc-nat-picker" id="${esc(inputId)}PickerWrap">
+      <input type="hidden" id="${esc(inputId)}" value="${esc(raw)}">
+      <button type="button" class="sc-nat-trigger${isPh ? ' is-placeholder' : ''}" id="${esc(inputId)}Trigger" onclick="toggleScNatPicker('${esc(inputId)}', event)">
+        <span class="sc-nat-trigger-text" id="${esc(inputId)}TriggerText">${esc(isPh ? 'Select Nationality' : label)}</span>
+        <span class="sc-nat-chevron">▾</span>
+      </button>
+      <div class="sc-nat-menu" id="${esc(inputId)}Menu">
+        <div class="sc-nat-search-wrap">
+          <input type="text" class="sc-nat-search-input" id="${esc(inputId)}Search" placeholder="Search nationality (British, Russian, Italian...)" autocomplete="off" oninput="filterScNatPicker('${esc(inputId)}', this.value)" onkeydown="onScNatPickerKeydown(event, '${esc(inputId)}')">
+        </div>
+        <div class="sc-nat-list" id="${esc(inputId)}List"></div>
+      </div>
+    </div>
+  `;
+}
+
+function closeAllScNatPickers(exceptId = '') {
+  document.querySelectorAll('.sc-nat-menu.is-open').forEach((menu) => {
+    const id = String(menu.id || '').replace(/Menu$/, '');
+    if (exceptId && id === exceptId) return;
+    menu.classList.remove('is-open');
+    const trig = document.getElementById(id + 'Trigger');
+    if (trig) trig.classList.remove('is-open');
+  });
+}
+
+function toggleScNatPicker(inputId, ev = null) {
+  if (ev) {
+    ev.preventDefault();
+    ev.stopPropagation();
+  }
+  const menu = document.getElementById(inputId + 'Menu');
+  const trig = document.getElementById(inputId + 'Trigger');
+  const search = document.getElementById(inputId + 'Search');
+  if (!menu || !trig) return;
+  const opening = !menu.classList.contains('is-open');
+  closeAllScNatPickers(opening ? inputId : '');
+  if (opening) {
+    menu.classList.add('is-open');
+    trig.classList.add('is-open');
+    if (search) search.value = '';
+    filterScNatPicker(inputId, '');
+    if (search) {
+      setTimeout(() => { try { search.focus(); } catch (_) {} }, 10);
+    }
+  } else {
+    menu.classList.remove('is-open');
+    trig.classList.remove('is-open');
+  }
+}
+
+function filterScNatPicker(inputId, rawQuery = '') {
+  const listEl = document.getElementById(inputId + 'List');
+  const inp = document.getElementById(inputId);
+  if (!listEl) return;
+  const curRaw = inp ? String(inp.value || '').trim() : '';
+  const curEntry = findScNationalityEntry(curRaw);
+  const curCode = curEntry ? curEntry.code : curRaw.toUpperCase();
+  const q = String(rawQuery || '').trim().toLowerCase();
+  const dir = getScWorldNationalities();
+
+  const prefix = [];
+  const substr = [];
+  dir.forEach((n) => {
+    if (!q) {
+      prefix.push(n);
+      return;
+    }
+    const demLow = n.demonym_en.toLowerCase();
+    const countryLow = n.country_en.toLowerCase();
+    const hay = `${demLow} ${countryLow} ${n.code.toLowerCase()} ${n.short.toLowerCase()} ${n.label_ar || ''} ${(n.aliases || []).join(' ').toLowerCase()}`;
+    if (demLow.startsWith(q) || countryLow.startsWith(q) || n.code.toLowerCase().startsWith(q)) {
+      prefix.push(n);
+    } else if (hay.includes(q)) {
+      substr.push(n);
+    }
+  });
+  const matches = prefix.concat(substr);
+  let html = '';
+  if (!q) {
+    html += `<div class="sc-nat-opt sc-nat-opt-placeholder" data-val="" data-label="" onclick="selectScNatPickerItem('${esc(inputId)}','', 'Select Nationality', true)"><span>Select Nationality</span></div>`;
+  }
+  matches.forEach((n, idx) => {
+    const isSel = curCode !== '' && curCode === n.code;
+    const isHi = q !== '' && idx === 0;
+    html += `<div class="sc-nat-opt${isSel ? ' is-selected' : ''}${isHi ? ' is-highlighted' : ''}" data-nat-idx="${idx}" data-val="${esc(n.code)}" data-label="${esc(n.demonym_en)}" onclick="selectScNatPickerItem('${esc(inputId)}','${esc(n.code)}','${esc(n.demonym_en)}', true)"><span>${esc(n.demonym_en)}</span>${isSel ? '<span>✓</span>' : ''}</div>`;
+  });
+  const trimmedCustom = String(rawQuery || '').trim();
+  if (q && !matches.some((n) => n.demonym_en.toLowerCase() === q || n.code.toLowerCase() === q)) {
+    const customTitle = trimmedCustom.charAt(0).toUpperCase() + trimmedCustom.slice(1);
+    html += `<div class="sc-nat-opt${matches.length === 0 ? ' is-highlighted' : ''}" data-nat-idx="${matches.length}" data-val="${esc(trimmedCustom.toUpperCase())}" data-label="${esc(customTitle)}" onclick="selectScNatPickerItem('${esc(inputId)}','${esc(trimmedCustom.toUpperCase())}','${esc(customTitle)}', true)"><span>➕ ${esc(customTitle)}</span></div>`;
+  }
+  listEl.innerHTML = html;
+  _scNatHighlightIdx[inputId] = q ? 0 : -1;
+  if (!q && curCode) {
+    const selRow = listEl.querySelector('.sc-nat-opt.is-selected');
+    if (selRow && typeof selRow.scrollIntoView === 'function') {
+      try { selRow.scrollIntoView({ block: 'nearest' }); } catch (_) {}
+    }
+  }
+}
+
+function setScNatPickerValue(inputId, rawVal, opts = {}) {
+  const inp = document.getElementById(inputId);
+  const trig = document.getElementById(inputId + 'Trigger');
+  const txt = document.getElementById(inputId + 'TriggerText');
+  const rawStr = String(rawVal ?? '').trim();
+  const entry = findScNationalityEntry(rawStr);
+  const valToStore = opts.preserveRaw ? rawStr : (entry ? entry.code : rawStr);
+  if (inp) inp.value = valToStore;
+  const label = resolveScNatDemonymLabel(rawStr);
+  if (txt) txt.textContent = label || 'Select Nationality';
+  if (trig) {
+    if (label) trig.classList.remove('is-placeholder');
+    else trig.classList.add('is-placeholder');
+  }
+  if (opts.userAction && inputId === 'adjFullNat' && typeof ADJ_MODAL_USER_DIRTY !== 'undefined') {
+    ADJ_MODAL_USER_DIRTY = true;
+  }
+}
+
+function selectScNatPickerItem(inputId, codeVal, displayLabel, userAction = true) {
+  setScNatPickerValue(inputId, codeVal, { preserveRaw: false, userAction });
+  const txt = document.getElementById(inputId + 'TriggerText');
+  const trig = document.getElementById(inputId + 'Trigger');
+  if (codeVal && displayLabel && txt) {
+    txt.textContent = displayLabel;
+    if (trig) trig.classList.remove('is-placeholder');
+  }
+  closeAllScNatPickers();
+}
+
+function onScNatPickerKeydown(ev, inputId) {
+  const listEl = document.getElementById(inputId + 'List');
+  if (!listEl) return;
+  const rows = Array.from(listEl.querySelectorAll('.sc-nat-opt[data-nat-idx]'));
+  if (ev.key === 'Escape') {
+    ev.preventDefault();
+    closeAllScNatPickers();
+    return;
+  }
+  if (!rows.length) return;
+  let cur = typeof _scNatHighlightIdx[inputId] === 'number' ? _scNatHighlightIdx[inputId] : -1;
+  if (ev.key === 'ArrowDown') {
+    ev.preventDefault();
+    cur = Math.min(rows.length - 1, cur + 1);
+  } else if (ev.key === 'ArrowUp') {
+    ev.preventDefault();
+    cur = Math.max(0, cur <= 0 ? 0 : cur - 1);
+  } else if (ev.key === 'Enter') {
+    ev.preventDefault();
+    const target = rows[Math.max(0, cur)] || rows[0];
+    if (target) {
+      selectScNatPickerItem(inputId, target.getAttribute('data-val') || '', target.getAttribute('data-label') || '', true);
+    }
+    return;
+  } else {
+    return;
+  }
+  _scNatHighlightIdx[inputId] = cur;
+  rows.forEach((r, idx) => {
+    if (idx === cur) {
+      r.classList.add('is-highlighted');
+      try { r.scrollIntoView({ block: 'nearest' }); } catch (_) {}
+    } else {
+      r.classList.remove('is-highlighted');
+    }
+  });
+}
+
+if (!window._scNatOutsideClickBound) {
+  window._scNatOutsideClickBound = true;
+  document.addEventListener('click', (ev) => {
+    if (!ev.target || !ev.target.closest || !ev.target.closest('.sc-nat-picker')) {
+      closeAllScNatPickers();
+    }
+  });
 }
 
 if (!window._scAlphaTypeaheadBound) {
@@ -9349,18 +9776,9 @@ function populateAdjustVoucherModalFromRow(v) {
     onAdjFullChannelChange();
     ADJ_MODAL_USER_DIRTY = false;
 
-    const natEl = document.getElementById('adjFullNat');
-    const nats = ws.ranked_nationalities || [];
     const vNat = String(v.nationality ?? '').trim();
-    if (natEl) {
-      let nHtml = `<option value="">— Unspecified —</option>`
-        + nats.map((n) => `<option value="${esc(n.code)}" data-alpha="${esc(n.label_en || n.code)}">${esc(n.label_en || n.code)} (${esc(n.short || n.code)})</option>`).join('');
-      if (vNat && !nats.some((n) => String(n.code) === vNat)) {
-        nHtml = `<option value="${esc(vNat)}">${esc(vNat)} (Current)</option>` + nHtml;
-      }
-      natEl.innerHTML = nHtml;
-      natEl.value = vNat;
-    }
+    closeAllScNatPickers();
+    setScNatPickerValue('adjFullNat', vNat, { preserveRaw: true, userAction: false });
 
     const hotEl = document.getElementById('adjFullHotel');
     const hotels = ws.hotels || [];
@@ -10067,17 +10485,13 @@ function renderNewVoucherForm(ar) {
           </div>
         </div>
 
-        <!-- Ranked Nationality (Nat) Dropdown with Alphabetical Jump -->
+        <!-- CDWS-Style Searchable Nationality Dropdown (English Demonyms + Embedded Search Box) -->
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <label style="margin-bottom:4px;">🌍 ${ar ? 'الجنسية (مرتبة حسب الأكثر + بحث بالحروف) • Nat' : 'Nationality (Ranked Highest→Least & A-Z Typeahead)'}</label>
+            <label style="margin-bottom:4px;">🌍 Select Nationality</label>
             <button type="button" class="btn" style="padding:2px 7px;font-size:10.5px;color:#7dd3fc;" onclick="openNationalityReportModal()">📊 ${ar ? 'تقرير' : 'Report'}</button>
           </div>
-          <select id="nvNat" class="alpha-typeahead-select" onchange="document.getElementById('nvNatOther').style.display=(this.value==='__OTHER__'?'block':'none');">
-            ${nats.map((n) => `<option value="${esc(n.code)}" data-alpha="${esc(n.label_en || n.code)}">#${Number(n.rank || 1)} ${esc(ar ? (n.label_ar || n.label_en) : n.label_en)} (${esc(n.short || n.code)})${Number(n.total_pax || 0) > 0 ? ` — ${fmt(n.total_pax)} PAX` : ''}</option>`).join('')}
-            <option value="__OTHER__">➕ ${ar ? 'جنسية أخرى (كتابة يدوية)...' : 'Other Nationality (Write-in)...'}</option>
-          </select>
-          <input type="text" id="nvNatOther" style="display:none;margin-top:5px;" placeholder="${ar ? 'اكتب الجنسية (مثال: BRAZIL / JAPAN)' : 'Type Nationality (e.g. BRAZIL / JAPAN)'}">
+          ${renderScNatPickerHtml('nvNat', '')}
         </div>
 
         <div>
@@ -11879,9 +12293,8 @@ async function submitNewVoucher(e) {
   const selHotelVal = (document.getElementById('nvHotel') && document.getElementById('nvHotel').value) || '';
   const hotelToSend = typedHotel !== '' ? typedHotel : (selHotelVal !== '__ADD_HOTEL__' ? selHotelVal : 'Cyrene Sharm Hotel');
 
-  const natSelVal = (document.getElementById('nvNat') && document.getElementById('nvNat').value) || 'ITALY';
-  const natOtherVal = (document.getElementById('nvNatOther') && document.getElementById('nvNatOther').value.trim()) || '';
-  const natToSend = natSelVal === '__OTHER__' ? (natOtherVal || 'OTHER') : natSelVal;
+  const natSelVal = (document.getElementById('nvNat') && document.getElementById('nvNat').value.trim()) || '';
+  const natToSend = natSelVal || 'OTHER';
 
   const prodVal = (document.getElementById('nvProd') && document.getElementById('nvProd').value) || 'dsd-2-boat';
   if (prodVal === '__ADD_TRIP__') {
