@@ -7839,6 +7839,8 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
         if (function_exists('sc_erp_classify_trip_category')) {
             $cMetaRow = sc_erp_classify_trip_category($fr);
             $fr['category_key']      = $cMetaRow['key'];
+            $fr['category_icon']     = $cMetaRow['icon'] ?? '🧭';
+            $fr['category_color']    = $cMetaRow['color_hex'] ?? '#06b6d4';
             $fr['category_label_en'] = $cMetaRow['label_en'];
             $fr['category_label_ar'] = $cMetaRow['label_ar'];
         }

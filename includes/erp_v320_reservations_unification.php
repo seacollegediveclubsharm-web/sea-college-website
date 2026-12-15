@@ -479,11 +479,11 @@ function sc_erp_classify_trip_to_main_family(string $tripCode, string $nameEn): 
         $matchFam = 'MAIN_RAS_MOHAMMED_BUS';
     } elseif (str_contains($up, 'DOLPHIN') || str_contains($up, 'DOLPHHIN')) {
         $matchFam = 'MAIN_DOLPHIN';
-    } elseif (str_contains($up, 'GLASS BOAT') || str_contains($up, 'GLASS BOTTOM') || str_contains($up, 'GLASS-BOTTOM')) {
+    } elseif (str_contains($up, 'GLASS BOAT') || str_contains($up, 'GLASSBOAT') || str_contains($up, 'GLASS BOTTOM') || str_contains($up, 'GLASS-BOTTOM')) {
         $matchFam = 'MAIN_GLASS_BOAT';
     } elseif (str_contains($up, 'SUBMARINE') || str_contains($up, 'SUB MARINE') || str_contains($up, 'SEASCOPE')) {
         $matchFam = 'MAIN_SUBMARINE';
-    } elseif (preg_match('/PARAS[A-Z]*L|PARASI+NG|PRASIL|PARSIL|PARACHUT|BANANA|TUBE|SOFA/', $up)) {
+    } elseif (preg_match('/PARAS[A-Z]*L|PARAC[A-Z]*L|PARIS[A-Z]*L|PAEAS[A-Z]*L|PARASI+NG|PRASIL|PARSIL|PARACHUT|BANAN[A]?|TUB[EA]|SOFA/', $up)) {
         $matchFam = 'MAIN_WATERSPORTS';
     }
 

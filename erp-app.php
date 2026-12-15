@@ -7790,33 +7790,86 @@ function exportCurrentResSheetCsv() {
   window.open('/handlers/erp_api.php?' + qs, '_blank', 'noopener');
 }
 
+function getScGroupPaletteJs(key) {
+  const explicit = {
+    WHITE_ISLAND_RAS_MO: { color_hex: '#06b6d4', color_light: '#67e8f9', bg_rgba: 'rgba(6, 182, 212, 0.22)', border_rgba: 'rgba(6, 182, 212, 0.65)' },
+    TIRAN_BOAT: { color_hex: '#3b82f6', color_light: '#93c5fd', bg_rgba: 'rgba(59, 130, 246, 0.22)', border_rgba: 'rgba(59, 130, 246, 0.65)' },
+    PRIVATE_BOAT: { color_hex: '#f59e0b', color_light: '#fcd34d', bg_rgba: 'rgba(245, 158, 11, 0.22)', border_rgba: 'rgba(245, 158, 11, 0.65)' },
+    BOAT_SHARING: { color_hex: '#8b5cf6', color_light: '#c4b5fd', bg_rgba: 'rgba(139, 92, 246, 0.22)', border_rgba: 'rgba(139, 92, 246, 0.65)' },
+    SHORE_DIVE: { color_hex: '#14b8a6', color_light: '#5eead4', bg_rgba: 'rgba(20, 184, 166, 0.22)', border_rgba: 'rgba(20, 184, 166, 0.65)' },
+    DIVING_COURSES: { color_hex: '#10b981', color_light: '#6ee7b7', bg_rgba: 'rgba(16, 185, 129, 0.22)', border_rgba: 'rgba(16, 185, 129, 0.65)' },
+    WATER_SPORTS: { color_hex: '#ec4899', color_light: '#f9a8d4', bg_rgba: 'rgba(236, 72, 153, 0.22)', border_rgba: 'rgba(236, 72, 153, 0.65)' },
+    SUBMARINE: { color_hex: '#f97316', color_light: '#fdba74', bg_rgba: 'rgba(249, 115, 22, 0.22)', border_rgba: 'rgba(249, 115, 22, 0.65)' },
+    GLASS_BOAT: { color_hex: '#84cc16', color_light: '#bef264', bg_rgba: 'rgba(132, 204, 22, 0.22)', border_rgba: 'rgba(132, 204, 22, 0.65)' },
+    DOLPHIN: { color_hex: '#0ea5e9', color_light: '#7dd3fc', bg_rgba: 'rgba(14, 165, 233, 0.22)', border_rgba: 'rgba(14, 165, 233, 0.65)' },
+    DINNER_CRUISE: { color_hex: '#d946ef', color_light: '#f0abfc', bg_rgba: 'rgba(217, 70, 239, 0.22)', border_rgba: 'rgba(217, 70, 239, 0.65)' },
+    SAFARI_DESERT: { color_hex: '#ef4444', color_light: '#fca5a5', bg_rgba: 'rgba(239, 68, 68, 0.22)', border_rgba: 'rgba(239, 68, 68, 0.65)' },
+    CAIRO_DAHAB_LAND: { color_hex: '#eab308', color_light: '#fde047', bg_rgba: 'rgba(234, 179, 8, 0.22)', border_rgba: 'rgba(234, 179, 8, 0.65)' },
+    OTHER_ACTIVITIES: { color_hex: '#64748b', color_light: '#cbd5e1', bg_rgba: 'rgba(100, 116, 139, 0.22)', border_rgba: 'rgba(100, 116, 139, 0.65)' },
+    SEA_COLLEGE: { color_hex: '#06b6d4', color_light: '#67e8f9', bg_rgba: 'rgba(6, 182, 212, 0.22)', border_rgba: 'rgba(6, 182, 212, 0.65)' },
+    AP_SUBMARINE: { color_hex: '#f97316', color_light: '#fdba74', bg_rgba: 'rgba(249, 115, 22, 0.22)', border_rgba: 'rgba(249, 115, 22, 0.65)' },
+    AP_SHARMINA: { color_hex: '#ec4899', color_light: '#f9a8d4', bg_rgba: 'rgba(236, 72, 153, 0.22)', border_rgba: 'rgba(236, 72, 153, 0.65)' },
+    AP_BAKAR: { color_hex: '#ef4444', color_light: '#fca5a5', bg_rgba: 'rgba(239, 68, 68, 0.22)', border_rgba: 'rgba(239, 68, 68, 0.65)' },
+    AP_A_SAAD: { color_hex: '#eab308', color_light: '#fde047', bg_rgba: 'rgba(234, 179, 8, 0.22)', border_rgba: 'rgba(234, 179, 8, 0.65)' },
+    AP_SPHINX: { color_hex: '#8b5cf6', color_light: '#c4b5fd', bg_rgba: 'rgba(139, 92, 246, 0.22)', border_rgba: 'rgba(139, 92, 246, 0.65)' },
+    UNASSIGNED: { color_hex: '#64748b', color_light: '#cbd5e1', bg_rgba: 'rgba(100, 116, 139, 0.22)', border_rgba: 'rgba(100, 116, 139, 0.65)' }
+  };
+  const u = String(key || '').trim().toUpperCase();
+  if (explicit[u]) return explicit[u];
+  const ring = Object.values(explicit).slice(0, 13);
+  let h = 0;
+  for (let i = 0; i < u.length; i++) h = ((h << 5) - h + u.charCodeAt(i)) | 0;
+  return ring[Math.abs(h) % ring.length];
+}
+
+function jumpToResCustomGroup(gk) {
+  if (!STATE.collapsedResGroups) STATE.collapsedResGroups = {};
+  if (STATE.collapsedResGroups[gk]) {
+    delete STATE.collapsedResGroups[gk];
+    renderApp();
+  }
+  setTimeout(() => {
+    const sel = CSS && CSS.escape ? CSS.escape(gk) : gk;
+    const el = document.querySelector(`[data-res-grp-banner="${sel}"]`);
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, 30);
+}
+
 function classifyFallbackTripCategoryJs(r) {
   const manual = String(r.manual_category_key || r.category_key || '').trim().toUpperCase();
   const catMeta = {
-    WHITE_ISLAND_RAS_MO: { key: 'WHITE_ISLAND_RAS_MO', icon: '🏝️', label_en: 'White Island & Ras Mohammed (Yacht)', label_ar: 'وايت آيلاند ورأس محمد (يخت)', order: 1 },
-    TIRAN_BOAT: { key: 'TIRAN_BOAT', icon: '⛵', label_en: 'Tiran Island Yacht Trips', label_ar: 'رحلات يخت جزيرة تيران', order: 2 },
-    DIVING_COURSES: { key: 'DIVING_COURSES', icon: '🤿', label_en: 'Diving, Intro Dives & PADI Courses', label_ar: 'الغطس والإنترودايف ودورات PADI', order: 3 },
-    WATER_SPORTS: { key: 'WATER_SPORTS', icon: '🪂', label_en: 'Water Sports, Parasailing & Speedboat', label_ar: 'الألعاب المائية والبراشوت واللنشات', order: 4 },
-    SUBMARINE: { key: 'SUBMARINE', icon: '🤿', label_en: 'Submarine & Royal Seascope', label_ar: 'الغواصة البحرية (سي سكوب)', order: 5 },
-    GLASS_BOAT: { key: 'GLASS_BOAT', icon: '🚤', label_en: 'Glass Bottom Boat', label_ar: 'المركب الزجاجي (جلاس بوت)', order: 6 },
-    DOLPHIN: { key: 'DOLPHIN', icon: '🐬', label_en: 'Dolphin Show & Swim with Dolphins', label_ar: 'عرض الدولفين والسباحة مع الدلافين', order: 7 },
-    DINNER_CRUISE: { key: 'DINNER_CRUISE', icon: '🍽️', label_en: 'Romantic Dinner Cruise & Night Yacht', label_ar: 'سهرة العشاء البحري الرومانسي (دينر كروز)', order: 8 },
-    SAFARI_DESERT: { key: 'SAFARI_DESERT', icon: '🏜️', label_en: 'Desert Safari, Quad, Buggy, Horse & Camel', label_ar: 'السفاري والبيتش باجي والخيل والجمال', order: 9 },
-    CAIRO_DAHAB_LAND: { key: 'CAIRO_DAHAB_LAND', icon: '🚌', label_en: 'Cairo, Luxor, Dahab, Canyon & St. Catherine', label_ar: 'القاهرة والأقصر ودهب والكانيون وسانت كاترين', order: 10 },
-    OTHER_ACTIVITIES: { key: 'OTHER_ACTIVITIES', icon: '🎫', label_en: 'Other Excursions & Special Activities', label_ar: 'رحلات وأنشطة أخرى', order: 11 }
+    WHITE_ISLAND_RAS_MO: { key: 'WHITE_ISLAND_RAS_MO', icon: '🏝️', label_en: 'White Island & Ras Mohammed (Yacht)', label_ar: 'وايت آيلاند ورأس محمد (يخت)', order: 1, ...getScGroupPaletteJs('WHITE_ISLAND_RAS_MO') },
+    TIRAN_BOAT: { key: 'TIRAN_BOAT', icon: '⛵', label_en: 'Tiran Island Yacht Trips', label_ar: 'رحلات يخت جزيرة تيران', order: 2, ...getScGroupPaletteJs('TIRAN_BOAT') },
+    PRIVATE_BOAT: { key: 'PRIVATE_BOAT', icon: '🛥️', label_en: 'Private Boat & VIP Yacht Charter', label_ar: 'يخت خاص وحجوزات المراكب الخاصة (Private Boat)', order: 3, ...getScGroupPaletteJs('PRIVATE_BOAT') },
+    BOAT_SHARING: { key: 'BOAT_SHARING', icon: '🤝', label_en: 'Boat Sharing & Partner Yachts', label_ar: 'رحلات المشاركة على اليخوت المشتركة (Boat Sharing)', order: 4, ...getScGroupPaletteJs('BOAT_SHARING') },
+    SHORE_DIVE: { key: 'SHORE_DIVE', icon: '🏖️', label_en: 'Shore Dive & Beach Reef (Fanar / House Reef)', label_ar: 'غطس الشاطئ والفنار والشعاب الشاطئية (Shore Dive)', order: 5, ...getScGroupPaletteJs('SHORE_DIVE') },
+    DIVING_COURSES: { key: 'DIVING_COURSES', icon: '🤿', label_en: 'Diving, Intro Dives & PADI Courses', label_ar: 'الغطس والإنترودايف ودورات PADI', order: 6, ...getScGroupPaletteJs('DIVING_COURSES') },
+    WATER_SPORTS: { key: 'WATER_SPORTS', icon: '🪂', label_en: 'Water Sports, Parasailing & Speedboat', label_ar: 'الألعاب المائية والبراشوت واللنشات', order: 7, ...getScGroupPaletteJs('WATER_SPORTS') },
+    SUBMARINE: { key: 'SUBMARINE', icon: '🔭', label_en: 'Submarine & Royal Seascope', label_ar: 'الغواصة البحرية (سي سكوب)', order: 8, ...getScGroupPaletteJs('SUBMARINE') },
+    GLASS_BOAT: { key: 'GLASS_BOAT', icon: '🛶', label_en: 'Glassboat (Coral Reef Glass-Bottom)', label_ar: 'المركب الزجاجي (Glassboat)', order: 9, ...getScGroupPaletteJs('GLASS_BOAT') },
+    DOLPHIN: { key: 'DOLPHIN', icon: '🐬', label_en: 'Dolphin Show & Swim with Dolphins', label_ar: 'عرض الدولفين والسباحة مع الدلافين', order: 10, ...getScGroupPaletteJs('DOLPHIN') },
+    DINNER_CRUISE: { key: 'DINNER_CRUISE', icon: '🍽️', label_en: 'Romantic Dinner Cruise & Night Yacht', label_ar: 'سهرة العشاء البحري الرومانسي (دينر كروز)', order: 11, ...getScGroupPaletteJs('DINNER_CRUISE') },
+    SAFARI_DESERT: { key: 'SAFARI_DESERT', icon: '🏜️', label_en: 'Desert Safari, Quad, Buggy, Horse & Camel', label_ar: 'السفاري والبيتش باجي والخيل والجمال', order: 12, ...getScGroupPaletteJs('SAFARI_DESERT') },
+    CAIRO_DAHAB_LAND: { key: 'CAIRO_DAHAB_LAND', icon: '🚌', label_en: 'Cairo, Luxor, Dahab, Canyon & St. Catherine', label_ar: 'القاهرة والأقصر ودهب والكانيون وسانت كاترين', order: 13, ...getScGroupPaletteJs('CAIRO_DAHAB_LAND') },
+    OTHER_ACTIVITIES: { key: 'OTHER_ACTIVITIES', icon: '🧭', label_en: 'Other Excursions & Special Activities', label_ar: 'رحلات وأنشطة أخرى', order: 14, ...getScGroupPaletteJs('OTHER_ACTIVITIES') }
   };
   if (manual && catMeta[manual]) return catMeta[manual];
-  const blob = `${r.trip_name || ''} ${r.trip_code || ''} ${r.executor_display || r.executor || ''}`.toUpperCase();
+  const blob = `${r.trip_name || ''} ${r.trip_code || ''} ${r.unified_trip_code || ''} ${r.executor_display || r.executor || ''}`.toUpperCase();
+  if (/GLASS[\s_-]*(BOTTOM|BOAT)|GLASSBOAT|BOAT[\s_-]*GLASS/.test(blob)) return catMeta.GLASS_BOAT;
   if (/SUB\s*MARIN|SEASCOPE|\bUNITED\b/.test(blob)) return catMeta.SUBMARINE;
-  if (/GLASS\s*(BOTTOM|BOAT)|BOAT[\s_-]*GLASS/.test(blob)) return catMeta.GLASS_BOAT;
-  if (/P[A]?R[A]?S[A]?I?L+I?NG|PARASIING|PARACHUTE|BANANA|TUBE|SOFA|\d*ROUND\b|WATER\s*SKI|WATER\s*SPORT|SPEE+D|ZODIA?C|ZOUDIC|YOANO|YOUANA/.test(blob)) return catMeta.WATER_SPORTS;
+  if (/PARAS[A-Z]*L|PARAC[A-Z]*L|PARIS[A-Z]*L|PAEAS[A-Z]*L|PARASI+NG|PRASIL|PARSIL|PARACHUT|BANAN[A]?|\bTUB[EA]\b|SOFA|\d*\s*RO?UND\b|WATER\s*SKI|WATER\s*SPORT|SPEE+D|SPEAD|ZOD[IAU]+[CK]+|ZOUDIC|YOANO|YOUANA/.test(blob)) return catMeta.WATER_SPORTS;
   if (/DOLPH+IN|DESOKI/.test(blob)) return catMeta.DOLPHIN;
   if (/DINNER\s*(CRUISE|CROUSE|CRUSIE|BOAT)|SINAI\s*DREAM/.test(blob)) return catMeta.DINNER_CRUISE;
   if (/CAIRO|PYRAMID|LUXOR|PETRA|CATHERIN|CATERNE|MOSES|MOSA|DAHAB|CANYON|CANIN|CANION|BLUE\s*HOLE|RAS.?MO.*BUS|A\.?\s*SAAD/.test(blob)) return catMeta.CAIRO_DAHAB_LAND;
   if (/SAFARI|QUAD|BUGGY|BAGGY|MOTO|CAMEL|CAMAL|BEDOUIN|BEDWIN|HORSE|HOURSE|STAR[\s_-]*GAZ|\bBAKK?AR\b/.test(blob)) return catMeta.SAFARI_DESERT;
+  if (/\bSHORE\b|SHORE[\s_-]*DIV|FANARA?|BEACH|HOUSE[\s_-]*REEF|DSD-QUICK-REEF|SNORK-BEACH-DAY|\bSHORT\b/.test(blob)) return catMeta.SHORE_DIVE;
+  if (/\bPRIVATE\b|\bPRIVET\b|\bPRIVAT\b|PRIVATE-(1-5|6-10|11-20)|\bCHARTER\b|VIP[\s_-]*YACHT/.test(blob)) return catMeta.PRIVATE_BOAT;
+  if (/\bSHARING\b|^SHARE-|[\s_-]SHARE-|BOAT[\s_-]*SHARING|\bSPHINX\b|\bELNAHAS\b|\bREEMA\b|C[.,]PLEASURE/.test(blob)) return catMeta.BOAT_SHARING;
   if (/TIRAN/.test(blob)) return catMeta.TIRAN_BOAT;
   if (/WHITE\s*ISLAN|RAS\s*MOHAM/.test(blob)) return catMeta.WHITE_ISLAND_RAS_MO;
-  if (/DIV|INTRO|DSD|PADI|OWD|O\.W\.C|AOWD|COURSE|THISTLEGORM|FANAR|BEACH/.test(blob) || Number(r.intro1_pax || 0) + Number(r.intro2_pax || 0) + Number(r.dives_pax || 0) > 0) return catMeta.DIVING_COURSES;
+  if (/DIV|INTRO|DSD|PADI|OWD|O\.W\.C|AOWD|COURSE|THISTLEGORM/.test(blob) || Number(r.intro1_pax || 0) + Number(r.intro2_pax || 0) + Number(r.dives_pax || 0) > 0) return catMeta.DIVING_COURSES;
   return catMeta.OTHER_ACTIVITIES;
 }
 
@@ -7832,6 +7885,7 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
     const bState = String(v.booking_state || 'EXECUTED').toUpperCase();
     const isCancel = bState.startsWith('CANCEL');
     const tDate = String(v.trip_date || todayIso);
+    const catFb = classifyFallbackTripCategoryJs(v);
     return {
       ...v,
       adults: adl,
@@ -7842,6 +7896,11 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
       intro1_pax: Number(v.intro1_pax || 0),
       intro2_pax: Number(v.intro2_pax || 0),
       dives_pax: Number(v.dives_pax || 0),
+      category_key: v.category_key || catFb.key,
+      category_icon: v.category_icon || catFb.icon,
+      category_color: v.category_color || catFb.color_hex,
+      category_label_en: v.category_label_en || catFb.label_en,
+      category_label_ar: v.category_label_ar || catFb.label_ar,
       nat_short: v.nat_short || (v.nationality ? String(v.nationality).slice(0, 7).toUpperCase() : '—'),
       is_b2b_booking: isB2bReservationRowJs(v),
       b2b_client_label: isB2bReservationRowJs(v) ? cleanB2bClientNameJs(v.b2b_client_label || v.client_agency || v.sales_display || v.sales_rep || 'B2B Client') : '',
@@ -7908,9 +7967,11 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
     const mp = {};
     rows.forEach((r) => {
       const m = keyFn(r);
+      const pal = getScGroupPaletteJs(m.key);
       if (!mp[m.key]) {
         mp[m.key] = {
           group_key: m.key, icon: m.icon || '📦', label_en: m.label_en, label_ar: m.label_ar || m.label_en, order: m.order || 50,
+          color_hex: m.color_hex || pal.color_hex, color_light: m.color_light || pal.color_light, bg_rgba: m.bg_rgba || pal.bg_rgba, border_rgba: m.border_rgba || pal.border_rgba,
           active_count: 0, cancel_count: 0, adl: 0, ch: 0, inf: 0, total_pax: 0, snk: 0, intro1: 0, intro2: 0, total_intro_dives: 0, diver: 0, rest_egp: 0, rows: []
         };
       }
@@ -7949,7 +8010,8 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
       icon: sc === 'SEA_COLLEGE' ? '⚓' : '🏢',
       label_en: sm ? (sm.name_en || sc) : (sc === 'SEA_COLLEGE' ? 'Sea College Fleet & Center' : sc),
       label_ar: sm ? (sm.name_ar || sm.name_en || sc) : (sc === 'SEA_COLLEGE' ? 'أسطول ومراكز سي كوليدج' : sc),
-      order: sc === 'SEA_COLLEGE' ? 1 : 10
+      order: sc === 'SEA_COLLEGE' ? 1 : 10,
+      ...getScGroupPaletteJs(sc)
     };
   });
   const fbExecutors = buildFbGroupMap((r) => {
@@ -7959,7 +8021,8 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
       icon: ex === 'UNASSIGNED' ? '⏳' : '🛥️',
       label_en: ex === 'UNASSIGNED' ? 'Unassigned Executor' : `Executor: ${ex}`,
       label_ar: ex === 'UNASSIGNED' ? 'بانتظار توزيع المنفذ' : `المنفذ / المركب: ${ex}`,
-      order: ex === 'UNASSIGNED' ? 99 : 10
+      order: ex === 'UNASSIGNED' ? 99 : 10,
+      ...getScGroupPaletteJs(ex)
     };
   });
 
@@ -8203,14 +8266,20 @@ function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust, dataObj 
         ${customGroups.map((cg) => {
           const gk = groupMode + ':' + cg.group_key;
           const isCol = Boolean(STATE.collapsedResGroups && STATE.collapsedResGroups[gk]);
+          const pal = getScGroupPaletteJs(cg.group_key);
+          const cHex = cg.color_hex || pal.color_hex;
+          const cLight = cg.color_light || pal.color_light;
+          const cBg = cg.bg_rgba || pal.bg_rgba;
+          const cBdr = cg.border_rgba || pal.border_rgba;
           return `
             <div>
-              <div class="card res-mob-day-head" style="padding:9px 12px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:linear-gradient(90deg,rgba(14,165,233,0.22),rgba(11,34,57,0.94));border-color:rgba(56,189,248,0.45);" onclick="toggleResGroupCollapse('${esc(gk)}')">
-                <div style="font-size:13px;font-weight:900;color:#7dd3fc;">
-                  ${esc(cg.icon || '📦')} ${esc(ar ? (cg.label_ar || cg.label_en) : cg.label_en)}
+              <div class="card res-mob-day-head" data-res-grp-banner="${esc(gk)}" data-grp-color="${esc(cHex)}" style="padding:9px 12px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:linear-gradient(90deg,${esc(cBg)},rgba(11,34,57,0.94));border-color:${esc(cBdr)};border-inline-start:6px solid ${esc(cHex)};" onclick="toggleResGroupCollapse('${esc(gk)}')">
+                <div style="font-size:13px;font-weight:900;color:${esc(cLight)};display:flex;align-items:center;gap:7px;">
+                  <span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${esc(cHex)};box-shadow:0 0 8px ${esc(cHex)};flex-shrink:0;"></span>
+                  <span>${esc(cg.icon || '📦')} ${esc(ar ? (cg.label_ar || cg.label_en) : cg.label_en)}</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:7px;font-size:11px;flex-wrap:wrap;">
-                  <span style="color:#e0f2fe;font-weight:800;"><b>${fmt(cg.active_count)}</b> ${ar ? 'حجز' : 'Vou'} • <b>${fmt(cg.total_pax)}</b> PAX • Intro: <b>${fmt(cg.total_intro_dives)}</b></span>
+                  <span style="color:#e0f2fe;font-weight:800;"><b>${fmt(cg.active_count)}</b> ${ar ? 'حجز' : 'Vou'} • <b>${fmt(cg.total_pax)}</b> PAX • Total Intro Dives: <b>${fmt(cg.total_intro_dives)}</b></span>
                   <button type="button" class="res-date-collapse-btn" onclick="event.stopPropagation();toggleResGroupCollapse('${esc(gk)}')">
                     ${isCol ? `▶ (${(cg.rows || []).length})` : `▼ ${ar ? 'طي' : 'Collapse'}`}
                   </button>
@@ -8365,7 +8434,7 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
     return n > 0 ? `<td class="c-center col-num-mini ${cls}"><b>${n}</b></td>` : `<td class="c-zero col-num-mini">·</td>`;
   };
 
-  const renderTr = (v, dayGroupIso = '', customGrpKey = '', rowGMode = '', rowGKey = '') => {
+  const renderTr = (v, dayGroupIso = '', customGrpKey = '', rowGMode = '', rowGKey = '', grpAccentHex = '') => {
     const isEditedRow = v.row_style !== 'CANCELLED' && (Boolean(v.is_edited_booking) || Number(v.has_modification || 0) === 1);
     const isJustMoved = Number(STATE.lastMovedResId || 0) === Number(v.id);
     const baseCls = v.row_style === 'CANCELLED'
@@ -8390,9 +8459,12 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
     const dragAttrs = canMoveRows
       ? ` draggable="true" data-res-id="${Number(v.id)}" data-res-gmode="${esc(rowGMode)}" data-res-gkey="${esc(rowGKey)}" ondragstart="handleResRowDragStart(event)" ondragover="handleResRowDragOver(event)" ondragleave="handleResRowDragLeave(event)" ondrop="handleResRowDrop(event)" ondragend="handleResRowDragEnd(event)"`
       : ` data-res-id="${Number(v.id)}"`;
+    const catDotHex = v.category_color || grpAccentHex || '';
+    const catDotTitle = ar ? (v.category_label_ar || v.category_label_en || '') : (v.category_label_en || '');
+    const firstTdAccent = grpAccentHex ? `border-inline-start:4px solid ${esc(grpAccentHex)};` : '';
     return `
       <tr id="res-sheet-row-${Number(v.id)}" class="${rowCls}"${dayGroupIso ? ` data-res-day-row="${esc(dayGroupIso)}"` : ''}${customGrpKey ? ` data-res-grp-row="${esc(customGrpKey)}"` : ''}${dragAttrs} style="${rowStyle}">
-        <td style="font-weight:900;white-space:nowrap;color:${v.row_style === 'CANCELLED' ? '#fca5a5' : 'var(--cyan)'};">
+        <td style="${firstTdAccent}font-weight:900;white-space:nowrap;color:${v.row_style === 'CANCELLED' ? '#fca5a5' : 'var(--cyan)'};">
           ${canMoveRows ? `<span class="res-drag-grip" title="${ar ? 'اسحب الصف بالكامل لأعلى أو لأسفل أو لمجموعة أخرى' : 'Drag whole row up/down or into another group'}">⠿</span>` : ''}${esc(v.voucher_no)}
           ${v.row_style === 'CANCELLED' ? `<span class="pill" style="padding:0 4px;font-size:9px;border-color:#ef4444;color:#fca5a5;">CANCEL</span>` : ''}
         </td>
@@ -8403,7 +8475,7 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
         ${numCell(v.children)}
         ${numCell(v.infants)}
         <td class="col-wrap" style="font-weight:700;max-width:128px;">${esc(v.hotel_name || '—')}</td>
-        <td class="col-wrap" style="font-weight:800;color:#fff;max-width:146px;">${esc(v.trip_name || '—')}${v.trip_attributes_summary ? `<div style="font-size:9.5px;color:#67e8f9;font-weight:700;line-height:1.2;margin-top:1px;">🧩 ${esc(v.trip_attributes_summary)}</div>` : ''}</td>
+        <td class="col-wrap" style="font-weight:800;color:#fff;max-width:146px;">${catDotHex ? `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(catDotHex)};margin-inline-end:5px;vertical-align:middle;" title="${esc(catDotTitle)}"></span>` : ''}${esc(v.trip_name || '—')}${v.trip_attributes_summary ? `<div style="font-size:9.5px;color:#67e8f9;font-weight:700;line-height:1.2;margin-top:1px;">🧩 ${esc(v.trip_attributes_summary)}</div>` : ''}</td>
         <td class="col-wrap" style="max-width:112px;font-size:10.5px;">${esc(roomTitle)}</td>
         <td class="c-center" style="font-weight:800;font-size:10.5px;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(125,211,252,0.35);" onclick="openNationalityReportModal()" title="${ar ? 'افتح تقرير الجنسيات خلال الفترة' : 'Open Nationality Period Report'}">${esc(v.nat_short || '—')}</td>
         <td class="c-center" style="font-weight:900;color:#fde68a;white-space:nowrap;">${esc(formatCompactPickupTime(v.pickup_time))}</td>
@@ -8431,38 +8503,44 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
       const gk = groupMode + ':' + rawKey;
       const isCol = Boolean(STATE.collapsedResGroups && STATE.collapsedResGroups[gk]);
       const rowCnt = (grp.rows || []).length;
+      const pal = getScGroupPaletteJs(rawKey);
+      const cHex = grp.color_hex || pal.color_hex;
+      const cLight = grp.color_light || pal.color_light;
+      const cBg = grp.bg_rgba || pal.bg_rgba;
+      const cBdr = grp.border_rgba || pal.border_rgba;
       const execKeyClean = groupMode === 'executor' && rawKey && rawKey !== 'UNASSIGNED' ? rawKey : '';
       const supKeyClean = groupMode === 'supplier' && rawKey && rawKey.startsWith('AP_') ? rawKey : '';
       const bannerDropAttrs = canMoveRows
         ? ` data-drop-gmode="${esc(groupMode)}" data-drop-gkey="${esc(rawKey)}" ondragover="handleResBannerDragOver(event)" ondragleave="handleResBannerDragLeave(event)" ondrop="handleResBannerDrop(event)"`
         : '';
       return `
-        <tr class="res-sec-banner"${bannerDropAttrs} style="background:linear-gradient(90deg,rgba(14,165,233,0.24),rgba(6,78,59,0.45));">
-          <td colspan="${colSpanTotal}">
+        <tr class="res-sec-banner" data-res-grp-banner="${esc(gk)}" data-grp-color="${esc(cHex)}"${bannerDropAttrs} style="background:linear-gradient(90deg,${esc(cBg)},rgba(6,21,38,0.88));border-top:1px solid ${esc(cBdr)};border-bottom:1px solid ${esc(cBdr)};">
+          <td colspan="${colSpanTotal}" style="border-inline-start:6px solid ${esc(cHex)};">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;" onclick="toggleResGroupCollapse('${esc(gk)}')">
                 <button type="button" id="res-grp-btn-${esc(gk)}" data-cnt="${rowCnt}" class="res-date-collapse-btn" onclick="event.stopPropagation();toggleResGroupCollapse('${esc(gk)}')">
                   ${isCol ? `▶ ${ar ? `عرض (${rowCnt})` : `Expand (${rowCnt})`}` : `▼ ${ar ? 'طي المجموعة' : 'Collapse'}`}
                 </button>
-                <span style="font-size:12.5px;font-weight:900;color:#7dd3fc;">
-                  ${esc(grp.icon || '📦')} ${esc(ar ? (grp.label_ar || grp.label_en) : grp.label_en)}
+                <span style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(4,15,28,0.62);border:1.5px solid ${esc(cHex)};font-size:12.5px;font-weight:900;color:${esc(cLight)};">
+                  <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(cHex)};box-shadow:0 0 8px ${esc(cHex)};"></span>
+                  <span>${esc(grp.icon || '📦')} ${esc(ar ? (grp.label_ar || grp.label_en) : grp.label_en)}</span>
                 </span>
               </div>
               <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:#e0f2fe;">
                 <span>
                   <b>${fmt(grp.active_count)}</b> ${ar ? 'حجز' : 'Vou'}${grp.cancel_count > 0 ? ` (${grp.cancel_count} ❌)` : ''}
                   • PAX: <b>${grp.adl} Adl + ${grp.ch} CH + ${grp.inf} Inf = <span style="color:#fde68a;">${grp.total_pax} PAX</span></b>
-                  • 🤿 Snk:<b>${grp.snk}</b> | 1-Int:<b>${grp.intro1}</b> | 2-Int:<b>${grp.intro2}</b> | <b style="color:#6ee7b7;">${ar ? 'إجمالي الإنترو' : 'Total Intro'}: ${grp.total_intro_dives}</b> | Div:<b>${grp.diver}</b>
-                  ${Number(grp.rest_egp || 0) > 0.5 ? ` • Rest: <b>${fmt(grp.rest_egp)} LE</b>` : ''}
+                  • 🤿 Snk:<b>${grp.snk}</b> | 1-Int:<b>${grp.intro1}</b> | 2-Int:<b>${grp.intro2}</b> | <b style="color:#6ee7b7;">${ar ? 'إجمالي الإنترو' : 'Total Intro Dives'}: ${grp.total_intro_dives}</b> | Div:<b>${grp.diver}</b>
+                  ${!deskHiddenFin && Number(grp.rest_egp || 0) > 0.5 ? ` • Rest: <b>${fmt(grp.rest_egp)} LE</b>` : ''}
                 </span>
-                ${supKeyClean && canSeeExecCost ? `<button type="button" class="btn btn-amber" style="padding:2px 8px;font-size:10.5px;" onclick="openSupplierInvoiceModal('${esc(supKeyClean)}','${esc(invMonthRef)}')">🧾 ${ar ? 'فاتورة وكشف المورد' : 'Supplier Invoice'}</button>` : ''}
-                ${execKeyClean ? `<button type="button" class="btn" style="padding:2px 8px;font-size:10.5px;border-color:rgba(56,189,248,0.5);color:#7dd3fc;" onclick="openExecutorLedgerModal('${esc(execKeyClean)}')">📒 ${ar ? 'شيت المنفذ' : 'Executor Sheet'}</button>` : ''}
+                ${supKeyClean && canSeeExecCost && !deskHiddenFin ? `<button type="button" class="btn btn-amber" style="padding:2px 8px;font-size:10.5px;" onclick="openSupplierInvoiceModal('${esc(supKeyClean)}','${esc(invMonthRef)}')">🧾 ${ar ? 'فاتورة وكشف المورد' : 'Supplier Invoice'}</button>` : ''}
+                ${execKeyClean ? `<button type="button" class="btn" style="padding:2px 8px;font-size:10.5px;border-color:${esc(cHex)};color:${esc(cLight)};" onclick="openExecutorLedgerModal('${esc(execKeyClean)}')">📒 ${ar ? 'شيت المنفذ' : 'Executor Sheet'}</button>` : ''}
                 ${execKeyClean && hasOperationDeskPerm() ? `<button type="button" class="btn btn-emerald" style="padding:2px 8px;font-size:10.5px;" onclick="jumpToBoatDiversOpsDate('${esc(data.active_date || todayIso)}','${esc(execKeyClean)}')">🛥️🤿 ${ar ? 'توزيع الغواصين' : 'Allocate Divers'}</button>` : ''}
               </span>
             </div>
           </td>
         </tr>
-        ${(grp.rows || []).map((r) => renderTr(r, '', gk, groupMode, rawKey)).join('')}
+        ${(grp.rows || []).map((r) => renderTr(r, '', gk, groupMode, rawKey, cHex)).join('')}
       `;
     }).join('');
   } else if (useDayBanners) {
@@ -9065,6 +9143,43 @@ function renderVouchersOps(ar) {
           </button>
         </div>
       </div>
+
+      ${(() => {
+        const legendGroups = groupMode === 'category'
+          ? catGroups
+          : (groupMode === 'supplier' ? supGroups : (groupMode === 'executor' ? execGroups : []));
+        if (!legendGroups.length) return '';
+        const modeTitle = groupMode === 'category'
+          ? (ar ? '🎨 دليل ألوان تصنيفات الرحلات:' : '🎨 Category Color Legend (Click to Jump):')
+          : (groupMode === 'supplier'
+            ? (ar ? '🎨 دليل ألوان الموردين:' : '🎨 Supplier Color Legend (Click to Jump):')
+            : (ar ? '🎨 دليل ألوان المراكب / المنفذين:' : '🎨 Executor Color Legend (Click to Jump):'));
+        return `
+          <div id="resCustomGroupsLegendBar" class="card" style="margin-bottom:10px;padding:9px 12px;background:rgba(4,16,30,0.86);border-color:rgba(56,189,248,0.32);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:11px;font-weight:900;color:#7dd3fc;">${modeTitle}</span>
+              ${legendGroups.map((lg) => {
+                const lgKey = groupMode + ':' + String(lg.group_key || '');
+                const pal = getScGroupPaletteJs(lg.group_key);
+                const cHex = lg.color_hex || pal.color_hex;
+                const cLight = lg.color_light || pal.color_light;
+                const cBg = lg.bg_rgba || pal.bg_rgba;
+                const isCol = Boolean(STATE.collapsedResGroups && STATE.collapsedResGroups[lgKey]);
+                return `
+                  <button type="button" class="btn" data-legend-grp="${esc(lgKey)}" style="padding:4px 9px;font-size:11px;font-weight:800;border-radius:999px;background:${esc(cBg)};border:1.5px solid ${esc(cHex)};color:${esc(cLight)};opacity:${isCol ? '0.68' : '1'};" onclick="jumpToResCustomGroup('${esc(lgKey)}')">
+                    <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(cHex)};margin-inline-end:4px;"></span>
+                    ${esc(lg.icon || '📦')} ${esc(ar ? (lg.label_ar || lg.label_en) : lg.label_en)} <b>(${fmt(lg.active_count)} / ${fmt(lg.total_pax)} PAX)</b>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button type="button" class="btn" style="padding:4px 8px;font-size:10.5px;" onclick="collapseAllResCustomGroups(false)">▼ ${ar ? 'فتح الكل' : 'Expand All'}</button>
+              <button type="button" class="btn" style="padding:4px 8px;font-size:10.5px;" onclick="collapseAllResCustomGroups(true)">▶ ${ar ? 'طي الكل' : 'Collapse All'}</button>
+            </div>
+          </div>
+        `;
+      })()}
 
       <!-- 3-Channel Reservations Navigation Bar (v3.20) -->
       <div id="resChannelNavBar" class="card" style="margin-bottom:10px;padding:10px 13px;background:rgba(4,16,30,0.82);border-color:rgba(56,189,248,0.34);">
@@ -10367,13 +10482,16 @@ function renderNewVoucherForm(ar) {
   const catFilter = STATE.nvCategoryFilter === 'WATERSPORTS_SPEED' ? 'WATER_SPORTS' : (STATE.nvCategoryFilter || 'ALL');
   const classifyNvCat = (c) => {
     const blob = (String(c.code || '') + ' ' + String(c.name_en || '') + ' ' + String(c.category_group || '') + ' ' + String(c.main_family_code || '')).toUpperCase();
+    if (/GLASS[\s_-]*(BOTTOM|BOAT)|GLASSBOAT|BOAT[\s_-]*GLASS|MAIN_GLASS_BOAT/.test(blob)) return 'GLASS_BOAT';
     if (/SUB\s*MARIN|SEASCOPE|MAIN_SUBMARINE/.test(blob)) return 'SUBMARINE';
-    if (/GLASS\s*(BOTTOM|BOAT)|BOAT[\s_-]*GLASS|MAIN_GLASS_BOAT/.test(blob)) return 'GLASS_BOAT';
-    if (/P[A]?R[A]?S[A]?I?L+I?NG|PARACHUTE|BANANA|TUBE|SOFA|\d*ROUND\b|WATER\s*SKI|WATER\s*SPORT|SPEE+D|ZODIA?C|MAIN_WATERSPORTS/.test(blob)) return 'WATER_SPORTS';
+    if (/PARAS[A-Z]*L|PARAC[A-Z]*L|PARIS[A-Z]*L|PAEAS[A-Z]*L|PARACHUTE|BANAN[A]?|\bTUB[EA]\b|SOFA|\d*\s*RO?UND\b|WATER\s*SKI|WATER\s*SPORT|SPEE+D|SPEAD|ZOD[IAU]+[CK]+|MAIN_WATERSPORTS/.test(blob)) return 'WATER_SPORTS';
     if (/DOLPH+IN|MAIN_DOLPHIN/.test(blob)) return 'DOLPHIN';
     if (/DINNER\s*(CRUISE|CROUSE|CRUSIE|BOAT)|MAIN_DINNER_CRUISE/.test(blob)) return 'DINNER_CRUISE';
     if (/DAHAB|CANYON|BLUE\s*HOLE|CAIRO|LUXOR|PETRA|CATHERIN|BUS/.test(blob)) return 'CAIRO_DAHAB_LAND';
     if (!blob.includes('BUNDLE-STARS') && /\b(SAFARI|QUAD|BUGGY|MOTO|CAMEL|BEDOUIN|HORSE)\b|STAR[\s_-]*GAZ/.test(blob)) return 'SAFARI_DESERT';
+    if (/\bSHORE\b|SHORE[\s_-]*DIV|FANARA?|BEACH|HOUSE[\s_-]*REEF|DSD-QUICK-REEF|SNORK-BEACH-DAY/.test(blob)) return 'SHORE_DIVE';
+    if (/\bPRIVATE\b|\bPRIVET\b|PRIVATE-(1-5|6-10|11-20)|\bCHARTER\b/.test(blob)) return 'PRIVATE_BOAT';
+    if (/\bSHARING\b|^SHARE-|[\s_-]SHARE-|BOAT[\s_-]*SHARING/.test(blob)) return 'BOAT_SHARING';
     if (/WHITE|RAS.?MO.*BOAT|ISLAND/.test(blob) && !/TIRAN|BUS/.test(blob)) return 'WHITE_ISLAND_RAS_MO';
     if (/TIRAN/.test(blob)) return 'TIRAN_BOAT';
     if (/DIV|INTRO|DSD|OWD|AOWD|PADI|COURSE|THISTLEGORM/.test(blob) || String(c.category_group || '').toUpperCase().includes('COURSE')) return 'DIVING_COURSES';
@@ -10450,10 +10568,13 @@ function renderNewVoucherForm(ar) {
     ['ALL', '🧭', ar ? 'كل الأنشطة' : 'All Trips'],
     ['WHITE_ISLAND_RAS_MO', '🏝️', 'White Island / Ras Mo'],
     ['TIRAN_BOAT', '⛵', 'Tiran Island'],
+    ['PRIVATE_BOAT', '🛥️', 'Private Boat'],
+    ['BOAT_SHARING', '🤝', 'Boat Sharing'],
+    ['SHORE_DIVE', '🏖️', 'Shore Dive'],
     ['DIVING_COURSES', '🤿', 'Diving & PADI'],
     ['WATER_SPORTS', '🪂', 'Water Sports & Parasailing'],
-    ['SUBMARINE', '🤿', 'Submarine'],
-    ['GLASS_BOAT', '🚤', 'Glass Boat'],
+    ['SUBMARINE', '🔭', 'Submarine'],
+    ['GLASS_BOAT', '🛶', 'Glassboat'],
     ['DOLPHIN', '🐬', 'Dolphin'],
     ['DINNER_CRUISE', '🍽️', 'Dinner Cruise'],
     ['SAFARI_DESERT', '🏜️', 'Safari & Desert'],
