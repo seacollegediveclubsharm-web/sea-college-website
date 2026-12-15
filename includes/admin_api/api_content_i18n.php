@@ -255,7 +255,7 @@ function sc_cnt_collect_banners(): array
         ],
         'brand' => [
             'label' => 'Direct Brand Trust Banner (/about, /contact)',
-            'href'  => 'https://wa.me/' . preg_replace('/\D/', '', defined('WHATSAPP_NUMBER') ? WHATSAPP_NUMBER : '201114567886'),
+            'href'  => 'https://wa.me/' . preg_replace('/\D/', '', defined('WHATSAPP_NUMBER') ? WHATSAPP_NUMBER : '201033991525'),
             'img'   => 'images/center/sea-college-dive-club-center-02-frontage-signboard-nov2026.jpg',
             'wa'    => 'Direct Booking Inquiry',
             'ext'   => true,

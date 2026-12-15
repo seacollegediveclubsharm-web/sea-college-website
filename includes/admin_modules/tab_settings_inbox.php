@@ -101,7 +101,7 @@ if (!defined('ROOT_DIR')) {
           <input type="text" id="sinb-site-name" class="adm-input">
         </div>
         <div class="adm-field">
-          <label class="adm-label" for="sinb-wa-number">WhatsApp Number (Digits Only, e.g. <code>201114567886</code>)</label>
+          <label class="adm-label" for="sinb-wa-number">WhatsApp Number (Digits Only, e.g. <code>201033991525</code>)</label>
           <input type="text" id="sinb-wa-number" class="adm-input adm-num" dir="ltr">
         </div>
         <div class="adm-field">

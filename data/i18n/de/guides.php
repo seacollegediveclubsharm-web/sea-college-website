@@ -671,7 +671,7 @@ return [
                 'bullets' => [
                     'Gemeinsamer Tauchgang im Flachbereich: Bei einem der Stopps darf der zertifizierte Partner gerne den flachen 6–10 m Tauchgang des Einsteigers für gemeinsame Fotos begleiten!',
                     'Privates Tiran Speedboat (150 € pro Boot für 2 Gäste, 2 Std.): ab Al Montazah in nur 15 Minuten an den Lagunen von Tiran.',
-                    'Buchungstipp: Legen Sie einfach beide Leistungen gemeinsam in den Warenkorb oder schreiben Sie uns eine gemeinsame WhatsApp-Nachricht (+201114567886).',
+                    'Buchungstipp: Legen Sie einfach beide Leistungen gemeinsam in den Warenkorb oder schreiben Sie uns eine gemeinsame WhatsApp-Nachricht (+20 10 33991525).',
                 ],
             ],
         ],
@@ -747,7 +747,7 @@ return [
             ],
             [
                 'q' => 'Wir sind nur zu zweit – können wir uns einer Gruppe für die 4-Taucher-Mindestzahl anschließen?',
-                'a' => 'Ja! Schreiben Sie uns Ihre Reisedaten einfach per WhatsApp (+201114567886) – wir bündeln jede Woche Paare und Einzeltaucher zu festen Dahab-Kleingruppen.',
+                'a' => 'Ja! Schreiben Sie uns Ihre Reisedaten einfach per WhatsApp (+20 10 33991525) – wir bündeln jede Woche Paare und Einzeltaucher zu festen Dahab-Kleingruppen.',
             ],
         ],
     ],

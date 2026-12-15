@@ -165,9 +165,9 @@ $sc_business_defaults = [
     'country'       => 'EG',
     'lat'           => 27.9805263, // Verified GBP pin latitude
     'lng'           => 34.4239091, // Verified GBP pin longitude
-    'phone'         => '+201114567886',
-    'phone_display' => '+201114567886',
-    'phone_alt'     => [],
+    'phone'         => '+201033991525',
+    'phone_display' => '+20 10 33991525',
+    'phone_alt'     => ['+201114567886'],
     'email'         => 'info@seacollegediveclub.com',
     'hours'         => 'Mo-Su 08:00-18:00',
     'hours_display' => 'Mon–Sun · 08:00–18:00',
@@ -255,10 +255,13 @@ if (isset($sc_cms_cfg['SOCIAL']) && is_array($sc_cms_cfg['SOCIAL'])) {
 define('SOCIAL', $sc_social_defaults);
 
 /* ---------------------------------------------------------------
- * WhatsApp click-to-chat
+ * WhatsApp click-to-chat (Online Website, Online Ads & Lara Concierge = +20 10 33991525;
+ * On-ground Dive Center / Offline Operations = +20 111 456 7886 kept active in parallel)
  * ------------------------------------------------------------- */
-$sc_wa_digits = preg_replace('/\D+/', '', $sc_cfg_nonempty('WHATSAPP_NUMBER', '201114567886'));
-define('WHATSAPP_NUMBER', ($sc_wa_digits !== null && $sc_wa_digits !== '') ? $sc_wa_digits : '201114567886'); // digits only, intl format (+201114567886)
+$sc_wa_digits = preg_replace('/\D+/', '', $sc_cfg_nonempty('WHATSAPP_NUMBER', '201033991525'));
+define('WHATSAPP_NUMBER', ($sc_wa_digits !== null && $sc_wa_digits !== '') ? $sc_wa_digits : '201033991525'); // digits only, intl format (+20 10 33991525)
+define('WHATSAPP_DISPLAY', WHATSAPP_NUMBER === '201033991525' ? '+20 10 33991525' : ('+' . WHATSAPP_NUMBER));
+define('WHATSAPP_OPERATIONS_NUMBER', sc_env('WHATSAPP_OPERATIONS_NUMBER', '201114567886')); // On-ground center / offline WhatsApp (+20 111 456 7886)
 
 /* ---------------------------------------------------------------
  * Google ecosystem
@@ -290,7 +293,8 @@ define('META_CAPI_TOKEN', sc_env('META_CAPI_TOKEN', ''));     // secret: env/sec
 define('META_ACCESS_TOKEN', sc_env('META_ACCESS_TOKEN', META_CAPI_TOKEN)); // System User token for Meta Marketing & Catalog Graph API
 define('META_CAPI_TEST_CODE', $sc_cfg_opt('META_CAPI_TEST_CODE', sc_env('META_CAPI_TEST_CODE', '')));
 define('META_IG_ID', $sc_cfg_opt('META_IG_ID', sc_env('META_IG_ID', '17841459801345654')));             // Instagram Business Account: @seacollege.diveclub
-define('META_WABA_ID', $sc_cfg_opt('META_WABA_ID', sc_env('META_WABA_ID', '1466166818696930')));         // WhatsApp Business Account: Sea college dive club
+define('META_WABA_ID', $sc_cfg_opt('META_WABA_ID', sc_env('META_WABA_ID', '1466166818696930')));         // WhatsApp Business Account: Sea college dive club (Legacy / Operations)
+define('META_LARA_MESSAGING_ACCOUNT_ID', $sc_cfg_opt('META_LARA_MESSAGING_ACCOUNT_ID', sc_env('META_LARA_MESSAGING_ACCOUNT_ID', '1838209064064576'))); // Lara Online & Ads WhatsApp Business Account (+20 10 33991525)
 define('META_WABA_PHONE_ID', $sc_cfg_opt('META_WABA_PHONE_ID', sc_env('META_WABA_PHONE_ID', '1394410417097578'))); // WABA Cloud Phone ID
 define('META_WEBHOOK_VERIFY_TOKEN', sc_env('META_WEBHOOK_VERIFY_TOKEN', 'sc_lara_inbox_2026'));
 define('META_APP_SECRET', sc_secret('META_APP_SECRET', ''));

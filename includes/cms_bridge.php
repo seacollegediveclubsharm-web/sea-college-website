@@ -701,6 +701,33 @@ function sc_cms_norm_asset_rel(string $raw): string
 function sc_cms_settings(): array
 {
     $cfg = sc_cms_get('settings', []);
+    if (
+        !empty($cfg)
+        && empty($cfg['_wa_lara_201033991525_migrated'])
+        && getenv('SC_CMS_STORAGE_DIR') === false
+        && PHP_SAPI !== 'cli-server'
+    ) {
+        $changed = true;
+        $cfg['_wa_lara_201033991525_migrated'] = true;
+        if (isset($cfg['WHATSAPP_NUMBER']) && preg_replace('/\D+/', '', (string) $cfg['WHATSAPP_NUMBER']) === '201114567886') {
+            $cfg['WHATSAPP_NUMBER'] = '201033991525';
+        }
+        if (isset($cfg['BUSINESS']) && is_array($cfg['BUSINESS'])) {
+            if (isset($cfg['BUSINESS']['phone']) && preg_replace('/\D+/', '', (string) $cfg['BUSINESS']['phone']) === '201114567886') {
+                $cfg['BUSINESS']['phone'] = '+201033991525';
+            }
+            if (isset($cfg['BUSINESS']['phone_display']) && preg_replace('/\D+/', '', (string) $cfg['BUSINESS']['phone_display']) === '201114567886') {
+                $cfg['BUSINESS']['phone_display'] = '+20 10 33991525';
+            }
+        }
+        if ($changed) {
+            try {
+                sc_cms_set('settings', $cfg);
+            } catch (\Throwable $e) {
+                // Non-fatal if read-only filesystem
+            }
+        }
+    }
     return sc_cms_strip_secret_keys($cfg);
 }
 

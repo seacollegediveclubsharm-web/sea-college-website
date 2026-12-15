@@ -671,7 +671,7 @@ return [
                 'bullets' => [
                     'Immersione insieme a bassa profondità: in una delle soste il partner brevettato può unirsi al giro guidato tra i 6 e i 10 metri del principiante per scattare foto insieme tra i pesci pagliaccio!',
                     'Motoscafo privato a Tiran (€150 a barca per 2 ospiti, 2 ore): in 15 minuti da Al Montazah siete nelle lagune turchesi di Tiran in totale intimità.',
-                    'Basta inserire entrambi i nomi in un’unica richiesta sul sito o su WhatsApp (+201114567886) per essere assegnati allo stesso yacht.',
+                    'Basta inserire entrambi i nomi in un’unica richiesta sul sito o su WhatsApp (+20 10 33991525) per essere assegnati allo stesso yacht.',
                 ],
             ],
         ],
@@ -686,7 +686,7 @@ return [
             ],
             [
                 'q' => 'Come prenotiamo per essere sicuri di salire sulla stessa barca?',
-                'a' => 'Aggiungete entrambi i servizi nel carrello sulla pagina Prezzi oppure scriveteci un unico messaggio WhatsApp (+201114567886): il nostro ufficio operativo vi registra insieme sullo stesso manifesto barca.',
+                'a' => 'Aggiungete entrambi i servizi nel carrello sulla pagina Prezzi oppure scriveteci un unico messaggio WhatsApp (+20 10 33991525): il nostro ufficio operativo vi registra insieme sullo stesso manifesto barca.',
             ],
         ],
     ],
@@ -747,7 +747,7 @@ return [
             ],
             [
                 'q' => 'Siamo solo in 2 subacquei: possiamo unirci a un gruppo per raggiungere il minimo di 4?',
-                'a' => 'Certo! Scrivici su WhatsApp (+201114567886) le date del tuo soggiorno: organizziamo uscite settimanali condivise per Dahab unendo coppie e singoli sub brevettati.',
+                'a' => 'Certo! Scrivici su WhatsApp (+20 10 33991525) le date del tuo soggiorno: organizziamo uscite settimanali condivise per Dahab unendo coppie e singoli sub brevettati.',
             ],
         ],
     ],

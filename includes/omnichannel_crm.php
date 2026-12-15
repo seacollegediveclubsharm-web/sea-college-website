@@ -418,7 +418,7 @@ function sc_crm_ensure_schema(PDO $pdo): void
  */
 function sc_crm_build_localized_wa_links(array $lead): array
 {
-    $clubPhone = defined('WHATSAPP_NUMBER') ? (preg_replace('/\D+/', '', WHATSAPP_NUMBER) ?: '201114567886') : '201114567886';
+    $clubPhone = defined('WHATSAPP_NUMBER') ? (preg_replace('/\D+/', '', WHATSAPP_NUMBER) ?: '201033991525') : '201033991525';
     $guestNorm = sc_crm_normalize_phone((string) ($lead['phone'] ?? ''));
     $target    = $guestNorm !== '' ? $guestNorm : $clubPhone;
 

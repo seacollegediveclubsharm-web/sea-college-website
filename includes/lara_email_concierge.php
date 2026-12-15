@@ -455,8 +455,8 @@ function lara_render_branded_email_html(string $markdownText, string $lang = 'en
     $revRating = number_format((float) ($gbpData['rating'] ?? (defined('BUSINESS') ? (BUSINESS['rating'] ?? 4.9) : 4.9)), 1, '.', '');
     $revCountFmt = number_format($revCount, 0, '.', ',');
     $siteNameEsc = htmlspecialchars(defined('SITE_NAME') ? SITE_NAME : 'Sea College Dive Club', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $waNumEsc = htmlspecialchars(defined('WHATSAPP_NUMBER') ? WHATSAPP_NUMBER : '201114567886', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $phoneDispEsc = htmlspecialchars(defined('BUSINESS') ? (string) (BUSINESS['phone_display'] ?? '+20 111 456 7886') : '+20 111 456 7886', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $waNumEsc = htmlspecialchars(defined('WHATSAPP_NUMBER') ? WHATSAPP_NUMBER : '201033991525', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $phoneDispEsc = htmlspecialchars(defined('BUSINESS') ? (string) (BUSINESS['phone_display'] ?? '+20 10 33991525') : '+20 10 33991525', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $emailEsc = htmlspecialchars(defined('BUSINESS') ? (string) (BUSINESS['email'] ?? 'info@seacollegediveclub.com') : 'info@seacollegediveclub.com', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
     return <<<HTML
@@ -501,7 +501,7 @@ function lara_email_compose_ai_reply(array $msg): ?array
 You are Lara, Head of Customer Care & Private Charter / Diving Concierge at Sea College Dive Club (Official PADI 5-Star Dive Resort & CDWS Accredited Dive Center in Al Montazah, Sharm El Sheikh, Egypt; rated 4.9★ across {{REV_COUNT}}+ Google reviews).
 Official Website: https://seacollegediveclub.com
 Official Email: info@seacollegediveclub.com
-Direct WhatsApp / Phone: +201114567886 (https://wa.me/201114567886)
+Direct WhatsApp / Phone: +20 10 33991525 (https://wa.me/201033991525)
 
 STEP 1 — STRICT EMAIL QUALIFICATION (`is_genuine_guest_inquiry`):
 Set `is_genuine_guest_inquiry` to FALSE immediately if the email is ANY of:
@@ -645,7 +645,9 @@ SYS;
     $plain = preg_replace('/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/u', '$1 ($2)', $md) ?? $md;
     $plain = preg_replace('/^#{1,3}\s+/m', '', $plain) ?? $plain;
     $plain = str_replace('**', '', $plain);
-    $plain .= "\n\n--\nLara — Diver & Private Charter Concierge\nSea College Dive Club · Official PADI 5-Star Dive Resort, Sharm El Sheikh\nWhatsApp / Phone: +20 111 456 7886 (https://wa.me/201114567886)\nEmail: info@seacollegediveclub.com | Web: https://seacollegediveclub.com";
+    $waPlainNum = defined('WHATSAPP_NUMBER') ? (preg_replace('/\D/', '', (string) WHATSAPP_NUMBER) ?: '201033991525') : '201033991525';
+    $waPlainDisp = defined('WHATSAPP_DISPLAY') ? WHATSAPP_DISPLAY : '+20 10 33991525';
+    $plain .= "\n\n--\nLara — Diver & Private Charter Concierge\nSea College Dive Club · Official PADI 5-Star Dive Resort, Sharm El Sheikh\nWhatsApp / Phone: {$waPlainDisp} (https://wa.me/{$waPlainNum})\nEmail: info@seacollegediveclub.com | Web: https://seacollegediveclub.com";
 
     $html = $should ? lara_render_branded_email_html($md, $lang) : '';
 
@@ -688,8 +690,9 @@ function lara_extract_email_lead_fields(array $parsed, float $aiEur = 0.0, strin
         if ($d === '') {
             return true;
         }
-        $waOwn = defined('WHATSAPP_NUMBER') ? (preg_replace('/\D/', '', (string) WHATSAPP_NUMBER) ?? '') : '201114567886';
+        $waOwn = defined('WHATSAPP_NUMBER') ? (preg_replace('/\D/', '', (string) WHATSAPP_NUMBER) ?? '') : '201033991525';
         return $d === $waOwn
+            || str_ends_with($d, '1033991525')
             || str_ends_with($d, '114567886')
             || str_ends_with($d, '1001106266');
     };

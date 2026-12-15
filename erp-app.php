@@ -2241,7 +2241,7 @@ $csrf = csrf_token();
         <label>🌐 Originating Online Hub / المنصة الأونلاين *</label>
         <select id="osmHub">
           <option value="WEBSITE_DIRECT">🌐 Official Website Direct (seacollegediveclub.com)</option>
-          <option value="WHATSAPP_ONLINE">💬 WhatsApp Online Concierge (+201114567886)</option>
+          <option value="WHATSAPP_ONLINE">💬 WhatsApp Online Concierge (+20 10 33991525)</option>
           <option value="META_INSTAGRAM_FB">📱 Instagram &amp; Facebook Inbox / Meta Ads</option>
           <option value="GOOGLE_ADS">🔍 Google Search, Ads &amp; Google Maps</option>
           <option value="TRIPADVISOR">🦉 Tripadvisor</option>
@@ -14836,8 +14836,8 @@ function renderOmnichannelCrmHub(ar) {
           </h3>
           <p style="font-size:12px;color:var(--muted);margin:0;">
             ${ar
-              ? 'تجمع تلقائياً: حجوزات الموقع • واتساب (+201114567886) • رسائل إنستجرام وفيسبوك • الإيميل • باركود المناديب • Check-In • وربط الخزينة Paid بإعلانات جوجل وميتا.'
-              : 'Real-time hub unifying Website Forms • WhatsApp (+201114567886) • Instagram & Messenger DMs • Email • Seller QR Links • /check-in • Closed-Loop Cashier Paid → Google OCT & Meta CAPI.'}
+              ? 'تجمع تلقائياً: حجوزات الموقع • واتساب (+20 10 33991525) • رسائل إنستجرام وفيسبوك • الإيميل • باركود المناديب • Check-In • وربط الخزينة Paid بإعلانات جوجل وميتا.'
+              : 'Real-time hub unifying Website Forms • WhatsApp (+20 10 33991525) • Instagram & Messenger DMs • Email • Seller QR Links • /check-in • Closed-Loop Cashier Paid → Google OCT & Meta CAPI.'}
           </p>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">

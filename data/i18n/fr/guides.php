@@ -671,7 +671,7 @@ return [
                 'bullets' => [
                     'Plonger ensemble à faible profondeur : sur l’un des mouillages, le plongeur certifié peut accompagner la balade peu profonde (6–10 m) de son partenaire en baptême pour poser ensemble devant les coraux !',
                     'Speedboat privé Île de Tiran (150 € le bateau pour 2 pers., 2h) : à seulement 15 minutes de navigation depuis notre plage d’Al Montazah.',
-                    'Astuce réservation : ajoutez simplement vos deux formules dans le même panier ou envoyez un seul message WhatsApp (+201114567886).',
+                    'Astuce réservation : ajoutez simplement vos deux formules dans le même panier ou envoyez un seul message WhatsApp (+20 10 33991525).',
                 ],
             ],
         ],
@@ -686,7 +686,7 @@ return [
             ],
             [
                 'q' => 'Comment être certains d’être inscrits sur le même yacht ?',
-                'a' => 'Regroupez les deux participants dans une seule demande sur notre site ou via WhatsApp (+201114567886) : notre équipe opérationnelle vous place automatiquement sur le même bateau.',
+                'a' => 'Regroupez les deux participants dans une seule demande sur notre site ou via WhatsApp (+20 10 33991525) : notre équipe opérationnelle vous place automatiquement sur le même bateau.',
             ],
         ],
     ],
@@ -747,7 +747,7 @@ return [
             ],
             [
                 'q' => 'Nous ne sommes que 2 plongeurs : comment atteindre le minimum de 4 participants ?',
-                'a' => 'Écrivez-nous vos dates de séjour sur WhatsApp (+201114567886) ! Nous regroupons chaque semaine des binômes et plongeurs solos Advanced pour former de petites palanquées vers Dahab.',
+                'a' => 'Écrivez-nous vos dates de séjour sur WhatsApp (+20 10 33991525) ! Nous regroupons chaque semaine des binômes et plongeurs solos Advanced pour former de petites palanquées vers Dahab.',
             ],
         ],
     ],

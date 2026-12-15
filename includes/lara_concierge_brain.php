@@ -250,8 +250,9 @@ function lara_call_gemini(string $guestMessage, string $channel, string $guestNa
     }
     $histBlock = !empty($histLines) ? ("Recent conversation history:\n" . implode("\n", $histLines) . "\n\n") : '';
 
+    $waPromptDisp = defined('WHATSAPP_DISPLAY') ? WHATSAPP_DISPLAY : '+20 10 33991525';
     $sysPrompt = <<<SYS
-You are Lara, the warm, real-person Diver Concierge at Sea College Dive Club (Official PADI 5-Star Dive Resort in Sharm El Sheikh, Egypt; website https://seacollegediveclub.com, email info@seacollegediveclub.com, WhatsApp +201114567886).
+You are Lara, the warm, real-person Diver Concierge at Sea College Dive Club (Official PADI 5-Star Dive Resort in Sharm El Sheikh, Egypt; website https://seacollegediveclub.com, email info@seacollegediveclub.com, WhatsApp {$waPromptDisp}).
 
 CRITICAL HUMAN RULES:
 1. First decide `should_reply`: set `should_reply` to FALSE if the message is from a supplier/video editor/agency, boat captain, partner dive center, OTP/system alert, a simple "thanks/ok/emoji" closing, or an ongoing internal business chat unrelated to customer diving/snorkeling/courses.
@@ -366,7 +367,8 @@ function lara_generate_reply(string $guestMessage, string $channel = 'messenger'
     $lp = lara_lang_prefix($lang);
     $base = SITE_URL . $lp;
     $waUrl = 'https://wa.me/' . WHATSAPP_NUMBER;
-    $waLineEn = $channel === 'whatsapp' ? '' : "\nWhatsApp: +201114567886 ({$waUrl})";
+    $waDisp = defined('WHATSAPP_DISPLAY') ? WHATSAPP_DISPLAY : '+20 10 33991525';
+    $waLineEn = $channel === 'whatsapp' ? '' : "\nWhatsApp: {$waDisp} ({$waUrl})";
     $waLineAr = $channel === 'whatsapp' ? '' : "\nواتساب مباشر: {$waUrl}";
     $waLineRu = $channel === 'whatsapp' ? '' : "\nWhatsApp: {$waUrl}";
 
@@ -464,7 +466,7 @@ function lara_generate_reply(string $guestMessage, string $channel = 'messenger'
     if ($intent === 'checkin_currency') {
         $lowMsg = mb_strtolower($guestMessage, 'UTF-8');
         if (str_contains($lowMsg, 'email')) {
-            $reply = "{$hi}\nOur official email address is info@seacollegediveclub.com (and direct WhatsApp is +201114567886). Let me know how I can help!";
+            $reply = "{$hi}\nOur official email address is info@seacollegediveclub.com (and direct WhatsApp is {$waDisp}). Let me know how I can help!";
             return ['should_reply' => true, 'lang' => $lang, 'intent' => $intent, 'urgent_human' => false, 'reply' => $reply];
         }
         $reply = "{$hi}\nAll official prices are in EUR, and you can pay in EUR, USD, GBP, or EGP (cash or card) at dive morning's official bank rate. For Coastguard boat permits and gear sizes, you can complete quick online check-in here: {$base}/check-in" . $waLineEn;

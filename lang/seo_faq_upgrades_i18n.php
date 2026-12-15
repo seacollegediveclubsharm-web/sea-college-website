@@ -33,7 +33,7 @@ return [
         'faq_hub_all_filter' => 'All Topics',
         'faq_hub_empty' => 'No matching questions found. Message our team on WhatsApp for an instant answer in under 5 minutes!',
         'faq_hub_cta_t' => 'Still have a question about your Sharm El Sheikh dive dates or hotel?',
-        'faq_hub_cta_d' => 'Message our 8-language PADI concierge on WhatsApp (+20 111 456 7886) for a reply in under 5 minutes — €0 upfront online deposit.',
+        'faq_hub_cta_d' => 'Message our 8-language PADI concierge on WhatsApp (+20 10 33991525) for a reply in under 5 minutes — €0 upfront online deposit.',
 
         // Per-Trip FAQ Section on item.php
         'item_faq_eyebrow' => 'Traveller Questions & Direct Answers',
@@ -85,7 +85,7 @@ return [
         'faq_hub_all_filter' => 'Все темы',
         'faq_hub_empty' => 'Вопросы по запросу не найдены. Напишите нам в WhatsApp — ответим на русском за 5 минут!',
         'faq_hub_cta_t' => 'Остались вопросы по вашим датам или трансферу из отеля?',
-        'faq_hub_cta_d' => 'Напишите нашей русскоязычной команде PADI в WhatsApp (+20 111 456 7886) — ответим за 5 минут, €0 предоплаты.',
+        'faq_hub_cta_d' => 'Напишите нашей русскоязычной команде PADI в WhatsApp (+20 10 33991525) — ответим за 5 минут, €0 предоплаты.',
 
         'item_faq_eyebrow' => 'Ответы на вопросы путешественников',
         'item_faq_title' => 'Частые вопросы — {item}',
@@ -135,7 +135,7 @@ return [
         'faq_hub_all_filter' => 'Tutti i temi',
         'faq_hub_empty' => 'Nessuna domanda trovata. Scrivici su WhatsApp per ricevere risposta in italiano in meno di 5 minuti!',
         'faq_hub_cta_t' => 'Hai altre domande sulle tue date o sul tuo villaggio a Sharm El Sheikh?',
-        'faq_hub_cta_d' => 'Scrivi al nostro team PADI parlante italiano su WhatsApp (+20 111 456 7886) — risposta in 5 minuti e €0 di acconto.',
+        'faq_hub_cta_d' => 'Scrivi al nostro team PADI parlante italiano su WhatsApp (+20 10 33991525) — risposta in 5 minuti e €0 di acconto.',
 
         'item_faq_eyebrow' => 'Domande dei Viaggiatori & Risposte Dirette',
         'item_faq_title' => 'Domande Frequenti — {item}',
@@ -185,7 +185,7 @@ return [
         'faq_hub_all_filter' => 'Wszystkie tematy',
         'faq_hub_empty' => 'Brak pasujących pytań. Napisz do nas po polsku na WhatsApp — odpowiemy w 5 minut!',
         'faq_hub_cta_t' => 'Masz pytanie o swój hotel lub termin nurkowania w Sharm El Sheikh?',
-        'faq_hub_cta_d' => 'Napisz do naszego zespołu PADI na WhatsApp (+20 111 456 7886) — odpowiedź w 5 minut i 0 € zaliczki online.',
+        'faq_hub_cta_d' => 'Napisz do naszego zespołu PADI na WhatsApp (+20 10 33991525) — odpowiedź w 5 minut i 0 € zaliczki online.',
 
         'item_faq_eyebrow' => 'Pytania Gości i Konkretne Odpowiedzi',
         'item_faq_title' => 'Najczęstsze Pytania — {item}',
@@ -235,7 +235,7 @@ return [
         'faq_hub_all_filter' => 'Alle Themen',
         'faq_hub_empty' => 'Keine passende Frage gefunden. Schreiben Sie uns per WhatsApp – Antwort auf Deutsch in unter 5 Minuten!',
         'faq_hub_cta_t' => 'Noch Fragen zu Ihren Tauchtagen oder Ihrem Hotel in Sharm El Sheikh?',
-        'faq_hub_cta_d' => 'Schreiben Sie unserem deutschsprachigen PADI-Team per WhatsApp (+20 111 456 7886) – Antwort in 5 Minuten & 0 € Anzahlung.',
+        'faq_hub_cta_d' => 'Schreiben Sie unserem deutschsprachigen PADI-Team per WhatsApp (+20 10 33991525) – Antwort in 5 Minuten & 0 € Anzahlung.',
 
         'item_faq_eyebrow' => 'Gästefragen & Direkte Antworten',
         'item_faq_title' => 'Häufig gestellte Fragen — {item}',
@@ -285,7 +285,7 @@ return [
         'faq_hub_all_filter' => 'Tous les sujets',
         'faq_hub_empty' => 'Aucune question trouvée. Écrivez-nous sur WhatsApp pour une réponse en français en moins de 5 minutes !',
         'faq_hub_cta_t' => 'Une question sur vos dates ou votre hôtel à Charm el-Cheikh (Sharm El Sheikh) ?',
-        'faq_hub_cta_d' => 'Écrivez à notre équipe PADI francophone sur WhatsApp (+20 111 456 7886) — réponse en 5 minutes et 0 € d’acompte.',
+        'faq_hub_cta_d' => 'Écrivez à notre équipe PADI francophone sur WhatsApp (+20 10 33991525) — réponse en 5 minutes et 0 € d’acompte.',
 
         'item_faq_eyebrow' => 'Questions des Voyageurs & Réponses Claires',
         'item_faq_title' => 'Questions Fréquentes — {item}',
@@ -335,7 +335,7 @@ return [
         'faq_hub_all_filter' => 'جميع المواضيع',
         'faq_hub_empty' => 'لم يتم العثور على سؤال مطابق. تواصل معنا عبر واتساب للرد الفوري خلال أقل من 5 دقائق!',
         'faq_hub_cta_t' => 'هل لديك استفسار حول مواعيد رحلتك أو فندقك في شرم الشيخ؟',
-        'faq_hub_cta_d' => 'راسل فريق مدربي بادي PADI بالعربية عبر واتساب (+201114567886) للرد خلال أقل من 5 دقائق — حجز مؤكد بدون دفعة مقدمة (0€).',
+        'faq_hub_cta_d' => 'راسل فريق مدربي بادي PADI بالعربية عبر واتساب (+20 10 33991525) للرد خلال أقل من 5 دقائق — حجز مؤكد بدون دفعة مقدمة (0€).',
 
         'item_faq_eyebrow' => 'أسئلة المسافرين وإجابات مباشرة',
         'item_faq_title' => 'الأسئلة الشائعة — {item}',
@@ -385,7 +385,7 @@ return [
         'faq_hub_all_filter' => '全部主题',
         'faq_hub_empty' => '未找到匹配问题。欢迎点击 WhatsApp 或在线留言（支持电子邮箱回复），快速为您解答！',
         'faq_hub_cta_t' => '对您的埃及红海行程日期、中文教材或酒店接送还有疑问？',
-        'faq_hub_cta_d' => '在线提交表格留电子邮箱（国内无需翻墙直收）或通过 WhatsApp（+20 111 456 7886）联系客服 — 预订 €0 定金。',
+        'faq_hub_cta_d' => '在线提交表格留电子邮箱（国内无需翻墙直收）或通过 WhatsApp（+20 10 33991525）联系客服 — 预订 €0 定金。',
 
         'item_faq_eyebrow' => '旅行者高频提问与透明解答',
         'item_faq_title' => '常见问题解答 — {item}',

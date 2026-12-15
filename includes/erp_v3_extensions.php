@@ -1390,7 +1390,7 @@ function sc_erp_is_company_self_phone(string $phone): bool
     if ($digits === '') {
         return false;
     }
-    return str_ends_with($digits, '114567886') || str_ends_with($digits, '1001106266');
+    return str_ends_with($digits, '1033991525') || str_ends_with($digits, '114567886') || str_ends_with($digits, '1001106266');
 }
 
 /**
@@ -4593,7 +4593,7 @@ function sc_erp_online_hubs_catalog(): array
         'WHATSAPP_ONLINE' => [
             'code'     => 'WHATSAPP_ONLINE',
             'icon'     => '💬',
-            'label_en' => 'WhatsApp Online Concierge (+201114567886)',
+            'label_en' => 'WhatsApp Online Concierge (+20 10 33991525)',
             'label_ar' => 'واتساب خدمة العملاء والأونلاين',
             'short_en' => 'WhatsApp Hub',
             'short_ar' => 'واتساب أونلاين',
@@ -8502,17 +8502,17 @@ function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo, array $opts = []
     $fx       = sc_erp_fx_rates($pdo);
     $eurFx    = max(1.0, (float) ($fx['EUR'] ?? 57.0));
 
-    // 1) Scrub Sea College's own WhatsApp/office numbers (+201114567886 / +201001106266) from guest columns!
+    // 1) Scrub Sea College's own WhatsApp/office numbers (+201033991525 / +201114567886 / +201001106266) from guest columns!
     $selfPhoneCleaned = 0;
     $selfPhoneCleaned += (int) $pdo->exec(
         "UPDATE reservations_fact
          SET guest_phone = ''
          WHERE source_file IN ('LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB', 'LIVE_MOBILE_APP', 'SELLER_SHARE_LINK')
-           AND (guest_phone LIKE '%114567886%' OR guest_phone LIKE '%1001106266%')"
+           AND (guest_phone LIKE '%1033991525%' OR guest_phone LIKE '%114567886%' OR guest_phone LIKE '%1001106266%')"
     );
-    $pdo->exec("UPDATE website_leads_crm SET phone = '' WHERE phone LIKE '%114567886%' OR phone LIKE '%1001106266%'");
+    $pdo->exec("UPDATE website_leads_crm SET phone = '' WHERE phone LIKE '%1033991525%' OR phone LIKE '%114567886%' OR phone LIKE '%1001106266%'");
     try {
-        $pdo->exec("UPDATE guest_customer_accounts SET guest_phone = '', guest_phone_norm = '' WHERE guest_phone_norm LIKE '%114567886%' OR guest_phone_norm LIKE '%1001106266%'");
+        $pdo->exec("UPDATE guest_customer_accounts SET guest_phone = '', guest_phone_norm = '' WHERE guest_phone_norm LIKE '%1033991525%' OR guest_phone_norm LIKE '%114567886%' OR guest_phone_norm LIKE '%1001106266%'");
     } catch (Throwable $e) {}
 
     // Unlink cross-contaminated `guest_account_username` (e.g. `DJ DJ` pointing to `@guest.maxwell.8380` due to shared self-phone)

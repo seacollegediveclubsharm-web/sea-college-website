@@ -167,12 +167,14 @@ function sc_meta_localize_item(array $it, array $seoItem, string $langCode): arr
     ];
 }
 
+$format = strtolower(sc_get_str('format', 'xml'));
+
 @header_remove('X-Powered-By');
-header('Content-Type: application/xml; charset=UTF-8');
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: public, max-age=300, s-maxage=900');
 
 if ($mode === 'i18n') {
+    header('Content-Type: application/xml; charset=UTF-8');
     // Meta Commerce Language Override XML Feed (maps item id + language code -> localized title, description, link)
     $metaLocaleMap = [
         'ru' => 'ru_RU',
@@ -191,6 +193,7 @@ if ($mode === 'i18n') {
     echo '    <description>Localized RU, IT, PL, DE, FR, AR, ZH overrides for Meta Advantage+ Catalog Ads</description>' . "\n";
 
     foreach ($catalog as $catKey => $cat) {
+        $seenLocTitles = [];
         foreach ($cat['groups'] as $group) {
             foreach ($group['items'] as $it) {
                 if (!sc_meta_is_advertisable($it, $includeAddons)) {
@@ -199,10 +202,16 @@ if ($mode === 'i18n') {
                 $seoItem = $seoAll['items'][$it['id']] ?? [];
                 foreach ($metaLocaleMap as $langCode => $fbLocale) {
                     $locData = sc_meta_localize_item($it, $seoItem, $langCode);
+                    $locTitle = $locData['title'];
+                    $tKey = $fbLocale . '|' . mb_strtolower($locTitle, 'UTF-8');
+                    if (isset($seenLocTitles[$tKey])) {
+                        $locTitle = mb_substr($locTitle, 0, 138) . ' (' . strtoupper((string) $it['id']) . ')';
+                    }
+                    $seenLocTitles[$tKey] = true;
                     echo "    <item>\n";
                     echo '      <g:id>' . $xmlEsc((string) $it['id']) . "</g:id>\n";
                     echo '      <g:override>' . $xmlEsc($fbLocale) . "</g:override>\n";
-                    echo '      <g:title>' . $xmlEsc($locData['title']) . "</g:title>\n";
+                    echo '      <g:title>' . $xmlEsc($locTitle) . "</g:title>\n";
                     echo '      <g:description>' . $xmlEsc($locData['desc']) . "</g:description>\n";
                     echo '      <g:link>' . $xmlEsc($locData['link']) . "</g:link>\n";
                     echo "    </item>\n";
@@ -214,14 +223,10 @@ if ($mode === 'i18n') {
     exit;
 }
 
-// Primary (or single-language ?lang=xx) Meta & Google Merchant Product Catalog XML
+// Collect normalized rows once for both XML and CSV Meta Commerce & WhatsApp Business Catalog feeds
 $feedLang = LANG;
-echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-echo '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">' . "\n";
-echo "  <channel>\n";
-echo '    <title>' . $xmlEsc(SITE_NAME . ' — Trips, PADI Courses & Boats (' . strtoupper($feedLang) . ')') . "</title>\n";
-echo '    <link>' . $xmlEsc(SITE_URL . page_link('/', '', $feedLang)) . "</link>\n";
-echo '    <description>' . $xmlEsc('Official Sea College Dive Club Sharm El Sheikh catalog: PADI courses, value bundles, guided Red Sea boat dives, snorkeling & private yachts.') . "</description>\n";
+$feedRows = [];
+$seenTitles = [];
 
 foreach ($catalog as $catKey => $cat) {
     foreach ($cat['groups'] as $group) {
@@ -233,6 +238,13 @@ foreach ($catalog as $catKey => $cat) {
             $seoItem = $seoAll['items'][$id] ?? [];
             $locData = sc_meta_localize_item($it, $seoItem, $feedLang);
             $segment = sc_meta_segment_label((string) $catKey, $it);
+
+            $uniqueTitle = $locData['title'];
+            $tLow = mb_strtolower($uniqueTitle, 'UTF-8');
+            if (isset($seenTitles[$tLow])) {
+                $uniqueTitle = mb_substr($uniqueTitle, 0, 138) . ' (' . strtoupper($id) . ')';
+            }
+            $seenTitles[mb_strtolower($uniqueTitle, 'UTF-8')] = true;
 
             $saleEur = (float) $it['price'];
             $saveEur = !empty($it['save']) && is_numeric($it['save']) ? (float) $it['save'] : 0.0;
@@ -268,35 +280,104 @@ foreach ($catalog as $catKey => $cat) {
                 }
             }
 
-            echo "    <item>\n";
-            echo '      <g:id>' . $xmlEsc($id) . "</g:id>\n";
-            echo '      <g:title>' . $xmlEsc($locData['title']) . "</g:title>\n";
-            echo '      <g:description>' . $xmlEsc($locData['desc']) . "</g:description>\n";
-            echo '      <g:link>' . $xmlEsc($locData['link']) . "</g:link>\n";
-            echo '      <g:image_link>' . $xmlEsc($mainImgUrl) . "</g:image_link>\n";
-            foreach ($extraImgs as $exUrl) {
-                echo '      <g:additional_image_link>' . $xmlEsc($exUrl) . "</g:additional_image_link>\n";
-            }
-            echo "      <g:availability>in stock</g:availability>\n";
-            echo "      <g:condition>new</g:condition>\n";
-            echo '      <g:price>' . number_format($baseEur, 2, '.', '') . " EUR</g:price>\n";
-            if ($saveEur > 0) {
-                echo '      <g:sale_price>' . number_format($saleEur, 2, '.', '') . " EUR</g:sale_price>\n";
-            }
-            echo '      <g:brand>' . $xmlEsc(SITE_NAME) . "</g:brand>\n";
-            echo '      <g:mpn>SC-' . $xmlEsc(strtoupper($id)) . "</g:mpn>\n";
-            echo "      <g:identifier_exists>no</g:identifier_exists>\n";
-            echo "      <g:google_product_category>Sporting Goods &gt; Outdoor Recreation &gt; Water Sports &gt; Scuba Diving &amp; Snorkeling</g:google_product_category>\n";
-            echo '      <g:product_type>' . $xmlEsc($segment) . "</g:product_type>\n";
-            echo '      <g:custom_label_0>' . $xmlEsc($segment) . "</g:custom_label_0>\n";
-            echo '      <g:custom_label_1>' . (!empty($it['popular']) ? 'Popular' : 'Standard') . "</g:custom_label_1>\n";
-            echo '      <g:custom_label_2>' . $xmlEsc(strtoupper($feedLang)) . "</g:custom_label_2>\n";
-            if (!empty($it['duration'])) {
-                echo '      <g:custom_label_3>' . $xmlEsc((string) $it['duration']) . "</g:custom_label_3>\n";
-            }
-            echo "    </item>\n";
+            $feedRows[] = [
+                'id'                      => $id,
+                'title'                   => $uniqueTitle,
+                'description'             => $locData['desc'],
+                'availability'            => 'in stock',
+                'condition'               => 'new',
+                'price'                   => number_format($baseEur, 2, '.', '') . ' EUR',
+                'sale_price'              => $saveEur > 0 ? (number_format($saleEur, 2, '.', '') . ' EUR') : '',
+                'link'                    => $locData['link'],
+                'image_link'              => $mainImgUrl,
+                'additional_image_links'  => $extraImgs,
+                'brand'                   => SITE_NAME,
+                'mpn'                     => 'SC-' . strtoupper($id),
+                'country_of_origin'       => 'EG',
+                'google_product_category' => 'Sporting Goods > Outdoor Recreation > Water Sports > Scuba Diving & Snorkeling',
+                'product_type'            => $segment,
+                'custom_label_0'          => $segment,
+                'custom_label_1'          => !empty($it['popular']) ? 'Popular' : 'Standard',
+                'custom_label_2'          => strtoupper($feedLang),
+                'custom_label_3'          => (string) ($it['duration'] ?? ''),
+            ];
         }
     }
+}
+
+if ($format === 'csv') {
+    header('Content-Type: text/csv; charset=UTF-8');
+    header('Content-Disposition: inline; filename="sea-college-meta-catalog-' . $feedLang . '.csv"');
+    $out = fopen('php://output', 'wb');
+    fputcsv($out, [
+        'id', 'title', 'description', 'availability', 'condition', 'price', 'sale_price',
+        'link', 'image_link', 'additional_image_link', 'brand', 'mpn', 'country_of_origin',
+        'google_product_category', 'product_type', 'custom_label_0', 'custom_label_1', 'custom_label_2', 'custom_label_3',
+    ]);
+    foreach ($feedRows as $r) {
+        fputcsv($out, [
+            $r['id'],
+            $r['title'],
+            $r['description'],
+            $r['availability'],
+            $r['condition'],
+            $r['price'],
+            $r['sale_price'],
+            $r['link'],
+            $r['image_link'],
+            implode(',', $r['additional_image_links']),
+            $r['brand'],
+            $r['mpn'],
+            $r['country_of_origin'],
+            $r['google_product_category'],
+            $r['product_type'],
+            $r['custom_label_0'],
+            $r['custom_label_1'],
+            $r['custom_label_2'],
+            $r['custom_label_3'],
+        ]);
+    }
+    fclose($out);
+    exit;
+}
+
+header('Content-Type: application/xml; charset=UTF-8');
+echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+echo '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">' . "\n";
+echo "  <channel>\n";
+echo '    <title>' . $xmlEsc(SITE_NAME . ' — Trips, PADI Courses & Boats (' . strtoupper($feedLang) . ')') . "</title>\n";
+echo '    <link>' . $xmlEsc(SITE_URL . page_link('/', '', $feedLang)) . "</link>\n";
+echo '    <description>' . $xmlEsc('Official Sea College Dive Club Sharm El Sheikh catalog: PADI courses, value bundles, guided Red Sea boat dives, snorkeling & private yachts.') . "</description>\n";
+
+foreach ($feedRows as $r) {
+    echo "    <item>\n";
+    echo '      <g:id>' . $xmlEsc($r['id']) . "</g:id>\n";
+    echo '      <g:title>' . $xmlEsc($r['title']) . "</g:title>\n";
+    echo '      <g:description>' . $xmlEsc($r['description']) . "</g:description>\n";
+    echo '      <g:link>' . $xmlEsc($r['link']) . "</g:link>\n";
+    echo '      <g:image_link>' . $xmlEsc($r['image_link']) . "</g:image_link>\n";
+    foreach ($r['additional_image_links'] as $exUrl) {
+        echo '      <g:additional_image_link>' . $xmlEsc($exUrl) . "</g:additional_image_link>\n";
+    }
+    echo '      <g:availability>' . $xmlEsc($r['availability']) . "</g:availability>\n";
+    echo '      <g:condition>' . $xmlEsc($r['condition']) . "</g:condition>\n";
+    echo '      <g:price>' . $xmlEsc($r['price']) . "</g:price>\n";
+    if ($r['sale_price'] !== '') {
+        echo '      <g:sale_price>' . $xmlEsc($r['sale_price']) . "</g:sale_price>\n";
+    }
+    echo '      <g:brand>' . $xmlEsc($r['brand']) . "</g:brand>\n";
+    echo '      <g:mpn>' . $xmlEsc($r['mpn']) . "</g:mpn>\n";
+    echo '      <g:country_of_origin>' . $xmlEsc($r['country_of_origin']) . "</g:country_of_origin>\n";
+    echo "      <g:identifier_exists>no</g:identifier_exists>\n";
+    echo "      <g:google_product_category>Sporting Goods &gt; Outdoor Recreation &gt; Water Sports &gt; Scuba Diving &amp; Snorkeling</g:google_product_category>\n";
+    echo '      <g:product_type>' . $xmlEsc($r['product_type']) . "</g:product_type>\n";
+    echo '      <g:custom_label_0>' . $xmlEsc($r['custom_label_0']) . "</g:custom_label_0>\n";
+    echo '      <g:custom_label_1>' . $xmlEsc($r['custom_label_1']) . "</g:custom_label_1>\n";
+    echo '      <g:custom_label_2>' . $xmlEsc($r['custom_label_2']) . "</g:custom_label_2>\n";
+    if ($r['custom_label_3'] !== '') {
+        echo '      <g:custom_label_3>' . $xmlEsc($r['custom_label_3']) . "</g:custom_label_3>\n";
+    }
+    echo "    </item>\n";
 }
 
 echo "  </channel>\n</rss>\n";
