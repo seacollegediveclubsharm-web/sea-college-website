@@ -401,6 +401,36 @@ $csrf = csrf_token();
       transition: 0.12s;
     }
     .res-date-collapse-btn:hover { background: rgba(0,210,255,0.22); border-color: var(--cyan); color: #fff; }
+    .res-drag-grip {
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: grab; color: rgba(125,211,252,0.68); font-size: 12px; font-weight: 900;
+      padding: 1px 4px; margin-inline-end: 3px; border-radius: 4px; user-select: none;
+      transition: 0.12s;
+    }
+    .res-drag-grip:hover { color: #fff; background: rgba(0,210,255,0.22); }
+    .res-drag-grip:active { cursor: grabbing; }
+    .res-move-mini-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 2px 5px; font-size: 10px; font-weight: 900; line-height: 1.15;
+      border-radius: 5px; border: 1px solid rgba(125,211,252,0.36);
+      background: rgba(4,16,30,0.72); color: #bae6fd; cursor: pointer;
+      transition: 0.12s;
+    }
+    .res-move-mini-btn:hover { background: rgba(16,185,129,0.28); border-color: #10b981; color: #fff; }
+    .res-sheet-table tr.res-row-dragging td { opacity: 0.42; }
+    .res-sheet-table tr.res-drop-before td { box-shadow: inset 0 3px 0 #10b981 !important; }
+    .res-sheet-table tr.res-drop-after td { box-shadow: inset 0 -3px 0 #10b981 !important; }
+    .res-sheet-table tr.res-sec-banner.res-drop-target td {
+      outline: 2px dashed #10b981;
+      background: linear-gradient(90deg, rgba(16,185,129,0.44), rgba(14,165,233,0.32)) !important;
+    }
+    .res-sheet-table tr.res-row-just-moved td {
+      animation: resMovedPulse 1.3s ease-out;
+    }
+    @keyframes resMovedPulse {
+      0% { background: rgba(16,185,129,0.42); }
+      100% { background: transparent; }
+    }
     .res-sheet-table tr.res-row-cancelled td {
       background: rgba(239,68,68,0.16) !important; color: #fecaca;
     }
@@ -1908,6 +1938,34 @@ $csrf = csrf_token();
         <button type="submit" class="btn btn-emerald" style="padding:10px 18px;font-weight:900;">💾 Save Supplier Cost &amp; Sync ERP</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Move Reservation Row to Group Modal (Trip Category / Supplier / Executor / Sheet Section) -->
+<div id="moveResRowGroupModal" class="modal-backdrop">
+  <div class="card" style="width:100%;max-width:560px;max-height:92vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+      <h3 style="font-size:15.5px;margin:0;color:#6ee7b7;" id="mrrgTitle">⇄ Move Reservation Row to Group</h3>
+      <button type="button" class="btn" onclick="document.getElementById('moveResRowGroupModal').style.display='none'">✕</button>
+    </div>
+    <div id="mrrgRowSummary" style="font-size:12px;color:#e0f2fe;background:rgba(4,16,30,0.68);border:1px solid rgba(56,189,248,0.32);border-radius:9px;padding:8px 10px;margin-bottom:10px;"></div>
+
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" id="mrrgModeTabs">
+      <button type="button" id="mrrgTabCategory" class="btn" style="padding:5px 10px;font-size:11.5px;font-weight:800;" onclick="setMoveResModalMode('category')">🧭 Trip Category</button>
+      <button type="button" id="mrrgTabSupplier" class="btn" style="padding:5px 10px;font-size:11.5px;font-weight:800;" onclick="setMoveResModalMode('supplier')">🏢 Supplier</button>
+      <button type="button" id="mrrgTabExecutor" class="btn" style="padding:5px 10px;font-size:11.5px;font-weight:800;" onclick="setMoveResModalMode('executor')">🛥️ Executor / Boat</button>
+      <button type="button" id="mrrgTabSection" class="btn" style="padding:5px 10px;font-size:11.5px;font-weight:800;" onclick="setMoveResModalMode('section')">📋 Daily Sheet Section</button>
+    </div>
+
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+      <input type="text" id="mrrgSearchInput" placeholder="Search target group (e.g. Submarine, Glass Boat, Water Sports, Bakar, Omar 4)..." style="flex:1;min-width:190px;" oninput="renderMoveResGroupTargetsList()">
+      <select id="mrrgPositionSelect" style="width:auto;padding:7px 10px;font-size:12px;font-weight:800;">
+        <option value="bottom">▼ Place at Bottom of Group</option>
+        <option value="top">▲ Place at Top of Group</option>
+      </select>
+    </div>
+
+    <div id="mrrgTargetsList" style="display:grid;gap:6px;max-height:360px;overflow-y:auto;padding-inline-end:2px;"></div>
   </div>
 </div>
 
@@ -7727,9 +7785,39 @@ function openFullMonthReservationSheet(monthCode = '2026-11') {
 }
 
 function exportCurrentResSheetCsv() {
-  const qp = buildResSheetQueryParams({ action: 'export_reservations_sheet_csv' });
+  const qp = buildResSheetQueryParams({ action: 'export_reservations_sheet_csv', group_by: STATE.resGroupBy || 'date' });
   const qs = new URLSearchParams(qp).toString();
   window.open('/handlers/erp_api.php?' + qs, '_blank', 'noopener');
+}
+
+function classifyFallbackTripCategoryJs(r) {
+  const manual = String(r.manual_category_key || r.category_key || '').trim().toUpperCase();
+  const catMeta = {
+    WHITE_ISLAND_RAS_MO: { key: 'WHITE_ISLAND_RAS_MO', icon: '🏝️', label_en: 'White Island & Ras Mohammed (Yacht)', label_ar: 'وايت آيلاند ورأس محمد (يخت)', order: 1 },
+    TIRAN_BOAT: { key: 'TIRAN_BOAT', icon: '⛵', label_en: 'Tiran Island Yacht Trips', label_ar: 'رحلات يخت جزيرة تيران', order: 2 },
+    DIVING_COURSES: { key: 'DIVING_COURSES', icon: '🤿', label_en: 'Diving, Intro Dives & PADI Courses', label_ar: 'الغطس والإنترودايف ودورات PADI', order: 3 },
+    WATER_SPORTS: { key: 'WATER_SPORTS', icon: '🪂', label_en: 'Water Sports, Parasailing & Speedboat', label_ar: 'الألعاب المائية والبراشوت واللنشات', order: 4 },
+    SUBMARINE: { key: 'SUBMARINE', icon: '🤿', label_en: 'Submarine & Royal Seascope', label_ar: 'الغواصة البحرية (سي سكوب)', order: 5 },
+    GLASS_BOAT: { key: 'GLASS_BOAT', icon: '🚤', label_en: 'Glass Bottom Boat', label_ar: 'المركب الزجاجي (جلاس بوت)', order: 6 },
+    DOLPHIN: { key: 'DOLPHIN', icon: '🐬', label_en: 'Dolphin Show & Swim with Dolphins', label_ar: 'عرض الدولفين والسباحة مع الدلافين', order: 7 },
+    DINNER_CRUISE: { key: 'DINNER_CRUISE', icon: '🍽️', label_en: 'Romantic Dinner Cruise & Night Yacht', label_ar: 'سهرة العشاء البحري الرومانسي (دينر كروز)', order: 8 },
+    SAFARI_DESERT: { key: 'SAFARI_DESERT', icon: '🏜️', label_en: 'Desert Safari, Quad, Buggy, Horse & Camel', label_ar: 'السفاري والبيتش باجي والخيل والجمال', order: 9 },
+    CAIRO_DAHAB_LAND: { key: 'CAIRO_DAHAB_LAND', icon: '🚌', label_en: 'Cairo, Luxor, Dahab, Canyon & St. Catherine', label_ar: 'القاهرة والأقصر ودهب والكانيون وسانت كاترين', order: 10 },
+    OTHER_ACTIVITIES: { key: 'OTHER_ACTIVITIES', icon: '🎫', label_en: 'Other Excursions & Special Activities', label_ar: 'رحلات وأنشطة أخرى', order: 11 }
+  };
+  if (manual && catMeta[manual]) return catMeta[manual];
+  const blob = `${r.trip_name || ''} ${r.trip_code || ''} ${r.executor_display || r.executor || ''}`.toUpperCase();
+  if (/SUB\s*MARIN|SEASCOPE|\bUNITED\b/.test(blob)) return catMeta.SUBMARINE;
+  if (/GLASS\s*(BOTTOM|BOAT)|BOAT[\s_-]*GLASS/.test(blob)) return catMeta.GLASS_BOAT;
+  if (/P[A]?R[A]?S[A]?I?L+I?NG|PARASIING|PARACHUTE|BANANA|TUBE|SOFA|\d*ROUND\b|WATER\s*SKI|WATER\s*SPORT|SPEE+D|ZODIA?C|ZOUDIC|YOANO|YOUANA/.test(blob)) return catMeta.WATER_SPORTS;
+  if (/DOLPH+IN|DESOKI/.test(blob)) return catMeta.DOLPHIN;
+  if (/DINNER\s*(CRUISE|CROUSE|CRUSIE|BOAT)|SINAI\s*DREAM/.test(blob)) return catMeta.DINNER_CRUISE;
+  if (/CAIRO|PYRAMID|LUXOR|PETRA|CATHERIN|CATERNE|MOSES|MOSA|DAHAB|CANYON|CANIN|CANION|BLUE\s*HOLE|RAS.?MO.*BUS|A\.?\s*SAAD/.test(blob)) return catMeta.CAIRO_DAHAB_LAND;
+  if (/SAFARI|QUAD|BUGGY|BAGGY|MOTO|CAMEL|CAMAL|BEDOUIN|BEDWIN|HORSE|HOURSE|STAR[\s_-]*GAZ|\bBAKK?AR\b/.test(blob)) return catMeta.SAFARI_DESERT;
+  if (/TIRAN/.test(blob)) return catMeta.TIRAN_BOAT;
+  if (/WHITE\s*ISLAN|RAS\s*MOHAM/.test(blob)) return catMeta.WHITE_ISLAND_RAS_MO;
+  if (/DIV|INTRO|DSD|PADI|OWD|O\.W\.C|AOWD|COURSE|THISTLEGORM|FANAR|BEACH/.test(blob) || Number(r.intro1_pax || 0) + Number(r.intro2_pax || 0) + Number(r.dives_pax || 0) > 0) return catMeta.DIVING_COURSES;
+  return catMeta.OTHER_ACTIVITIES;
 }
 
 function synthesizeSheetFallbackFromWs(ws, ar) {
@@ -7816,6 +7904,65 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
     past_completed: { vouchers_count: pastRows.length, total_pax: sumPax(pastRows), rest_egp: sumRest(pastRows), rev_egp: sumRev(pastRows), latest_date: pastRows[0] ? pastRows[0].trip_date : '' }
   };
 
+  const buildFbGroupMap = (keyFn) => {
+    const mp = {};
+    rows.forEach((r) => {
+      const m = keyFn(r);
+      if (!mp[m.key]) {
+        mp[m.key] = {
+          group_key: m.key, icon: m.icon || '📦', label_en: m.label_en, label_ar: m.label_ar || m.label_en, order: m.order || 50,
+          active_count: 0, cancel_count: 0, adl: 0, ch: 0, inf: 0, total_pax: 0, snk: 0, intro1: 0, intro2: 0, total_intro_dives: 0, diver: 0, rest_egp: 0, rows: []
+        };
+      }
+      const g = mp[m.key];
+      g.rows.push(r);
+      if (r.row_style === 'CANCELLED') {
+        g.cancel_count += 1;
+      } else {
+        g.active_count += 1;
+        g.adl += Number(r.adults || 0);
+        g.ch += Number(r.children || 0);
+        g.inf += Number(r.infants || 0);
+        g.total_pax += Number(r.total_pax || 0);
+        g.snk += Number(r.snork_pax || 0);
+        g.intro1 += Number(r.intro1_pax || 0);
+        g.intro2 += Number(r.intro2_pax || 0);
+        g.total_intro_dives += Number(r.intro1_pax || 0) + (Number(r.intro2_pax || 0) * 2);
+        g.diver += Number(r.dives_pax || 0);
+        g.rest_egp += Number(r.rest_egp_equiv || 0);
+      }
+    });
+    return Object.values(mp).sort((a, b) => (a.order - b.order) || (b.total_pax - a.total_pax));
+  };
+
+  const supDirMap = {};
+  ((ws && ws.suppliers_list) || []).forEach((s) => {
+    if (s && s.supplier_code) supDirMap[String(s.supplier_code).toUpperCase()] = s;
+  });
+
+  const fbCategories = buildFbGroupMap((r) => classifyFallbackTripCategoryJs(r));
+  const fbSuppliers = buildFbGroupMap((r) => {
+    const sc = String(r.supplier_group_key || r.ap_supplier_code || 'SEA_COLLEGE').trim().toUpperCase() || 'SEA_COLLEGE';
+    const sm = supDirMap[sc];
+    return {
+      key: sc,
+      icon: sc === 'SEA_COLLEGE' ? '⚓' : '🏢',
+      label_en: sm ? (sm.name_en || sc) : (sc === 'SEA_COLLEGE' ? 'Sea College Fleet & Center' : sc),
+      label_ar: sm ? (sm.name_ar || sm.name_en || sc) : (sc === 'SEA_COLLEGE' ? 'أسطول ومراكز سي كوليدج' : sc),
+      order: sc === 'SEA_COLLEGE' ? 1 : 10
+    };
+  });
+  const fbExecutors = buildFbGroupMap((r) => {
+    const ex = String(r.executor_group_key || r.executor_display || r.executor || 'UNASSIGNED').trim().toUpperCase() || 'UNASSIGNED';
+    return {
+      key: ex,
+      icon: ex === 'UNASSIGNED' ? '⏳' : '🛥️',
+      label_en: ex === 'UNASSIGNED' ? 'Unassigned Executor' : `Executor: ${ex}`,
+      label_ar: ex === 'UNASSIGNED' ? 'بانتظار توزيع المنفذ' : `المنفذ / المركب: ${ex}`,
+      order: ex === 'UNASSIGNED' ? 99 : 10
+    };
+  });
+
   const exMap = {};
   activeRows.forEach((r) => {
     const ex = r.executor_display || 'SEA COLLEGE';
@@ -7867,6 +8014,9 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
     available_months: [],
     available_executors: Object.keys(exMap),
     rows,
+    categories_grouped: fbCategories,
+    suppliers_grouped: fbSuppliers,
+    executors_grouped: fbExecutors,
     sections_grouped: rows.length ? [{
       section_key: 'CYRENE_ISLAND',
       icon: '⚓',
@@ -7897,10 +8047,20 @@ function formatCompactPickupTime(rawPick) {
   return s.replace(/^(\d{1,2}:\d{2}):00$/, '$1');
 }
 
+function canMoveResSheetRowsUi(canAdjust = false) {
+  if (isSalesRepUser() || isGuestCustomerUser()) return false;
+  return Boolean(canAdjust) || hasPerm('res.manage_bookings', 'ops.view_manifests', 'ops.assign_boat_driver', 'ops.allocate_divers_extras', 'gl.view_all_ledgers', 'bi.view_executive');
+}
+
 function renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust) {
   const wf = String(v.workflow_status || v.boarding_status || 'CONFIRMED');
   const canVerifyDep = !isSalesRepUser() && hasPerm('gl.view_all_ledgers', 'safe.record_tx', 'bi.view_executive');
   const btns = [];
+  if (canMoveResSheetRowsUi(canAdjust)) {
+    btns.push(`<button type="button" class="res-move-mini-btn" title="${ar ? 'تحريك الصف لأعلى (أو للمجموعة السابقة)' : 'Move Row Up (or into previous group)'}" onclick="moveResSheetRowStep(${Number(v.id)}, 'up')">▲</button>`);
+    btns.push(`<button type="button" class="res-move-mini-btn" title="${ar ? 'تحريك الصف لأسفل (أو للمجموعة التالية)' : 'Move Row Down (or into next group)'}" onclick="moveResSheetRowStep(${Number(v.id)}, 'down')">▼</button>`);
+    btns.push(`<button type="button" class="res-move-mini-btn" style="border-color:rgba(16,185,129,0.52);color:#6ee7b7;" title="${ar ? 'نقل الصف مباشرة إلى مجموعة أخرى (تصنيف / مورد / منفذ / قسم)' : 'Move Row Directly to Another Group (Category / Supplier / Executor / Section)'}" onclick="openMoveResRowGroupModal(${Number(v.id)})">⇄</button>`);
+  }
   if (!isResOrOpsDeskOnly() && v.is_deposit_unverified && canVerifyDep) {
     btns.push(`<button type="button" class="btn btn-amber" style="padding:3px 6px;font-size:10px;font-weight:900;" title="${ar ? 'تأكيد استلام العربون بالخزينة وإصدار إيصال محاسبي' : 'Verify Deposit Receipt in Treasury'}" onclick="openVerifyDepositModal(${Number(v.id)})">🏦</button>`);
   }
@@ -8032,7 +8192,9 @@ function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust, dataObj 
   const groupMode = STATE.resGroupBy || 'date';
   const customGroups = (groupMode === 'category' && (d.categories_grouped || []).length > 0)
     ? d.categories_grouped
-    : ((groupMode === 'supplier' && (d.suppliers_grouped || []).length > 0) ? d.suppliers_grouped : null);
+    : ((groupMode === 'supplier' && (d.suppliers_grouped || []).length > 0)
+      ? d.suppliers_grouped
+      : ((groupMode === 'executor' && (d.executors_grouped || []).length > 0) ? d.executors_grouped : null));
   const daysGrouped = !customGroups && (d.days_grouped && d.days_grouped.length > 1) ? d.days_grouped : null;
 
   if (customGroups) {
@@ -8189,26 +8351,29 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
 
   const groupMode = STATE.resGroupBy || 'date';
   const useCustomGroupBanners = (groupMode === 'category' && (data.categories_grouped || []).length > 0)
-    || (groupMode === 'supplier' && (data.suppliers_grouped || []).length > 0);
+    || (groupMode === 'supplier' && (data.suppliers_grouped || []).length > 0)
+    || (groupMode === 'executor' && (data.executors_grouped || []).length > 0);
   const isSingleDayHorizon = (data.horizon === 'day_sheet' || data.horizon === 'current');
   const useSectionBanners = !useCustomGroupBanners && isSingleDayHorizon && (data.sections_grouped || []).length > 0;
   const useDayBanners = !useCustomGroupBanners && !isSingleDayHorizon && (data.days_grouped || []).length > 0;
   const deskHiddenFin = isResOrOpsDeskOnly();
   const canSeeExecCost = canViewTripCosts();
+  const canMoveRows = canMoveResSheetRowsUi(canAdjust);
 
   const numCell = (val, cls = '') => {
     const n = Number(val || 0);
     return n > 0 ? `<td class="c-center col-num-mini ${cls}"><b>${n}</b></td>` : `<td class="c-zero col-num-mini">·</td>`;
   };
 
-  const renderTr = (v, dayGroupIso = '', customGrpKey = '') => {
+  const renderTr = (v, dayGroupIso = '', customGrpKey = '', rowGMode = '', rowGKey = '') => {
     const isEditedRow = v.row_style !== 'CANCELLED' && (Boolean(v.is_edited_booking) || Number(v.has_modification || 0) === 1);
+    const isJustMoved = Number(STATE.lastMovedResId || 0) === Number(v.id);
     const baseCls = v.row_style === 'CANCELLED'
       ? 'res-row-cancelled'
       : (v.row_style === 'AWAITING_CONFIRM'
         ? 'res-row-awaiting'
         : (v.row_style === 'OUTSIDE_B2B' ? 'res-row-b2b' : (v.row_style === 'ONLINE' ? 'res-row-online' : '')));
-    const rowCls = [baseCls, isEditedRow ? 'res-row-edited' : ''].filter(Boolean).join(' ');
+    const rowCls = [baseCls, isEditedRow ? 'res-row-edited' : '', isJustMoved ? 'res-row-just-moved' : ''].filter(Boolean).join(' ');
     const restStr = String(v.rest_sheet_display || '—');
     const isBlankRest = restStr === '—' || restStr === '';
     const isUnver = !deskHiddenFin && Boolean(v.is_deposit_unverified);
@@ -8222,10 +8387,13 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
     const noteSheetClean = (v.notes_sheet_display && !isSystemAuditNoteString(v.notes_sheet_display))
       ? v.notes_sheet_display
       : (extractCleanHumanNote(v) || '—');
+    const dragAttrs = canMoveRows
+      ? ` draggable="true" data-res-id="${Number(v.id)}" data-res-gmode="${esc(rowGMode)}" data-res-gkey="${esc(rowGKey)}" ondragstart="handleResRowDragStart(event)" ondragover="handleResRowDragOver(event)" ondragleave="handleResRowDragLeave(event)" ondrop="handleResRowDrop(event)" ondragend="handleResRowDragEnd(event)"`
+      : ` data-res-id="${Number(v.id)}"`;
     return `
-      <tr class="${rowCls}"${dayGroupIso ? ` data-res-day-row="${esc(dayGroupIso)}"` : ''}${customGrpKey ? ` data-res-grp-row="${esc(customGrpKey)}"` : ''} style="${rowStyle}">
+      <tr id="res-sheet-row-${Number(v.id)}" class="${rowCls}"${dayGroupIso ? ` data-res-day-row="${esc(dayGroupIso)}"` : ''}${customGrpKey ? ` data-res-grp-row="${esc(customGrpKey)}"` : ''}${dragAttrs} style="${rowStyle}">
         <td style="font-weight:900;white-space:nowrap;color:${v.row_style === 'CANCELLED' ? '#fca5a5' : 'var(--cyan)'};">
-          ${esc(v.voucher_no)}
+          ${canMoveRows ? `<span class="res-drag-grip" title="${ar ? 'اسحب الصف بالكامل لأعلى أو لأسفل أو لمجموعة أخرى' : 'Drag whole row up/down or into another group'}">⠿</span>` : ''}${esc(v.voucher_no)}
           ${v.row_style === 'CANCELLED' ? `<span class="pill" style="padding:0 4px;font-size:9px;border-color:#ef4444;color:#fca5a5;">CANCEL</span>` : ''}
         </td>
         <td style="white-space:nowrap;font-size:10.5px;" class="c-center">
@@ -8254,14 +8422,22 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
 
   let tbodyHtml = '';
   if (useCustomGroupBanners) {
-    const groupsArr = groupMode === 'category' ? (data.categories_grouped || []) : (data.suppliers_grouped || []);
+    const groupsArr = groupMode === 'category'
+      ? (data.categories_grouped || [])
+      : (groupMode === 'executor' ? (data.executors_grouped || []) : (data.suppliers_grouped || []));
+    const invMonthRef = data.active_month || (STATE.resMonth && STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11');
     tbodyHtml = groupsArr.map((grp) => {
-      const gk = groupMode + ':' + String(grp.group_key || '');
+      const rawKey = String(grp.group_key || '');
+      const gk = groupMode + ':' + rawKey;
       const isCol = Boolean(STATE.collapsedResGroups && STATE.collapsedResGroups[gk]);
       const rowCnt = (grp.rows || []).length;
-      const boatKeyClean = groupMode === 'supplier' && grp.group_key && grp.group_key !== 'UNASSIGNED' ? String(grp.group_key) : '';
+      const execKeyClean = groupMode === 'executor' && rawKey && rawKey !== 'UNASSIGNED' ? rawKey : '';
+      const supKeyClean = groupMode === 'supplier' && rawKey && rawKey.startsWith('AP_') ? rawKey : '';
+      const bannerDropAttrs = canMoveRows
+        ? ` data-drop-gmode="${esc(groupMode)}" data-drop-gkey="${esc(rawKey)}" ondragover="handleResBannerDragOver(event)" ondragleave="handleResBannerDragLeave(event)" ondrop="handleResBannerDrop(event)"`
+        : '';
       return `
-        <tr class="res-sec-banner" style="background:linear-gradient(90deg,rgba(14,165,233,0.24),rgba(6,78,59,0.45));">
+        <tr class="res-sec-banner"${bannerDropAttrs} style="background:linear-gradient(90deg,rgba(14,165,233,0.24),rgba(6,78,59,0.45));">
           <td colspan="${colSpanTotal}">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;" onclick="toggleResGroupCollapse('${esc(gk)}')">
@@ -8279,12 +8455,14 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
                   • 🤿 Snk:<b>${grp.snk}</b> | 1-Int:<b>${grp.intro1}</b> | 2-Int:<b>${grp.intro2}</b> | <b style="color:#6ee7b7;">${ar ? 'إجمالي الإنترو' : 'Total Intro'}: ${grp.total_intro_dives}</b> | Div:<b>${grp.diver}</b>
                   ${Number(grp.rest_egp || 0) > 0.5 ? ` • Rest: <b>${fmt(grp.rest_egp)} LE</b>` : ''}
                 </span>
-                ${boatKeyClean && hasOperationDeskPerm() ? `<button type="button" class="btn btn-emerald" style="padding:2px 8px;font-size:10.5px;" onclick="jumpToBoatDiversOpsDate('${esc(data.active_date || todayIso)}','${esc(boatKeyClean)}')">🛥️🤿 ${ar ? 'توزيع الغواصين' : 'Allocate Divers'}</button>` : ''}
+                ${supKeyClean && canSeeExecCost ? `<button type="button" class="btn btn-amber" style="padding:2px 8px;font-size:10.5px;" onclick="openSupplierInvoiceModal('${esc(supKeyClean)}','${esc(invMonthRef)}')">🧾 ${ar ? 'فاتورة وكشف المورد' : 'Supplier Invoice'}</button>` : ''}
+                ${execKeyClean ? `<button type="button" class="btn" style="padding:2px 8px;font-size:10.5px;border-color:rgba(56,189,248,0.5);color:#7dd3fc;" onclick="openExecutorLedgerModal('${esc(execKeyClean)}')">📒 ${ar ? 'شيت المنفذ' : 'Executor Sheet'}</button>` : ''}
+                ${execKeyClean && hasOperationDeskPerm() ? `<button type="button" class="btn btn-emerald" style="padding:2px 8px;font-size:10.5px;" onclick="jumpToBoatDiversOpsDate('${esc(data.active_date || todayIso)}','${esc(execKeyClean)}')">🛥️🤿 ${ar ? 'توزيع الغواصين' : 'Allocate Divers'}</button>` : ''}
               </span>
             </div>
           </td>
         </tr>
-        ${(grp.rows || []).map((r) => renderTr(r, '', gk)).join('')}
+        ${(grp.rows || []).map((r) => renderTr(r, '', gk, groupMode, rawKey)).join('')}
       `;
     }).join('');
   } else if (useDayBanners) {
@@ -8319,27 +8497,33 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
             </div>
           </td>
         </tr>
-        ${(dy.rows || []).map((r) => renderTr(r, dy.date, '')).join('')}
+        ${(dy.rows || []).map((r) => renderTr(r, dy.date, '', 'day', dy.date)).join('')}
       `;
     }).join('');
   } else if (useSectionBanners) {
-    tbodyHtml = (data.sections_grouped || []).map((sec) => `
-      <tr class="res-sec-banner">
-        <td colspan="${colSpanTotal}">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span>${esc(sec.icon)} ${esc(ar ? sec.label_ar : sec.label_en)}</span>
-            <span style="font-size:11px;color:#e0f2fe;">
-              ${fmt(sec.active_count)} ${ar ? 'حجز نشط' : 'Active'}${sec.cancel_count > 0 ? ` (${sec.cancel_count} ${ar ? 'ملغي' : 'Cancel'})` : ''}
-              • PAX: <b>${sec.adl} Adl + ${sec.ch} CH + ${sec.inf} Inf = ${sec.total_pax}</b>
-              ${(sec.snk + sec.intro1 + sec.intro2 + sec.diver) > 0 ? ` • 🤿 Snk:${sec.snk} | 1-Int:${sec.intro1} | 2-Int:${sec.intro2} | Div:${sec.diver}` : ''}
-            </span>
-          </div>
-        </td>
-      </tr>
-      ${(sec.rows || []).map((r) => renderTr(r, '', '')).join('')}
-    `).join('');
+    tbodyHtml = (data.sections_grouped || []).map((sec) => {
+      const secKey = String(sec.section_key || '');
+      const secDropAttrs = canMoveRows && secKey
+        ? ` data-drop-gmode="section" data-drop-gkey="${esc(secKey)}" ondragover="handleResBannerDragOver(event)" ondragleave="handleResBannerDragLeave(event)" ondrop="handleResBannerDrop(event)"`
+        : '';
+      return `
+        <tr class="res-sec-banner"${secDropAttrs}>
+          <td colspan="${colSpanTotal}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span>${esc(sec.icon)} ${esc(ar ? sec.label_ar : sec.label_en)}</span>
+              <span style="font-size:11px;color:#e0f2fe;">
+                ${fmt(sec.active_count)} ${ar ? 'حجز نشط' : 'Active'}${sec.cancel_count > 0 ? ` (${sec.cancel_count} ${ar ? 'ملغي' : 'Cancel'})` : ''}
+                • PAX: <b>${sec.adl} Adl + ${sec.ch} CH + ${sec.inf} Inf = ${sec.total_pax}</b>
+                ${(sec.snk + sec.intro1 + sec.intro2 + sec.diver) > 0 ? ` • 🤿 Snk:${sec.snk} | 1-Int:${sec.intro1} | 2-Int:${sec.intro2} | Div:${sec.diver}` : ''}
+              </span>
+            </div>
+          </td>
+        </tr>
+        ${(sec.rows || []).map((r) => renderTr(r, '', '', 'section', secKey)).join('')}
+      `;
+    }).join('');
   } else {
-    tbodyHtml = rows.map((r) => renderTr(r, '', '')).join('');
+    tbodyHtml = rows.map((r) => renderTr(r, '', '', 'flat', 'ALL')).join('');
   }
 
   const tot = data.sheet_totals || {};
@@ -8799,6 +8983,7 @@ function renderVouchersOps(ar) {
   const multiDatesCount = (data.days_grouped || []).length;
   const catGroups = data.categories_grouped || [];
   const supGroups = data.suppliers_grouped || [];
+  const execGroups = data.executors_grouped || [];
   const chCounts = data.channel_counts || {};
   const activeChannel = STATE.resBookingChannel || data.active_booking_channel || 'ALL';
   const activeSellersList = ws.sellers_directory || [];
@@ -8813,7 +8998,7 @@ function renderVouchersOps(ar) {
     ['DIVING_BEACH', ar ? '🏖️ غطس الشاطئ والفنار' : '🏖️ Diving Beach'],
     ['OUT_CITY_TRIPS', ar ? '🚌 رحلات خارجية وغواصة وقاهرة' : '🚌 Out City / Submarine / Cairo'],
     ['SAFARI', ar ? '🏜️ رحلات السفاري والبدوي' : '🏜️ Safari (Quad/Buggy/Camel)'],
-    ['WATER_SPORTS', ar ? '🚤 الألعاب المائية واللنشات' : '🚤 Water Sports & Speedboat']
+    ['WATER_SPORTS', ar ? '🪂 الألعاب المائية والبراشوت واللنشات' : '🪂 Water Sports, Parasailing & Speedboat']
   ];
 
   const waitingConfirm = (ws.vouchers || []).filter((v) => String(v.workflow_status || '') === 'AWAITING_SELLER_CONFIRM').length;
@@ -8850,7 +9035,7 @@ function renderVouchersOps(ar) {
         <div class="card" style="padding:11px;"><div class="kpi-label">${ar ? 'إجمالي مبيعاتي المنفذة' : 'Completed Sales'}</div><div class="kpi-val pos">${fmt(myStats ? myStats.est_rev_egp : 0)} EGP</div></div>
       </div>
     ` : `
-      <!-- Prominent Hero CTA + Category & Supplier Grouping Switcher -->
+      <!-- Prominent Hero CTA + Category, Supplier & Executor Grouping Switcher -->
       <div class="card" style="margin-bottom:10px;padding:12px 14px;background:linear-gradient(135deg,rgba(16,185,129,0.16),rgba(14,165,233,0.12));border-color:rgba(16,185,129,0.48);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           ${hasReservationDeskPerm() ? `
@@ -8866,14 +9051,17 @@ function renderVouchersOps(ar) {
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span style="font-size:11.5px;font-weight:900;color:#7dd3fc;">🗂️ ${ar ? 'تجميع الشيت حسب:' : 'Group Trips By:'}</span>
-          <button type="button" class="btn ${groupMode === 'date' ? 'btn-primary' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="STATE.resGroupBy='date';renderApp();">
+          <button type="button" id="grpByDateBtn" class="btn ${groupMode === 'date' ? 'btn-primary' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="STATE.resGroupBy='date';renderApp();">
             📅 ${ar ? 'التاريخ / الأقسام' : 'Date / Sections'}
           </button>
           <button type="button" id="grpByCategoryBtn" class="btn ${groupMode === 'category' ? 'btn-emerald' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="STATE.resGroupBy='category';STATE.resSubView='sheet';renderApp();">
-            🧭 ${ar ? 'تصنيف الرحلة (وايت آيلاند / سفاري...)' : 'Trip Category'} (${catGroups.length})
+            🧭 ${ar ? 'تصنيف الرحلة' : 'Trip Category'} (${catGroups.length})
           </button>
           <button type="button" id="grpBySupplierBtn" class="btn ${groupMode === 'supplier' ? 'btn-amber' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="STATE.resGroupBy='supplier';STATE.resSubView='sheet';renderApp();">
-            🛥️ ${ar ? 'المركب / المورد المنفذ' : 'Boat / Supplier'} (${supGroups.length})
+            🏢 ${ar ? 'المورد (Supplier)' : 'Supplier'} (${supGroups.length})
+          </button>
+          <button type="button" id="grpByExecutorBtn" class="btn ${groupMode === 'executor' ? 'btn-primary' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="STATE.resGroupBy='executor';STATE.resSubView='sheet';renderApp();">
+            🛥️ ${ar ? 'المنفذ / المركب (Executor)' : 'Executor'} (${execGroups.length})
           </button>
         </div>
       </div>
@@ -9008,6 +9196,10 @@ function renderVouchersOps(ar) {
           ${multiDatesCount > 1 && groupMode === 'date' ? `
             <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="collapseAllResDates(true)" title="${ar ? 'طي جميع التواريخ لسهولة الوصول لأي يوم' : 'Collapse all dates to scan days quickly'}">📁 ${ar ? 'طي التواريخ' : 'Collapse Dates'}</button>
             <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="collapseAllResDates(false)" title="${ar ? 'فتح جميع التواريخ' : 'Expand all dates'}">📂 ${ar ? 'فتح التواريخ' : 'Expand Dates'}</button>
+          ` : ''}
+          ${['category', 'supplier', 'executor'].includes(groupMode) ? `
+            <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="collapseAllResCustomGroups(true)" title="${ar ? 'طي جميع المجموعات لمعاينة ملخص الأعداد سريعاً' : 'Collapse all groups to scan totals quickly'}">📁 ${ar ? 'طي المجموعات' : 'Collapse Groups'}</button>
+            <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="collapseAllResCustomGroups(false)" title="${ar ? 'فتح جميع المجموعات' : 'Expand all groups'}">📂 ${ar ? 'فتح المجموعات' : 'Expand Groups'}</button>
           ` : ''}
           <button type="button" class="btn ${dispMode === 'cards' ? 'btn-amber' : ''}" style="padding:5px 10px;font-size:11.5px;font-weight:800;" onclick="STATE.resSubView='sheet';STATE.resDisplayMode='${nextDispMode}';renderApp();">
             ${dispMode === 'cards' ? `📋 ${ar ? 'عرض الجدول' : 'Sheet View'}` : `📱 ${ar ? 'بطاقات موبايل' : 'Mobile Cards'}`}
@@ -10172,14 +10364,18 @@ function renderNewVoucherForm(ar) {
   const canSeeCost = canViewTripCosts();
   const deskOnly = isResOrOpsDeskOnly();
   const unifiedTrips = (ws.unified_trips_catalog && ws.unified_trips_catalog.length) ? ws.unified_trips_catalog : (ws.catalog || []);
-  const catFilter = STATE.nvCategoryFilter || 'ALL';
+  const catFilter = STATE.nvCategoryFilter === 'WATERSPORTS_SPEED' ? 'WATER_SPORTS' : (STATE.nvCategoryFilter || 'ALL');
   const classifyNvCat = (c) => {
-    const blob = (String(c.code || '') + ' ' + String(c.name_en || '') + ' ' + String(c.category_group || '')).toUpperCase();
+    const blob = (String(c.code || '') + ' ' + String(c.name_en || '') + ' ' + String(c.category_group || '') + ' ' + String(c.main_family_code || '')).toUpperCase();
+    if (/SUB\s*MARIN|SEASCOPE|MAIN_SUBMARINE/.test(blob)) return 'SUBMARINE';
+    if (/GLASS\s*(BOTTOM|BOAT)|BOAT[\s_-]*GLASS|MAIN_GLASS_BOAT/.test(blob)) return 'GLASS_BOAT';
+    if (/P[A]?R[A]?S[A]?I?L+I?NG|PARACHUTE|BANANA|TUBE|SOFA|\d*ROUND\b|WATER\s*SKI|WATER\s*SPORT|SPEE+D|ZODIA?C|MAIN_WATERSPORTS/.test(blob)) return 'WATER_SPORTS';
+    if (/DOLPH+IN|MAIN_DOLPHIN/.test(blob)) return 'DOLPHIN';
+    if (/DINNER\s*(CRUISE|CROUSE|CRUSIE|BOAT)|MAIN_DINNER_CRUISE/.test(blob)) return 'DINNER_CRUISE';
     if (/DAHAB|CANYON|BLUE\s*HOLE|CAIRO|LUXOR|PETRA|CATHERIN|BUS/.test(blob)) return 'CAIRO_DAHAB_LAND';
     if (!blob.includes('BUNDLE-STARS') && /\b(SAFARI|QUAD|BUGGY|MOTO|CAMEL|BEDOUIN|HORSE)\b|STAR[\s_-]*GAZ/.test(blob)) return 'SAFARI_DESERT';
     if (/WHITE|RAS.?MO.*BOAT|ISLAND/.test(blob) && !/TIRAN|BUS/.test(blob)) return 'WHITE_ISLAND_RAS_MO';
     if (/TIRAN/.test(blob)) return 'TIRAN_BOAT';
-    if (/SPEED|ZODIAC|PARASAIL|SUBMARIN|SEASCOPE|GLASS|DOLPHIN|DINNER/.test(blob)) return 'WATERSPORTS_SPEED';
     if (/DIV|INTRO|DSD|OWD|AOWD|PADI|COURSE|THISTLEGORM/.test(blob) || String(c.category_group || '').toUpperCase().includes('COURSE')) return 'DIVING_COURSES';
     return 'WHITE_ISLAND_RAS_MO';
   };
@@ -10254,9 +10450,13 @@ function renderNewVoucherForm(ar) {
     ['ALL', '🧭', ar ? 'كل الأنشطة' : 'All Trips'],
     ['WHITE_ISLAND_RAS_MO', '🏝️', 'White Island / Ras Mo'],
     ['TIRAN_BOAT', '⛵', 'Tiran Island'],
-    ['SAFARI_DESERT', '🏜️', 'Safari & Desert'],
     ['DIVING_COURSES', '🤿', 'Diving & PADI'],
-    ['WATERSPORTS_SPEED', '🚤', 'Watersports & Marine'],
+    ['WATER_SPORTS', '🪂', 'Water Sports & Parasailing'],
+    ['SUBMARINE', '🤿', 'Submarine'],
+    ['GLASS_BOAT', '🚤', 'Glass Boat'],
+    ['DOLPHIN', '🐬', 'Dolphin'],
+    ['DINNER_CRUISE', '🍽️', 'Dinner Cruise'],
+    ['SAFARI_DESERT', '🏜️', 'Safari & Desert'],
     ['CAIRO_DAHAB_LAND', '🚌', 'Cairo / Luxor / Canyon']
   ];
 
@@ -11059,14 +11259,14 @@ function shouldShowNvMarineBreakdown(tripCodeOrObj, isSafari = false) {
   if ([
     'MAIN_CANYON_DAHAB', 'MAIN_SAFARI', 'MAIN_CAIRO', 'MAIN_LUXOR',
     'MAIN_ST_CATHERINE', 'MAIN_HORSE_RIDING', 'MAIN_DOLPHIN',
-    'MAIN_SUBMARINE', 'MAIN_DINNER_CRUISE', 'MAIN_WATERSPORTS'
+    'MAIN_SUBMARINE', 'MAIN_GLASS_BOAT', 'MAIN_DINNER_CRUISE', 'MAIN_WATERSPORTS'
   ].includes(famCode)) {
     return false;
   }
   if (/^(exc-dahab-|sup-dahab|exc-safari-|ops-safari-|exc-horse-|saf-|exc-cairo-|cai-|exc-luxor-|ext-luxor-|lux-|petra-|exc-mount-moses-|sinai-st-catherine|exc-dolphin-|dolphin-|exc-royal-submarine|sub-royal-|exc-glass-bottom|boat-glass|exc-romantic-dinner|boat-dinner|ops-parasailing-|ws-parasail-|ops-banana|ws-banana|ops-tube|mtc-ops-tube)/i.test(codeLow)) {
     return false;
   }
-  if (/\b(canyon|dahab|safari|quad|buggy|cairo|luxor|petra|catherine|moses|horse|dolphin|submarine|seascope|parasail)\b|blue[\s_-]*hole/.test(blob)) {
+  if (/\b(canyon|dahab|safari|quad|buggy|cairo|luxor|petra|catherine|moses|horse|dolphin|submarine|seascope|parasail)\b|glass[\s_-]*(boat|bottom)|blue[\s_-]*hole/.test(blob)) {
     return false;
   }
   return true;
@@ -12267,6 +12467,611 @@ function toggleResGroupCollapse(grpKey) {
   if (!STATE.collapsedResGroups) STATE.collapsedResGroups = {};
   STATE.collapsedResGroups[grpKey] = !STATE.collapsedResGroups[grpKey];
   renderApp();
+}
+
+function collapseAllResCustomGroups(shouldCollapse) {
+  const data = STATE.resSheetData || {};
+  const gm = STATE.resGroupBy || 'date';
+  const arr = gm === 'category'
+    ? (data.categories_grouped || [])
+    : (gm === 'executor' ? (data.executors_grouped || []) : (data.suppliers_grouped || []));
+  if (!STATE.collapsedResGroups) STATE.collapsedResGroups = {};
+  arr.forEach((g) => {
+    const gk = gm + ':' + String(g.group_key || '');
+    if (shouldCollapse) {
+      STATE.collapsedResGroups[gk] = true;
+    } else {
+      delete STATE.collapsedResGroups[gk];
+    }
+  });
+  renderApp();
+}
+
+function getActiveResSheetGroupingStructure() {
+  const ar = STATE.lang === 'ar';
+  const data = STATE.resSheetData || synthesizeSheetFallbackFromWs(STATE.ws || {}, ar);
+  const gm = STATE.resGroupBy || 'date';
+  if (gm === 'category' && (data.categories_grouped || []).length > 0) {
+    return {
+      effectiveMode: 'category',
+      canCrossGroups: true,
+      groups: (data.categories_grouped || []).map((g) => ({
+        key: String(g.group_key || ''),
+        labelEn: String(g.label_en || g.group_key || ''),
+        labelAr: String(g.label_ar || g.label_en || g.group_key || ''),
+        rows: g.rows || []
+      }))
+    };
+  }
+  if (gm === 'supplier' && (data.suppliers_grouped || []).length > 0) {
+    return {
+      effectiveMode: 'supplier',
+      canCrossGroups: true,
+      groups: (data.suppliers_grouped || []).map((g) => ({
+        key: String(g.group_key || ''),
+        labelEn: String(g.label_en || g.group_key || ''),
+        labelAr: String(g.label_ar || g.label_en || g.group_key || ''),
+        rows: g.rows || []
+      }))
+    };
+  }
+  if (gm === 'executor' && (data.executors_grouped || []).length > 0) {
+    return {
+      effectiveMode: 'executor',
+      canCrossGroups: true,
+      groups: (data.executors_grouped || []).map((g) => ({
+        key: String(g.group_key || ''),
+        labelEn: String(g.label_en || g.group_key || ''),
+        labelAr: String(g.label_ar || g.label_en || g.group_key || ''),
+        rows: g.rows || []
+      }))
+    };
+  }
+  const isSingleDay = (data.horizon === 'day_sheet' || data.horizon === 'current');
+  if (isSingleDay && (data.sections_grouped || []).length > 0) {
+    return {
+      effectiveMode: 'section',
+      canCrossGroups: true,
+      groups: (data.sections_grouped || []).map((s) => ({
+        key: String(s.section_key || ''),
+        labelEn: String(s.label_en || s.section_key || ''),
+        labelAr: String(s.label_ar || s.label_en || s.section_key || ''),
+        rows: s.rows || []
+      }))
+    };
+  }
+  if (!isSingleDay && (data.days_grouped || []).length > 0) {
+    return {
+      effectiveMode: 'day',
+      canCrossGroups: false,
+      groups: (data.days_grouped || []).map((d) => ({
+        key: String(d.date || ''),
+        labelEn: String(d.date || ''),
+        labelAr: String(d.date || ''),
+        rows: d.rows || []
+      }))
+    };
+  }
+  return {
+    effectiveMode: 'flat',
+    canCrossGroups: false,
+    groups: [{ key: 'ALL', labelEn: 'All Rows', labelAr: 'كل الصفوف', rows: data.rows || [] }]
+  };
+}
+
+let RES_MOVE_BUSY = false;
+async function executeResSheetRowMovePayload(payload, movedResId) {
+  if (RES_MOVE_BUSY) return false;
+  RES_MOVE_BUSY = true;
+  const ar = STATE.lang === 'ar';
+  try {
+    const res = await apiPost({ action: 'move_reservation_sheet_row', ...payload });
+    if (!res || !res.ok) {
+      showToast('❌ ' + ((res && res.error) || (ar ? 'تعذر تحريك الصف' : 'Could not move row')));
+      return false;
+    }
+    STATE.lastMovedResId = Number(movedResId || 0);
+    const lbl = ar ? (res.target_label_ar || res.target_label_en || '') : (res.target_label_en || '');
+    if (res.group_changed && lbl) {
+      showToast(`✅ ${ar ? 'تم نقل الفوتشر' : 'Moved'} #${res.voucher_no || movedResId} → ${lbl}`);
+    } else {
+      showToast(`✅ ${ar ? 'تم تحديث ترتيب الصف' : 'Row order saved'} (#${res.voucher_no || movedResId})`);
+    }
+    await reloadReservationsSheet();
+    setTimeout(() => {
+      const trEl = document.getElementById('res-sheet-row-' + Number(movedResId));
+      if (trEl && typeof trEl.scrollIntoView === 'function') {
+        trEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }, 45);
+    setTimeout(() => {
+      if (Number(STATE.lastMovedResId || 0) === Number(movedResId)) {
+        STATE.lastMovedResId = 0;
+      }
+    }, 1500);
+    return true;
+  } catch (err) {
+    showToast('❌ ' + (err && err.message ? err.message : (ar ? 'خطأ أثناء نقل الصف' : 'Error moving row')));
+    return false;
+  } finally {
+    RES_MOVE_BUSY = false;
+  }
+}
+
+async function moveResSheetRowStep(resId, dir) {
+  const idNum = Number(resId || 0);
+  if (!idNum) return;
+  const ar = STATE.lang === 'ar';
+  const st = getActiveResSheetGroupingStructure();
+  let gIdx = -1;
+  let rIdx = -1;
+  for (let gi = 0; gi < st.groups.length; gi++) {
+    const idx = (st.groups[gi].rows || []).findIndex((r) => Number(r.id) === idNum);
+    if (idx !== -1) {
+      gIdx = gi;
+      rIdx = idx;
+      break;
+    }
+  }
+  if (gIdx === -1 || rIdx === -1) return;
+
+  const curGrp = st.groups[gIdx];
+  const curIds = (curGrp.rows || []).map((r) => Number(r.id));
+
+  // 1) Reorder within the same group
+  if (dir === 'up' && rIdx > 0) {
+    const nextIds = curIds.slice();
+    const tmp = nextIds[rIdx - 1];
+    nextIds[rIdx - 1] = nextIds[rIdx];
+    nextIds[rIdx] = tmp;
+    await executeResSheetRowMovePayload({
+      reservation_id: idNum,
+      group_mode: st.effectiveMode,
+      ordered_row_ids: nextIds
+    }, idNum);
+    return;
+  }
+  if (dir === 'down' && rIdx < curIds.length - 1) {
+    const nextIds = curIds.slice();
+    const tmp = nextIds[rIdx + 1];
+    nextIds[rIdx + 1] = nextIds[rIdx];
+    nextIds[rIdx] = tmp;
+    await executeResSheetRowMovePayload({
+      reservation_id: idNum,
+      group_mode: st.effectiveMode,
+      ordered_row_ids: nextIds
+    }, idNum);
+    return;
+  }
+
+  // 2) Step across group boundary into previous / next group!
+  if (st.canCrossGroups) {
+    const targetGIdx = dir === 'up' ? (gIdx - 1) : (gIdx + 1);
+    if (targetGIdx >= 0 && targetGIdx < st.groups.length) {
+      const adjGrp = st.groups[targetGIdx];
+      if (STATE.collapsedResGroups) {
+        delete STATE.collapsedResGroups[st.effectiveMode + ':' + adjGrp.key];
+      }
+      const adjIds = (adjGrp.rows || []).map((r) => Number(r.id)).filter((x) => x !== idNum);
+      const orderedTargetIds = dir === 'up' ? [...adjIds, idNum] : [idNum, ...adjIds];
+      await executeResSheetRowMovePayload({
+        reservation_id: idNum,
+        group_mode: st.effectiveMode,
+        target_group_key: adjGrp.key,
+        ordered_row_ids: orderedTargetIds
+      }, idNum);
+      return;
+    }
+  }
+
+  showToast(ar
+    ? (dir === 'up' ? '⬆️ هذا الصف في أعلى القائمة بالفعل — اضغط ⇄ لنقله لأي مجموعة أخرى' : '⬇️ هذا الصف في أسفل القائمة بالفعل — اضغط ⇄ لنقله لأي مجموعة أخرى')
+    : (dir === 'up' ? '⬆️ Already at the top — click ⇄ to jump to any group' : '⬇️ Already at the bottom — click ⇄ to jump to any group'));
+}
+
+const RES_DRAG_STATE = { resId: 0, srcMode: '', srcKey: '' };
+
+function clearResDragHighlights() {
+  document.querySelectorAll('.res-row-dragging, .res-drop-before, .res-drop-after, .res-drop-target').forEach((el) => {
+    el.classList.remove('res-row-dragging', 'res-drop-before', 'res-drop-after', 'res-drop-target');
+  });
+}
+
+function handleResRowDragStart(ev) {
+  const originTag = (ev.target && ev.target.tagName) ? ev.target.tagName.toUpperCase() : '';
+  if (['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA'].includes(originTag)) {
+    ev.preventDefault();
+    return;
+  }
+  const tr = ev.currentTarget;
+  if (!tr) return;
+  const rid = Number(tr.getAttribute('data-res-id') || 0);
+  if (!rid) return;
+  RES_DRAG_STATE.resId = rid;
+  RES_DRAG_STATE.srcMode = String(tr.getAttribute('data-res-gmode') || '');
+  RES_DRAG_STATE.srcKey = String(tr.getAttribute('data-res-gkey') || '');
+  tr.classList.add('res-row-dragging');
+  if (ev.dataTransfer) {
+    ev.dataTransfer.effectAllowed = 'move';
+    try { ev.dataTransfer.setData('text/plain', String(rid)); } catch (_) {}
+  }
+}
+
+function handleResRowDragOver(ev) {
+  if (!RES_DRAG_STATE.resId) return;
+  const tr = ev.currentTarget;
+  if (!tr) return;
+  const targetId = Number(tr.getAttribute('data-res-id') || 0);
+  if (!targetId || targetId === RES_DRAG_STATE.resId) return;
+  const targetMode = String(tr.getAttribute('data-res-gmode') || '');
+  const targetKey = String(tr.getAttribute('data-res-gkey') || '');
+  if (targetMode === 'day' && RES_DRAG_STATE.srcMode === 'day' && targetKey !== RES_DRAG_STATE.srcKey) {
+    return; // Prevent accidental trip_date change on multi-day date view
+  }
+  ev.preventDefault();
+  if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+  const rect = tr.getBoundingClientRect();
+  const isBefore = (ev.clientY - rect.top) < (rect.height / 2);
+  tr.classList.toggle('res-drop-before', isBefore);
+  tr.classList.toggle('res-drop-after', !isBefore);
+}
+
+function handleResRowDragLeave(ev) {
+  const tr = ev.currentTarget;
+  if (tr) tr.classList.remove('res-drop-before', 'res-drop-after');
+}
+
+async function handleResRowDrop(ev) {
+  ev.preventDefault();
+  const tr = ev.currentTarget;
+  const draggedId = Number(RES_DRAG_STATE.resId || 0);
+  if (!tr || !draggedId) {
+    clearResDragHighlights();
+    return;
+  }
+  const targetId = Number(tr.getAttribute('data-res-id') || 0);
+  const targetKey = String(tr.getAttribute('data-res-gkey') || '');
+  const rect = tr.getBoundingClientRect();
+  const insertBefore = (ev.clientY - rect.top) < (rect.height / 2);
+  clearResDragHighlights();
+  RES_DRAG_STATE.resId = 0;
+
+  if (!targetId || targetId === draggedId) return;
+  const st = getActiveResSheetGroupingStructure();
+  const targetGrp = st.groups.find((g) => String(g.key) === targetKey) || st.groups.find((g) => (g.rows || []).some((r) => Number(r.id) === targetId));
+  if (!targetGrp) return;
+  if (st.effectiveMode === 'day' && String(targetGrp.key) !== RES_DRAG_STATE.srcKey) return;
+
+  const baseIds = (targetGrp.rows || []).map((r) => Number(r.id)).filter((id) => id !== draggedId);
+  const anchorIdx = baseIds.indexOf(targetId);
+  if (anchorIdx === -1) {
+    baseIds.push(draggedId);
+  } else {
+    baseIds.splice(insertBefore ? anchorIdx : (anchorIdx + 1), 0, draggedId);
+  }
+
+  const payload = {
+    reservation_id: draggedId,
+    group_mode: st.effectiveMode,
+    ordered_row_ids: baseIds
+  };
+  if (st.canCrossGroups && targetGrp.key && String(targetGrp.key) !== RES_DRAG_STATE.srcKey) {
+    payload.target_group_key = targetGrp.key;
+  }
+  await executeResSheetRowMovePayload(payload, draggedId);
+}
+
+function handleResRowDragEnd() {
+  RES_DRAG_STATE.resId = 0;
+  clearResDragHighlights();
+}
+
+function handleResBannerDragOver(ev) {
+  if (!RES_DRAG_STATE.resId) return;
+  const tr = ev.currentTarget;
+  if (!tr) return;
+  ev.preventDefault();
+  if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+  tr.classList.add('res-drop-target');
+}
+
+function handleResBannerDragLeave(ev) {
+  const tr = ev.currentTarget;
+  if (tr) tr.classList.remove('res-drop-target');
+}
+
+async function handleResBannerDrop(ev) {
+  ev.preventDefault();
+  const tr = ev.currentTarget;
+  const draggedId = Number(RES_DRAG_STATE.resId || 0);
+  if (!tr || !draggedId) {
+    clearResDragHighlights();
+    return;
+  }
+  const dropMode = String(tr.getAttribute('data-drop-gmode') || '');
+  const dropKey = String(tr.getAttribute('data-drop-gkey') || '');
+  clearResDragHighlights();
+  RES_DRAG_STATE.resId = 0;
+  if (!dropMode || !dropKey) return;
+
+  if (STATE.collapsedResGroups) {
+    delete STATE.collapsedResGroups[dropMode + ':' + dropKey];
+  }
+  const st = getActiveResSheetGroupingStructure();
+  const targetGrp = st.groups.find((g) => String(g.key) === dropKey);
+  const existingIds = targetGrp ? (targetGrp.rows || []).map((r) => Number(r.id)).filter((id) => id !== draggedId) : [];
+  const orderedIds = [draggedId, ...existingIds];
+
+  await executeResSheetRowMovePayload({
+    reservation_id: draggedId,
+    group_mode: dropMode,
+    target_group_key: dropKey,
+    position: 'top',
+    ordered_row_ids: orderedIds
+  }, draggedId);
+}
+
+const MOVE_RES_MODAL_STATE = { resId: 0, mode: 'category' };
+
+function findReservationRowInSheetById(resId) {
+  const idNum = Number(resId || 0);
+  const data = STATE.resSheetData || {};
+  const found = (data.rows || []).find((r) => Number(r.id) === idNum);
+  if (found) return found;
+  const ws = STATE.ws || {};
+  return ((ws.vouchers || []).find((r) => Number(r.id) === idNum)) || null;
+}
+
+function openMoveResRowGroupModal(resId) {
+  const row = findReservationRowInSheetById(resId);
+  if (!row) return;
+  const ar = STATE.lang === 'ar';
+  const data = STATE.resSheetData || {};
+  const gm = STATE.resGroupBy || 'date';
+  const isSingleDay = (data.horizon === 'day_sheet' || data.horizon === 'current');
+  const initialMode = ['category', 'supplier', 'executor'].includes(gm)
+    ? gm
+    : (isSingleDay ? 'section' : 'category');
+
+  MOVE_RES_MODAL_STATE.resId = Number(row.id);
+  MOVE_RES_MODAL_STATE.mode = initialMode;
+
+  const titleEl = document.getElementById('mrrgTitle');
+  if (titleEl) {
+    titleEl.textContent = ar ? '⇄ نقل الصف إلى مجموعة أخرى' : '⇄ Move Reservation Row to Group';
+  }
+  const sumEl = document.getElementById('mrrgRowSummary');
+  if (sumEl) {
+    sumEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span><b style="color:var(--cyan);">🎫 #${esc(row.voucher_no || row.id)}</b> • <b>${esc(row.trip_name || '—')}</b></span>
+        <span class="pill" style="font-size:10.5px;">📅 ${esc(row.trip_date || '')} • ${Number(row.total_pax || row.adults || 1)} PAX</span>
+      </div>
+      <div style="font-size:11px;color:#93c5fd;margin-top:4px;">
+        🏨 ${esc(row.hotel_name || '—')} • 🛥️ ${ar ? 'المنفذ الحالي:' : 'Executor:'} <b>${esc(row.executor_display || row.executor || '—')}</b>
+      </div>
+    `;
+  }
+  const searchEl = document.getElementById('mrrgSearchInput');
+  if (searchEl) searchEl.value = '';
+  const posEl = document.getElementById('mrrgPositionSelect');
+  if (posEl) {
+    posEl.options[0].textContent = ar ? '▼ وضع في أسفل المجموعة' : '▼ Place at Bottom of Group';
+    posEl.options[1].textContent = ar ? '▲ وضع في أعلى المجموعة' : '▲ Place at Top of Group';
+    posEl.value = 'bottom';
+  }
+
+  setMoveResModalMode(initialMode);
+  const modal = document.getElementById('moveResRowGroupModal');
+  if (modal) modal.style.display = 'flex';
+  setTimeout(() => { if (searchEl) searchEl.focus(); }, 40);
+}
+
+function setMoveResModalMode(mode) {
+  MOVE_RES_MODAL_STATE.mode = mode;
+  const ar = STATE.lang === 'ar';
+  const tabDefs = [
+    ['mrrgTabCategory', 'category', 'btn-emerald', ar ? '🧭 تصنيف الرحلة' : '🧭 Trip Category'],
+    ['mrrgTabSupplier', 'supplier', 'btn-amber', ar ? '🏢 المورد (Supplier)' : '🏢 Supplier'],
+    ['mrrgTabExecutor', 'executor', 'btn-primary', ar ? '🛥️ المنفذ / المركب' : '🛥️ Executor / Boat'],
+    ['mrrgTabSection', 'section', 'btn-primary', ar ? '📋 قسم الشيت اليومي' : '📋 Daily Sheet Section']
+  ];
+  tabDefs.forEach(([elId, mKey, actCls, lbl]) => {
+    const btn = document.getElementById(elId);
+    if (!btn) return;
+    btn.textContent = lbl;
+    btn.classList.remove('btn-emerald', 'btn-amber', 'btn-primary');
+    if (mode === mKey) btn.classList.add(actCls);
+  });
+  renderMoveResGroupTargetsList();
+}
+
+function getMoveModalCatalogForMode(mode) {
+  const data = STATE.resSheetData || {};
+  const cat = data.group_targets_catalog || {};
+  const ws = STATE.ws || {};
+
+  if (mode === 'category') {
+    const activeMap = {};
+    (data.categories_grouped || []).forEach((g) => { activeMap[String(g.group_key || '').toUpperCase()] = (g.rows || []).length; });
+    const list = (cat.categories && cat.categories.length) ? cat.categories : [
+      { key: 'WHITE_ISLAND_RAS_MO', icon: '🏝️', label_en: 'White Island & Ras Mohammed (Yacht)', label_ar: 'وايت آيلاند ورأس محمد (يخت)' },
+      { key: 'TIRAN_BOAT', icon: '⛵', label_en: 'Tiran Island Yacht Trips', label_ar: 'رحلات يخت جزيرة تيران' },
+      { key: 'DIVING_COURSES', icon: '🤿', label_en: 'Diving, Intro Dives & PADI Courses', label_ar: 'الغطس والإنترودايف ودورات PADI' },
+      { key: 'WATER_SPORTS', icon: '🪂', label_en: 'Water Sports, Parasailing & Speedboat', label_ar: 'الألعاب المائية والبراشوت واللنشات' },
+      { key: 'SUBMARINE', icon: '🤿', label_en: 'Submarine & Royal Seascope', label_ar: 'الغواصة البحرية (سي سكوب)' },
+      { key: 'GLASS_BOAT', icon: '🚤', label_en: 'Glass Bottom Boat', label_ar: 'المركب الزجاجي (جلاس بوت)' },
+      { key: 'DOLPHIN', icon: '🐬', label_en: 'Dolphin Show & Swim with Dolphins', label_ar: 'عرض الدولفين والسباحة مع الدلافين' },
+      { key: 'DINNER_CRUISE', icon: '🍽️', label_en: 'Romantic Dinner Cruise & Night Yacht', label_ar: 'سهرة العشاء البحري الرومانسي (دينر كروز)' },
+      { key: 'SAFARI_DESERT', icon: '🏜️', label_en: 'Desert Safari, Quad, Buggy, Horse & Camel', label_ar: 'السفاري والبيتش باجي والخيل والجمال' },
+      { key: 'CAIRO_DAHAB_LAND', icon: '🚌', label_en: 'Cairo, Luxor, Dahab, Canyon & St. Catherine', label_ar: 'القاهرة والأقصر ودهب والكانيون وسانت كاترين' },
+      { key: 'OTHER_ACTIVITIES', icon: '🎫', label_en: 'Other Excursions & Special Activities', label_ar: 'رحلات وأنشطة أخرى' }
+    ];
+    return list.map((x) => ({
+      key: String(x.key || '').toUpperCase(),
+      icon: x.icon || '🧭',
+      label_en: x.label_en || x.key,
+      label_ar: x.label_ar || x.label_en || x.key,
+      count: activeMap[String(x.key || '').toUpperCase()] || 0
+    }));
+  }
+
+  if (mode === 'supplier') {
+    const activeMap = {};
+    (data.suppliers_grouped || []).forEach((g) => { activeMap[String(g.group_key || '').toUpperCase()] = (g.rows || []).length; });
+    let list = (cat.suppliers && cat.suppliers.length) ? cat.suppliers.slice() : [];
+    if (!list.length) {
+      list = [{ key: 'SEA_COLLEGE', icon: '⚓', label_en: 'Sea College Fleet & Center', label_ar: 'أسطول ومراكز سي كوليدج' }];
+      (ws.suppliers_list || []).forEach((s) => {
+        if (s && s.supplier_code) {
+          list.push({ key: String(s.supplier_code).toUpperCase(), icon: '🏢', label_en: s.name_en || s.supplier_code, label_ar: s.name_ar || s.name_en || s.supplier_code });
+        }
+      });
+    }
+    return list.map((x) => ({
+      key: String(x.key || '').toUpperCase(),
+      icon: x.icon || '🏢',
+      label_en: x.label_en || x.key,
+      label_ar: x.label_ar || x.label_en || x.key,
+      count: activeMap[String(x.key || '').toUpperCase()] || 0
+    }));
+  }
+
+  if (mode === 'executor') {
+    const activeMap = {};
+    (data.executors_grouped || []).forEach((g) => { activeMap[String(g.group_key || '').toUpperCase()] = (g.rows || []).length; });
+    const seen = {};
+    const out = [];
+    const pushEx = (k, ico, en, arLbl) => {
+      const up = String(k || '').trim().toUpperCase();
+      if (!up || seen[up]) return;
+      seen[up] = true;
+      out.push({ key: up, icon: ico || '🛥️', label_en: en || up, label_ar: arLbl || en || up, count: activeMap[up] || 0 });
+    };
+    (data.executors_grouped || []).forEach((g) => pushEx(g.group_key, g.icon || '🛥️', g.label_en || g.group_key, g.label_ar || g.label_en || g.group_key));
+    ((cat.executors) || []).forEach((x) => pushEx(x.key, x.icon || '🛥️', x.label_en || x.key, x.label_ar || x.key));
+    (ws.executors_directory || []).forEach((e) => pushEx(e.display_name || e.executor_code, '🛥️', e.display_name || e.executor_code, e.name_ar || e.display_name));
+    pushEx('UNASSIGNED', '⏳', 'Unassigned Executor', 'بانتظار توزيع المنفذ');
+    return out;
+  }
+
+  // Daily sheet section
+  const activeSecMap = {};
+  (data.sections_grouped || []).forEach((s) => { activeSecMap[String(s.section_key || '').toUpperCase()] = (s.rows || []).length; });
+  const secList = (cat.sections && cat.sections.length) ? cat.sections : [
+    { key: 'CYRENE_ISLAND', icon: '⚓', label_en: 'CYRENE & ISLAND BOATS / SEA COLLEGE CENTER', label_ar: 'مراكب سيرين وآيلاند ومركز سي كوليدج' },
+    { key: 'DREAMS_FAYROUZ', icon: '🌴', label_en: 'DREAMS BEACH, DREAMS VACATION & EL FAYROUZ', label_ar: 'فنادق دريمز بيتش ودريمز فاكيشن والفيروز' },
+    { key: 'OUT_SIDE_B2B', icon: '🤝', label_en: 'OUT SIDE & TOUR OPERATORS (B2B)', label_ar: 'حجوزات الشركات والوكالات الخارجية (Out Side)' },
+    { key: 'PRIVATE_SHARING_BOAT', icon: '🛥️', label_en: 'PRIVATE YACHTS & EXTERNAL BOAT SHARING', label_ar: 'اليخوت الخاصة ومشاركة المراكب الخارجية' },
+    { key: 'DIVING_BEACH', icon: '🏖️', label_en: 'DIVING BEACH & SHORE INTRO', label_ar: 'غطس الشاطئ والإنترودايف والفنار' },
+    { key: 'OUT_CITY_TRIPS', icon: '🚌', label_en: 'OUT CITY TRIPS / SUBMARINE / DOLPHIN / CAIRO', label_ar: 'الرحلات الخارجية والغواصة والدولفين والقاهرة ودهب' },
+    { key: 'SAFARI', icon: '🏜️', label_en: 'DESERT SAFARI (QUAD / BUGGY / CAMEL / BEDOUIN)', label_ar: 'رحلات السفاري والبيتش باجي والجمال والعشاء البدوي' },
+    { key: 'WATER_SPORTS', icon: '🪂', label_en: 'WATER SPORTS, PARASAILING, GLASS BOAT & SPEEDBOAT', label_ar: 'الألعاب المائية والبراشوت والجلاس بوت واللنشات السريعة' }
+  ];
+  return secList.map((x) => ({
+    key: String(x.key || '').toUpperCase(),
+    icon: x.icon || '📋',
+    label_en: x.label_en || x.key,
+    label_ar: x.label_ar || x.label_en || x.key,
+    count: activeSecMap[String(x.key || '').toUpperCase()] || 0
+  }));
+}
+
+function renderMoveResGroupTargetsList() {
+  const box = document.getElementById('mrrgTargetsList');
+  if (!box) return;
+  const ar = STATE.lang === 'ar';
+  const row = findReservationRowInSheetById(MOVE_RES_MODAL_STATE.resId);
+  const mode = MOVE_RES_MODAL_STATE.mode || 'category';
+  const q = String((document.getElementById('mrrgSearchInput') && document.getElementById('mrrgSearchInput').value) || '').trim().toUpperCase();
+
+  let curKey = '';
+  if (row) {
+    if (mode === 'category') {
+      curKey = String(row.category_key || row.manual_category_key || classifyFallbackTripCategoryJs(row).key || '').toUpperCase();
+    } else if (mode === 'supplier') {
+      curKey = String(row.supplier_group_key || row.ap_supplier_code || 'SEA_COLLEGE').toUpperCase();
+    } else if (mode === 'executor') {
+      curKey = String(row.executor_group_key || row.executor_display || row.executor || 'UNASSIGNED').toUpperCase();
+    } else {
+      curKey = String(row.manual_section_key || row.sheet_section_key || '').toUpperCase();
+    }
+  }
+
+  const allItems = getMoveModalCatalogForMode(mode);
+  const filtered = q
+    ? allItems.filter((it) => `${it.key} ${it.label_en} ${it.label_ar}`.toUpperCase().includes(q))
+    : allItems;
+
+  let html = filtered.map((it) => {
+    const isCur = curKey && it.key === curKey;
+    return `
+      <button type="button" class="btn" style="width:100%;justify-content:space-between;text-align:start;padding:9px 12px;border-color:${isCur ? '#10b981' : 'rgba(56,189,248,0.28)'};background:${isCur ? 'rgba(16,185,129,0.18)' : 'rgba(11,34,57,0.85)'};" onclick="applyMoveResRowToGroup('${esc(it.key)}')">
+        <span style="font-weight:800;font-size:12.5px;color:${isCur ? '#6ee7b7' : '#e0f2fe'};">
+          ${esc(it.icon)} ${esc(ar ? (it.label_ar || it.label_en) : it.label_en)}
+          ${mode === 'supplier' && it.key !== 'SEA_COLLEGE' && canViewTripCosts() ? `<span style="font-size:10.5px;color:var(--muted);font-family:monospace;"> (${esc(it.key)})</span>` : ''}
+        </span>
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          ${it.count > 0 ? `<span class="pill" style="font-size:10.5px;">${it.count} ${ar ? 'صف' : 'rows'}</span>` : ''}
+          ${isCur ? `<span class="pill" style="background:#10b981;color:#041322;border:none;font-weight:900;font-size:10px;">${ar ? 'الحالية' : 'Current'}</span>` : `<span style="color:#7dd3fc;font-weight:900;">⇄</span>`}
+        </span>
+      </button>
+    `;
+  }).join('');
+
+  if (mode === 'executor' && q.length >= 2 && !allItems.some((it) => it.key === q)) {
+    html = `
+      <button type="button" class="btn btn-emerald" style="width:100%;justify-content:space-between;padding:9px 12px;" onclick="applyMoveResRowToGroup('${esc(q)}')">
+        <span>🛥️ ${ar ? `نقل وتعيين منفذ جديد: "${esc(q)}"` : `Move & Assign Custom Executor: "${esc(q)}"`}</span>
+        <span>➕⇄</span>
+      </button>
+    ` + html;
+  }
+
+  if (!html) {
+    html = `<div style="text-align:center;padding:18px;color:var(--muted);font-size:12px;">${ar ? 'لا توجد مجموعة مطابقة للبحث.' : 'No matching group found.'}</div>`;
+  }
+  box.innerHTML = html;
+}
+
+async function applyMoveResRowToGroup(targetKey) {
+  const resId = Number(MOVE_RES_MODAL_STATE.resId || 0);
+  const mode = MOVE_RES_MODAL_STATE.mode || 'category';
+  if (!resId || !targetKey) return;
+  const posEl = document.getElementById('mrrgPositionSelect');
+  const pos = (posEl && posEl.value === 'top') ? 'top' : 'bottom';
+  const modal = document.getElementById('moveResRowGroupModal');
+  if (modal) modal.style.display = 'none';
+
+  // Switch active sheet grouping view to match if user picked Category / Supplier / Executor so they immediately see the row inside its new group!
+  if (['category', 'supplier', 'executor'].includes(mode) && STATE.resGroupBy !== mode) {
+    STATE.resGroupBy = mode;
+  }
+  if (STATE.collapsedResGroups) {
+    delete STATE.collapsedResGroups[mode + ':' + targetKey];
+  }
+
+  // Compute exact ordered_row_ids if target group is currently loaded on screen
+  const st = getActiveResSheetGroupingStructure();
+  let orderedIds = [];
+  if (st.effectiveMode === mode) {
+    const grp = st.groups.find((g) => String(g.key).toUpperCase() === String(targetKey).toUpperCase());
+    if (grp) {
+      const base = (grp.rows || []).map((r) => Number(r.id)).filter((x) => x !== resId);
+      orderedIds = pos === 'top' ? [resId, ...base] : [...base, resId];
+    }
+  }
+
+  const payload = {
+    reservation_id: resId,
+    group_mode: mode,
+    target_group_key: targetKey,
+    position: pos
+  };
+  if (orderedIds.length > 0) {
+    payload.ordered_row_ids = orderedIds;
+  }
+  await executeResSheetRowMovePayload(payload, resId);
 }
 
 async function submitNewVoucher(e) {

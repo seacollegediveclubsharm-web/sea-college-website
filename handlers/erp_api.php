@@ -3669,6 +3669,7 @@ if ($action === 'export_reservations_sheet_csv') {
     $qExport = $_GET;
     $qExport['per_page'] = 2000;
     $qExport['page']     = 1;
+    $groupByCsv = strtolower(trim((string) ($_GET['group_by'] ?? 'date')));
     $payload = sc_erp_build_reservations_sheet_hub($pdo, $ctx['user'], $ctx['perms'], $qExport);
     $csvSafe = static function ($val): string {
         $s = trim((string) ($val ?? ''));
@@ -3678,19 +3679,50 @@ if ($action === 'export_reservations_sheet_csv') {
         return $s;
     };
     $fileTag = ($payload['active_date'] ?? '') !== '' ? $payload['active_date'] : ($payload['horizon'] ?? gmdate('Ymd'));
+    if (in_array($groupByCsv, ['category', 'supplier', 'executor'], true)) {
+        $fileTag .= '_BY_' . strtoupper($groupByCsv);
+    }
     $fileTag = (string) preg_replace('/[^a-zA-Z0-9_-]/', '_', (string) $fileTag);
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="RESERVATION_SHEET_' . $fileTag . '.csv"');
     $fp = fopen('php://output', 'wb');
     fwrite($fp, "\xEF\xBB\xBF");
     fputcsv($fp, [
-        'Date', 'Day', 'Section',
+        'Date', 'Day', 'Active Group', 'Trip Category', 'Supplier', 'Section',
         'Vou', 'Adl', 'CH', 'Inf',
         'Hotel', 'Trip', 'Room / Guest', 'Nat', 'Pick Up',
         'Snk', '1 Intro', '2 Intro', 'Diver',
         'Rest', 'EXCUTER', 'Sales', 'NOTS', 'Status',
     ]);
-    foreach (($payload['rows'] ?? []) as $rw) {
+    $exportRows = [];
+    if ($groupByCsv === 'category' && !empty($payload['categories_grouped'])) {
+        foreach ($payload['categories_grouped'] as $grp) {
+            foreach (($grp['rows'] ?? []) as $gr) {
+                $gr['_active_group_label'] = (string) ($grp['label_en'] ?? '');
+                $exportRows[] = $gr;
+            }
+        }
+    } elseif ($groupByCsv === 'supplier' && !empty($payload['suppliers_grouped'])) {
+        foreach ($payload['suppliers_grouped'] as $grp) {
+            foreach (($grp['rows'] ?? []) as $gr) {
+                $gr['_active_group_label'] = (string) ($grp['label_en'] ?? '');
+                $exportRows[] = $gr;
+            }
+        }
+    } elseif ($groupByCsv === 'executor' && !empty($payload['executors_grouped'])) {
+        foreach ($payload['executors_grouped'] as $grp) {
+            foreach (($grp['rows'] ?? []) as $gr) {
+                $gr['_active_group_label'] = (string) ($grp['label_en'] ?? '');
+                $exportRows[] = $gr;
+            }
+        }
+    } else {
+        foreach (($payload['rows'] ?? []) as $gr) {
+            $gr['_active_group_label'] = (string) ($gr['sheet_section_en'] ?? '');
+            $exportRows[] = $gr;
+        }
+    }
+    foreach ($exportRows as $rw) {
         $roomGuest = trim((string) ($rw['room_no'] ?? ''));
         if (!empty($rw['divers_names']) && $rw['divers_names'] !== $roomGuest) {
             $roomGuest = $roomGuest !== '' ? ($roomGuest . ' - ' . $rw['divers_names']) : (string) $rw['divers_names'];
@@ -3698,6 +3730,9 @@ if ($action === 'export_reservations_sheet_csv') {
         fputcsv($fp, [
             $csvSafe($rw['trip_date'] ?? ''),
             $csvSafe($rw['weekday_ar'] ?? ''),
+            $csvSafe($rw['_active_group_label'] ?? ''),
+            $csvSafe($rw['category_label_en'] ?? ''),
+            $csvSafe($rw['supplier_group_label_en'] ?? ''),
             $csvSafe($rw['sheet_section_en'] ?? ''),
             $csvSafe($rw['voucher_no'] ?? ''),
             (int) ($rw['adults'] ?? 0),
@@ -8320,6 +8355,31 @@ if ($method === 'POST') {
             echo json_encode(['ok' => false, 'error' => $dvEx->getMessage()]);
             exit;
         }
+    }
+
+    if ($action === 'move_reservation_sheet_row') {
+        erp_require_perm($ctx, 'res.manage_bookings', 'ops.view_manifests', 'ops.assign_boat_driver', 'ops.allocate_divers_extras', 'gl.view_all_ledgers', 'bi.view_executive');
+        try {
+            $mvRes = sc_erp_move_or_reorder_reservation_sheet_row($pdo, $rawIn, $ctx['user'], $ctx['perms']);
+            sc_erp_audit(
+                $pdo,
+                (string) ($ctx['user']['username'] ?? 'system'),
+                (string) ($ctx['user']['role_code'] ?? 'STAFF'),
+                'MOVE_RESERVATION_SHEET_ROW',
+                'reservations_fact',
+                (string) ($mvRes['voucher_no'] ?: ($mvRes['reservation_id'] ?? '')),
+                [
+                    'group_mode' => $mvRes['group_mode'] ?? '',
+                    'target_key' => $mvRes['target_key'] ?? '',
+                    'reordered'  => $mvRes['reordered_count'] ?? 0,
+                ]
+            );
+            echo json_encode($mvRes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (Throwable $mvErr) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $mvErr->getMessage()]);
+        }
+        exit;
     }
 }
 

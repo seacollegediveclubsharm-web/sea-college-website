@@ -6864,40 +6864,81 @@ function sc_erp_infer_sheet_activity_and_section(
 }
 
 /**
+ * Official Daily Reservation Sheet Sections Catalog.
+ *
+ * @return array<string, array{key:string, order:int, label_en:string, label_ar:string, icon:string}>
+ */
+function sc_erp_get_sheet_sections_catalog(): array
+{
+    return [
+        'CYRENE_ISLAND'        => ['key' => 'CYRENE_ISLAND',        'order' => 10, 'icon' => '⚓', 'label_en' => 'CYRENE & ISLAND BOAT TRIPS', 'label_ar' => 'رحلات البحر — سيرين وآيلاند والمركز'],
+        'DREAMS_FAYROUZ'       => ['key' => 'DREAMS_FAYROUZ',       'order' => 20, 'icon' => '🌴', 'label_en' => 'DREAMS & EL FAYROUZ BOAT TRIPS', 'label_ar' => 'رحلات البحر — دريمز والفيروز والفنادق'],
+        'OUT_SIDE_B2B'         => ['key' => 'OUT_SIDE_B2B',         'order' => 30, 'icon' => '🤝', 'label_en' => 'OUT SIDE & B2B AGENCIES', 'label_ar' => 'شركات السياحة والخارجي (Out Side & B2B)'],
+        'PRIVATE_SHARING_BOAT' => ['key' => 'PRIVATE_SHARING_BOAT', 'order' => 40, 'icon' => '🛥️', 'label_en' => 'PRIVATE & SHARING BOATS', 'label_ar' => 'اليخوت الخاصة والمشتركة (Private & Sharing)'],
+        'DIVING_BEACH'         => ['key' => 'DIVING_BEACH',         'order' => 50, 'icon' => '🏖️', 'label_en' => 'DIVING BEACH & HOUSE REEF', 'label_ar' => 'غطس الشاطئ والفنار (Diving Beach)'],
+        'OUT_CITY_TRIPS'       => ['key' => 'OUT_CITY_TRIPS',       'order' => 60, 'icon' => '🚌', 'label_en' => 'OUT CITY & EXCURSIONS (Bus / Submarine / Cairo / Dolphin)', 'label_ar' => 'الرحلات الخارجية والغواصة والدولفين والقاهرة (Out City)'],
+        'SAFARI'               => ['key' => 'SAFARI',               'order' => 70, 'icon' => '🏜️', 'label_en' => 'SAFARI (Quad / Buggy / Camel / Dinner)', 'label_ar' => 'رحلات السفاري (بيتش باجي / جمل / عشاء بدوي)'],
+        'WATER_SPORTS'         => ['key' => 'WATER_SPORTS',         'order' => 80, 'icon' => '🪂', 'label_en' => 'WATER SPORTS, PARASAILING & SPEEDBOAT', 'label_ar' => 'الألعاب المائية والباراشوت واللنشات السريعة (Water Sports)'],
+    ];
+}
+
+/**
  * Normalize any row's section into one of the official Sea College Daily Sheet sections in display order.
  *
  * @return array{key:string, order:int, label_en:string, label_ar:string, icon:string}
  */
 function sc_erp_resolve_sheet_section_meta(array $r): array
 {
+    $secCatalog = sc_erp_get_sheet_sections_catalog();
+    $manualSec  = strtoupper(trim((string) ($r['manual_section_key'] ?? '')));
+    if ($manualSec !== '' && isset($secCatalog[$manualSec])) {
+        return $secCatalog[$manualSec];
+    }
+
     $rawSec  = strtoupper(trim((string) ($r['section_banner'] ?? '')));
+    if ($rawSec !== '' && isset($secCatalog[$rawSec])) {
+        return $secCatalog[$rawSec];
+    }
+
     $tripUp  = strtoupper(trim((string) ($r['trip_name'] ?? '')));
     $hotelUp = strtoupper(trim((string) ($r['hotel_name'] ?? '')));
     $voUp    = strtoupper(trim((string) ($r['voucher_no'] ?? '')));
     $execUp  = strtoupper(trim((string) ($r['executor'] ?? '')));
 
-    if (str_contains($rawSec, 'SAFARI') || str_contains($tripUp, 'MOTO') || str_contains($tripUp, 'SAFARI') || str_contains($tripUp, 'BUGGY') || str_contains($tripUp, 'CAMEL') || in_array($execUp, ['BAKAR', 'BAKKAR', 'A.SAAD', 'SHARMINA'], true)) {
-        return ['key' => 'SAFARI', 'order' => 70, 'icon' => '🏜️', 'label_en' => 'SAFARI (Quad / Buggy / Camel / Dinner)', 'label_ar' => 'رحلات السفاري (بيتش باجي / جمل / عشاء بدوي)'];
+    if (
+        str_contains($rawSec, 'WATER')
+        || preg_match('/SPEE+D|\d*ROUND\b|PARAS[A-Z]*L|PARASI+NG|PRASIL|PARSIL|PARACHUT|ZODI?A?C|ZOUDIC|\bBANANA\b|\bTUBE\b|\bSOFA\b|GLASS[\s_-]*(BOAT|BOTTOM)/i', $tripUp)
+        || in_array($execUp, ['SHARMINA', 'SHARMMINYA', 'HILTON'], true)
+    ) {
+        return $secCatalog['WATER_SPORTS'];
     }
-    if (str_contains($rawSec, 'WATER') || str_contains($tripUp, 'SPEED') || str_contains($tripUp, 'ROUND') || str_contains($tripUp, 'PARASIL') || str_contains($tripUp, 'PARASAIL') || str_contains($tripUp, 'ZODIC') || str_contains($tripUp, 'ZODIAC') || str_contains($tripUp, 'BANANA')) {
-        return ['key' => 'WATER_SPORTS', 'order' => 80, 'icon' => '🚤', 'label_en' => 'WATER SPORTS & SPEEDBOAT', 'label_ar' => 'الألعاب المائية واللنشات السريعة (Water Sports)'];
+    if (
+        str_contains($rawSec, 'OUT CITY')
+        || preg_match('/BY\s*BUS|R\.?\s*M\.?\s*BY\s*BUS|SUB\s*MARIN|SEASCOPE|DOLPH+IN|CAIRO|LUXOR|PETRA|DAHAB|CAN[YI]O?N|CANIN|CATHERIN|CATERNE|CATREN|MOU?SA|MOSES|DINNER[\s_-]*(CRUIS|CROUS|CRUSI|BOAT)/i', $tripUp)
+        || in_array($execUp, ['A.SAAD', 'SAAD', 'SUBMARINE', 'DOLPHIN', 'DESOKI', 'ONE TOURS', 'LUXOR TOURS', 'DINNER', 'DINNER CRUISE', 'LUXURY', 'LUXURY CROUS', 'LUXURY CRUSE'], true)
+    ) {
+        return $secCatalog['OUT_CITY_TRIPS'];
     }
-    if (str_contains($rawSec, 'OUT CITY') || str_contains($tripUp, 'BY BUS') || str_contains($tripUp, 'SUB MARINE') || str_contains($tripUp, 'SUBMARINE') || str_contains($tripUp, 'DOLPHIN') || str_contains($tripUp, 'CAIRO') || str_contains($tripUp, 'DAHAB') || str_contains($tripUp, 'CATHERINE') || str_contains($tripUp, 'DINNER CRUISE')) {
-        return ['key' => 'OUT_CITY_TRIPS', 'order' => 60, 'icon' => '🚌', 'label_en' => 'OUT CITY & EXCURSIONS (Bus / Submarine / Cairo / Dolphin)', 'label_ar' => 'الرحلات الخارجية والغواصة والدولفين والقاهرة (Out City)'];
+    if (
+        str_contains($rawSec, 'SAFARI')
+        || preg_match('/MOTO|SAFARI|QUAD|BU?GGY|BAGGY|CAM[EA]L|BEDO?U?IN|BEDWIN|HO?U?RSE/i', $tripUp)
+        || in_array($execUp, ['BAKAR', 'BAKKAR', 'HORSE'], true)
+    ) {
+        return $secCatalog['SAFARI'];
     }
     if (str_contains($rawSec, 'BEACH') || $execUp === 'FANAR' || str_contains($tripUp, 'SHORT')) {
-        return ['key' => 'DIVING_BEACH', 'order' => 50, 'icon' => '🏖️', 'label_en' => 'DIVING BEACH & HOUSE REEF', 'label_ar' => 'غطس الشاطئ والفنار (Diving Beach)'];
+        return $secCatalog['DIVING_BEACH'];
     }
     if (str_contains($rawSec, 'PRIVET') || str_contains($rawSec, 'PRIVATE') || str_contains($rawSec, 'SHARING') || in_array($execUp, ['C.PLEASURE', 'REEMA 1'], true)) {
-        return ['key' => 'PRIVATE_SHARING_BOAT', 'order' => 40, 'icon' => '🛥️', 'label_en' => 'PRIVATE & SHARING BOATS', 'label_ar' => 'اليخوت الخاصة والمشتركة (Private & Sharing)'];
+        return $secCatalog['PRIVATE_SHARING_BOAT'];
     }
     if (str_contains($rawSec, 'OUT SIDE') || str_contains($rawSec, 'DISCOVERY') || str_contains($rawSec, 'SHARM GATE') || str_starts_with($voUp, 'OS-') || str_starts_with($voUp, 'O-S')) {
-        return ['key' => 'OUT_SIDE_B2B', 'order' => 30, 'icon' => '🤝', 'label_en' => 'OUT SIDE & B2B AGENCIES', 'label_ar' => 'شركات السياحة والخارجي (Out Side & B2B)'];
+        return $secCatalog['OUT_SIDE_B2B'];
     }
     if (str_contains($rawSec, 'DREAMS') || str_contains($rawSec, 'FAYROUZ') || str_contains($hotelUp, 'DREAMS') || str_contains($hotelUp, 'FAYROUZ')) {
-        return ['key' => 'DREAMS_FAYROUZ', 'order' => 20, 'icon' => '🌴', 'label_en' => 'DREAMS & EL FAYROUZ BOAT TRIPS', 'label_ar' => 'رحلات البحر — دريمز والفيروز والفنادق'];
+        return $secCatalog['DREAMS_FAYROUZ'];
     }
-    return ['key' => 'CYRENE_ISLAND', 'order' => 10, 'icon' => '⚓', 'label_en' => 'CYRENE & ISLAND BOAT TRIPS', 'label_ar' => 'رحلات البحر — سيرين وآيلاند والمركز'];
+    return $secCatalog['CYRENE_ISLAND'];
 }
 
 /**
@@ -7768,13 +7809,14 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
     $gUnvSt->execute($scopeParams);
     $globalUnver = $gUnvSt->fetch() ?: ['cnt' => 0, 'egp' => 0.0];
 
+    $sortExprSql = 'CASE WHEN COALESCE(sheet_sort_order, 0) > 0 THEN sheet_sort_order ELSE id * 10 END ASC, id ASC';
     $orderBy = match ($horizon) {
-        'future' => 'trip_date ASC, pickup_time ASC, id ASC',
-        'month_sheet', 'date_range' => 'trip_date ASC, id ASC',
-        'day_sheet', 'current' => 'id ASC',
+        'future' => "trip_date ASC, CASE WHEN COALESCE(sheet_sort_order, 0) > 0 THEN 0 ELSE 1 END ASC, COALESCE(sheet_sort_order, 0) ASC, pickup_time ASC, id ASC",
+        'month_sheet', 'date_range' => "trip_date ASC, {$sortExprSql}",
+        'day_sheet', 'current' => $sortExprSql,
         default => $hasExplicitMonth
-            ? 'trip_date ASC, id ASC'
-            : "CASE WHEN source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK' THEN 0 ELSE 1 END, trip_date DESC, id DESC",
+            ? "trip_date ASC, {$sortExprSql}"
+            : "CASE WHEN source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK' THEN 0 ELSE 1 END, trip_date DESC, {$sortExprSql}",
     };
 
     $rowsSt = $pdo->prepare("SELECT * FROM reservations_fact WHERE {$wSql} ORDER BY {$orderBy} LIMIT {$perPage} OFFSET {$offset}");
@@ -7786,9 +7828,31 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
     $daysMap       = [];
     $executorsMap  = [];
     $sectionFilter = strtoupper(trim((string) ($q['section'] ?? 'ALL')));
+    $supLookupHub  = function_exists('sc_erp_get_suppliers_grouping_lookup') ? sc_erp_get_suppliers_grouping_lookup($pdo) : [];
 
     foreach ($rawRows as $rr) {
         $fr = sc_erp_format_sheet_row($rr, $refToday);
+        $fr['ap_supplier_code']    = (string) ($rr['ap_supplier_code'] ?? '');
+        $fr['sheet_sort_order']    = (int) ($rr['sheet_sort_order'] ?? 0);
+        $fr['manual_category_key'] = (string) ($rr['manual_category_key'] ?? '');
+        $fr['manual_section_key']  = (string) ($rr['manual_section_key'] ?? '');
+        if (function_exists('sc_erp_classify_trip_category')) {
+            $cMetaRow = sc_erp_classify_trip_category($fr);
+            $fr['category_key']      = $cMetaRow['key'];
+            $fr['category_label_en'] = $cMetaRow['label_en'];
+            $fr['category_label_ar'] = $cMetaRow['label_ar'];
+        }
+        if (function_exists('sc_erp_resolve_row_supplier_meta')) {
+            $sMetaRow = sc_erp_resolve_row_supplier_meta($fr, $supLookupHub);
+            $fr['supplier_group_key']      = $sMetaRow['key'];
+            $fr['supplier_group_label_en'] = $sMetaRow['label_en'];
+            $fr['supplier_group_label_ar'] = $sMetaRow['label_ar'];
+        }
+        if (function_exists('sc_erp_canonicalize_executor_key')) {
+            $exCanonRow = sc_erp_canonicalize_executor_key((string) ($fr['executor_display'] ?? $fr['executor'] ?? ''));
+            $fr['executor_group_key']   = $exCanonRow;
+            $fr['executor_group_label'] = $exCanonRow;
+        }
         if ($sectionFilter !== '' && $sectionFilter !== 'ALL' && $fr['sheet_section_key'] !== $sectionFilter) {
             continue;
         }
@@ -8047,6 +8111,9 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
         } catch (Throwable $e) {}
     }
 
+    $scV318ScrubRows = sc_erp_scrub_sheet_rows_array($formattedRows, $user, $perms);
+    $scV318Groups    = sc_erp_build_reservations_category_and_supplier_groups($scV318ScrubRows, $pdo);
+
     return [
         'ok'                       => true,
         'ref_today'                => $refToday,
@@ -8103,9 +8170,13 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
         'available_months'         => $availMonths,
         'available_months_summary' => $availMonthsSummary,
         'available_executors'      => $availExecutors,
-        'rows'                     => ($scV318ScrubRows = sc_erp_scrub_sheet_rows_array($formattedRows, $user, $perms)),
-        'categories_grouped'       => ($scV318Groups = sc_erp_build_reservations_category_and_supplier_groups($scV318ScrubRows))['categories_grouped'],
+        'rows'                     => $scV318ScrubRows,
+        'categories_grouped'       => $scV318Groups['categories_grouped'],
         'suppliers_grouped'        => $scV318Groups['suppliers_grouped'],
+        'executors_grouped'        => $scV318Groups['executors_grouped'],
+        'group_targets_catalog'    => function_exists('sc_erp_get_reservation_group_targets_catalog')
+            ? sc_erp_get_reservation_group_targets_catalog($pdo)
+            : ['categories' => [], 'suppliers' => [], 'executors' => [], 'sections' => []],
         'sections_grouped'         => sc_erp_scrub_sheet_buckets_array($sectionsGrouped, $user, $perms),
         'days_grouped'             => sc_erp_scrub_sheet_buckets_array(array_values($daysMap), $user, $perms),
         'executors_manifest'       => sc_erp_scrub_sheet_buckets_array($executorsList, $user, $perms),
