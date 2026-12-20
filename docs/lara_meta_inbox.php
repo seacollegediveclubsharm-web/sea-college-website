@@ -51,16 +51,16 @@ function lara_graph(string $method, string $path, array $params, string $token, 
 {
     $url = 'https://graph.facebook.com/' . META_GRAPH_VERSION . '/' . ltrim($path, '/');
     $ch = curl_init();
+    $headers = ['Authorization: Bearer ' . $token];
     if (strtoupper($method) === 'GET') {
-        $params['access_token'] = $token;
-        $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($params);
+        if (!empty($params)) {
+            $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($params);
+        }
     } elseif ($jsonBody) {
-        $url .= (str_contains($url, '?') ? '&' : '?') . 'access_token=' . rawurlencode($token);
+        $headers[] = 'Content-Type: application/json';
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, strtoupper($method));
-        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     } else {
-        $params['access_token'] = $token;
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, strtoupper($method));
         curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($params));
     }
@@ -68,6 +68,7 @@ function lara_graph(string $method, string $path, array $params, string $token, 
         CURLOPT_URL            => $url,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT        => 45,
+        CURLOPT_HTTPHEADER     => $headers,
     ]);
     $raw = (string) curl_exec($ch);
     $err = curl_error($ch);
