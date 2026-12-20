@@ -326,14 +326,18 @@ foreach (($payload['entry'] ?? []) as $entry) {
 
     // B) WhatsApp Business Cloud API (`whatsapp_business_account` — ONLY runs when LARA_WHATSAPP_AUTOREPLY === true)
     if ($object === 'whatsapp_business_account' && LARA_WHATSAPP_AUTOREPLY && !empty($entry['changes']) && is_array($entry['changes'])) {
-        @file_put_contents(ROOT_DIR . '/storage/lara_wa_last_debug.json', json_encode([
-            'ts'      => gmdate('c'),
-            'stage'   => 'received_from_meta',
-            'fields'  => array_values(array_map(static fn($c) => (string) ($c['field'] ?? ''), $entry['changes'])),
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX);
         foreach ($entry['changes'] as $chg) {
             $field = (string) ($chg['field'] ?? '');
             $val = $chg['value'] ?? [];
+            if (!empty($val['messages']) && is_array($val['messages'])) {
+                @file_put_contents(ROOT_DIR . '/storage/lara_wa_last_debug.json', json_encode([
+                    'ts'        => gmdate('c'),
+                    'stage'     => 'inbound_message_received',
+                    'field'     => $field,
+                    'msg_count' => count($val['messages']),
+                    'msg_type'  => (string) ($val['messages'][0]['type'] ?? ''),
+                ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX);
+            }
 
             // Detect WhatsApp Coexistence human outbound messages (`smb_message_echoes`) and mute Lara 48h!
             if ($field === 'smb_message_echoes' || !empty($val['message_echoes'])) {
