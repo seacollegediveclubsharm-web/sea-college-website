@@ -217,6 +217,129 @@ function lara_lang_prefix(string $lang): string
  * @param array<int, array{role:string,text:string}> $history
  * @return array{should_reply:bool,lang:string,intent:string,urgent_human:bool,reply:string}|null
  */
+/**
+ * Fetch live operational rules & escalation manager phones from the `Lara_Instructions` Google Sheet tab.
+ * Cached locally for 5 minutes (300s) in storage/lara_instructions_cache.json so replies stay fast & resilient.
+ *
+ * @return array{rules_text:string,manager_phones:string[],count:int}
+ */
+function lara_fetch_sheet_instructions(bool $forceRefresh = false): array
+{
+    static $memCache = null;
+    if (!$forceRefresh && is_array($memCache)) {
+        return $memCache;
+    }
+
+    $defaultPhone = defined('WHATSAPP_OPERATIONS_NUMBER') && WHATSAPP_OPERATIONS_NUMBER !== ''
+        ? (string) preg_replace('/\D+/', '', (string) WHATSAPP_OPERATIONS_NUMBER)
+        : '201114567886';
+    $fallback = ['rules_text' => '', 'manager_phones' => [$defaultPhone], 'count' => 0];
+
+    $cacheFile = (defined('ROOT_DIR') ? ROOT_DIR : dirname(__DIR__)) . '/storage/lara_instructions_cache.json';
+    if (!$forceRefresh && is_file($cacheFile) && (time() - (int) @filemtime($cacheFile)) < 300) {
+        $cached = json_decode((string) @file_get_contents($cacheFile), true);
+        if (is_array($cached) && isset($cached['rules_text'])) {
+            $memCache = $cached;
+            return $cached;
+        }
+    }
+
+    $sheetId = '1ItvQGWnrHwnSbyGDoGNtV2CkVwNJXIyU_aaIFxIOGbc';
+    $csvUrl  = 'https://docs.google.com/spreadsheets/d/' . $sheetId . '/gviz/tq?tqx=out:csv&sheet=Lara_Instructions';
+    $ch = curl_init($csvUrl);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_TIMEOUT        => 5,
+    ]);
+    $csv = (string) curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    if ($code !== 200 || trim($csv) === '') {
+        if (is_file($cacheFile)) {
+            $stale = json_decode((string) @file_get_contents($cacheFile), true);
+            if (is_array($stale) && isset($stale['rules_text'])) {
+                $memCache = $stale;
+                return $stale;
+            }
+        }
+        $memCache = $fallback;
+        return $fallback;
+    }
+
+    $lines = preg_split('/\r\n|\n|\r/', trim($csv)) ?: [];
+    $today = gmdate('Y-m-d');
+    $rules = [];
+    $managers = [];
+
+    foreach ($lines as $idx => $line) {
+        if ($idx === 0 || trim($line) === '') {
+            continue;
+        }
+        $cols = str_getcsv($line);
+        $ruleId    = trim((string) ($cols[0] ?? ''));
+        $active    = strtoupper(trim((string) ($cols[1] ?? '')));
+        $category  = trim((string) ($cols[2] ?? ''));
+        $validFrom = trim((string) ($cols[3] ?? ''));
+        $validTo   = trim((string) ($cols[4] ?? ''));
+        $instr     = trim((string) ($cols[5] ?? ''));
+
+        if (!in_array($active, ['YES', 'TRUE', '1', 'ON'], true) || $instr === '') {
+            continue;
+        }
+        if ($validFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $validFrom) && $today < $validFrom) {
+            continue;
+        }
+        if ($validTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $validTo) && $today > $validTo) {
+            continue;
+        }
+
+        if (stripos($category, 'Escalation Manager') !== false || $ruleId === 'R07') {
+            if (preg_match_all('/\b\d{10,15}\b/', $instr, $m)) {
+                foreach ($m[0] as $ph) {
+                    $managers[$ph] = true;
+                }
+            }
+            continue;
+        }
+
+        $tag = $category !== '' ? "[{$category}] " : '';
+        $rules[] = "- {$tag}{$instr}";
+    }
+
+    $mgrList = !empty($managers) ? array_keys($managers) : [$defaultPhone];
+    $result = [
+        'rules_text'     => implode("\n", $rules),
+        'manager_phones' => $mgrList,
+        'count'          => count($rules),
+    ];
+
+    @mkdir(dirname($cacheFile), 0775, true);
+    @file_put_contents($cacheFile, json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+    $memCache = $result;
+    return $result;
+}
+
+/**
+ * Detect when a guest asks for a discount, special offer, group rate, or custom special request
+ * that must be escalated to Sea College management ("Lara inquiring").
+ */
+function lara_detect_special_escalation(string $text): ?string
+{
+    $low = mb_strtolower(trim($text), 'UTF-8');
+    if ($low === '') {
+        return null;
+    }
+    if (preg_match('/(discount|special offer|best price|lower price|cheaper|promo code|coupon|group rate|group discount|negotiate|خصم|تخفيض|عرض خاص|سعر خاص|أرخص|ارخص|скидк|спецпредложен|дешевле|sconto|offerta speciale|rabat|zniżk|rabatt|sonderangebot|réduction|remise|offre spéciale|折扣|优惠|便宜|descuento|oferta especial)/iu', $low)) {
+        return 'discount_or_offer';
+    }
+    if (preg_match('/(special request|custom request|birthday cake|wedding|proposal|honeymoon|wheelchair|private chef|champagne|طلب خاص|عيد ميلاد|شهر عسل|особый запрос|день рождения|richiesta speciale|sonderwunsch|demande spéciale|特殊要求|petición especial)/iu', $low)) {
+        return 'special_request';
+    }
+    return null;
+}
+
 function lara_call_gemini(string $guestMessage, string $channel, string $guestName, array $history): ?array
 {
     if (!defined('GEMINI_API_KEY') || GEMINI_API_KEY === '') {
@@ -243,6 +366,16 @@ function lara_call_gemini(string $guestMessage, string $channel, string $guestNa
         ? "Matched guest hotel: {$matchedZone['hotel']} ({$matchedZone['zone_name']}, pickup {$matchedZone['window']} AM outside main hotel gate by main road)."
         : "6 Sharm hotel pickup zones between 07:20–08:10 AM (exact pickup confirmed 16:30 afternoon before, outside main hotel gate by main road).";
 
+    $sheetPack = lara_fetch_sheet_instructions();
+    $liveRulesBlock = $sheetPack['rules_text'] !== ''
+        ? "\n\nLIVE MANAGEMENT INSTRUCTIONS (FROM LARA_INSTRUCTIONS SHEET — STRICTLY OBEY THESE OVER EVERYTHING ELSE):\n" . $sheetPack['rules_text']
+        : '';
+
+    $escType = lara_detect_special_escalation($guestMessage);
+    $escHint = $escType !== null
+        ? "\n\nURGENT ESCALATION NOTICE: This guest is asking for a discount, special offer, or special request ({$escType}). Set `urgent_human` to true. Politely tell them you are forwarding their special request to our management team right now and will get back to them shortly — NEVER promise an unauthorized discount."
+        : '';
+
     $histLines = [];
     foreach (array_slice($history, -6) as $turn) {
         $r = ($turn['role'] ?? 'guest') === 'lara' ? 'Lara' : 'Guest';
@@ -267,7 +400,7 @@ VERIFIED FACTS & EUR PRICES (zero hidden marina fees; max 4 divers per PADI guid
 - Certified Divers: 2 dives {$pDive2}, 6 dives {$pDive6}, 10 dives {$pDive10} (+€10/day boat, +€5/day park, +€25/day full gear if needed), SS Thistlegorm +{$pThistle}. Divers with a logged dive <6 months ago skip Check Dive.
 - Private Boats: RIB Speedboats from €75 (max 5 guests); Private Yachts from {$pBoat10}.
 - Currency: Official prices in EUR (€0 online deposit); guests may pay EUR, USD, GBP, or EGP (cash or card) on arrival at bank rate.
-- Transfers: {$zoneHint}
+- Transfers: {$zoneHint}{$liveRulesBlock}{$escHint}
 
 Return ONLY valid JSON matching:
 {"should_reply": true, "lang": "en", "intent": "courses|beginner|certified|private_boat|hotel_pickup|checkin_currency|partnership|escalation|general|skip", "urgent_human": false, "reply": "..."}
@@ -356,8 +489,13 @@ function lara_generate_reply(string $guestMessage, string $channel = 'messenger'
     }
 
     // 2. Try real conversational AI (Gemini 2.5 Flash) if configured
+    $escType = lara_detect_special_escalation($guestMessage);
     $aiPlan = lara_call_gemini($guestMessage, $channel, $guestName, $history);
     if ($aiPlan !== null) {
+        if ($escType !== null) {
+            $aiPlan['urgent_human']    = true;
+            $aiPlan['escalation_type'] = $escType;
+        }
         return $aiPlan;
     }
 

@@ -422,6 +422,40 @@ foreach (($payload['entry'] ?? []) as $entry) {
                     if ($outWamid !== '') {
                         $seen['lara_sent_mids'][$outWamid] = $now;
                     }
+
+                    // Escalate discount / special offer / special requests to management ("Lara inquiring")
+                    $escTrigger = (string) ($plan['escalation_type'] ?? '');
+                    if (!empty($plan['urgent_human']) || $escTrigger !== '') {
+                        $sheetInfo = function_exists('lara_fetch_sheet_instructions') ? lara_fetch_sheet_instructions() : ['manager_phones' => ['201114567886']];
+                        $mgrPhones = $sheetInfo['manager_phones'] ?? ['201114567886'];
+                        $escLabel  = $escTrigger === 'discount_or_offer' ? 'DISCOUNT / SPECIAL OFFER' : 'SPECIAL REQUEST';
+                        $alertBody = "🔔 LARA INQUIRING — {$escLabel}\n"
+                            . "👤 Guest: " . ($guestName !== '' ? $guestName : 'WhatsApp Client') . "\n"
+                            . "📞 Phone: +{$from}\n"
+                            . "💬 Message: " . mb_substr($text, 0, 350, 'UTF-8') . "\n"
+                            . "🤖 Lara Replied: " . mb_substr($plan['reply'], 0, 250, 'UTF-8') . "\n"
+                            . "👉 Reply directly: https://wa.me/{$from}";
+                        foreach ($mgrPhones as $mgrPhone) {
+                            if ($mgrPhone !== '' && $mgrPhone !== $from) {
+                                lara_wh_graph('POST', $phoneId . '/messages', [
+                                    'messaging_product' => 'whatsapp',
+                                    'to'                => $mgrPhone,
+                                    'type'              => 'text',
+                                    'text'              => ['preview_url' => false, 'body' => $alertBody],
+                                ], META_ACCESS_TOKEN, true);
+                            }
+                        }
+                        @file_put_contents(ROOT_DIR . '/storage/lara_escalations.jsonl', json_encode([
+                            'ts'               => gmdate('c'),
+                            'channel'          => 'whatsapp_cloud',
+                            'trigger'          => $escTrigger !== '' ? $escTrigger : 'urgent_human',
+                            'guest_name'       => $guestName,
+                            'guest_phone'      => $from,
+                            'guest_text'       => mb_substr($text, 0, 500, 'UTF-8'),
+                            'lara_reply'       => mb_substr($plan['reply'], 0, 500, 'UTF-8'),
+                            'notified_managers'=> $mgrPhones,
+                        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
+                    }
                 }
 
                 if ($waQueueIdx !== null && isset($crmDmQueue[$waQueueIdx])) {
