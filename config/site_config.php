@@ -293,13 +293,13 @@ define('META_CAPI_TOKEN', sc_env('META_CAPI_TOKEN', ''));     // secret: env/sec
 define('META_ACCESS_TOKEN', sc_env('META_ACCESS_TOKEN', META_CAPI_TOKEN)); // System User token for Meta Marketing & Catalog Graph API
 define('META_CAPI_TEST_CODE', $sc_cfg_opt('META_CAPI_TEST_CODE', sc_env('META_CAPI_TEST_CODE', '')));
 define('META_IG_ID', $sc_cfg_opt('META_IG_ID', sc_env('META_IG_ID', '17841459801345654')));             // Instagram Business Account: @seacollege.diveclub
-define('META_WABA_ID', $sc_cfg_opt('META_WABA_ID', sc_env('META_WABA_ID', '1466166818696930')));         // WhatsApp Business Account: Sea college dive club (Legacy / Operations)
+define('META_WABA_ID', $sc_cfg_opt('META_WABA_ID', sc_env('META_WABA_ID', '1838209064064576')));         // WhatsApp Business Account: Lara Online & Ads (+20 10 3399 1525)
 define('META_LARA_MESSAGING_ACCOUNT_ID', $sc_cfg_opt('META_LARA_MESSAGING_ACCOUNT_ID', sc_env('META_LARA_MESSAGING_ACCOUNT_ID', '1838209064064576'))); // Lara Online & Ads WhatsApp Business Account (+20 10 33991525)
-define('META_WABA_PHONE_ID', $sc_cfg_opt('META_WABA_PHONE_ID', sc_env('META_WABA_PHONE_ID', '1394410417097578'))); // WABA Cloud Phone ID
+define('META_WABA_PHONE_ID', $sc_cfg_opt('META_WABA_PHONE_ID', sc_env('META_WABA_PHONE_ID', '1596950653490892'))); // WABA Cloud Phone ID (+20 10 3399 1525)
 define('META_WEBHOOK_VERIFY_TOKEN', sc_env('META_WEBHOOK_VERIFY_TOKEN', 'sc_lara_inbox_2026'));
 define('META_APP_SECRET', sc_secret('META_APP_SECRET', ''));
 define('META_GRAPH_VERSION', 'v21.0');
-define('LARA_WHATSAPP_AUTOREPLY', $sc_cfg_bool('LARA_WHATSAPP_AUTOREPLY', sc_env('LARA_WHATSAPP_AUTOREPLY', '0') === '1')); // OFF by default: protects live WhatsApp Web team/vendor/captain chats
+define('LARA_WHATSAPP_AUTOREPLY', $sc_cfg_bool('LARA_WHATSAPP_AUTOREPLY', sc_env('LARA_WHATSAPP_AUTOREPLY', '1') === '1')); // ON: Lara Official WhatsApp Business Cloud API (+20 10 3399 1525)
 define('GEMINI_API_KEY', sc_secret('GEMINI_API_KEY', '')); // Optional Gemini 2.5 Flash key for natural contextual multi-turn concierge replies
 define('TIKTOK_PIXEL_ID', $sc_cfg_opt('TIKTOK_PIXEL_ID', sc_secret('TIKTOK_PIXEL_ID', '')));
 define('MICROSOFT_UET_ID', $sc_cfg_opt('MICROSOFT_UET_ID', sc_secret('MICROSOFT_UET_ID', '')));
