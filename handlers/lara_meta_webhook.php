@@ -52,6 +52,8 @@ if ($method === 'GET') {
     // Read-only health status check (zero secrets exposed)
     header('Content-Type: application/json; charset=utf-8');
     $logCount = is_file($logFile) ? count((array) @file($logFile, FILE_SKIP_EMPTY_LINES)) : 0;
+    $lastWaDebugFile = ROOT_DIR . '/storage/lara_wa_last_debug.json';
+    $lastWaDebug = is_file($lastWaDebugFile) ? json_decode((string) @file_get_contents($lastWaDebugFile), true) : null;
     echo json_encode([
         'ok'                 => true,
         'version'            => 'v2-human-safe',
@@ -65,6 +67,7 @@ if ($method === 'GET') {
         'ig_id'              => META_IG_ID,
         'token_present'      => META_ACCESS_TOKEN !== '',
         'handled_events'     => $logCount,
+        'last_wa_debug'      => $lastWaDebug,
     ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -323,6 +326,11 @@ foreach (($payload['entry'] ?? []) as $entry) {
 
     // B) WhatsApp Business Cloud API (`whatsapp_business_account` — ONLY runs when LARA_WHATSAPP_AUTOREPLY === true)
     if ($object === 'whatsapp_business_account' && LARA_WHATSAPP_AUTOREPLY && !empty($entry['changes']) && is_array($entry['changes'])) {
+        @file_put_contents(ROOT_DIR . '/storage/lara_wa_last_debug.json', json_encode([
+            'ts'      => gmdate('c'),
+            'stage'   => 'received_from_meta',
+            'fields'  => array_values(array_map(static fn($c) => (string) ($c['field'] ?? ''), $entry['changes'])),
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX);
         foreach ($entry['changes'] as $chg) {
             $field = (string) ($chg['field'] ?? '');
             $val = $chg['value'] ?? [];
@@ -419,6 +427,14 @@ foreach (($payload['entry'] ?? []) as $entry) {
                     ], META_ACCESS_TOKEN, true);
                     $sendStatus = $sendRes['status'];
                     $outWamid = (string) ($sendRes['data']['messages'][0]['id'] ?? '');
+                    @file_put_contents(ROOT_DIR . '/storage/lara_wa_last_debug.json', json_encode([
+                        'ts'          => gmdate('c'),
+                        'phone_id'    => $phoneId,
+                        'send_status' => $sendStatus,
+                        'out_wamid'   => $outWamid !== '',
+                        'api_error'   => $sendRes['data']['error']['message'] ?? null,
+                        'api_code'    => $sendRes['data']['error']['code'] ?? null,
+                    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX);
                     if ($outWamid !== '') {
                         $seen['lara_sent_mids'][$outWamid] = $now;
                     }
