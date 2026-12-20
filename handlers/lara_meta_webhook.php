@@ -204,7 +204,7 @@ foreach (($payload['entry'] ?? []) as $entry) {
                 $recId = (string) ($ev['recipient']['id'] ?? '');
                 if ($recId !== '' && ($mid === '' || !isset($seen['lara_sent_mids'][$mid]))) {
                     $cur = $seen['senders'][$recId] ?? ['window_start' => $now, 'count' => 0, 'last_ts' => 0, 'history' => []];
-                    $cur['human_until'] = $now + 172800;
+                    $cur['human_until'] = $now + 1800; // 30 minutes human takeover pause
                     $seen['senders'][$recId] = $cur;
                     $crmDmQueue[] = [
                         'kind'               => 'human_echo',
@@ -212,7 +212,7 @@ foreach (($payload['entry'] ?? []) as $entry) {
                         'external_sender_id' => $recId,
                         'mid'                => $mid,
                         'text'               => trim((string) ($ev['message']['text'] ?? '')),
-                        'human_until'        => $now + 172800,
+                        'human_until'        => $now + 1800,
                         'ts'                 => gmdate('c'),
                     ];
                 }
@@ -334,7 +334,7 @@ foreach (($payload['entry'] ?? []) as $entry) {
                     $echoId  = (string) ($echoMsg['id'] ?? '');
                     if ($toPhone !== '' && ($echoId === '' || !isset($seen['lara_sent_mids'][$echoId]))) {
                         $cur = $seen['senders'][$toPhone] ?? ['window_start' => $now, 'count' => 0, 'last_ts' => 0, 'history' => []];
-                        $cur['human_until'] = $now + 172800;
+                        $cur['human_until'] = $now + 1800; // 30 minutes human takeover pause
                         $seen['senders'][$toPhone] = $cur;
                         $crmDmQueue[] = [
                             'kind'               => 'human_echo',
@@ -342,7 +342,7 @@ foreach (($payload['entry'] ?? []) as $entry) {
                             'external_sender_id' => $toPhone,
                             'mid'                => $echoId,
                             'text'               => trim((string) ($echoMsg['text']['body'] ?? '')),
-                            'human_until'        => $now + 172800,
+                            'human_until'        => $now + 1800,
                             'ts'                 => gmdate('c'),
                         ];
                     }
