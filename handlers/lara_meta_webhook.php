@@ -398,21 +398,30 @@ foreach (($payload['entry'] ?? []) as $entry) {
                 }
 
                 $sInfo = $seen['senders'][$from] ?? ['window_start' => $now, 'count' => 0, 'last_ts' => 0, 'last_hash' => '', 'human_until' => 0, 'history' => []];
+                // Cap any legacy 48h mute down to 30 minutes
+                if ((int) ($sInfo['human_until'] ?? 0) > $now + 1800) {
+                    $sInfo['human_until'] = $now + 1800;
+                    $seen['senders'][$from] = $sInfo;
+                }
                 if ($now < (int) ($sInfo['human_until'] ?? 0)) {
+                    @file_put_contents(ROOT_DIR . '/storage/lara_wa_last_debug.json', json_encode(['ts' => gmdate('c'), 'stage' => 'skipped', 'reason' => 'human_pause_active', 'seconds_left' => (int) $sInfo['human_until'] - $now], JSON_UNESCAPED_SLASHES), LOCK_EX);
                     continue;
                 }
                 if ((int) $sInfo['count'] >= $maxRepliesPer24h || ($now - (int) $sInfo['last_ts']) < 8) {
+                    @file_put_contents(ROOT_DIR . '/storage/lara_wa_last_debug.json', json_encode(['ts' => gmdate('c'), 'stage' => 'skipped', 'reason' => 'rate_limit', 'count' => (int) $sInfo['count']], JSON_UNESCAPED_SLASHES), LOCK_EX);
                     continue;
                 }
 
                 $history = is_array($sInfo['history'] ?? null) ? $sInfo['history'] : [];
                 $plan = lara_generate_reply($text, 'whatsapp', $guestName, $history);
                 if (empty($plan['should_reply']) || trim($plan['reply']) === '') {
+                    @file_put_contents(ROOT_DIR . '/storage/lara_wa_last_debug.json', json_encode(['ts' => gmdate('c'), 'stage' => 'skipped', 'reason' => 'ai_should_reply_false', 'intent' => $plan['intent'] ?? ''], JSON_UNESCAPED_SLASHES), LOCK_EX);
                     continue;
                 }
 
                 $replyHash = sha1($plan['reply']);
                 if ($replyHash === (string) ($sInfo['last_hash'] ?? '')) {
+                    @file_put_contents(ROOT_DIR . '/storage/lara_wa_last_debug.json', json_encode(['ts' => gmdate('c'), 'stage' => 'skipped', 'reason' => 'duplicate_reply_hash'], JSON_UNESCAPED_SLASHES), LOCK_EX);
                     continue;
                 }
 
