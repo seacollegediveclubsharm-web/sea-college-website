@@ -45,12 +45,14 @@ function sc_scrub(string $s): string
 function sc_meta_get(string $path, array $params = []): array
 {
     $url = 'https://graph.facebook.com/' . META_GRAPH_VERSION . '/' . ltrim($path, '/');
-    $params['access_token'] = META_ACCESS_TOKEN;
-    $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($params);
+    if ($params !== []) {
+        $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($params);
+    }
     $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT        => 30,
+        CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . META_ACCESS_TOKEN],
     ]);
     $raw = (string) curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);

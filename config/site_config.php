@@ -264,6 +264,30 @@ define('WHATSAPP_DISPLAY', WHATSAPP_NUMBER === '201033991525' ? '+20 10 33991525
 define('WHATSAPP_OPERATIONS_NUMBER', sc_env('WHATSAPP_OPERATIONS_NUMBER', '201114567886')); // On-ground center / offline WhatsApp (+20 111 456 7886)
 
 /* ---------------------------------------------------------------
+ * Stage 1 Coexistence Mode (`dual` = Lara +20 10 33991525 + Eng. Sayed +20 11 1456 7886;
+ * single-switch `lara_only` supported via sc_is_dual_stage())
+ * ------------------------------------------------------------- */
+$sc_lara_stage_raw = strtolower(trim($sc_cfg_nonempty('LARA_STAGE_MODE', sc_env('LARA_STAGE_MODE', 'dual'))));
+define('LARA_STAGE_MODE', in_array($sc_lara_stage_raw, ['dual', 'lara_only'], true) ? $sc_lara_stage_raw : 'dual');
+if (!function_exists('sc_is_dual_stage')) {
+    function sc_is_dual_stage(): bool
+    {
+        return !defined('LARA_STAGE_MODE') || LARA_STAGE_MODE === 'dual';
+    }
+}
+
+/* ---------------------------------------------------------------
+ * Eng. Sayed Direct WhatsApp Confirmation Routing (+20 11 1456 7886)
+ * ------------------------------------------------------------- */
+$sc_sayed_wa_digits = preg_replace('/\D+/', '', $sc_cfg_nonempty('ENG_SAYED_WHATSAPP_NUMBER', sc_env('ENG_SAYED_WHATSAPP_NUMBER', '201114567886')));
+define('ENG_SAYED_WHATSAPP_NUMBER', ($sc_sayed_wa_digits !== null && $sc_sayed_wa_digits !== '') ? $sc_sayed_wa_digits : '201114567886');
+define('ENG_SAYED_WHATSAPP_DISPLAY', $sc_cfg_nonempty('ENG_SAYED_WHATSAPP_DISPLAY', sc_env('ENG_SAYED_WHATSAPP_DISPLAY', '+20 11 1456 7886')));
+define('ENG_SAYED_WA_NOTIFY_ENABLED', $sc_cfg_bool('ENG_SAYED_WA_NOTIFY_ENABLED', sc_env('ENG_SAYED_WA_NOTIFY_ENABLED', '1') === '1'));
+define('ENG_SAYED_WA_WEBHOOK_URL', $sc_cfg_opt('ENG_SAYED_WA_WEBHOOK_URL', sc_secret('ENG_SAYED_WA_WEBHOOK_URL', '')));
+define('ENG_SAYED_WA_CLOUD_ENABLED', $sc_cfg_bool('ENG_SAYED_WA_CLOUD_ENABLED', sc_env('ENG_SAYED_WA_CLOUD_ENABLED', '0') === '1'));
+define('ENG_SAYED_WA_CLOUD_TEMPLATE', $sc_cfg_opt('ENG_SAYED_WA_CLOUD_TEMPLATE', sc_env('ENG_SAYED_WA_CLOUD_TEMPLATE', '')));
+
+/* ---------------------------------------------------------------
  * Google ecosystem
  * ------------------------------------------------------------- */
 define('GTM_ID', $sc_cfg_opt('GTM_ID', sc_env('GTM_ID', 'GTM-PBVQ56XC')));           // Google Tag / GTM container ID
@@ -289,17 +313,30 @@ define('META_BUSINESS_ID', $sc_cfg_opt('META_BUSINESS_ID', sc_env('META_BUSINESS
 define('META_AD_ACCOUNT_ID', $sc_cfg_opt('META_AD_ACCOUNT_ID', sc_env('META_AD_ACCOUNT_ID', 'act_1810425550247894'))); // Meta Ad Account: Sea College Ad acc (EGP)
 define('META_PAGE_ID', $sc_cfg_opt('META_PAGE_ID', sc_env('META_PAGE_ID', '114089131683616')));           // Facebook Page: sea college dive club
 define('META_CATALOG_ID', $sc_cfg_opt('META_CATALOG_ID', sc_env('META_CATALOG_ID', '555610010235756')));     // Meta Catalog: SEA COLLEGE TRIPS
+define('META_APP_ID', $sc_cfg_opt('META_APP_ID', sc_env('META_APP_ID', '1547970967215250')));               // Meta App: Sea College Marketing
 define('META_CAPI_TOKEN', sc_env('META_CAPI_TOKEN', ''));     // secret: env/secrets.php only (System User token)
-define('META_ACCESS_TOKEN', sc_env('META_ACCESS_TOKEN', META_CAPI_TOKEN)); // System User token for Meta Marketing & Catalog Graph API
+define('META_PAGE_ACCESS_TOKEN', sc_env('META_PAGE_ACCESS_TOKEN', '')); // Optional separate Page/Moderation token
+define('META_ACCESS_TOKEN', sc_env('META_ACCESS_TOKEN', META_CAPI_TOKEN !== '' ? META_CAPI_TOKEN : META_PAGE_ACCESS_TOKEN)); // System User or Page token for Meta Graph API
 define('META_CAPI_TEST_CODE', $sc_cfg_opt('META_CAPI_TEST_CODE', sc_env('META_CAPI_TEST_CODE', '')));
 define('META_IG_ID', $sc_cfg_opt('META_IG_ID', sc_env('META_IG_ID', '17841459801345654')));             // Instagram Business Account: @seacollege.diveclub
-define('META_WABA_ID', $sc_cfg_opt('META_WABA_ID', sc_env('META_WABA_ID', '1838209064064576')));         // WhatsApp Business Account: Lara Online & Ads (+20 10 3399 1525)
+$sc_waba_id_cand = $sc_cfg_opt('META_WABA_ID', sc_env('META_WABA_ID', '1838209064064576'));
+if ($sc_waba_id_cand === '1466166818696930' && sc_env('META_WABA_ID', '') === '') {
+    $sc_waba_id_cand = '1838209064064576';
+}
+define('META_WABA_ID', $sc_waba_id_cand); // Active Owned WABA: Lara Online & Ads (+20 10 33991525)
 define('META_LARA_MESSAGING_ACCOUNT_ID', $sc_cfg_opt('META_LARA_MESSAGING_ACCOUNT_ID', sc_env('META_LARA_MESSAGING_ACCOUNT_ID', '1838209064064576'))); // Lara Online & Ads WhatsApp Business Account (+20 10 33991525)
-define('META_WABA_PHONE_ID', $sc_cfg_opt('META_WABA_PHONE_ID', sc_env('META_WABA_PHONE_ID', '1596950653490892'))); // WABA Cloud Phone ID (+20 10 3399 1525)
-define('META_WEBHOOK_VERIFY_TOKEN', sc_env('META_WEBHOOK_VERIFY_TOKEN', 'sc_lara_inbox_2026'));
+$sc_waba_phone_cand = $sc_cfg_opt('META_WABA_PHONE_ID', sc_env('META_WABA_PHONE_ID', '1596950653490892'));
+if ($sc_waba_phone_cand === '1394410417097578' && sc_env('META_WABA_PHONE_ID', '') === '') {
+    $sc_waba_phone_cand = '1596950653490892';
+}
+define('META_WABA_PHONE_ID', $sc_waba_phone_cand); // Active Owned WABA Cloud Phone ID (+20 10 33991525)
+define('META_WEBHOOK_VERIFY_TOKEN', sc_env('META_WEBHOOK_VERIFY_TOKEN', sc_env('LARA_WEBHOOK_VERIFY_TOKEN', 'sc_lara_inbox_2026')));
+define('LARA_WEBHOOK_VERIFY_TOKEN', META_WEBHOOK_VERIFY_TOKEN);
 define('META_APP_SECRET', sc_secret('META_APP_SECRET', ''));
 define('META_GRAPH_VERSION', 'v21.0');
-define('LARA_WHATSAPP_AUTOREPLY', $sc_cfg_bool('LARA_WHATSAPP_AUTOREPLY', sc_env('LARA_WHATSAPP_AUTOREPLY', '1') === '1')); // ON: Lara Official WhatsApp Business Cloud API (+20 10 3399 1525)
+define('LARA_WHATSAPP_AUTOREPLY', $sc_cfg_bool('LARA_WHATSAPP_AUTOREPLY', sc_env('LARA_WHATSAPP_AUTOREPLY', '0') === '1')); // OFF by default: protects live human team/vendor/captain chats
+define('LARA_WHATSAPP_AD_AUTOREPLY', $sc_cfg_bool('LARA_WHATSAPP_AD_AUTOREPLY', sc_env('LARA_WHATSAPP_AD_AUTOREPLY', '1') !== '0')); // ON by default: instant <3s reply to Click-to-WhatsApp Meta Ad leads (`referral.source_type=ad`)
+define('LARA_COMMENTS_AUTOREPLY', $sc_cfg_bool('LARA_COMMENTS_AUTOREPLY', sc_env('LARA_COMMENTS_AUTOREPLY', '1') !== '0')); // ON by default: instant public reply + Private DM on Facebook & Instagram post/ad comments
 define('GEMINI_API_KEY', sc_secret('GEMINI_API_KEY', '')); // Optional Gemini 2.5 Flash key for natural contextual multi-turn concierge replies
 define('TIKTOK_PIXEL_ID', $sc_cfg_opt('TIKTOK_PIXEL_ID', sc_secret('TIKTOK_PIXEL_ID', '')));
 define('MICROSOFT_UET_ID', $sc_cfg_opt('MICROSOFT_UET_ID', sc_secret('MICROSOFT_UET_ID', '')));
@@ -320,7 +357,9 @@ define('CONSENT_COOKIE_DAYS', 180);
 /* ---------------------------------------------------------------
  * Leads: email, SMTP, CRM webhook, storage
  * ------------------------------------------------------------- */
+define('LARA_RESERVATION_EMAIL', $sc_cfg_nonempty('LARA_RESERVATION_EMAIL', sc_env('LARA_RESERVATION_EMAIL', 'reservation@seacollegediveclub.com')));
 define('LEAD_NOTIFY_EMAIL', $sc_cfg_nonempty('LEAD_NOTIFY_EMAIL', sc_env('LEAD_NOTIFY_EMAIL', 'info@seacollegediveclub.com')));
+define('LEAD_NOTIFY_CC_EMAIL', $sc_cfg_opt('LEAD_NOTIFY_CC_EMAIL', sc_env('LEAD_NOTIFY_CC_EMAIL', sc_is_dual_stage() ? LARA_RESERVATION_EMAIL : '')));
 define('SMTP_HOST', sc_env('SMTP_HOST', 'smtp.hostinger.com'));
 define('SMTP_PORT', (int) sc_env('SMTP_PORT', '465'));
 define('SMTP_USER', sc_env('SMTP_USER', ''));

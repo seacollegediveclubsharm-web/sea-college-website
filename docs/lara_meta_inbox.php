@@ -1,9 +1,14 @@
 <?php
 /**
- * Lara — Meta Inbox & Unanswered Thread Backlog Manager (Facebook Messenger, Instagram DMs & Comments).
+ * Lara — Meta Inbox & Unanswered Thread Backlog Manager (Facebook Messenger, Instagram DMs, Comments & WABA).
+ *
+ * Uses Dual-Token In-Memory Page Token Exchange strictly via `Authorization: Bearer <token>`:
+ *   - `META_ACCESS_TOKEN` -> `PageToken_A` (`MANAGE_LEADS, MESSAGING`) for IG/FB DMs & Official WABA Cloud API.
+ *   - `META_PAGE_ACCESS_TOKEN` -> `PageToken_B` (`MODERATE, CREATE_CONTENT`) for FB Feed Comments & IG Media Comments.
  *
  * Commands (CLI only):
  *   php docs/lara_meta_inbox.php status
+ *   php docs/lara_meta_inbox.php whatsapp-status
  *   php docs/lara_meta_inbox.php conversations [messenger|instagram]
  *   php docs/lara_meta_inbox.php thread <conversation_id>
  *   php docs/lara_meta_inbox.php comments
@@ -28,28 +33,30 @@ $cmd = strtolower(trim((string) ($argv[1] ?? 'status')));
 if ($cmd === 'simulate') {
     $sample = trim((string) ($argv[2] ?? 'Hello, how much for diving tomorrow?'));
     $plan = lara_generate_reply($sample, 'messenger', 'Guest');
+    $cleanReply = $plan['reply'] !== ''
+        ? lara_enforce_operational_guardrails((string) $plan['reply'], $sample, (string) ($plan['lang'] ?? 'en'))
+        : '';
     echo "=== Lara Concierge Simulation ===\n";
     echo "Input        : {$sample}\n";
     echo "Should Reply : " . (!empty($plan['should_reply']) ? 'YES' : 'NO (SILENT — vendor/staff/closing/unrelated)') . "\n";
-    echo "Lang         : {$plan['lang']} | Intent: {$plan['intent']} | Urgent: " . ($plan['urgent_human'] ? 'YES' : 'NO') . "\n";
+    echo "Lang         : {$plan['lang']} | Intent: {$plan['intent']} | Urgent: " . (!empty($plan['urgent_human']) ? 'YES' : 'NO') . "\n";
     echo "---------------------------------\n";
-    echo ($plan['reply'] !== '' ? $plan['reply'] : '[No auto-reply sent]') . "\n";
+    echo ($cleanReply !== '' ? $cleanReply : '[No auto-reply sent]') . "\n";
     exit(0);
 }
 
-if (META_ACCESS_TOKEN === '') {
-    echo "META_ACCESS_TOKEN is empty in config/secrets.php.\n";
-    exit(1);
-}
-
 /**
- * Call Meta Graph API.
+ * Call Meta Graph API strictly via `Authorization: Bearer <token>` HTTP header (never printing tokens).
  *
  * @return array{status:int, data:array<string,mixed>}
  */
 function lara_graph(string $method, string $path, array $params, string $token, bool $jsonBody = false): array
 {
-    $url = 'https://graph.facebook.com/' . META_GRAPH_VERSION . '/' . ltrim($path, '/');
+    if ($token === '') {
+        return ['status' => 0, 'data' => ['error' => ['message' => 'missing_token']]];
+    }
+    $baseGraph = rtrim((string) sc_env('META_GRAPH_BASE_URL', 'https://graph.facebook.com'), '/');
+    $url = $baseGraph . '/' . META_GRAPH_VERSION . '/' . ltrim($path, '/');
     $ch = curl_init();
     $headers = ['Authorization: Bearer ' . $token];
     if (strtoupper($method) === 'GET') {
@@ -66,18 +73,18 @@ function lara_graph(string $method, string $path, array $params, string $token, 
     }
     curl_setopt_array($ch, [
         CURLOPT_URL            => $url,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT        => 45,
         CURLOPT_HTTPHEADER     => $headers,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 35,
     ]);
     $raw = (string) curl_exec($ch);
     $err = curl_error($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
     $decoded = json_decode($raw, true);
-    $data = is_array($decoded) ? $decoded : ['raw' => $raw];
+    $data = is_array($decoded) ? $decoded : ['http_status' => $code];
     if ($code === 0 && $err !== '') {
-        $data['error'] = ['message' => 'cURL timeout/network error: ' . $err];
+        $data['error'] = ['message' => 'cURL timeout/network error'];
     }
     return [
         'status' => $code,
@@ -85,83 +92,117 @@ function lara_graph(string $method, string $path, array $params, string $token, 
     ];
 }
 
-// Exchange System User token for Page Access Token
-$pgRes = lara_graph('GET', META_PAGE_ID, [
-    'fields' => 'id,name,access_token,instagram_business_account{id,username}',
-], META_ACCESS_TOKEN);
+$rawA = META_ACCESS_TOKEN;
+$rawB = (defined('META_PAGE_ACCESS_TOKEN') && META_PAGE_ACCESS_TOKEN !== '') ? META_PAGE_ACCESS_TOKEN : META_ACCESS_TOKEN;
 
-$pageToken = (string) ($pgRes['data']['access_token'] ?? '');
-$igId      = (string) ($pgRes['data']['instagram_business_account']['id'] ?? META_IG_ID);
-$igHandle  = (string) ($pgRes['data']['instagram_business_account']['username'] ?? '');
+if ($rawA === '' && $rawB === '') {
+    echo "META_ACCESS_TOKEN / META_PAGE_ACCESS_TOKEN not configured.\n";
+    exit(0);
+}
 
-if ($pageToken === '') {
-    echo "Could not retrieve Page Access Token for Page " . META_PAGE_ID . ": " . json_encode($pgRes['data']) . "\n";
-    exit(1);
+$exchangeInMemory = static function (string $rawTok): array {
+    if ($rawTok === '') {
+        return ['status' => 0, 'token' => '', 'data' => []];
+    }
+    $pg = lara_graph('GET', META_PAGE_ID, [
+        'fields' => 'id,name,access_token,tasks,instagram_business_account{id,username}',
+    ], $rawTok);
+    if ($pg['status'] === 200 && !empty($pg['data']['access_token'])) {
+        return ['status' => 200, 'token' => (string) $pg['data']['access_token'], 'data' => $pg['data']];
+    }
+    $accs = lara_graph('GET', 'me/accounts', ['fields' => 'id,name,access_token,tasks,instagram_business_account{id,username}'], $rawTok);
+    foreach (($accs['data']['data'] ?? []) as $acc) {
+        if ((string) ($acc['id'] ?? '') === META_PAGE_ID && !empty($acc['access_token'])) {
+            return ['status' => 200, 'token' => (string) $acc['access_token'], 'data' => $acc];
+        }
+    }
+    return ['status' => $pg['status'], 'token' => '', 'data' => $pg['data']];
+};
+
+$exA = $exchangeInMemory($rawA);
+$exB = ($rawB !== '' && $rawB !== $rawA) ? $exchangeInMemory($rawB) : $exchangeInMemory($rawB);
+
+$pageTokenA = $exA['token'] !== '' ? $exA['token'] : $exB['token'];
+$pageTokenB = $exB['token'] !== '' ? $exB['token'] : $pageTokenA;
+$pgMeta     = !empty($exA['data']['name']) ? $exA['data'] : $exB['data'];
+$pageName   = (string) ($pgMeta['name'] ?? 'sea college dive club');
+$igId       = (string) ($pgMeta['instagram_business_account']['id'] ?? META_IG_ID);
+$igHandle   = (string) ($pgMeta['instagram_business_account']['username'] ?? 'seacollege.diveclub');
+
+if ($pageTokenA === '' && $pageTokenB === '') {
+    $safeCode = (int) ($exA['status'] ?: $exB['status']);
+    echo "Could not derive Page Access Token for Page " . META_PAGE_ID . " (HTTP {$safeCode}).\n";
+    exit(0);
 }
 
 if ($cmd === 'status') {
-    echo "=== Lara — Meta Inbox & Engagement Status ===\n";
-    echo "Facebook Page : {$pgRes['data']['name']} (ID: " . META_PAGE_ID . ")\n";
+    echo "=== Lara — Meta Inbox & Dual-Token Engagement Status ===\n";
+    echo "Facebook Page : {$pageName} (ID: " . META_PAGE_ID . ")\n";
     echo "Instagram     : @" . ($igHandle ?: 'not-linked') . " (ID: " . ($igId ?: 'none') . ")\n";
-    echo "WhatsApp      : +" . WHATSAPP_NUMBER . " (Auto-Reply: " . (LARA_WHATSAPP_AUTOREPLY ? 'ENABLED' : 'OFF — Human WhatsApp Web protected') . ")\n";
-    echo "AI Brain      : " . ((defined('GEMINI_API_KEY') && GEMINI_API_KEY !== '') ? 'Gemini 2.5 Flash (multi-turn contextual)' : 'Concise single-greeting fallback (set GEMINI_API_KEY for full AI)') . "\n";
-    echo "Webhook URL   : " . SITE_URL . "/webhooks/meta-inbox (Verify Token: " . META_WEBHOOK_VERIFY_TOKEN . ")\n";
+    echo "Dual Tokens   : PageToken_A=" . ($exA['token'] !== '' ? 'READY' : 'FALLBACK') . " | PageToken_B=" . ($exB['token'] !== '' ? 'READY' : 'FALLBACK') . "\n";
+    echo "WhatsApp WABA : " . META_WABA_ID . " | Phone ID: " . META_WABA_PHONE_ID . " (+" . WHATSAPP_NUMBER . ")\n";
+    echo "WA Auto-Reply : General=" . (LARA_WHATSAPP_AUTOREPLY ? 'ON' : 'OFF (Coexistence Protected)') . " | CTWA Ads=" . ((defined('LARA_WHATSAPP_AD_AUTOREPLY') && LARA_WHATSAPP_AD_AUTOREPLY) ? 'ON' : 'OFF') . "\n";
+    echo "AI Brain      : " . ((defined('GEMINI_API_KEY') && GEMINI_API_KEY !== '') ? 'Gemini Flash + Deterministic Guardrails' : 'Deterministic 9-Language Concierge + Guardrails') . "\n";
+    echo "Webhook URL   : " . SITE_URL . "/webhooks/meta-inbox (v3-ads-ready)\n";
 
-    $fbConv = lara_graph('GET', META_PAGE_ID . '/conversations', ['platform' => 'messenger', 'limit' => 3], $pageToken);
-    $igConv = lara_graph('GET', META_PAGE_ID . '/conversations', ['platform' => 'instagram', 'limit' => 3], $pageToken);
+    $fbConv = lara_graph('GET', META_PAGE_ID . '/conversations', ['platform' => 'messenger', 'limit' => 3], $pageTokenA);
+    $igConv = lara_graph('GET', META_PAGE_ID . '/conversations', ['platform' => 'instagram', 'limit' => 3], $pageTokenA);
     echo "Messenger API : HTTP {$fbConv['status']} " . ($fbConv['status'] === 200 ? ('OK (' . count($fbConv['data']['data'] ?? []) . ' recent threads)') : ($fbConv['data']['error']['message'] ?? '')) . "\n";
     echo "Instagram DM  : HTTP {$igConv['status']} " . ($igConv['status'] === 200 ? ('OK (' . count($igConv['data']['data'] ?? []) . ' recent threads)') : ($igConv['data']['error']['message'] ?? '')) . "\n";
     exit(0);
 }
 
+if ($cmd === 'whatsapp-status') {
+    $wabaRes  = lara_graph('GET', META_WABA_ID, ['fields' => 'id,name,currency,timezone_id'], $rawA ?: $pageTokenA);
+    $phoneRes = lara_graph('GET', META_WABA_PHONE_ID, ['fields' => 'id,display_phone_number,verified_name,quality_rating,code_verification_status'], $rawA ?: $pageTokenA);
+    $subsRes  = lara_graph('GET', META_WABA_ID . '/subscribed_apps', [], $rawA ?: $pageTokenA);
+    echo json_encode([
+        'waba_id'       => META_WABA_ID,
+        'waba_phone_id' => META_WABA_PHONE_ID,
+        'waba_http'     => $wabaRes['status'],
+        'waba'          => $wabaRes['data'],
+        'phone_http'    => $phoneRes['status'],
+        'phone'         => $phoneRes['data'],
+        'subscribed'    => $subsRes['data'],
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+    exit(0);
+}
+
 if ($cmd === 'subscribe-webhooks') {
-    echo "=== Subscribing Page & Instagram to Lara Real-Time Webhook ===\n";
+    echo "=== Subscribing Page, Instagram & WABA to Lara Real-Time Webhook (v3-ads-ready) ===\n";
     $desiredFields = ['messages', 'messaging_postbacks', 'feed', 'leadgen'];
     $pgSub = lara_graph('POST', META_PAGE_ID . '/subscribed_apps', [
         'subscribed_fields' => implode(',', $desiredFields),
-    ], $pageToken);
-    echo "Facebook Page (" . META_PAGE_ID . ") [all fields] : HTTP {$pgSub['status']} " . json_encode($pgSub['data']) . "\n";
+    ], $pageTokenA);
+    echo "Facebook Page (" . META_PAGE_ID . ") : HTTP {$pgSub['status']}\n";
 
     if ($pgSub['status'] !== 200) {
         $permitted = [];
         foreach ($desiredFields as $field) {
-            $tryField = lara_graph('POST', META_PAGE_ID . '/subscribed_apps', [
-                'subscribed_fields' => $field,
-            ], $pageToken);
+            $tryField = lara_graph('POST', META_PAGE_ID . '/subscribed_apps', ['subscribed_fields' => $field], $pageTokenA);
             if ($tryField['status'] === 200) {
                 $permitted[] = $field;
-            } else {
-                echo "  -> Field '{$field}' skipped: " . ($tryField['data']['error']['message'] ?? "HTTP {$tryField['status']}") . "\n";
             }
         }
-        if (!empty($permitted)) {
-            $finalPgSub = lara_graph('POST', META_PAGE_ID . '/subscribed_apps', [
-                'subscribed_fields' => implode(',', $permitted),
-            ], $pageToken);
-            echo "Facebook Page (" . META_PAGE_ID . ") [permitted: " . implode(',', $permitted) . "] : HTTP {$finalPgSub['status']} " . json_encode($finalPgSub['data']) . "\n";
+        if ($permitted !== []) {
+            $finalPgSub = lara_graph('POST', META_PAGE_ID . '/subscribed_apps', ['subscribed_fields' => implode(',', $permitted)], $pageTokenA);
+            echo "Facebook Page (" . META_PAGE_ID . ") [permitted: " . implode(',', $permitted) . "] : HTTP {$finalPgSub['status']}\n";
         }
     }
 
     if ($igId !== '') {
-        $igSub = lara_graph('POST', $igId . '/subscribed_apps', [
-            'subscribed_fields' => 'messages,comments',
-        ], $pageToken);
-        if ($igSub['status'] !== 200) {
-            $igSub = lara_graph('POST', $igId . '/subscribed_apps', [
-                'subscribed_fields' => 'messages,comments',
-            ], META_ACCESS_TOKEN);
+        $igSub = lara_graph('POST', $igId . '/subscribed_apps', ['subscribed_fields' => 'messages,comments'], $pageTokenA);
+        if ($igSub['status'] !== 200 && $rawA !== '') {
+            $igSub = lara_graph('POST', $igId . '/subscribed_apps', ['subscribed_fields' => 'messages,comments'], $rawA);
         }
-        echo "Instagram (" . $igId . ") : HTTP {$igSub['status']} " . json_encode($igSub['data']) . "\n";
+        echo "Instagram (" . $igId . ") : HTTP {$igSub['status']}\n";
     }
 
-    if (META_WABA_ID !== '') {
-        if (LARA_WHATSAPP_AUTOREPLY) {
-            $waSub = lara_graph('POST', META_WABA_ID . '/subscribed_apps', [], META_ACCESS_TOKEN);
-            echo "WhatsApp WABA (" . META_WABA_ID . ") [ENABLED] : HTTP {$waSub['status']} " . json_encode($waSub['data']) . "\n";
-        } else {
-            $waUnsub = lara_graph('DELETE', META_WABA_ID . '/subscribed_apps', [], META_ACCESS_TOKEN);
-            echo "WhatsApp WABA (" . META_WABA_ID . ") [PROTECTED / OFF] : HTTP {$waUnsub['status']} " . json_encode($waUnsub['data']) . "\n";
-        }
+    // Never destructively DELETE WABA subscriptions when CTWA Ads or WA autoreply are active!
+    $waAdOn = !defined('LARA_WHATSAPP_AD_AUTOREPLY') || LARA_WHATSAPP_AD_AUTOREPLY;
+    if (META_WABA_ID !== '' && $rawA !== '' && (LARA_WHATSAPP_AUTOREPLY || $waAdOn)) {
+        $waSub = lara_graph('POST', META_WABA_ID . '/subscribed_apps', [], $rawA);
+        echo "WhatsApp WABA (" . META_WABA_ID . ") [ACTIVE] : HTTP {$waSub['status']}\n";
     }
     exit(0);
 }
@@ -185,7 +226,7 @@ if ($cmd === 'sweep-unanswered') {
             if ($after !== '') {
                 $params['after'] = $after;
             }
-            $res = lara_graph('GET', META_PAGE_ID . '/conversations', $params, $pageToken);
+            $res = lara_graph('GET', META_PAGE_ID . '/conversations', $params, $pageTokenA);
             if ($res['status'] !== 200) {
                 if ($page === 0) {
                     echo "[{$platform}] Blocked (HTTP {$res['status']}): " . ($res['data']['error']['message'] ?? 'Missing permission') . "\n";
@@ -213,15 +254,13 @@ if ($cmd === 'sweep-unanswered') {
             if (empty($msgs)) {
                 continue;
             }
-            // Meta returns newest message first at index 0
             $latest = $msgs[0];
             $fromId = (string) ($latest['from']['id'] ?? '');
             $fromName = (string) ($latest['from']['name'] ?? $latest['from']['username'] ?? '');
             if ($fromId === '' || $fromId === META_PAGE_ID || $fromId === $igId) {
-                continue; // Already answered by Sea College Dive Club!
+                continue;
             }
 
-            // Combine consecutive trailing guest messages so follow-ups like "??" keep the guest's actual question
             $guestChunks = [];
             foreach ($msgs as $m) {
                 $mFromId = (string) ($m['from']['id'] ?? '');
@@ -238,39 +277,48 @@ if ($cmd === 'sweep-unanswered') {
                 continue;
             }
             $plan = lara_generate_reply($guestText, $platform, $fromName);
-            if (empty($plan['should_reply'])) {
-                continue; // Skip non-customer / thank-you / bot threads
+            if (empty($plan['should_reply']) || trim((string) ($plan['reply'] ?? '')) === '') {
+                continue;
             }
+            $replyTxt = lara_enforce_operational_guardrails((string) $plan['reply'], $guestText, (string) ($plan['lang'] ?? 'en'));
 
             $createdTs = strtotime((string) ($latest['created_time'] ?? '')) ?: 0;
-            $ageHours = $createdTs > 0 ? round((time() - $createdTs) / 3600, 1) : 999;
+            $ageSec = $createdTs > 0 ? max(0, time() - $createdTs) : 999999;
+            $ageHours = round($ageSec / 3600, 1);
+            if ($ageSec < 45) {
+                continue; // 45s webhook grace window
+            }
 
             $totalUnanswered++;
-
             echo "\n  -> Unanswered [{$platform}] Thread {$th['id']} | Guest: {$fromName} ({$fromId}) | Age: {$ageHours}h\n";
             echo "     Guest said : " . mb_substr($guestText, 0, 180, 'UTF-8') . "\n";
-            echo "     Lara ({$plan['lang']}/{$plan['intent']}): " . str_replace("\n", " / ", mb_substr($plan['reply'], 0, 180, 'UTF-8')) . "...\n";
+            echo "     Lara ({$plan['lang']}/{$plan['intent']}): " . str_replace("\n", " / ", mb_substr($replyTxt, 0, 180, 'UTF-8')) . "...\n";
 
             if ($doSend) {
+                // Re-fetch thread tail immediately prior to POST
+                $rechk = lara_graph('GET', (string) $th['id'], ['fields' => 'messages.limit(1){id,from,created_time}'], $pageTokenA);
+                $reTop = $rechk['data']['messages']['data'][0] ?? $latest;
+                if (in_array((string) ($reTop['from']['id'] ?? ''), [META_PAGE_ID, $igId], true)) {
+                    continue;
+                }
                 if ($ageHours <= 24.0) {
                     $sendRes = lara_graph('POST', META_PAGE_ID . '/messages', [
                         'recipient'      => ['id' => $fromId],
                         'messaging_type' => 'RESPONSE',
-                        'message'        => ['text' => $plan['reply']],
-                    ], $pageToken, true);
+                        'message'        => ['text' => $replyTxt],
+                    ], $pageTokenA, true);
                 } elseif ($ageHours <= 168.0) {
-                    // 24h–7d window: use Meta's official HUMAN_AGENT message tag for delayed customer care replies
                     $sendRes = lara_graph('POST', META_PAGE_ID . '/messages', [
                         'recipient'      => ['id' => $fromId],
                         'messaging_type' => 'MESSAGE_TAG',
                         'tag'            => 'HUMAN_AGENT',
-                        'message'        => ['text' => $plan['reply']],
-                    ], $pageToken, true);
+                        'message'        => ['text' => $replyTxt],
+                    ], $pageTokenA, true);
                 } else {
-                    echo "     [SKIPPED AUTO-SEND] Older than Meta's 7-day API window ({$ageHours}h) — reply manually in Meta Business Suite Inbox using Lara's text above.\n";
+                    echo "     [SKIPPED AUTO-SEND] Older than Meta's 7-day API window ({$ageHours}h) — reply manually in Meta Business Suite Inbox.\n";
                     continue;
                 }
-                echo "     [SEND RESULT] HTTP {$sendRes['status']} " . json_encode($sendRes['data'], JSON_UNESCAPED_UNICODE) . "\n";
+                echo "     [SEND RESULT] HTTP {$sendRes['status']}\n";
                 if ($sendRes['status'] === 200) {
                     $totalSent++;
                 }
@@ -288,7 +336,7 @@ if ($cmd === 'conversations') {
         'platform' => $platform,
         'fields'   => 'id,updated_time,unread_count,snippet,participants,messages.limit(3){id,created_time,from,message}',
         'limit'    => 25,
-    ], $pageToken);
+    ], $pageTokenA);
     echo json_encode($res['data'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n";
     exit($res['status'] === 200 ? 0 : 1);
 }
@@ -300,25 +348,41 @@ if ($cmd === 'thread') {
     }
     $res = lara_graph('GET', $threadId, [
         'fields' => 'id,updated_time,participants,messages.limit(25){id,created_time,from,message,attachments}',
-    ], $pageToken);
+    ], $pageTokenA);
     echo json_encode($res['data'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n";
     exit($res['status'] === 200 ? 0 : 1);
 }
 
 if ($cmd === 'comments') {
-    echo "=== Recent Facebook Feed Comments ===\n";
+    echo "=== Recent Facebook Feed Comments (via PageToken_B MODERATE) ===\n";
     $fbFeed = lara_graph('GET', META_PAGE_ID . '/feed', [
-        'fields' => 'id,message,created_time,comments.limit(5){id,from,message,created_time}',
-        'limit'  => 5,
-    ], $pageToken);
-    echo json_encode($fbFeed['data'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n";
+        'fields' => 'id,message,created_time',
+        'limit'  => 10,
+    ], $pageTokenB);
+    $fbSummary = [];
+    foreach (($fbFeed['data']['data'] ?? []) as $post) {
+        $pid = (string) ($post['id'] ?? '');
+        if ($pid === '') {
+            continue;
+        }
+        $cRes = lara_graph('GET', $pid . '/comments', [
+            'filter' => 'stream',
+            'limit'  => 50,
+            'fields' => 'id,from,message,created_time,parent{id},comment_count',
+        ], $pageTokenB);
+        $fbSummary[] = [
+            'post_id'  => $pid,
+            'comments' => $cRes['data']['data'] ?? [],
+        ];
+    }
+    echo json_encode(['http_status' => $fbFeed['status'], 'posts' => $fbSummary], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n";
 
     if ($igId !== '') {
-        echo "=== Recent Instagram Media Comments ===\n";
+        echo "=== Recent Instagram Media Comments (via PageToken_B MODERATE) ===\n";
         $igMedia = lara_graph('GET', $igId . '/media', [
-            'fields' => 'id,caption,timestamp,permalink,comments_count,comments.limit(5){id,username,text,timestamp}',
-            'limit'  => 5,
-        ], META_ACCESS_TOKEN);
+            'fields' => 'id,caption,timestamp,permalink,comments_count,comments.limit(20){id,username,from,text,timestamp,replies{id,username,text,timestamp}}',
+            'limit'  => 15,
+        ], $pageTokenB);
         echo json_encode($igMedia['data'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . "\n";
     }
     exit(0);
@@ -330,11 +394,12 @@ if ($cmd === 'reply-message') {
     if ($recipientId === '' || $text === '') {
         exit("Usage: php docs/lara_meta_inbox.php reply-message <recipient_id> \"<text>\"\n");
     }
+    $safeText = lara_enforce_operational_guardrails($text, $text, lara_detect_language($text));
     $res = lara_graph('POST', META_PAGE_ID . '/messages', [
         'recipient'      => ['id' => $recipientId],
         'messaging_type' => 'RESPONSE',
-        'message'        => ['text' => $text],
-    ], $pageToken, true);
+        'message'        => ['text' => $safeText],
+    ], $pageTokenA, true);
     echo "HTTP {$res['status']} " . json_encode($res['data'], JSON_UNESCAPED_UNICODE) . "\n";
     exit($res['status'] === 200 ? 0 : 1);
 }
@@ -345,13 +410,17 @@ if ($cmd === 'reply-comment') {
     if ($commentId === '' || $text === '') {
         exit("Usage: php docs/lara_meta_inbox.php reply-comment <comment_id> \"<text>\"\n");
     }
-    $res = lara_graph('POST', $commentId . '/comments', ['message' => $text], $pageToken);
+    $safeText = lara_enforce_operational_guardrails($text, $text, lara_detect_language($text));
+    // FB comments contain '_' (<post>_<comment>) -> /{id}/comments; IG comments are numeric -> /{id}/replies
+    $endpoint = str_contains($commentId, '_') ? ($commentId . '/comments') : ($commentId . '/replies');
+    $res = lara_graph('POST', $endpoint, ['message' => $safeText], $pageTokenB, true);
     if ($res['status'] !== 200) {
-        $res = lara_graph('POST', $commentId . '/replies', ['message' => $text], META_ACCESS_TOKEN);
+        $alt = str_contains($commentId, '_') ? ($commentId . '/replies') : ($commentId . '/comments');
+        $res = lara_graph('POST', $alt, ['message' => $safeText], $pageTokenB, true);
     }
     echo "HTTP {$res['status']} " . json_encode($res['data'], JSON_UNESCAPED_UNICODE) . "\n";
     exit($res['status'] === 200 ? 0 : 1);
 }
 
-echo "Unknown command '{$cmd}'. Use: status | conversations | thread | comments | sweep-unanswered | subscribe-webhooks | simulate | reply-message | reply-comment\n";
+echo "Unknown command '{$cmd}'. Use: status | whatsapp-status | conversations | thread | comments | sweep-unanswered | subscribe-webhooks | simulate | reply-message | reply-comment\n";
 exit(1);

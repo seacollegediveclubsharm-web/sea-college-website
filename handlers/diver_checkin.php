@@ -6,7 +6,7 @@
  *   into protected 128-bit tokenized storage (`LEADS_STORAGE_DIR/checkin_docs/<32hex>` -> `/v/<32hex>`).
  * - Resolves Sharm hotel pickup window from `data/hotel_zones.php`.
  * - Stores full intake to `storage/diver_checkins.csv` + Unified ERP SQLite + CRM Webhook + Team Email.
- * - Generates instant structured WhatsApp confirmation URL for Eng. Sayed (`WHATSAPP_NUMBER` +201114567886)
+ * - Generates instant structured WhatsApp confirmation URL for Eng. Sayed (`ENG_SAYED_WHATSAPP_NUMBER` +20 11 1456 7886)
  *   and optionally pushes via Meta WhatsApp Cloud API when `META_ACCESS_TOKEN` is configured.
  */
 declare(strict_types=1);
@@ -128,11 +128,12 @@ function sc_resolve_hotel_pickup_window(string $hotelName): string
 }
 
 /**
- * Optional non-blocking Meta WhatsApp Cloud API push to Eng. Sayed (`WHATSAPP_NUMBER`) when token is active.
+ * Optional non-blocking Meta WhatsApp Cloud API push to Eng. Sayed (+20 11 1456 7886) when token is active.
  */
 function sc_push_whatsapp_cloud_to_sayed(string $summaryText, string $passportUrl, string $licenseUrl): bool
 {
-    if (META_ACCESS_TOKEN === '' || META_WABA_PHONE_ID === '' || WHATSAPP_NUMBER === '') {
+    $sayedDigits = sc_eng_sayed_wa_digits();
+    if (META_ACCESS_TOKEN === '' || META_WABA_PHONE_ID === '' || $sayedDigits === '') {
         return false;
     }
     $endpoint = 'https://graph.facebook.com/' . META_GRAPH_VERSION . '/' . rawurlencode(META_WABA_PHONE_ID) . '/messages';
@@ -159,7 +160,7 @@ function sc_push_whatsapp_cloud_to_sayed(string $summaryText, string $passportUr
 
     $ok = $sendGraph([
         'messaging_product' => 'whatsapp',
-        'to'                => WHATSAPP_NUMBER,
+        'to'                => $sayedDigits,
         'type'              => 'text',
         'text'              => ['preview_url' => true, 'body' => $summaryText],
     ]);
@@ -169,7 +170,7 @@ function sc_push_whatsapp_cloud_to_sayed(string $summaryText, string $passportUr
             if ($docUrl !== '' && str_starts_with($docUrl, 'https://')) {
                 $sendGraph([
                     'messaging_product' => 'whatsapp',
-                    'to'                => WHATSAPP_NUMBER,
+                    'to'                => $sayedDigits,
                     'type'              => 'document',
                     'document'          => ['link' => $docUrl, 'caption' => $caption],
                 ]);
@@ -329,7 +330,7 @@ $waLines[] = '';
 $waLines[] = '[ref: checkin_confirm / ' . $checkinId . ' / ' . LANG . ($sellerCode !== '' ? ' | seller: ' . $sellerCode : '') . ']';
 
 $waSummaryText  = implode("\n", $waLines);
-$engSayedWaUrl  = 'https://wa.me/' . WHATSAPP_NUMBER . '?text=' . rawurlencode($waSummaryText);
+$effectiveRef   = $leadEventId !== '' ? $leadEventId : $checkinId;
 
 $row = [
     'submitted_at'     => gmdate('c'),
@@ -364,19 +365,35 @@ $row = [
     'passport_url'     => $passportUrl,
     'license_url'      => $licenseUrl,
     'own_gear'         => $ownGear ? 'yes' : 'no',
-    'eng_sayed_wa_url' => $engSayedWaUrl,
+    'eng_sayed_wa_url' => '',
 ];
 
-store_csv('diver_checkins.csv', $row);
 require_once dirname(__DIR__) . '/includes/erp_db.php';
+$checkinRecord = $row + [
+    'source_label'    => '2027 Express Diver Check-In',
+    'booking_ref'     => $effectiveRef,
+    'trip_name'       => $bookingSummary !== '' ? $bookingSummary : 'Certified / Pre-Arrival Diver Check-In',
+    'pickup_time'     => $pickupWindow,
+    'passport_status' => $passportLine,
+    'is_diver_trip'   => true,
+    'submitted_by'    => $row['sales_rep'] !== '' ? ('Sales Rep: ' . $row['sales_rep']) : 'Website / Lara Customer Care',
+];
+$sayedWa    = sc_eng_sayed_dispatch_confirmation($checkinRecord);
+$clientCtas = sc_booking_client_ctas($checkinRecord, LANG);
+$engSayedWaUrl = $sayedWa['wa_url'];
+$row['eng_sayed_wa_url'] = $engSayedWaUrl;
+
+store_csv('diver_checkins.csv', $row);
 sc_erp_ingest_diver_checkin($row, $attr);
 
 $lines = [];
 foreach ($row as $k => $v) {
     if ($v !== '' && $v !== null) {
-        $lines[] = str_pad($k, 18) . ': ' . $v;
+        $lines[] = str_pad($k, 20) . ': ' . $v;
     }
 }
+$lines[] = str_pad('booking_details_url', 20) . ': ' . $clientCtas['primary']['url'];
+$lines[] = str_pad('eng_sayed_whatsapp', 20) . ': ' . $sayedWa['whatsapp_display'] . ' (' . $sayedWa['wa_url'] . ')';
 send_mail(
     LEAD_NOTIFY_EMAIL,
     'Confirmed Diver Check-In — ' . $name . ($arrivalDate !== '' ? ' (' . $arrivalDate . ')' : ''),
@@ -384,18 +401,37 @@ send_mail(
 );
 
 if (CRM_WEBHOOK_URL !== '') {
-    post_json(CRM_WEBHOOK_URL, ['type' => 'checkin', 'event_id' => $checkinId, 'estimated_eur' => 0.0] + $row + $attr);
+    post_json(CRM_WEBHOOK_URL, [
+        'type'                => 'checkin',
+        'event_id'            => $checkinId,
+        'estimated_eur'       => 0.0,
+        'eng_sayed_wa_number' => $sayedWa['whatsapp_number'],
+        'eng_sayed_wa_url'    => $sayedWa['wa_url'],
+        'booking_details_url' => $clientCtas['primary']['url'],
+        'checkin_url'         => $clientCtas['secondary']['url'] ?? '',
+        'client_ctas'         => $clientCtas,
+    ] + $row + $attr);
 }
 
-// Non-blocking Cloud API push to Eng. Sayed when META_ACCESS_TOKEN is configured
-sc_push_whatsapp_cloud_to_sayed($waSummaryText, $passportUrl, $licenseUrl);
+// Non-blocking Cloud API push to Eng. Sayed (+20 11 1456 7886) when META_ACCESS_TOKEN is configured
+if (empty($sayedWa['auto_sent'])) {
+    sc_push_whatsapp_cloud_to_sayed($sayedWa['message'], $passportUrl, $licenseUrl);
+}
 
 respond(true, [
-    'message'          => t('checkin_ok'),
-    'event_id'         => $checkinId,
-    'eng_sayed_wa_url' => $engSayedWaUrl,
-    'passport_url'     => $passportUrl,
-    'license_url'      => $licenseUrl,
-    'pickup_window'    => $pickupWindow,
-    'summary_text'     => $waSummaryText,
+    'message'              => t('checkin_ok'),
+    'event_id'             => $checkinId,
+    'booking_ref'          => $effectiveRef,
+    'is_diver_trip'        => true,
+    'booking_details_url'  => $clientCtas['primary']['url'],
+    'checkin_url'          => $clientCtas['secondary']['url'] ?? '',
+    'client_ctas'          => $clientCtas,
+    'eng_sayed_wa_url'     => $sayedWa['wa_url'],
+    'eng_sayed_wa_number'  => $sayedWa['whatsapp_number'],
+    'eng_sayed_wa_display' => $sayedWa['whatsapp_display'],
+    'lara_wa_url'          => $sayedWa['lara_wa_url'],
+    'passport_url'         => $passportUrl,
+    'license_url'          => $licenseUrl,
+    'pickup_window'        => $pickupWindow,
+    'summary_text'         => $sayedWa['message'],
 ], $fallbackUrl);

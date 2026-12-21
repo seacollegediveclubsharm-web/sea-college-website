@@ -4,10 +4,36 @@ declare(strict_types=1);
 
 require __DIR__ . '/includes/bootstrap.php';
 require ROOT_DIR . '/includes/components.php';
+require_once ROOT_DIR . '/includes/eng_sayed_wa_confirm.php';
 
 $conv = is_array($_SESSION['conversion'] ?? null) ? $_SESSION['conversion'] : null;
 $checkin_prefill = is_array($_SESSION['checkin_prefill'] ?? null) ? $_SESSION['checkin_prefill'] : [];
 unset($_SESSION['conversion']); // fire once only (refresh won't double count)
+
+$ctaSource = is_array($conv['client_ctas'] ?? null)
+    ? $conv['client_ctas']
+    : (is_array($checkin_prefill['client_ctas'] ?? null) ? $checkin_prefill['client_ctas'] : null);
+if ($ctaSource === null) {
+    $pfStr = static fn(string $k): string => (isset($checkin_prefill[$k]) && is_scalar($checkin_prefill[$k]) && !is_bool($checkin_prefill[$k])) ? (string) $checkin_prefill[$k] : '';
+    $fallbackBooking = array_filter([
+        'lang'          => LANG,
+        'booking_ref'   => sc_get_str('ref', $pfStr('booking_ref') !== '' ? $pfStr('booking_ref') : $pfStr('event_id')),
+        'trip_name'     => sc_get_str('trip', $pfStr('interest')),
+        'guest_name'    => sc_get_str('name', $pfStr('name')),
+        'guest_phone'   => sc_get_str('phone', $pfStr('phone')),
+        'trip_date'     => sc_get_str('date', $pfStr('date')),
+        'hotel_name'    => sc_get_str('hotel', $pfStr('hotel')),
+        'level'         => $pfStr('level'),
+        'is_diver_trip' => (isset($_GET['diver']) && is_scalar($_GET['diver']) && !is_bool($_GET['diver']) && trim((string) $_GET['diver']) !== '')
+            ? ((int) $_GET['diver'] === 1)
+            : null,
+    ], static fn($v): bool => $v !== null && $v !== '');
+    $ctaSource = sc_booking_client_ctas($fallbackBooking, LANG);
+}
+$isDiver      = !empty($ctaSource['is_diver_trip']);
+$primaryCta   = $ctaSource['primary'] ?? ['label' => 'View Full Booking Details', 'url' => page_link('/booking-details')];
+$secondaryCta = ($isDiver && is_array($ctaSource['secondary'] ?? null)) ? $ctaSource['secondary'] : null;
+$laraWaUrl    = (string) ($conv['lara_wa_url'] ?? $checkin_prefill['lara_wa_url'] ?? whatsapp_link('', 'thank_you'));
 
 $page['id'] = 'thanks';
 $page['title'] = t('meta_thanks_title');
@@ -70,10 +96,15 @@ gtag('event', 'conversion', {
     <h1><?= te('thanks_title') ?></h1>
     <p><?= te('thanks_text') ?></p>
     <p class="hero__ctas hero__ctas--center">
-      <a class="btn btn--wa btn--lg" href="<?= e(whatsapp_link('', 'thank_you')) ?>" target="_blank" rel="noopener" data-track="whatsapp_click" data-placement="thank_you"><?php include ROOT_DIR . '/assets/images/icon-whatsapp.svg'; ?><span><?= te('cta_whatsapp') ?></span></a>
+      <a class="btn btn--primary btn--lg" href="<?= e((string) $primaryCta['url']) ?>" data-cta-order="1" data-cta-role="booking-details">🎫 <span><?= e((string) $primaryCta['label']) ?></span></a>
+      <?php if ($isDiver && $secondaryCta !== null && !empty($secondaryCta['url'])): ?>
+        <a class="btn btn--add btn--lg" href="<?= e((string) $secondaryCta['url']) ?>" data-cta-order="2" data-cta-role="diver-checkin">🤿 <span><?= e((string) $secondaryCta['label']) ?></span></a>
+      <?php endif; ?>
+      <a class="btn btn--wa btn--lg" href="<?= e($laraWaUrl) ?>" target="_blank" rel="noopener" data-track="whatsapp_click" data-placement="thank_you"><?php include ROOT_DIR . '/assets/images/icon-whatsapp.svg'; ?><span><?= te('cta_whatsapp') ?></span></a>
       <a class="btn btn--ghost btn--lg" href="<?= e(page_link('/')) ?>"><?= te('thanks_back') ?></a>
     </p>
   </div>
+  <?php if ($isDiver): ?>
   <div class="container container--narrow" id="confirm-booking" style="margin-top:2rem;text-align:start">
     <?php
     $checkin_event_id   = $conv !== null ? (string) $conv['event_id'] : (string) ($checkin_prefill['event_id'] ?? '');
@@ -81,5 +112,6 @@ gtag('event', 'conversion', {
     include ROOT_DIR . '/includes/checkin_form.php';
     ?>
   </div>
+  <?php endif; ?>
 </section>
 <?php require ROOT_DIR . '/includes/footer.php';

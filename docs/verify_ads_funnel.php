@@ -92,8 +92,19 @@ check_ok('Meta Catalog XML feed live (/feeds/meta-catalog.xml)', $metaXml['code'
 check_ok('Google Ad Customizer CSV live (/feeds/google-ad-customizer.csv)', $gadsCsv['code'] === 200 && substr_count(trim($gadsCsv['body']), "\n") >= 59);
 
 // 5. Live Meta Graph API M1 Cross-Channel Audience Check
-$mUrl = 'https://graph.facebook.com/' . META_GRAPH_VERSION . '/' . META_AD_ACCOUNT_ID . '/adsets?fields=id,name,status,targeting&access_token=' . rawurlencode(META_ACCESS_TOKEN);
-$mRaw = (string) @file_get_contents($mUrl);
+$mUrl = 'https://graph.facebook.com/' . META_GRAPH_VERSION . '/' . META_AD_ACCOUNT_ID . '/adsets?fields=id,name,status,targeting';
+$mRaw = '';
+if (META_ACCESS_TOKEN !== '' && function_exists('curl_init')) {
+    $chM = curl_init($mUrl);
+    curl_setopt_array($chM, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 12,
+        CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . META_ACCESS_TOKEN],
+    ]);
+    $mExec = curl_exec($chM);
+    $mRaw = is_string($mExec) ? $mExec : '';
+    curl_close($chM);
+}
 $mDec = json_decode($mRaw, true);
 $m1HasGoogleBridge = str_contains($mRaw, '120255739311740547') && str_contains($mRaw, '120255723869490547');
 check_ok('Meta M1 Retargeting Ad Set includes Google Search Clickers 30d (120255739311740547) & excludes 180d Converted Leads', $m1HasGoogleBridge);

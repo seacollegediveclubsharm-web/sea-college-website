@@ -141,7 +141,42 @@ store_csv('leads.csv', $lead);
 require_once dirname(__DIR__) . '/includes/erp_db.php';
 sc_erp_ingest_website_lead($lead);
 
-/* 2) Notify team */
+$bookingRef = $eventId;
+try {
+    $erpPdo = function_exists('sc_erp_pdo') ? sc_erp_pdo() : null;
+    if ($erpPdo instanceof PDO) {
+        $vSt = $erpPdo->prepare('SELECT linked_voucher_no FROM website_leads_crm WHERE event_id = ? LIMIT 1');
+        $vSt->execute([$eventId]);
+        $vFound = trim((string) ($vSt->fetchColumn() ?: ''));
+        if ($vFound !== '') {
+            $bookingRef = $vFound;
+        }
+    }
+} catch (Throwable $e) {
+    // Non-fatal: fallback to $eventId
+}
+
+$bookingCtx = $lead + [
+    'booking_ref'    => $bookingRef,
+    'voucher_no'     => str_starts_with($bookingRef, 'WEB-') ? $bookingRef : '',
+    'trip_name'      => $interest,
+    'trip_date'      => $date,
+    'guest_name'     => $name,
+    'guest_phone'    => $phone,
+    'guest_email'    => $email,
+    'hotel_name'     => $hotel,
+    'adults'         => $people,
+    'total_eur'      => round($total, 2),
+    'source_label'   => $source_form === 'booking' ? 'Website Booking Form' : 'Website Contact Form',
+    'submitted_by'   => $sellerInfo['sales_rep'] !== '' ? ('Sales Rep: ' . $sellerInfo['sales_rep']) : 'Website / Lara Customer Care',
+    'skip_erp_notif' => ($source_form === 'booking' && $sellerInfo['seller_username'] === ''),
+];
+$clientCtas = sc_booking_client_ctas($bookingCtx, LANG);
+$sayedWa    = sc_eng_sayed_dispatch_confirmation($bookingCtx);
+$laraWaMsg  = 'Hello Lara! Booking ref ' . $bookingRef . ($interest !== '' ? ' — ' . $interest : '') . ($date !== '' ? ' on ' . $date : '') . ' (' . $name . ')';
+$laraWaUrl  = whatsapp_link($laraWaMsg, 'thank_you');
+
+/* 2) Notify team (Stage 1 dual routing: info@ + auto-CC reservation@) + safe client confirmation email */
 $lines = [];
 foreach ($lead as $k => $v) {
     if ($v === '' || $v === [] || in_array($k, ['ip_hash', 'user_agent', 'estimated_eur'], true)) {
@@ -149,13 +184,34 @@ foreach ($lead as $k => $v) {
     }
     $lines[] = str_pad($k, 22) . ': ' . (is_array($v) ? json_encode($v, JSON_UNESCAPED_UNICODE) : $v);
 }
+$lines[] = str_pad('booking_ref', 22) . ': ' . $bookingRef;
+$lines[] = str_pad('booking_details_url', 22) . ': ' . $clientCtas['primary']['url'];
+if (!empty($clientCtas['is_diver_trip']) && !empty($clientCtas['secondary']['url'])) {
+    $lines[] = str_pad('checkin_url', 22) . ': ' . $clientCtas['secondary']['url'];
+}
+$lines[] = str_pad('eng_sayed_whatsapp', 22) . ': ' . $sayedWa['whatsapp_display'] . ' (' . $sayedWa['wa_url'] . ')';
 $sellerTag = $sellerInfo['sales_rep'] !== '' ? (' [Seller: ' . $sellerInfo['sales_rep'] . ']') : ($sellerInfo['seller'] !== '' ? (' [Seller: ' . $sellerInfo['seller'] . ']') : '');
 send_mail(LEAD_NOTIFY_EMAIL, 'New ' . $source_form . ' lead — ' . $name . ' (' . ($interest ?: 'general') . ')' . $sellerTag, implode("\n", $lines), $email);
+
+if ($email !== '') {
+    sc_send_client_booking_confirmation_email($bookingCtx, $clientCtas);
+}
 
 /* 3) CRM / automation webhook */
 if (CRM_WEBHOOK_URL !== '') {
     $chSummary = sc_resolve_channel_summary($attr);
-    post_json(CRM_WEBHOOK_URL, ['type' => 'lead', 'estimated_eur' => round($total, 2)] + $lead + $chSummary);
+    post_json(CRM_WEBHOOK_URL, [
+        'type'                => 'lead',
+        'estimated_eur'       => round($total, 2),
+        'booking_ref'         => $bookingRef,
+        'is_diver_trip'       => $clientCtas['is_diver_trip'],
+        'booking_details_url' => $clientCtas['primary']['url'],
+        'checkin_url'         => $clientCtas['secondary']['url'] ?? '',
+        'client_ctas'         => $clientCtas,
+        'eng_sayed_wa_number' => $sayedWa['whatsapp_number'],
+        'eng_sayed_wa_url'    => $sayedWa['wa_url'],
+        'lara_wa_url'         => $laraWaUrl,
+    ] + $lead + $chSummary);
 }
 
 /* 4) Meta Conversions API (server event, same event_id as browser pixel; catalog-clean content_ids) */
@@ -188,6 +244,16 @@ if (preg_match('/^0(1[0125]\d{8})$/', $normDigits, $egMatch)) {
 } elseif (str_starts_with($normDigits, '0') && strlen($normDigits) >= 9) {
     $normDigits = ltrim($normDigits, '0');
 }
+$ctaSessionExtras = [
+    'booking_ref'          => $bookingRef,
+    'is_diver_trip'        => $clientCtas['is_diver_trip'],
+    'booking_details_url'  => $clientCtas['primary']['url'],
+    'checkin_url'          => $clientCtas['secondary']['url'] ?? null,
+    'client_ctas'          => $clientCtas,
+    'eng_sayed_wa_url'     => $sayedWa['wa_url'],
+    'eng_sayed_wa_display' => $sayedWa['whatsapp_display'],
+    'lara_wa_url'          => $laraWaUrl,
+];
 $_SESSION['conversion'] = [
     'event_id' => $eventId,
     'value' => round($total, 2),
@@ -196,7 +262,7 @@ $_SESSION['conversion'] = [
     'items' => array_map(static fn($c) => ['item_id' => $c['id'], 'item_name' => $c['name'], 'quantity' => $c['qty'], 'price' => $c['unit_price']], $cart),
     'em_sha256' => sha256_norm($email),
     'ph_sha256' => strlen($normDigits) >= 8 ? hash('sha256', '+' . $normDigits) : '',
-];
+] + $ctaSessionExtras;
 $_SESSION['checkin_prefill'] = [
     'event_id' => $eventId,
     'name'     => $name,
@@ -207,8 +273,21 @@ $_SESSION['checkin_prefill'] = [
     'date'     => $date,
     'hotel'    => $hotel,
     'level'    => $level,
-];
+] + $ctaSessionExtras;
 unset($_SESSION['form_old'], $_SESSION['form_error']);
 
 $tyUrl = page_link('/thank-you') . ($sellerInfo['seller'] !== '' ? '?seller=' . rawurlencode($sellerInfo['seller']) : '');
-respond(true, ['redirect' => $tyUrl, 'event_id' => $eventId]);
+respond(true, [
+    'redirect'             => $tyUrl,
+    'event_id'             => $eventId,
+    'booking_ref'          => $bookingRef,
+    'is_diver_trip'        => $clientCtas['is_diver_trip'],
+    'booking_details_url'  => $clientCtas['primary']['url'],
+    'checkin_url'          => $clientCtas['secondary']['url'] ?? null,
+    'client_ctas'          => $clientCtas,
+    'eng_sayed_wa_number'  => $sayedWa['whatsapp_number'],
+    'eng_sayed_wa_display' => $sayedWa['whatsapp_display'],
+    'eng_sayed_wa_url'     => $sayedWa['wa_url'],
+    'lara_wa_url'          => $laraWaUrl,
+    'lara_whatsapp_display'=> $sayedWa['lara_whatsapp_display'],
+]);

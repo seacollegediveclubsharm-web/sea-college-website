@@ -1,6 +1,11 @@
 <?php
 /**
- * Sea College Dive Club — WhatsApp Web (`web.whatsapp.com`) 1-Click Catalog Studio & Numbered Photo ZIP Pack.
+ * Sea College Dive Club — WhatsApp Business Catalog Copy-Paste Studio & Numbered Photo ZIP Pack.
+ *
+ * STRICT OPERATIONAL SAFETY RULE (HUMAN OFFICE-PC / MOBILE APP ONLY):
+ * NEVER open, link, or automate WhatsApp Web (`web.whatsapp.com`) in any cloud VM, remote server,
+ * headless browser, or automated script. All automated WhatsApp integration runs exclusively via
+ * Meta's Official WhatsApp Business Cloud API (`graph.facebook.com`) or 1-click `https://wa.me/` links.
  *
  * Routes:
  * - Interactive Side-by-Side Studio: https://seacollegediveclub.com/feeds/whatsapp-catalog-studio
@@ -255,8 +260,11 @@ $itemsJson = json_encode(array_map(static fn(array $x): array => [
     <div class="hero">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
         <div>
-          <h1>🟢 WhatsApp Web (`web.whatsapp.com`) 1-Click Catalog Studio — +20 10 33991525</h1>
-          <p>Open this page side-by-side next to <b>WhatsApp Web → Catalog → Add new item</b>. Download the numbered photo ZIP once, then click <b>Copy</b> on each field!</p>
+          <h1>🟢 WhatsApp Business Catalog Copy-Paste Studio — +20 10 33991525</h1>
+          <p>Human manual copy-paste helper for your physical office desktop or WhatsApp Business mobile app. Download the numbered photo ZIP once, then click <b>Copy</b> on each field.</p>
+          <div style="margin-top:10px;padding:10px 14px;background:rgba(220,38,38,0.18);border:1px solid #ef4444;border-radius:10px;color:#fecaca;font-size:12.5px;line-height:1.5;font-weight:700;">
+            🚫 <u>STRICT ANTI-BAN SAFETY RULE (OFFICE PC / MOBILE APP ONLY)</u>: Use this manual helper ONLY on your physical office PC or mobile phone. <b>NEVER open, link, or automate WhatsApp Web (<code>web.whatsapp.com</code>) in any cloud VM, remote server, or automated/headless browser</b> — cloud browser linking triggers WhatsApp anti-automation cooldowns. All automated messaging runs exclusively via Meta's Official WhatsApp Business Cloud API (<code>graph.facebook.com</code>).
+          </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <a class="btn btn-emerald" href="/feeds/whatsapp-catalog-photos.zip?top=1">📦 Download Top 18 Best-Seller Photos (.ZIP)</a>

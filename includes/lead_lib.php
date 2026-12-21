@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/eng_sayed_wa_confirm.php';
 
 function is_ajax(): bool
 {
@@ -233,28 +234,88 @@ function store_csv(string $file, array $row): bool
     return true;
 }
 
-/** Send an email via SMTP (if credentials set) or PHP mail(). */
-function send_mail(string $to, string $subject, string $body, string $replyTo = ''): bool
+/**
+ * Send an email via SMTP (if credentials set) or PHP mail().
+ * Supports Stage 1 dual auto-CC (`LEAD_NOTIFY_EMAIL` -> `LEAD_NOTIFY_CC_EMAIL` / `reservation@seacollegediveclub.com`),
+ * explicit `$cc` recipients (with SMTP `RCPT TO`), and optional `multipart/alternative` HTML body.
+ *
+ * @param list<string> $cc
+ */
+function send_mail(string $to, string $subject, string $body, string $replyTo = '', array $cc = [], string $htmlBody = ''): bool
 {
-    $subject = '=?UTF-8?B?' . base64_encode(clean_line($subject, 200)) . '?=';
+    $to = trim($to);
+    if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+        return false;
+    }
+    if (
+        $cc === []
+        && defined('LEAD_NOTIFY_EMAIL')
+        && strcasecmp($to, trim((string) LEAD_NOTIFY_EMAIL)) === 0
+        && (!function_exists('sc_is_dual_stage') || sc_is_dual_stage())
+    ) {
+        $dualCc = defined('LEAD_NOTIFY_CC_EMAIL')
+            ? trim((string) LEAD_NOTIFY_CC_EMAIL)
+            : (defined('LARA_RESERVATION_EMAIL') ? trim((string) LARA_RESERVATION_EMAIL) : 'reservation@seacollegediveclub.com');
+        if ($dualCc !== '' && filter_var($dualCc, FILTER_VALIDATE_EMAIL) && strcasecmp($dualCc, $to) !== 0) {
+            $cc = [$dualCc];
+        }
+    }
+
+    $validCc = [];
+    $seenCc = [strtolower($to) => true];
+    foreach ($cc as $ccCandidate) {
+        $addr = trim((string) $ccCandidate);
+        $low  = strtolower($addr);
+        if ($addr !== '' && !isset($seenCc[$low]) && filter_var($addr, FILTER_VALIDATE_EMAIL)) {
+            $seenCc[$low] = true;
+            $validCc[] = $addr;
+        }
+    }
+
+    $encodedSubject = '=?UTF-8?B?' . base64_encode(clean_line($subject, 200)) . '?=';
     $replyTo = filter_var($replyTo, FILTER_VALIDATE_EMAIL) ? $replyTo : '';
     $headers = [
         'From: ' . SITE_NAME . ' <' . MAIL_FROM . '>',
         'MIME-Version: 1.0',
-        'Content-Type: text/plain; charset=UTF-8',
-        'Content-Transfer-Encoding: 8bit',
     ];
     if ($replyTo !== '') {
         $headers[] = 'Reply-To: ' . $replyTo;
     }
-    if (SMTP_USER !== '' && SMTP_PASS !== '') {
-        return smtp_send($to, $subject, $body, $headers);
+    if ($validCc !== []) {
+        $headers[] = 'Cc: ' . implode(', ', $validCc);
     }
-    return @mail($to, $subject, $body, implode("\r\n", $headers));
+
+    if ($htmlBody !== '') {
+        $boundary = 'sc_alt_' . bin2hex(random_bytes(8));
+        $headers[] = 'Content-Type: multipart/alternative; boundary="' . $boundary . '"';
+        $mimeBody = "--{$boundary}\r\n"
+            . "Content-Type: text/plain; charset=UTF-8\r\n"
+            . "Content-Transfer-Encoding: 8bit\r\n\r\n"
+            . $body . "\r\n\r\n"
+            . "--{$boundary}\r\n"
+            . "Content-Type: text/html; charset=UTF-8\r\n"
+            . "Content-Transfer-Encoding: 8bit\r\n\r\n"
+            . $htmlBody . "\r\n\r\n"
+            . "--{$boundary}--\r\n";
+    } else {
+        $headers[] = 'Content-Type: text/plain; charset=UTF-8';
+        $headers[] = 'Content-Transfer-Encoding: 8bit';
+        $mimeBody = $body;
+    }
+
+    if (SMTP_USER !== '' && SMTP_PASS !== '') {
+        return smtp_send($to, $encodedSubject, $mimeBody, $headers, $validCc);
+    }
+    return @mail($to, $encodedSubject, $mimeBody, implode("\r\n", $headers));
 }
 
-/** Minimal SMTPS (implicit TLS, AUTH LOGIN) client — no external dependencies. */
-function smtp_send(string $to, string $subject, string $body, array $headers): bool
+/**
+ * Minimal SMTPS (implicit TLS, AUTH LOGIN) client — no external dependencies.
+ *
+ * @param list<string> $headers
+ * @param list<string> $ccList
+ */
+function smtp_send(string $to, string $subject, string $body, array $headers, array $ccList = []): bool
 {
     $fp = @stream_socket_client('ssl://' . SMTP_HOST . ':' . SMTP_PORT, $errno, $errstr, 10);
     if (!$fp) {
@@ -283,11 +344,19 @@ function smtp_send(string $to, string $subject, string $body, array $headers): b
         && $cmd(base64_encode(SMTP_USER), '334')
         && $cmd(base64_encode(SMTP_PASS), '235')
         && $cmd('MAIL FROM:<' . MAIL_FROM . '>', '250')
-        && $cmd('RCPT TO:<' . $to . '>', '250')
-        && $cmd('DATA', '354');
+        && $cmd('RCPT TO:<' . $to . '>', '250');
+    if ($ok) {
+        foreach ($ccList as $ccAddr) {
+            $ccClean = trim((string) $ccAddr);
+            if ($ccClean !== '' && filter_var($ccClean, FILTER_VALIDATE_EMAIL)) {
+                @$cmd('RCPT TO:<' . $ccClean . '>', '250');
+            }
+        }
+        $ok = $cmd('DATA', '354');
+    }
     if ($ok) {
         $msg = implode("\r\n", [...$headers, 'To: <' . $to . '>', 'Subject: ' . $subject, 'Date: ' . date('r')])
-            . "\r\n\r\n" . preg_replace('/^\./m', '..', str_replace("\n", "\r\n", $body));
+            . "\r\n\r\n" . preg_replace('/^\./m', '..', str_replace(["\r\n", "\n"], ["\n", "\r\n"], $body));
         $ok = $cmd($msg . "\r\n.", '250');
     }
     $cmd('QUIT', '221');
@@ -295,19 +364,112 @@ function smtp_send(string $to, string $subject, string $body, array $headers): b
     return $ok;
 }
 
-/** POST JSON to an external endpoint (CRM webhook, Meta CAPI). */
-function post_json(string $endpoint, array $payload, int $timeout = 5): bool
+/**
+ * Send branded Sea College Dive Club client booking confirmation email with ordered Rule 3A CTAs:
+ *  - 1st CTA (always): Full Booking Details (`/booking-details`)
+ *  - 2nd CTA (ONLY for diver trips): Online Diver Check-In (`/check-in`)
+ * Safely no-ops when `SMTP_USER === '' || SMTP_PASS === ''` (hermetic E2E / local dev without live SMTP).
+ *
+ * @param array<string,mixed> $booking
+ * @param array<string,mixed> $clientCtas
+ */
+function sc_send_client_booking_confirmation_email(array $booking, array $clientCtas): bool
+{
+    $guestEmail = trim((string) ($booking['email'] ?? $booking['guest_email'] ?? ''));
+    if ($guestEmail === '' || !filter_var($guestEmail, FILTER_VALIDATE_EMAIL)) {
+        return false;
+    }
+    if (SMTP_USER === '' || SMTP_PASS === '') {
+        return false;
+    }
+
+    $guestName = clean_line((string) ($booking['guest_name'] ?? $booking['name'] ?? 'Guest'), 120);
+    $ref       = clean_line((string) ($booking['booking_ref'] ?? $booking['voucher_no'] ?? $booking['event_id'] ?? ''), 60);
+    $trip      = clean_line((string) ($booking['trip_name'] ?? $booking['interest'] ?? 'Sea College Red Sea Experience'), 200);
+    $date      = clean_line((string) ($booking['trip_date'] ?? $booking['date'] ?? ''), 32);
+    $hotel     = clean_line((string) ($booking['hotel_name'] ?? $booking['hotel'] ?? ''), 120);
+    $adults    = (int) ($booking['adults'] ?? $booking['people'] ?? 1);
+    $totalEur  = (float) ($booking['total_eur'] ?? $booking['estimated_total_eur'] ?? 0.0);
+
+    $isDiver      = !empty($clientCtas['is_diver_trip']);
+    $primaryLbl   = (string) ($clientCtas['primary']['label'] ?? 'View Full Booking Details');
+    $primaryUrl   = (string) ($clientCtas['primary']['url'] ?? '');
+    $secondaryLbl = ($isDiver && is_array($clientCtas['secondary'] ?? null)) ? (string) ($clientCtas['secondary']['label'] ?? '') : '';
+    $secondaryUrl = ($isDiver && is_array($clientCtas['secondary'] ?? null)) ? (string) ($clientCtas['secondary']['url'] ?? '') : '';
+
+    $laraEmail   = defined('LARA_RESERVATION_EMAIL') ? trim((string) LARA_RESERVATION_EMAIL) : 'reservation@seacollegediveclub.com';
+    $laraWaDisp  = defined('WHATSAPP_DISPLAY') ? trim((string) WHATSAPP_DISPLAY) : '+20 10 33991525';
+    $laraWaNum   = defined('WHATSAPP_NUMBER') ? (preg_replace('/\D+/', '', (string) WHATSAPP_NUMBER) ?: '201033991525') : '201033991525';
+    $laraWaLink  = 'https://wa.me/' . $laraWaNum;
+
+    $subject = ($ref !== '' ? "Booking Confirmation {$ref} — " : 'Booking Confirmation — ') . SITE_NAME;
+
+    $plainLines = [
+        "Dear {$guestName},",
+        '',
+        'Thank you for choosing ' . SITE_NAME . ' (PADI 5-Star Dive Resort, Sharm El Sheikh)!',
+        $ref !== '' ? "Booking Reference: {$ref}" : '',
+        $trip !== '' ? "Trip / Service: {$trip}" : '',
+        $date !== '' ? "Date: {$date}" : '',
+        "Guests: {$adults}",
+        $hotel !== '' ? "Hotel Pickup: {$hotel} (outside main security gate)" : '',
+        $totalEur > 0 ? ('Estimated Total: EUR ' . number_format($totalEur, floor($totalEur) == $totalEur ? 0 : 2)) : '',
+        '',
+        '1) ' . $primaryLbl . ': ' . $primaryUrl,
+    ];
+    if ($isDiver && $secondaryUrl !== '') {
+        $plainLines[] = '2) ' . $secondaryLbl . ': ' . $secondaryUrl;
+    }
+    $plainLines[] = '';
+    $plainLines[] = "Lara Customer Care WhatsApp: {$laraWaDisp} ({$laraWaLink})";
+    $plainLines[] = "Reservations Email: {$laraEmail}";
+    $plain = implode("\n", array_filter($plainLines, static fn($l): bool => $l !== null));
+
+    $esc = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $html = '<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:600px;margin:0 auto;border:1px solid #cbd5e1;border-radius:14px;overflow:hidden;color:#0f172a;">'
+        . '<div style="background:linear-gradient(135deg,#082f49,#0369a1);color:#fff;padding:20px 24px;">'
+        . '<div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#7dd3fc;font-weight:700;">Official Booking Confirmation</div>'
+        . '<h2 style="margin:6px 0 2px;font-size:20px;color:#fff;">' . $esc(SITE_NAME) . '</h2>'
+        . ($ref !== '' ? '<div style="font-size:14px;color:#bae6fd;">Ref: <strong>' . $esc($ref) . '</strong></div>' : '')
+        . '</div>'
+        . '<div style="padding:22px 24px;line-height:1.6;font-size:15px;">'
+        . '<p>Dear <strong>' . $esc($guestName) . '</strong>,</p>'
+        . '<p>We have received your booking with <strong>' . $esc(SITE_NAME) . '</strong> in Sharm El Sheikh:</p>'
+        . '<ul style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 18px 14px 34px;margin:14px 0;">'
+        . ($trip !== '' ? '<li><strong>Trip:</strong> ' . $esc($trip) . '</li>' : '')
+        . ($date !== '' ? '<li><strong>Date:</strong> ' . $esc($date) . '</li>' : '')
+        . '<li><strong>Guests:</strong> ' . $adults . '</li>'
+        . ($hotel !== '' ? '<li><strong>Hotel:</strong> ' . $esc($hotel) . '</li>' : '')
+        . ($totalEur > 0 ? '<li><strong>Total:</strong> &euro;' . $esc(number_format($totalEur, floor($totalEur) == $totalEur ? 0 : 2)) . '</li>' : '')
+        . '</ul>'
+        . '<div style="margin:20px 0;">'
+        . ($primaryUrl !== '' ? '<p style="margin:0 0 12px;"><a href="' . $esc($primaryUrl) . '" style="display:inline-block;background:#082f49;color:#ffffff;font-weight:700;padding:13px 20px;border-radius:10px;text-decoration:none;">1. ' . $esc($primaryLbl) . '</a></p>' : '')
+        . (($isDiver && $secondaryUrl !== '') ? '<p style="margin:0 0 12px;"><a href="' . $esc($secondaryUrl) . '" style="display:inline-block;background:#0284c7;color:#ffffff;font-weight:700;padding:13px 20px;border-radius:10px;text-decoration:none;">2. ' . $esc($secondaryLbl) . '</a></p>' : '')
+        . '</div>'
+        . '<p style="font-size:13px;color:#475569;border-top:1px solid #e2e8f0;padding-top:14px;">Need help with pickup time or trip details? Message <strong>Lara Customer Care</strong> on WhatsApp at <a href="' . $esc($laraWaLink) . '">' . $esc($laraWaDisp) . '</a> or reply to <a href="mailto:' . $esc($laraEmail) . '">' . $esc($laraEmail) . '</a>.</p>'
+        . '</div></div>';
+
+    return send_mail($guestEmail, $subject, $plain, $laraEmail, [], $html);
+}
+
+/**
+ * POST JSON to an external endpoint (CRM webhook, Meta CAPI).
+ *
+ * @param list<string> $extraHeaders
+ */
+function post_json(string $endpoint, array $payload, int $timeout = 5, array $extraHeaders = []): bool
 {
     if ($endpoint === '' || !str_starts_with($endpoint, 'https://')) {
         return false;
     }
     $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $headers = array_merge(['Content-Type: application/json'], $extraHeaders);
     if (function_exists('curl_init')) {
         $ch = curl_init($endpoint);
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $json,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+            CURLOPT_HTTPHEADER => $headers,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_MAXREDIRS => 3,
@@ -317,13 +479,20 @@ function post_json(string $endpoint, array $payload, int $timeout = 5): bool
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
         if ($res === false || $code >= 400) {
-            error_log("post_json $endpoint failed ($code)");
+            $uParts  = parse_url($endpoint);
+            $safeUrl = (is_array($uParts) && isset($uParts['scheme'], $uParts['host']))
+                ? ($uParts['scheme'] . '://' . $uParts['host'] . (isset($uParts['port']) ? ':' . $uParts['port'] : '') . ($uParts['path'] ?? ''))
+                : 'https://invalid-endpoint';
+            error_log("post_json {$safeUrl} failed ({$code})");
             return false;
         }
         return true;
     }
     $ctx = stream_context_create(['http' => [
-        'method' => 'POST', 'header' => "Content-Type: application/json\r\n", 'content' => $json, 'timeout' => $timeout,
+        'method' => 'POST',
+        'header' => implode("\r\n", $headers) . "\r\n",
+        'content' => $json,
+        'timeout' => $timeout,
     ]]);
     return @file_get_contents($endpoint, false, $ctx) !== false;
 }
@@ -524,9 +693,8 @@ function meta_capi_event(string $eventName, string $eventId, array $user, array 
     if (META_CAPI_TEST_CODE !== '') {
         $payload['test_event_code'] = META_CAPI_TEST_CODE;
     }
-    $endpoint = 'https://graph.facebook.com/' . META_GRAPH_VERSION . '/' . rawurlencode(META_PIXEL_ID)
-        . '/events?access_token=' . rawurlencode(META_CAPI_TOKEN);
-    return post_json($endpoint, $payload);
+    $endpoint = 'https://graph.facebook.com/' . META_GRAPH_VERSION . '/' . rawurlencode(META_PIXEL_ID) . '/events';
+    return post_json($endpoint, $payload, 5, ['Authorization: Bearer ' . META_CAPI_TOKEN]);
 }
 
 /** Map catalog id → item (flattened) for server-side cart validation. */

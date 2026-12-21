@@ -159,10 +159,12 @@ $_sc_e2e_route = (static function (): ?array {
     }
     $isAllowedManifest = (strcasecmp($base, 'manifest.json') === 0)
         && in_array($reqPath, ['/manifest.json', '/assets/erp/manifest.json'], true);
-    $isAllowedGoogleCsv = (bool) preg_match('#^/feeds/google-(dsa-page-feed|ad-customizer)(-(en|ru|it|pl|de|fr|ar|zh))?\.csv$#i', $reqPath);
+    $isAllowedGoogleCsv = (bool) preg_match('#^/feeds/(?:meta-catalog|google-(?:dsa-page-feed|ad-customizer))(-(en|ru|it|pl|de|fr|ar|zh))?\.csv$#i', $reqPath);
+    $isAllowedCatalogZip = ($reqPath === '/feeds/whatsapp-catalog-photos.zip');
     if (
         !$isAllowedManifest
         && !$isAllowedGoogleCsv
+        && !$isAllowedCatalogZip
         && preg_match('/\.(sqlite|sqlite3|sqlite-wal|sqlite-shm|sqlite3-wal|sqlite3-shm|db|db-wal|db-shm|jsonl|md|csv|log|sh|py|ini|lock|json|dist|gs|ipynb|sql|bak|old|orig|swp|env|yml|yaml|tar|gz|zip)$/i', $base)
     ) {
         $emitStatus(403, 'Forbidden');
@@ -204,11 +206,23 @@ $_sc_e2e_route = (static function (): ?array {
     if ($reqPath === '/feeds/meta-catalog.xml') {
         return $dispatch('feeds/meta_catalog.php');
     }
+    if ($reqPath === '/feeds/meta-catalog.csv') {
+        return $dispatch('feeds/meta_catalog.php', ['format' => 'csv']);
+    }
     if ($reqPath === '/feeds/meta-catalog-i18n.xml') {
         return $dispatch('feeds/meta_catalog.php', ['mode' => 'i18n']);
     }
     if (preg_match('#^/feeds/meta-catalog-(en|ru|it|pl|de|fr|ar|zh)\.xml$#', $reqPath, $m)) {
         return $dispatch('feeds/meta_catalog.php', ['lang' => $m[1]]);
+    }
+    if (preg_match('#^/feeds/meta-catalog-(en|ru|it|pl|de|fr|ar|zh)\.csv$#', $reqPath, $m)) {
+        return $dispatch('feeds/meta_catalog.php', ['format' => 'csv', 'lang' => $m[1]]);
+    }
+    if ($reqPath === '/feeds/whatsapp-catalog-studio' || $reqPath === '/feeds/whatsapp-catalog-studio/') {
+        return $dispatch('feeds/whatsapp_catalog_studio.php');
+    }
+    if ($reqPath === '/feeds/whatsapp-catalog-photos.zip') {
+        return $dispatch('feeds/whatsapp_catalog_studio.php', ['download' => 'zip']);
     }
     if ($reqPath === '/feeds/google-dsa-page-feed.csv') {
         return $dispatch('feeds/google_dsa_feed.php');
@@ -300,7 +314,7 @@ $_sc_e2e_route = (static function (): ?array {
     if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/media-gallery/?$#', $reqPath, $m)) {
         $redirect301('/' . $m[1] . '/creatives');
     }
-    if (preg_match('#^/en/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$#i', $reqPath, $m)) {
+    if (preg_match('#^/en/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|booking-details|guides|gallery|creatives)\.php/?$#i', $reqPath, $m)) {
         $redirect301('/' . strtolower($m[1]));
     }
     if (preg_match('#^/en/dive-sites\.php/?$#i', $reqPath)) {
@@ -316,14 +330,14 @@ $_sc_e2e_route = (static function (): ?array {
         if ($reqPath === '/dive-sites.php') {
             $redirect301('/dive-sites-sharm-el-sheikh');
         }
-        if (preg_match('#^/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php$#i', $reqPath, $m)) {
+        if (preg_match('#^/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|booking-details|guides|gallery|creatives)\.php$#i', $reqPath, $m)) {
             $redirect301('/' . strtolower($m[1]));
         }
     }
     if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/dive-sites\.php/?$#i', $reqPath, $m)) {
         $redirect301('/' . strtolower($m[1]) . '/dive-sites-sharm-el-sheikh');
     }
-    if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$#i', $reqPath, $m)) {
+    if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|booking-details|guides|gallery|creatives)\.php/?$#i', $reqPath, $m)) {
         $redirect301('/' . strtolower($m[1]) . '/' . strtolower($m[2]));
     }
 
@@ -374,6 +388,9 @@ $_sc_e2e_route = (static function (): ?array {
     if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/check-in$#', $reqPath, $m)) {
         return $dispatch('check-in.php', ['lang' => $m[1]]);
     }
+    if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/booking-details$#', $reqPath, $m)) {
+        return $dispatch('booking-details.php', ['lang' => $m[1]]);
+    }
     if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/guides$#', $reqPath, $m)) {
         return $dispatch('guides.php', ['lang' => $m[1]]);
     }
@@ -405,6 +422,9 @@ $_sc_e2e_route = (static function (): ?array {
     }
     if ($reqPath === '/check-in') {
         return $dispatch('check-in.php');
+    }
+    if ($reqPath === '/booking-details') {
+        return $dispatch('booking-details.php');
     }
     if (preg_match('#^/v/([a-f0-9]{32})$#', $reqPath, $m)) {
         return $dispatch('handlers/checkin_doc.php', ['t' => $m[1]]);

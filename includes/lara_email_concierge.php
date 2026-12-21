@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/config/site_config.php';
 require_once __DIR__ . '/live_prices.php';
+require_once __DIR__ . '/lara_concierge_brain.php';
 
 /**
  * Decode RFC 2047 MIME encoded header words (`=?UTF-8?B?...?=` / `=?UTF-8?Q?...?=`).
@@ -383,8 +384,10 @@ function lara_email_precheck_skip(array $msg): ?string
 
 /**
  * Convert clean Markdown email body into an executive, mobile-friendly Sea College Dive Club HTML email.
+ *
+ * @param array<string,mixed> $ctaOptions
  */
-function lara_render_branded_email_html(string $markdownText, string $lang = 'en'): string
+function lara_render_branded_email_html(string $markdownText, string $lang = 'en', array $ctaOptions = []): string
 {
     $dir = ($lang === 'ar') ? 'rtl' : 'ltr';
     $align = ($lang === 'ar') ? 'right' : 'left';
@@ -449,6 +452,30 @@ function lara_render_branded_email_html(string $markdownText, string $lang = 'en
 
     $contentHtml = implode("\n", $htmlBlocks);
 
+    // Ordered Branded CTA Buttons:
+    //   1st CTA (Primary): Full Booking Details link
+    //   2nd CTA (Secondary — ONLY if booking trip is for DIVERS): Online Diver Check-In link
+    $ctaHtml = '';
+    $bookingUrl = trim((string) ($ctaOptions['booking_details_url'] ?? ''));
+    $bookingLbl = trim((string) ($ctaOptions['booking_details_label'] ?? '🎫 View Full Booking Details'));
+    $isDiver    = !empty($ctaOptions['is_diver_trip']);
+    $checkinUrl = trim((string) ($ctaOptions['checkin_url'] ?? ''));
+    $checkinLbl = trim((string) ($ctaOptions['checkin_label'] ?? '🤿 Complete Online Diver Check-In'));
+    if ($bookingUrl !== '' || ($isDiver && $checkinUrl !== '')) {
+        $btns = [];
+        if ($bookingUrl !== '') {
+            $u = htmlspecialchars($bookingUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $l = htmlspecialchars($bookingLbl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $btns[] = '<a href="' . $u . '" style="display:inline-block;background:#082f49;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:10px;margin:0 8px 10px 0;">' . $l . '</a>';
+        }
+        if ($isDiver && $checkinUrl !== '') {
+            $u2 = htmlspecialchars($checkinUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $l2 = htmlspecialchars($checkinLbl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $btns[] = '<a href="' . $u2 . '" style="display:inline-block;background:#0284c7;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:10px;margin:0 8px 10px 0;">' . $l2 . '</a>';
+        }
+        $ctaHtml = '<div style="margin:20px 0 8px;">' . implode("\n", $btns) . '</div>';
+    }
+
     require_once __DIR__ . '/google_reviews.php';
     $gbpData = function_exists('gbp_reviews_data') ? gbp_reviews_data(false, $lang) : [];
     $revCount = max(3270, (int) ($gbpData['review_count'] ?? (defined('BUSINESS') ? (BUSINESS['review_count'] ?? 3270) : 3270)));
@@ -467,6 +494,7 @@ function lara_render_branded_email_html(string $markdownText, string $lang = 'en
   </div>
   <div style="border:1px solid #e2e8f0;border-top:none;padding:22px;border-radius:0 0 10px 10px;background:#ffffff;">
     {$contentHtml}
+    {$ctaHtml}
     <hr style="border:none;border-top:1px solid #e2e8f0;margin:22px 0 14px;">
     <div style="font-size:13px;color:#475569;line-height:1.55;">
       <strong style="color:#0f172a;">Lara — Diver &amp; Private Charter Concierge</strong><br>
@@ -520,20 +548,19 @@ STEP 2 — EXECUTIVE HUMAN QUOTATION STYLE (when `is_genuine_guest_inquiry` is T
 
 VERIFIED SEA COLLEGE DIVE CLUB CATALOG, FLEET, TEAM & POLICIES (DO NOT INVENT OTHER PRICES):
 A) PRIVATE MOTOR YACHT CHARTERS (Full Day, 7–8 Hours, 100% Exclusive Use — Zero Other Passengers):
-   - Private Boat 1–5 Guests (`M/Y Omar 4` — 24m two-deck family motor yacht: shaded breezy upper lounge & dining deck with cushioned benches & 360° views, indoor sheltered salon, clean marine toilet/WC & fresh-water deck shower, forward sun mattresses, wide water-level aft swim platform with sturdy sea ladder): €550 per boat (includes yacht, licensed Captain & 2 deck crew + chef, fuel, marina/Coast Guard permits, marine passenger liability insurance, adult & child life jackets, masks & snorkels, and round-trip private A/C Sharm hotel transfer).
-     * Recent Nov 2026 `M/Y Omar 4` Photos:
-       - Full Fleet Album: https://seacollegediveclub.com/gallery#boat-omar4
-       - Exterior: https://seacollegediveclub.com/assets/images/fleet/sea-college-omar4-yacht-01-exterior-nov2026.jpg
-       - Shaded Upper Lounge & Dining Deck: https://seacollegediveclub.com/assets/images/fleet/sea-college-omar4-yacht-02-upper-deck-nov2026.jpg
-       - Starboard Two-Deck Profile: https://seacollegediveclub.com/assets/images/fleet/sea-college-omar4-yacht-03-sinai-bay-nov2026.jpg
-       - Shaded Aft Deck & Swim Platform: https://seacollegediveclub.com/assets/images/fleet/sea-college-omar4-yacht-04-aft-deck-nov2026.jpg
-   - Private Boat 6–10 Guests (`M/Y Oceano` or `M/Y Nizar` — larger 28m multi-deck luxury motor yacht with air-conditioned wood-trimmed indoor salon, cushioned aft L-lounge, outdoor dining booths, shaded upper canopy deck, marine toilets & wide water-level dive/swim platform; also available as a +€100 luxury vessel upgrade for 1–5 guests): €650 per boat.
-     * Recent Nov 2026 `M/Y Oceano` Photos:
+   - **🚨 MANDATORY PEAK HOLIDAY RULE (24 DECEMBER 2026 – 10 JANUARY 2027 INCLUSIVE — STRICTLY ENFORCED):**
+     * For ANY private boat / private yacht trip requested on ANY date between **24 December 2026 and 10 January 2027** (inclusive), you MUST offer **ONLY `M/Y Nizar`** at **`€850` per boat** (full day, 100% exclusive charter — includes yacht, licensed Captain & crew + chef, fuel, marina/Coast Guard permits, marine passenger liability insurance, adult & child life jackets, masks & snorkels, and round-trip private A/C Sharm hotel transfer).
+     * **STRICTLY FORBIDDEN (24 Dec 2026 – 10 Jan 2027):** Do **NOT** offer, quote, or mention `M/Y Omar 4`, `M/Y Oceano`, or **ANY other yacht/boat** for a private boat trip between 24 December 2026 and 10 January 2027! Even for 1–5 guests, ONLY offer **`M/Y Nizar` at `€850`**.
+     * **Official `M/Y Nizar` Photos (use ONLY these for 24 Dec 2026 – 10 Jan 2027 private boat quotes):**
        - Full Fleet Album: https://seacollegediveclub.com/gallery#fleet
-       - Exterior: https://seacollegediveclub.com/assets/images/fleet/sea-college-oceano-yacht-01-exterior-nov2026.jpg
-       - Shaded Upper Deck: https://seacollegediveclub.com/assets/images/fleet/sea-college-oceano-yacht-03-upper-deck-nov2026.jpg
-       - A/C Indoor Salon: https://seacollegediveclub.com/assets/images/fleet/sea-college-oceano-yacht-06-indoor-salon-nov2026.jpg
-   - Private Boat 11–15 Guests (`M/Y Oceano`): €900 per boat | 16–20 Guests: €1,100 per boat.
+       - Cruising Exterior: https://seacollegediveclub.com/assets/images/fleet/sea-college-nizar-yacht-01-cruising-nov2026.jpg
+       - Ras Mohammed View: https://seacollegediveclub.com/assets/images/fleet/sea-college-nizar-yacht-02-ras-mohammed-nov2026.jpg
+       - Indoor Salon: https://seacollegediveclub.com/assets/images/fleet/sea-college-nizar-yacht-03-indoor-salon-nov2026.jpg
+       - Spacious Dive & Swim Deck: https://seacollegediveclub.com/assets/images/fleet/sea-college-nizar-yacht-04-dive-deck-nov2026.jpg
+   - **Private Boat `M/Y Nizar` Rate:** **`€850` per boat** (28m multi-deck luxury motor yacht with indoor salon, shaded upper lounge deck, clean marine toilets & wide water-level dive/swim platform).
+   - **Standard Off-Peak Private Boats (ONLY for dates BEFORE 24 Dec 2026 or AFTER 10 Jan 2027 — NEVER offer during 24 Dec 2026 – 10 Jan 2027!):**
+     * Private Boat 1–5 Guests (`M/Y Omar 4` — 24m two-deck family motor yacht): €550 per boat. Photos: https://seacollegediveclub.com/gallery#boat-omar4 | https://seacollegediveclub.com/assets/images/fleet/sea-college-omar4-yacht-01-exterior-nov2026.jpg | https://seacollegediveclub.com/assets/images/fleet/sea-college-omar4-yacht-02-upper-deck-nov2026.jpg | https://seacollegediveclub.com/assets/images/fleet/sea-college-omar4-yacht-04-aft-deck-nov2026.jpg
+     * Private Boat 6–10 Guests (`M/Y Oceano` — 28m multi-deck luxury motor yacht): €650 per boat | 11–15 Guests (`M/Y Oceano`): €900 per boat | 16–20 Guests: €1,100 per boat. Photos: https://seacollegediveclub.com/gallery#fleet | https://seacollegediveclub.com/assets/images/fleet/sea-college-oceano-yacht-01-exterior-nov2026.jpg | https://seacollegediveclub.com/assets/images/fleet/sea-college-oceano-yacht-03-upper-deck-nov2026.jpg | https://seacollegediveclub.com/assets/images/fleet/sea-college-oceano-yacht-06-indoor-salon-nov2026.jpg
    - Private Charter Add-Ons (itemized transparently):
      * Ras Mohammed / Tiran Marine Park Environmental Fee: €5 per person/day.
      * Dedicated Private In-Water PADI Instructor / Snorkeling Guide (fluent Russian, English, German, Italian, French, Polish, or Arabic): €75 per full day (accompanies non-diver snorkelers in the water with surface safety float at all 2–3 stops).
@@ -596,13 +623,14 @@ SYS;
         ],
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
+    $baseApi = rtrim((string) sc_env('GEMINI_API_BASE_URL', 'https://generativelanguage.googleapis.com'), '/');
     $models = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
     $parsed = null;
     foreach ($models as $idx => $model) {
         if ($idx > 0) {
             usleep(600000);
         }
-        $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . $model . ':generateContent?key=' . rawurlencode(GEMINI_API_KEY);
+        $url = $baseApi . '/v1beta/models/' . $model . ':generateContent?key=' . rawurlencode(GEMINI_API_KEY);
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_POST           => true,
@@ -640,6 +668,14 @@ SYS;
 
     $md = trim((string) ($parsed['reply_markdown'] ?? $parsed['reply_text'] ?? ''));
     $lang = (string) ($parsed['lang'] ?? 'en');
+    if ($md !== '' && function_exists('lara_enforce_operational_guardrails')) {
+        $md = lara_enforce_operational_guardrails(
+            $md,
+            (string) ($msg['subject'] ?? '') . "\n" . (string) ($msg['body'] ?? ''),
+            $lang,
+            ['subject' => (string) ($msg['subject'] ?? '')]
+        );
+    }
     $should = (bool) $parsed['is_genuine_guest_inquiry'] && $md !== '';
 
     $plain = preg_replace('/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/u', '$1 ($2)', $md) ?? $md;
@@ -685,27 +721,36 @@ function lara_extract_email_lead_fields(array $parsed, float $aiEur = 0.0, strin
 
     // 2. Phone (digits only; strip quoted Lara reply blocks & exclude Sea College's own numbers!)
     $unquotedBody = preg_replace('/^>.*$/m', '', $body) ?? $body;
-    $unquotedBody = preg_split('/(?:\r?\nOn\s+.+wrote:|\r?\n--\s*\r?\nLara\s+[—\-]|Lara\s+[—\-]\s*Diver)/iu', $unquotedBody)[0] ?? $unquotedBody;
+    $unquotedBody = preg_split('/\r?\n(?:On\s.+?wrote:|From:\s|Sent:\s|-----Original Message-----|________________________________|--\s*\r?\nLara\s+[—–\-]|Lara\s*[—–\-]\s*Diver)/iu', $unquotedBody, 2)[0] ?? $unquotedBody;
     $isOwnCompanyPhone = static function (string $d): bool {
         if ($d === '') {
             return true;
         }
-        $waOwn = defined('WHATSAPP_NUMBER') ? (preg_replace('/\D/', '', (string) WHATSAPP_NUMBER) ?? '') : '201033991525';
+        $waOwn   = defined('WHATSAPP_NUMBER') ? (preg_replace('/\D/', '', (string) WHATSAPP_NUMBER) ?? '') : '201033991525';
+        $waSayed = defined('ENG_SAYED_WHATSAPP_NUMBER') ? (preg_replace('/\D/', '', (string) ENG_SAYED_WHATSAPP_NUMBER) ?? '') : '201114567886';
         return $d === $waOwn
+            || $d === $waSayed
             || str_ends_with($d, '1033991525')
             || str_ends_with($d, '114567886')
             || str_ends_with($d, '1001106266');
     };
     $phone = '';
-    if (preg_match('/(?:cell|tel|phone|mobile|whatsapp|واتساب|هاتف)\s*[:.]?\s*(\+?[0-9][0-9 ()\-]{7,22})/iu', $unquotedBody, $pm)) {
-        $cand = preg_replace('/\D/', '', $pm[1]) ?? '';
-        if (!$isOwnCompanyPhone($cand) && strlen($cand) >= 8 && strlen($cand) <= 15) {
-            $phone = $cand;
+    if (preg_match_all('/(?:cell|tel|phone|mobile|whatsapp|واتساب|هاتف)\s*[:.]?\s*(\+?[0-9][0-9 ()\-]{7,22})/iu', $unquotedBody, $pMatches)) {
+        foreach ($pMatches[1] as $rawCand) {
+            $cand = preg_replace('/\D/', '', (string) $rawCand) ?? '';
+            if (!$isOwnCompanyPhone($cand) && strlen($cand) >= 8 && strlen($cand) <= 15) {
+                $phone = $cand;
+                break;
+            }
         }
-    } elseif (preg_match('/(\+[1-9][0-9 ()\-]{8,20})/', $unquotedBody, $pm)) {
-        $cand = preg_replace('/\D/', '', $pm[1]) ?? '';
-        if (!$isOwnCompanyPhone($cand) && strlen($cand) >= 9 && strlen($cand) <= 15) {
-            $phone = $cand;
+    }
+    if ($phone === '' && preg_match_all('/(\+[1-9][0-9 ()\-]{8,20})/', $unquotedBody, $pMatches2)) {
+        foreach ($pMatches2[1] as $rawCand) {
+            $cand = preg_replace('/\D/', '', (string) $rawCand) ?? '';
+            if (!$isOwnCompanyPhone($cand) && strlen($cand) >= 9 && strlen($cand) <= 15) {
+                $phone = $cand;
+                break;
+            }
         }
     }
 
@@ -776,7 +821,9 @@ function lara_extract_email_lead_fields(array $parsed, float $aiEur = 0.0, strin
     $eur = $aiEur;
     if ($eur <= 0) {
         if (preg_match('/private.*(yacht|boat|charter)/iu', $low)) {
-            $eur = $people <= 5 ? 550.0 : ($people <= 10 ? 650.0 : 900.0);
+            $isPeakPrivateWindow = ($prefDate >= '2026-12-24' && $prefDate <= '2027-01-10')
+                || (bool) preg_match('/\b(2[4-9]|3[01])\s*(dec|december)|dec(?:ember)?\s*(2[4-9]|3[01])|\b(0?[1-9]|10)\s*(jan|january)|jan(?:uary)?\s*(0?[1-9]|10)\b|\bnizar\b/iu', $low);
+            $eur = $isPeakPrivateWindow ? 850.0 : ($people <= 5 ? 550.0 : ($people <= 10 ? 650.0 : 900.0));
         } elseif (preg_match('/20[- ]dive/iu', $low)) {
             $eur = 950.0;
         } elseif (preg_match('/10[- ]dive/iu', $low)) {
@@ -853,6 +900,16 @@ function lara_email_sync_lead_to_crm(int $uid, array $parsed, array $plan = [], 
         'first_channel'       => 'Direct Email',
         'journey_path'        => 'Direct Email -> ' . $laraStatus,
     ];
+
+    require_once __DIR__ . '/eng_sayed_wa_confirm.php';
+    $sayedWa = sc_eng_sayed_dispatch_confirmation($crmPayload + [
+        'source_label' => 'Lara Email Concierge (info@)',
+        'submitted_by' => 'Lara Customer Care',
+        'subject'      => (string) ($parsed['subject'] ?? ''),
+        'lara_reply'   => mb_substr((string) ($plan['reply_text'] ?? ''), 0, 240, 'UTF-8'),
+    ]);
+    $crmPayload['eng_sayed_wa_number'] = $sayedWa['whatsapp_number'];
+    $crmPayload['eng_sayed_wa_url']    = $sayedWa['wa_url'];
 
     $okCrm = false;
     if (defined('CRM_WEBHOOK_URL') && CRM_WEBHOOK_URL !== '') {

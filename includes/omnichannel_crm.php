@@ -18,6 +18,7 @@ declare(strict_types=1);
 if (!defined('ROOT_DIR')) {
     define('ROOT_DIR', dirname(__DIR__));
 }
+require_once __DIR__ . '/eng_sayed_wa_confirm.php';
 
 if (!defined('SC_CRM_STAGES')) {
     define('SC_CRM_STAGES', ['New', 'Contacted', 'Qualified', 'Confirmed', 'Paid']);
@@ -436,9 +437,19 @@ function sc_crm_build_localized_wa_links(array $lead): array
     }
     $eur      = round((float) ($lead['estimated_eur'] ?? 0.0), 2);
     $voNo     = trim((string) ($lead['linked_voucher_no'] ?? ''));
-    $siteBase = defined('SITE_URL') ? rtrim(SITE_URL, '/') : 'https://seacollegediveclub.com';
-    $langPref = $lang === 'en' ? '' : ('/' . $lang);
-    $checkinLink = $siteBase . $langPref . '/check-in' . (!empty($lead['event_id']) ? ('?lead_event_id=' . rawurlencode((string) $lead['event_id'])) : '');
+    $ctas = sc_booking_client_ctas($lead + [
+        'lang'        => $lang,
+        'voucher_no'  => $voNo,
+        'booking_ref' => $voNo !== '' ? $voNo : (string) ($lead['event_id'] ?? ''),
+        'trip_name'   => $interest,
+        'total_eur'   => $eur,
+    ], $lang);
+    $isDiverTrip = !empty($ctas['is_diver_trip']);
+    $detailsLink = (string) ($ctas['primary']['url'] ?? '');
+    $checkinLink = ($isDiverTrip && !empty($ctas['secondary']['url'])) ? (string) $ctas['secondary']['url'] : '';
+    $ctaLines    = '1️⃣ ' . ($ctas['primary']['label'] ?? 'View Full Booking Details') . ': ' . $detailsLink
+        . ($checkinLink !== '' ? ("\n2️⃣ " . ($ctas['secondary']['label'] ?? 'Complete Online Diver Check-In') . ': ' . $checkinLink) : '');
+
     $googleRev   = defined('GOOGLE_WRITE_REVIEW_URL') ? GOOGLE_WRITE_REVIEW_URL : 'https://maps.app.goo.gl/JweBzniP2hS1VpgK7';
     $tripRev     = defined('TRIPADVISOR_WRITE_REVIEW_URL') ? TRIPADVISOR_WRITE_REVIEW_URL : 'https://www.tripadvisor.com/UserReview-g297555-d26104236-Sea_college_dive_club-Sharm_El_Sheikh_South_Sinai_Red_Sea_and_Sinai.html';
 
@@ -456,33 +467,64 @@ function sc_crm_build_localized_wa_links(array $lead): array
         'zh' => "您好 {$name}！🤿 这里是沙姆沙伊赫 Sea College Dive Club PADI五星潜店{$voPart}。已收到您的预订咨询：{$interest}{$pricePart}（每名导潜最多带4人！）。请问您入住哪家酒店及出行日期，以便安排免费接送？",
     ];
 
+    $confirmMap = [
+        'en' => "Hi {$name}! 🌊 Your Sea College Dive Club booking{$voPart} ({$interest}{$pricePart}) is confirmed!\n\n{$ctaLines}",
+        'ru' => "Здравствуйте, {$name}! 🌊 Ваше бронирование в Sea College Dive Club{$voPart} ({$interest}{$pricePart}) подтверждено!\n\n{$ctaLines}",
+        'it' => "Ciao {$name}! 🌊 La tua prenotazione con Sea College Dive Club{$voPart} ({$interest}{$pricePart}) è confermata!\n\n{$ctaLines}",
+        'de' => "Hallo {$name}! 🌊 Deine Buchung im Sea College Dive Club{$voPart} ({$interest}{$pricePart}) ist bestätigt!\n\n{$ctaLines}",
+        'pl' => "Cześć {$name}! 🌊 Twoja rezerwacja w Sea College Dive Club{$voPart} ({$interest}{$pricePart}) została potwierdzona!\n\n{$ctaLines}",
+        'fr' => "Bonjour {$name} ! 🌊 Votre réservation chez Sea College Dive Club{$voPart} ({$interest}{$pricePart}) est confirmée !\n\n{$ctaLines}",
+        'ar' => "مرحباً {$name}! 🌊 تم تأكيد حجزك مع سي كوليدج دايف كلوب{$voPart} ({$interest}{$pricePart}) بنجاح!\n\n{$ctaLines}",
+        'zh' => "您好 {$name}！🌊 您在 Sea College Dive Club 的预订{$voPart}（{$interest}{$pricePart}）已确认！\n\n{$ctaLines}",
+    ];
+
     $checkinMap = [
-        'en' => "Hi {$name}! 🤿 Sea College Dive Club{$voPart} — to prepare your Coastguard boat permit & exact scuba gear sizes (BCD, wetsuit, fins) before morning pickup outside your main hotel gate, please complete our 60-second check-in: {$checkinLink}",
-        'ru' => "Здравствуйте, {$name}! 🤿 Sea College Dive Club{$voPart} — для оформления разрешения береговой охраны и подбора снаряжения заполните быструю анкету онлайн: {$checkinLink}",
-        'it' => "Ciao {$name}! 🤿 Sea College Dive Club{$voPart} — per preparare il permesso barca della Guardia Costiera e le taglie dell'attrezzatura prima del transfer, compila il check-in rapido: {$checkinLink}",
-        'de' => "Hallo {$name}! 🤿 Sea College Dive Club{$voPart} — für die Küstenwache-Bootsgenehmigung und deine Ausrüstungsgrößen fülle bitte kurz den Online-Check-in aus: {$checkinLink}",
-        'pl' => "Cześć {$name}! 🤿 Sea College Dive Club{$voPart} — aby przygotować pozwolenie na łódź i rozmiary sprzętu przed odbiorem spod głównej bramy hotelu, wypełnij szybki check-in: {$checkinLink}",
-        'fr' => "Bonjour {$name} ! 🤿 Sea College Dive Club{$voPart} — pour préparer le permis bateau des garde-côtes et vos tailles d'équipement avant le transfert, complétez le check-in rapide : {$checkinLink}",
-        'ar' => "مرحباً {$name}! 🤿 سي كوليدج دايف كلوب{$voPart} — لتجهيز تصريح المركب ومقاسات معدات الغوص قبل التحرك صباحاً من أمام البوابة الرئيسية للفندق، يرجى إكمال تسجيل البيانات السريع: {$checkinLink}",
-        'zh' => "您好 {$name}！🤿 Sea College Dive Club{$voPart} — 为提前办理海岸警卫队出海许可并准备合身的潜水装备尺码，请填写60秒行前登记表：{$checkinLink}",
+        'en' => "Hi {$name}! 🤿 Sea College Dive Club{$voPart} — here are your booking details & 60-second online diver check-in (for Coastguard boat permit & gear sizes before hotel gate pickup):\n\n{$ctaLines}",
+        'ru' => "Здравствуйте, {$name}! 🤿 Sea College Dive Club{$voPart} — детали вашего бронирования и быстрая онлайн-анкета дайвера (для разрешения на выход в море и подбора снаряжения):\n\n{$ctaLines}",
+        'it' => "Ciao {$name}! 🤿 Sea College Dive Club{$voPart} — ecco i dettagli completi della prenotazione e il check-in subacqueo online:\n\n{$ctaLines}",
+        'de' => "Hallo {$name}! 🤿 Sea College Dive Club{$voPart} — hier sind deine vollständigen Buchungsdetails & der Online-Taucher-Check-in:\n\n{$ctaLines}",
+        'pl' => "Cześć {$name}! 🤿 Sea College Dive Club{$voPart} — oto pełne szczegóły rezerwacji oraz szybki check-in nurka online:\n\n{$ctaLines}",
+        'fr' => "Bonjour {$name} ! 🤿 Sea College Dive Club{$voPart} — voici les détails complets de votre réservation et le check-in plongeur en ligne :\n\n{$ctaLines}",
+        'ar' => "مرحباً {$name}! 🤿 سي كوليدج دايف كلوب{$voPart} — إليك تفاصيل الحجز الكاملة ورابط تسجيل بيانات ومقاسات الغواصين السريع:\n\n{$ctaLines}",
+        'zh' => "您好 {$name}！🤿 Sea College Dive Club{$voPart} — 以下是您的完整预订详情及60秒潜水员在线登记表：\n\n{$ctaLines}",
     ];
 
     $reviewMap = [
-        'en' => "Thank you for diving with Sea College Dive Club, {$name}! 🤿 Whenever you have 30 seconds, sharing your honest Red Sea experience helps fellow divers find us:\nGoogle: {$googleRev}\nTripadvisor: {$tripRev}",
-        'ar' => "شكراً لغوصك مع سي كوليدج دايف كلوب شرم الشيخ يا {$name}! 🤿 يسعدنا مشاركة تجربتك الصادقة مع الغواصين:\nGoogle: {$googleRev}\nTripadvisor: {$tripRev}",
+        'en' => "Thank you for visiting Sea College Dive Club, {$name}! 🌊 Whenever you have 30 seconds, sharing your honest Red Sea experience helps fellow guests find us:\nGoogle: {$googleRev}\nTripadvisor: {$tripRev}",
+        'ar' => "شكراً لزيارتك سي كوليدج دايف كلوب شرم الشيخ يا {$name}! 🌊 يسعدنا مشاركة تجربتك الصادقة معنا:\nGoogle: {$googleRev}\nTripadvisor: {$tripRev}",
     ];
 
-    $quoteTxt   = $quoteMap[$lang] ?? $quoteMap['en'];
+    $quoteTxt = $quoteMap[$lang] ?? $quoteMap['en'];
+    if ($voNo !== '' || in_array((string) ($lead['pipeline_stage'] ?? ''), ['Confirmed', 'Paid'], true)) {
+        $quoteTxt .= "\n\n" . $ctaLines;
+    }
+    $confirmTxt = $confirmMap[$lang] ?? $confirmMap['en'];
     $checkinTxt = $checkinMap[$lang] ?? $checkinMap['en'];
     $reviewTxt  = $reviewMap[$lang] ?? $reviewMap['en'];
 
+    $engSayedPhone   = sc_eng_sayed_wa_digits();
+    $engSayedDisplay = sc_eng_sayed_wa_display();
+    $engSayedUrl     = sc_eng_sayed_wa_url($lead + [
+        'source_label' => (string) ($lead['channel'] ?? $lead['primary_channel'] ?? $lead['lead_type'] ?? 'Omnichannel CRM'),
+        'submitted_by' => (string) ($lead['owner_agent'] ?? $lead['sales_rep_code'] ?? 'Lara / Sales Team'),
+    ]);
+
     return [
-        'target_phone'    => $target,
-        'guest_has_phone' => $guestNorm !== '',
-        'quote_url'       => 'https://wa.me/' . $target . '?text=' . rawurlencode($quoteTxt),
-        'checkin_url'     => 'https://wa.me/' . $target . '?text=' . rawurlencode($checkinTxt),
-        'review_url'      => 'https://wa.me/' . $target . '?text=' . rawurlencode($reviewTxt),
-        'club_wa_url'     => 'https://wa.me/' . $clubPhone . '?text=' . rawurlencode($quoteTxt),
+        'target_phone'          => $target,
+        'lara_club_phone'       => $clubPhone,
+        'guest_has_phone'       => $guestNorm !== '',
+        'is_diver_trip'         => $isDiverTrip,
+        'client_ctas'           => $ctas,
+        'booking_details_url'   => $detailsLink,
+        'diver_checkin_url'     => $checkinLink !== '' ? $checkinLink : null,
+        'quote_url'             => 'https://wa.me/' . $target . '?text=' . rawurlencode($quoteTxt),
+        'confirm_url'           => 'https://wa.me/' . $target . '?text=' . rawurlencode($confirmTxt),
+        'checkin_url'           => $isDiverTrip ? ('https://wa.me/' . $target . '?text=' . rawurlencode($checkinTxt)) : '',
+        'review_url'            => 'https://wa.me/' . $target . '?text=' . rawurlencode($reviewTxt),
+        'club_wa_url'           => 'https://wa.me/' . $clubPhone . '?text=' . rawurlencode($quoteTxt),
+        'eng_sayed_phone'       => $engSayedPhone,
+        'eng_sayed_display'     => $engSayedDisplay,
+        'eng_sayed_confirm_url' => $engSayedUrl,
     ];
 }
 
@@ -1089,7 +1131,23 @@ function sc_crm_ingest_lead_unified(PDO $pdo, array $input, string $actor = 'SYS
 
     $fresh = sc_crm_find_lead($pdo, $eventId) ?? [];
     $fresh['wa_links'] = sc_crm_build_localized_wa_links($fresh);
-    return ['lead' => $fresh, 'thread_id' => $tRes['thread_id'], 'event_id' => $eventId];
+    $clientCtas = $fresh['wa_links']['client_ctas'] ?? sc_booking_client_ctas($fresh);
+    $sayedWa = sc_eng_sayed_dispatch_confirmation($fresh + [
+        'source_label' => 'Omnichannel CRM (' . $channel . ')',
+        'submitted_by' => $actor . ' (' . $actorRole . ')',
+        'lara_reply'   => (string) ($input['lara_reply'] ?? ''),
+    ], $pdo);
+
+    return [
+        'lead'                 => $fresh,
+        'thread_id'            => $tRes['thread_id'],
+        'event_id'             => $eventId,
+        'client_ctas'          => $clientCtas,
+        'eng_sayed_wa_url'     => $sayedWa['wa_url'],
+        'eng_sayed_wa_number'  => $sayedWa['whatsapp_number'],
+        'eng_sayed_wa_display' => $sayedWa['whatsapp_display'],
+        'lara_wa_url'          => $sayedWa['lara_wa_url'] ?? '',
+    ];
 }
 
 /**
@@ -1266,6 +1324,7 @@ function sc_crm_ingest_meta_dm_batch(PDO $pdo, array $events): array
                 'utm_source'         => strtolower($channel),
                 'owner_agent'        => 'lara',
                 'notes'              => mb_substr($text, 0, 400, 'UTF-8'),
+                'lara_reply'         => $hasLaraReply ? mb_substr((string) $ev['lara_reply'], 0, 240, 'UTF-8') : '',
             ], 'LARA_WEBHOOK', 'lara');
             $leadsUpserted++;
         }
@@ -1442,7 +1501,25 @@ function sc_crm_update_lead_stage(PDO $pdo, string $eventIdOrId, string $targetS
 
     $fresh = sc_crm_find_lead($pdo, (string) $lead['event_id']) ?? $lead;
     $fresh['wa_links'] = sc_crm_build_localized_wa_links($fresh);
-    return ['lead' => $fresh, 'prev_stage' => $prevStage, 'new_stage' => $pair['stage']];
+    $clientCtas = $fresh['wa_links']['client_ctas'] ?? sc_booking_client_ctas($fresh);
+    $out = [
+        'lead'        => $fresh,
+        'prev_stage'  => $prevStage,
+        'new_stage'   => $pair['stage'],
+        'client_ctas' => $clientCtas,
+    ];
+    if ($pair['stage'] === 'Confirmed' || !empty($fresh['linked_voucher_no'])) {
+        $sayedWa = sc_eng_sayed_dispatch_confirmation($fresh + [
+            'source_label'   => 'CRM Stage Updated -> ' . $pair['stage'],
+            'submitted_by'   => $actor . ' (' . $actorRole . ')',
+            'workflow_stage' => $pair['stage'],
+        ], $pdo);
+        $out['eng_sayed_wa_url']     = $sayedWa['wa_url'];
+        $out['eng_sayed_wa_number']  = $sayedWa['whatsapp_number'];
+        $out['eng_sayed_wa_display'] = $sayedWa['whatsapp_display'];
+        $out['lara_wa_url']          = $sayedWa['lara_wa_url'] ?? '';
+    }
+    return $out;
 }
 
 /**
@@ -1526,12 +1603,53 @@ function sc_crm_issue_voucher_from_lead(PDO $pdo, string $eventIdOrId, array $ov
     $people   = max(1, (int) ($overrides['people'] ?? $lead['people'] ?? 1));
     $hotel    = trim((string) ($overrides['hotel'] ?? $lead['hotel'] ?? 'Online Direct'));
     $roomNo   = trim((string) ($overrides['room_no'] ?? $lead['room_no'] ?? ''));
-    $rawTName = trim((string) ($overrides['trip_name'] ?? $lead['interest_items'] ?? 'Website Booking'));
+    $hasTripOverride = isset($overrides['trip_name']) && is_scalar($overrides['trip_name']) && trim((string) $overrides['trip_name']) !== '';
+    $rawTName = trim((string) ($hasTripOverride ? $overrides['trip_name'] : ($lead['interest_items'] ?? 'Website Booking')));
     if (function_exists('sc_erp_scrub_utf8')) {
         $rawTName = sc_erp_scrub_utf8($rawTName);
     }
     $rawTName = trim((string) preg_replace('/^(?:(?:re|fwd?|aw)\s*:\s*)+/iu', '', $rawTName));
     $tripName = mb_substr($rawTName !== '' ? $rawTName : 'Website Booking', 0, 120, 'UTF-8');
+
+    $diverEvalInput = array_merge($lead, [
+        'trip_name'       => $tripName,
+        'trip'            => $tripName,
+        'interest_items'  => $tripName,
+        'interest'        => $tripName,
+        'subject'         => $tripName,
+        'booking_summary' => $tripName,
+    ]);
+    if ($hasTripOverride) {
+        $hasExplicitDiveOverride = isset($overrides['is_diver_trip'])
+            || isset($overrides['diver'])
+            || !empty($overrides['dives_pax'])
+            || !empty($overrides['intro1_pax'])
+            || !empty($overrides['intro2_pax'])
+            || !empty($overrides['divers_count'])
+            || !empty($overrides['cert_level'])
+            || !empty($overrides['level']);
+        $tripAloneIsDiver = sc_booking_is_diver_trip(['trip_name' => $tripName] + $overrides);
+        if (!$tripAloneIsDiver && !$hasExplicitDiveOverride) {
+            unset(
+                $diverEvalInput['cert_level'], $diverEvalInput['level'],
+                $diverEvalInput['cert_agency'], $diverEvalInput['cert_number'],
+                $diverEvalInput['logged_dives'], $diverEvalInput['last_dive_date'],
+                $diverEvalInput['wetsuit_size'], $diverEvalInput['bcd_size'],
+                $diverEvalInput['cart'], $diverEvalInput['dives_pax'],
+                $diverEvalInput['intro1_pax'], $diverEvalInput['intro2_pax'],
+                $diverEvalInput['divers_count'], $diverEvalInput['is_diver_trip'],
+                $diverEvalInput['diver']
+            );
+        }
+    }
+    $diverEvalInput = array_merge($diverEvalInput, $overrides, [
+        'trip_name'      => $tripName,
+        'interest_items' => $tripName,
+        'interest'       => $tripName,
+        'subject'        => $tripName,
+    ]);
+    $isDiverLead = sc_booking_is_diver_trip($diverEvalInput);
+
     $eur      = max(0.0, (float) ($overrides['estimated_eur'] ?? $lead['estimated_eur'] ?? 0.0));
     $effEur   = $eur > 0.0 ? $eur : round(55.0 * $people, 2);
 
@@ -1600,6 +1718,9 @@ function sc_crm_issue_voucher_from_lead(PDO $pdo, string $eventIdOrId, array $ov
             ]);
         }
 
+        $snorkPax    = $isDiverLead ? 0 : $people;
+        $divesPax    = $isDiverLead ? $people : 0;
+
         $vStmt = $pdo->prepare(
             'INSERT INTO reservations_fact
              (voucher_no, qr_token, trip_date, period_week, period_month, period_quarter, period_year,
@@ -1611,7 +1732,7 @@ function sc_crm_issue_voucher_from_lead(PDO $pdo, string $eventIdOrId, array $ov
               boarding_status, payment_status, source_file,
               seller_type, seller_username, seller_commission_egp, commission_type, commission_status,
               booked_adults, booked_children, booked_infants, booked_total_egp, workflow_stage)
-             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?,?,?,?, 0,0,0,?,?,?,?, ?,?,?, 0,0,?,0,?, ?,?,?, ?,?,?,?, ?,?,?,?,?, ?,?,?,?,?)'
+             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?,?,?, ?,?,?,?,?,?, ?,0,0,?,?,?,?, ?,?,?, 0,0,?,0,?, ?,?,?, ?,?,?,?, ?,?,?,?,?, ?,?,?,?,?)'
         );
         $vStmt->execute([
             $voNo, $qrTok, $tripDt, $wk, $mo, $qr, $yr,
@@ -1625,7 +1746,8 @@ function sc_crm_issue_voucher_from_lead(PDO $pdo, string $eventIdOrId, array $ov
             $tripName !== '' ? $tripName : 'Website Booking',
             'WEBSITE_DIRECT_BOOKING',
             $people, 0, 0, $people,
-            $people,
+            $snorkPax,
+            $divesPax,
             function_exists('sc_erp_scrub_utf8') ? sc_erp_scrub_utf8((string) ($lead['guest_name'] ?? 'Guest')) : (string) ($lead['guest_name'] ?? 'Guest'),
             (string) ($lead['phone'] ?? ''),
             (string) ($lead['email'] ?? ''),
@@ -1651,12 +1773,13 @@ function sc_crm_issue_voucher_from_lead(PDO $pdo, string $eventIdOrId, array $ov
     $nextDbSt  = $nextStage === 'Paid' ? 'PAID_COMPLETED' : 'VOUCHER_ISSUED';
     $now       = gmdate('c');
 
+    $effInterestItems = $hasTripOverride ? $tripName : (string) (($lead['interest_items'] ?? '') !== '' ? $lead['interest_items'] : $tripName);
     $pdo->prepare(
         'UPDATE website_leads_crm
-         SET linked_voucher_no = ?, estimated_eur = ?, trip_date = ?, people = ?, hotel = ?, room_no = ?,
+         SET linked_voucher_no = ?, interest_items = ?, estimated_eur = ?, trip_date = ?, people = ?, hotel = ?, room_no = ?,
              pipeline_stage = ?, status = ?, last_touch_at = ?
          WHERE id = ?'
-    )->execute([$voNo, $effEur, $tripDt, $people, $hotel, $roomNo, $nextStage, $nextDbSt, $now, (int) $lead['id']]);
+    )->execute([$voNo, $effInterestItems, $effEur, $tripDt, $people, $hotel, $roomNo, $nextStage, $nextDbSt, $now, (int) $lead['id']]);
 
     if (!empty($lead['thread_id'])) {
         $pdo->prepare('UPDATE omnichannel_crm_threads SET linked_voucher_no = ?, pipeline_stage = ?, updated_at = ? WHERE id = ?')
@@ -1678,12 +1801,32 @@ function sc_crm_issue_voucher_from_lead(PDO $pdo, string $eventIdOrId, array $ov
     ]);
 
     $fresh = sc_crm_find_lead($pdo, $eventId) ?? $lead;
-    $fresh['wa_links'] = sc_crm_build_localized_wa_links($fresh);
+    $freshForLinks = array_merge($fresh, [
+        'trip_name'      => $tripName,
+        'interest_items' => $tripName,
+        'is_diver_trip'  => $isDiverLead,
+    ]);
+    $fresh['wa_links'] = sc_crm_build_localized_wa_links($freshForLinks);
+    $clientCtas = $fresh['wa_links']['client_ctas'] ?? sc_booking_client_ctas($freshForLinks);
+    $sayedWa = sc_eng_sayed_dispatch_confirmation($freshForLinks + [
+        'source_label'          => 'CRM Voucher Issued',
+        'submitted_by'          => $actor . ' (' . $actorRole . ')',
+        'voucher_no'            => $voNo,
+        'total_eur'             => $effEur,
+        'estimated_revenue_egp' => $revEgp,
+        'workflow_stage'        => $nextStage,
+    ], $pdo);
+
     return [
-        'lead'       => $fresh,
-        'voucher_no' => $voNo,
-        'voucher_id' => $existingVid,
-        'qr_token'   => $qrTok,
+        'lead'                 => $fresh,
+        'voucher_no'           => $voNo,
+        'voucher_id'           => $existingVid,
+        'qr_token'             => $qrTok,
+        'client_ctas'          => $clientCtas,
+        'eng_sayed_wa_url'     => $sayedWa['wa_url'],
+        'eng_sayed_wa_number'  => $sayedWa['whatsapp_number'],
+        'eng_sayed_wa_display' => $sayedWa['whatsapp_display'],
+        'lara_wa_url'          => $sayedWa['lara_wa_url'] ?? '',
     ];
 }
 
@@ -1843,13 +1986,17 @@ function sc_crm_mark_lead_or_voucher_paid(PDO $pdo, array $spec, string $actor =
         $paidEurIn = round($paidEgpIn / $eurFx, 2);
     }
 
-    // If explicitly settling from CRM `mark_paid` and linked voucher is still `OPEN_REST`, settle it in reservations_fact
-    // while flagging `deposit_verification_status = 'PENDING_ACCOUNTANT'` until verified with a Treasury Receipt!
-    if ($voNo !== '' && empty($spec['from_cashier_hook'])) {
+    $vRow = null;
+    if ($voNo !== '') {
         $vSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? LIMIT 1');
         $vSt->execute([$voNo]);
-        $vRow = $vSt->fetch();
-        if ($vRow && !in_array(strtoupper((string) ($vRow['payment_status'] ?? '')), ['PAID', 'SETTLED'], true)) {
+        $vRow = $vSt->fetch() ?: null;
+    }
+
+    // If explicitly settling from CRM `mark_paid` and linked voucher is still `OPEN_REST`, settle it in reservations_fact
+    // while flagging `deposit_verification_status = 'PENDING_ACCOUNTANT'` until verified with a Treasury Receipt!
+    if ($voNo !== '' && empty($spec['from_cashier_hook']) && $vRow) {
+        if (!in_array(strtoupper((string) ($vRow['payment_status'] ?? '')), ['PAID', 'SETTLED'], true)) {
             $totEgp = $paidEgpIn > 0.0
                 ? $paidEgpIn
                 : ($paidEurIn > 0.0 ? round($paidEurIn * $eurFx, 2) : (float) ($vRow['estimated_revenue_egp'] ?? 0.0));
@@ -1872,11 +2019,99 @@ function sc_crm_mark_lead_or_voucher_paid(PDO $pdo, array $spec, string $actor =
                  SET status = 'EARNED_UNPAID'
                  WHERE voucher_no = ? AND status = 'PENDING_EXECUTION'"
             )->execute([$voNo]);
+
+            $vSt2 = $pdo->prepare('SELECT * FROM reservations_fact WHERE id = ? LIMIT 1');
+            $vSt2->execute([(int) $vRow['id']]);
+            $vRow = $vSt2->fetch() ?: $vRow;
         }
     }
 
+    $buildPaidDispatch = static function (?array $primaryLead, float $finalPaidEurVal) use ($pdo, $vRow, $voNo, $paidEgpIn, $eurFx, $actor, $actorRole, $spec): array {
+        $baseRec = [];
+        if (is_array($vRow)) {
+            $baseRec = [
+                'voucher_no'        => (string) ($vRow['voucher_no'] ?? $voNo),
+                'guest_name'        => (string) ($vRow['divers_names'] ?? ''),
+                'guest_phone'       => (string) ($vRow['guest_phone'] ?? ''),
+                'guest_email'       => (string) ($vRow['guest_email'] ?? ''),
+                'nationality'       => (string) ($vRow['nationality'] ?? ''),
+                'trip_name'         => (string) ($vRow['trip_name'] ?? ''),
+                'trip_code'         => (string) ($vRow['unified_trip_code'] ?? ''),
+                'unified_trip_code' => (string) ($vRow['unified_trip_code'] ?? ''),
+                'product_category'  => (string) ($vRow['product_category'] ?? ''),
+                'trip_date'         => (string) ($vRow['trip_date'] ?? ''),
+                'pickup_time'       => (string) ($vRow['pickup_time'] ?? ''),
+                'hotel_name'        => (string) ($vRow['hotel_name'] ?? ''),
+                'room_no'           => (string) ($vRow['room_no'] ?? ''),
+                'adults'            => (int) ($vRow['adults'] ?? 1),
+                'children'          => (int) ($vRow['children'] ?? 0),
+                'infants'           => (int) ($vRow['infants'] ?? 0),
+                'dives_pax'         => (int) ($vRow['dives_pax'] ?? 0),
+                'intro1_pax'        => (int) ($vRow['intro1_pax'] ?? 0),
+                'intro2_pax'        => (int) ($vRow['intro2_pax'] ?? 0),
+                'snork_pax'         => (int) ($vRow['snork_pax'] ?? 0),
+                'vessel_code'       => (string) ($vRow['vessel_code'] ?? ''),
+                'sales_rep'         => (string) ($vRow['sales_rep'] ?? ''),
+            ];
+        }
+        if (is_array($primaryLead)) {
+            $leadNonEmpty = array_filter($primaryLead, static fn($v): bool => $v !== null && $v !== '');
+            if (is_array($vRow)) {
+                $vAuthoritative = array_filter($baseRec, static fn($v): bool => $v !== null && $v !== '');
+                $baseRec = array_merge($leadNonEmpty, $baseRec, $vAuthoritative);
+                if (trim((string) ($vRow['trip_name'] ?? '')) !== '') {
+                    $baseRec['interest_items'] = (string) $vRow['trip_name'];
+                }
+            } else {
+                $baseRec = array_merge($baseRec, $leadNonEmpty);
+            }
+        }
+        $effPaidEgp = $paidEgpIn > 0.0 ? $paidEgpIn : ($finalPaidEurVal > 0.0 ? round($finalPaidEurVal * $eurFx, 2) : (float) ($vRow['actual_paid_total_egp'] ?? $vRow['estimated_revenue_egp'] ?? 0.0));
+        $paidCardInput = $baseRec + [
+            'source_label'   => 'Payment Settled (PAID)',
+            'submitted_by'   => $actor . ' (' . $actorRole . ')',
+            'voucher_no'     => $voNo,
+            'payment_status' => 'PAID',
+            'workflow_stage' => 'COMPLETED_SETTLED',
+            'final_paid_eur' => round($finalPaidEurVal, 2),
+            'total_eur'      => round($finalPaidEurVal, 2),
+            'paid_egp'       => round($effPaidEgp, 2),
+            'rest_egp'       => 0.0,
+        ];
+        $paidCardInput['source_label']   = 'Payment Settled (PAID)';
+        $paidCardInput['submitted_by']   = $actor . ' (' . $actorRole . ')';
+        $paidCardInput['payment_status'] = 'PAID';
+        $paidCardInput['workflow_stage'] = 'COMPLETED_SETTLED';
+        $paidCardInput['final_paid_eur'] = round($finalPaidEurVal, 2);
+        $paidCardInput['paid_egp']       = round($effPaidEgp, 2);
+        $paidCardInput['rest_egp']       = 0.0;
+
+        $ctas = sc_booking_client_ctas($paidCardInput);
+        if (!empty($spec['skip_sayed_dispatch'])) {
+            return [
+                'client_ctas'          => $ctas,
+                'eng_sayed_wa_url'     => sc_eng_sayed_wa_url($paidCardInput),
+                'eng_sayed_wa_number'  => sc_eng_sayed_wa_digits(),
+                'eng_sayed_wa_display' => sc_eng_sayed_wa_display(),
+            ];
+        }
+        $sayedWa = sc_eng_sayed_dispatch_confirmation($paidCardInput, $pdo);
+        return [
+            'client_ctas'          => $ctas,
+            'eng_sayed_wa_url'     => $sayedWa['wa_url'],
+            'eng_sayed_wa_number'  => $sayedWa['whatsapp_number'],
+            'eng_sayed_wa_display' => $sayedWa['whatsapp_display'],
+            'lara_wa_url'          => $sayedWa['lara_wa_url'] ?? '',
+        ];
+    };
+
     if (!$leads) {
-        return ['updated_leads' => 0, 'voucher_no' => $voNo, 'final_paid_eur' => round($paidEurIn, 2)];
+        $extraNoLeads = ($voNo !== '') ? $buildPaidDispatch(null, round($paidEurIn, 2)) : [];
+        return [
+            'updated_leads'  => 0,
+            'voucher_no'     => $voNo,
+            'final_paid_eur' => round($paidEurIn, 2),
+        ] + $extraNoLeads;
     }
 
     $now     = gmdate('c');
@@ -1932,14 +2167,17 @@ function sc_crm_mark_lead_or_voucher_paid(PDO $pdo, array $spec, string $actor =
         $updated[] = $fresh;
     }
 
+    $finalPaidOut = (float) ($updated[0]['final_paid_eur'] ?? $paidEurIn);
+    $extraPaidOut = $buildPaidDispatch($updated[0] ?? null, $finalPaidOut);
+
     return [
         'updated_leads'  => count($updated),
         'lead'           => $updated[0] ?? null,
         'leads'          => $updated,
         'voucher_no'     => $voNo,
-        'final_paid_eur' => (float) ($updated[0]['final_paid_eur'] ?? $paidEurIn),
+        'final_paid_eur' => $finalPaidOut,
         'oct_sync'       => $octSync,
-    ];
+    ] + $extraPaidOut;
 }
 
 /**

@@ -22,6 +22,7 @@ require_once __DIR__ . '/erp_v314_connected_ops.php';
 require_once __DIR__ . '/erp_v316_b2b_and_ledgers.php';
 require_once __DIR__ . '/erp_v318_roles_ops_divers.php';
 require_once __DIR__ . '/erp_v320_reservations_unification.php';
+require_once __DIR__ . '/eng_sayed_wa_confirm.php';
 
 /**
  * Resolve any catalog/excursion/operational image path to a verified web path on disk.
@@ -1465,34 +1466,105 @@ function sc_erp_send_guest_credentials_email(
         }
     }
 
-    $guestName = trim((string) ($guestAcct['guest_name'] ?? 'Valued Guest'));
-    $username  = (string) ($guestAcct['username'] ?? '');
-    $appUrl    = 'https://seacollegediveclub.com/app';
-    $subject   = 'Welcome to Sea College Dive Club Sharm — Your VIP App Login' . ($voucherNo !== '' ? " ({$voucherNo})" : '');
+    if (!function_exists('sc_booking_client_ctas')) {
+        $sayedHelper = ROOT_DIR . '/includes/eng_sayed_wa_confirm.php';
+        if (is_file($sayedHelper)) {
+            require_once $sayedHelper;
+        }
+    }
+
+    $resRow = [];
+    if ($voucherNo !== '') {
+        try {
+            $vSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? LIMIT 1');
+            $vSt->execute([$voucherNo]);
+            $resRow = $vSt->fetch(PDO::FETCH_ASSOC) ?: [];
+        } catch (Throwable $e) {
+            $resRow = [];
+        }
+    }
+
+    $guestName   = trim((string) ($guestAcct['guest_name'] ?? ($resRow['divers_names'] ?? 'Valued Guest')));
+    $username    = (string) ($guestAcct['username'] ?? '');
+    $effTripName = $tripName !== '' ? $tripName : (string) ($resRow['trip_name'] ?? '');
+    $effTripDate = $tripDate !== '' ? $tripDate : (string) ($resRow['trip_date'] ?? '');
+    $lang        = strtolower(trim((string) ($guestAcct['preferred_lang'] ?? $guestAcct['lang'] ?? 'en')));
+    $appUrl      = 'https://seacollegediveclub.com/app';
+    $subject     = 'Welcome to Sea College Dive Club Sharm — Booking & VIP App Login' . ($voucherNo !== '' ? " ({$voucherNo})" : '');
+
+    $ctaInput = [
+        'voucher_no'        => $voucherNo,
+        'booking_ref'       => $voucherNo,
+        'guest_name'        => $guestName,
+        'guest_phone'       => (string) ($guestAcct['guest_phone'] ?? $resRow['guest_phone'] ?? ''),
+        'guest_email'       => $email,
+        'lang'              => $lang,
+        'trip_name'         => $effTripName,
+        'trip_tier'         => (string) ($resRow['vessel_code'] ?? ''),
+        'trip_code'         => (string) ($resRow['unified_trip_code'] ?? ''),
+        'unified_trip_code' => (string) ($resRow['unified_trip_code'] ?? ''),
+        'product_category'  => (string) ($resRow['product_category'] ?? ''),
+        'trip_date'         => $effTripDate,
+        'pickup_time'       => (string) ($resRow['pickup_time'] ?? ''),
+        'hotel_name'        => (string) ($guestAcct['hotel_name'] ?? $resRow['hotel_name'] ?? ''),
+        'room_no'           => (string) ($guestAcct['room_no'] ?? $resRow['room_no'] ?? ''),
+        'adults'            => isset($resRow['adults']) ? (int) $resRow['adults'] : null,
+        'children'          => isset($resRow['children']) ? (int) $resRow['children'] : null,
+        'infants'           => isset($resRow['infants']) ? (int) $resRow['infants'] : null,
+        'dives_pax'         => (int) ($resRow['dives_pax'] ?? 0),
+        'intro1_pax'        => (int) ($resRow['intro1_pax'] ?? 0),
+        'intro2_pax'        => (int) ($resRow['intro2_pax'] ?? 0),
+        'snork_pax'         => (int) ($resRow['snork_pax'] ?? 0),
+        'payment_status'    => (string) ($resRow['payment_status'] ?? ''),
+        'sales_rep'         => (string) ($resRow['sales_rep'] ?? ''),
+    ];
+    $ctas = function_exists('sc_booking_client_ctas')
+        ? sc_booking_client_ctas($ctaInput, $lang)
+        : ['is_diver_trip' => false, 'primary' => ['label' => 'View Full Booking Details', 'url' => 'https://seacollegediveclub.com/booking-details?ref=' . rawurlencode($voucherNo)], 'secondary' => null];
 
     $lines = [
         "Dear {$guestName},",
         '',
         'Welcome to the Sea College Dive Club family in Sharm El Sheikh!',
-        'Your personal Verified Club Guest account is now active so you can view your trip details and book any future Red Sea diving, boat, safari, or Egypt excursions directly in our app:',
-        '',
-        "App Link: {$appUrl}",
-        "Login Email (or Username): {$email}  (or {$username})",
-        "Temporary Password: {$plainPassword}",
     ];
-    if ($voucherNo !== '' || $tripName !== '') {
-        $lines[] = '';
+    if ($voucherNo !== '' || $effTripName !== '') {
         $lines[] = 'Latest Trip Reference: ' . ($voucherNo !== '' ? $voucherNo : 'Confirmed')
-            . ($tripName !== '' ? " — {$tripName}" : '')
-            . ($tripDate !== '' ? " ({$tripDate})" : '');
+            . ($effTripName !== '' ? " — {$effTripName}" : '')
+            . ($effTripDate !== '' ? " ({$effTripDate})" : '');
     }
     $lines[] = '';
-    $lines[] = 'Need anything on WhatsApp? Message our Concierge anytime: https://wa.me/' . WHATSAPP_NUMBER;
+    $lines[] = 'Your Booking Confirmation Links:';
+    $lines[] = '1) ' . ($ctas['primary']['label'] ?? 'View Full Booking Details') . ': ' . ($ctas['primary']['url'] ?? '');
+    if (!empty($ctas['is_diver_trip']) && !empty($ctas['secondary']['url'])) {
+        $lines[] = '2) ' . ($ctas['secondary']['label'] ?? 'Complete Online Diver Check-In') . ': ' . $ctas['secondary']['url'];
+    }
+    $lines[] = '';
+    $lines[] = 'Your personal Verified Club Guest account is also active to book future Red Sea diving, boat, safari, or Egypt excursions:';
+    $lines[] = "App Link: {$appUrl}";
+    $lines[] = "Login Email (or Username): {$email}" . ($username !== '' ? "  (or {$username})" : '');
+    $lines[] = "Temporary Password: {$plainPassword}";
+    $lines[] = '';
+    $laraWaDigits = defined('WHATSAPP_NUMBER') ? (preg_replace('/\D+/', '', (string) WHATSAPP_NUMBER) ?: '201033991525') : '201033991525';
+    $lines[] = 'Need anything on WhatsApp? Message Lara (Customer Care Concierge) anytime: https://wa.me/' . $laraWaDigits;
     $lines[] = 'Warm regards,';
     $lines[] = 'Sea College Dive Club — Sharm El Sheikh';
 
-    $body = implode("\n", $lines);
-    $transportOk = function_exists('send_mail') ? (bool) @send_mail($email, $subject, $body, 'info@seacollegediveclub.com') : false;
+    $body      = implode("\n", $lines);
+    $laraEmail = defined('LARA_RESERVATION_EMAIL') ? trim((string) LARA_RESERVATION_EMAIL) : 'reservation@seacollegediveclub.com';
+    $infoEmail = defined('LEAD_NOTIFY_EMAIL') ? trim((string) LEAD_NOTIFY_EMAIL) : 'info@seacollegediveclub.com';
+    $dualStage = !function_exists('sc_is_dual_stage') || sc_is_dual_stage();
+    $ccList    = array_values(array_unique(array_filter(
+        $dualStage ? [$laraEmail, $infoEmail] : [$laraEmail],
+        static fn(string $addr): bool => $addr !== '' && strtolower($addr) !== $email && (bool) filter_var($addr, FILTER_VALIDATE_EMAIL)
+    )));
+
+    $transportOk = false;
+    if (function_exists('send_mail')) {
+        $supportsCc = (new ReflectionFunction('send_mail'))->getNumberOfParameters() >= 5;
+        $transportOk = $supportsCc
+            ? (bool) @send_mail($email, $subject, $body, $laraEmail, $ccList)
+            : (bool) @send_mail($email, $subject, $body, $laraEmail);
+    }
 
     $now = gmdate('Y-m-d\TH:i:s\Z');
     $pdo->prepare(
@@ -1504,7 +1576,7 @@ function sc_erp_send_guest_credentials_email(
         $email,
         $voucherNo,
         $subject,
-        substr($body, 0, 1000),
+        mb_substr($body, 0, 1500, 'UTF-8'),
         $transportOk ? 1 : 0,
     ]);
 

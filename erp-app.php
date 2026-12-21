@@ -3672,6 +3672,158 @@ function waDigits(phone) {
   return String(phone || '').replace(/[^0-9]/g, '');
 }
 
+const SITE_PUBLIC_BASE = <?= json_encode(defined('SITE_URL') ? rtrim((string) SITE_URL, '/') : 'https://seacollegediveclub.com') ?>;
+const LARA_CONCIERGE_WA_NUMBER = <?= json_encode(defined('WHATSAPP_NUMBER') ? (preg_replace('/\D+/', '', (string) WHATSAPP_NUMBER) ?: '201033991525') : '201033991525') ?>;
+const LARA_CONCIERGE_WA_DISPLAY = <?= json_encode(defined('WHATSAPP_DISPLAY') ? WHATSAPP_DISPLAY : '+20 10 33991525') ?>;
+const ENG_SAYED_WA_NUMBER = <?= json_encode(defined('ENG_SAYED_WHATSAPP_NUMBER') ? (preg_replace('/\D+/', '', (string) ENG_SAYED_WHATSAPP_NUMBER) ?: '201114567886') : '201114567886') ?>;
+const ENG_SAYED_WA_DISPLAY = <?= json_encode(defined('ENG_SAYED_WHATSAPP_DISPLAY') ? ENG_SAYED_WHATSAPP_DISPLAY : '+20 11 1456 7886') ?>;
+
+function isClientDiverTripJs(rec) {
+  const r = rec || {};
+  if (typeof r.is_diver_trip === 'boolean') return r.is_diver_trip;
+  if (r.client_ctas && typeof r.client_ctas.is_diver_trip === 'boolean') return r.client_ctas.is_diver_trip;
+  const raw = [r.trip_name, r.trip_tier, r.interest_items, r.interest, r.product_code, r.trip_code]
+    .filter(Boolean).join(' ').toLowerCase()
+    .replace(/sea\s+college\s+dive\s+club|padi\s+5[\s★*-]*(?:star\s+)?dive\s+resort|\bdive\s+(?:club|resort|center|centre|shop|deck|platform)\b/gi, ' ')
+    .replace(/\bnon[\s-_]*div(?:er|ers|ing)\b|\bno[\s-_]+div(?:e|es|er|ers|ing)\b|\bwithout[\s-_]+div(?:e|es|ing)\b|غير\s*غواص(?:ين)?|بدون\s*(?:غوص|غطس)|не[\s-_]*дайвер\w*|non[\s-_]*sub\w*|nicht[\s-_]*taucher\w*|non[\s-_]*plongeur\w*|nie[\s-_]*nurk\w*|非潜水\S*|不潜水|\bsin\s+buceo\b/gi, ' ');
+  return /\b(dive|dives|diving|diver|divers|scuba|padi|dsd|open\s*water|owd|aowd|advanced|nitrox|rescue|divemaster|efr|check\s*dive|refresher|thistlegorm|million\s*hope|intro\s*dive|try\s*scuba|bubblemaker|wreck|immersion[ei]|subacque\w*|plong[eé]e\w*|tauch\w*|nurkow\w*|buceo|inmersi\w*)\b/i.test(raw)
+    || /(дайвинг|погруж|غوص|غطس|潜水|水肺|深潜|体验潜)/i.test(raw);
+}
+
+function buildClientConfirmationCtasJs(rec) {
+  const r = rec || {};
+  if (r.client_ctas && r.client_ctas.primary && r.client_ctas.primary.url) {
+    return r.client_ctas;
+  }
+  const lang = String(r.lang || 'en').toLowerCase().trim();
+  const supported = ['ru', 'it', 'pl', 'de', 'fr', 'ar', 'zh'];
+  const prefix = supported.includes(lang) ? `/${lang}` : '';
+  const ref = String(r.booking_ref || r.voucher_no || r.linked_voucher_no || r.event_id || '').trim();
+  const isDiver = isClientDiverTripJs(r);
+  const payload = {};
+  if (ref) payload.ref = ref;
+  if (r.trip_date || r.date) payload.date = String(r.trip_date || r.date);
+  if (r.pickup_time || r.trip_time) payload.time = String(r.pickup_time || r.trip_time);
+  if (r.guest_name || r.divers_names) payload.guest = String(r.guest_name || r.divers_names);
+  if (r.hotel_name || r.hotel) payload.hotel = String(r.hotel_name || r.hotel);
+  if (r.room_no) payload.room = String(r.room_no);
+  if (r.adults !== undefined) payload.adults = Number(r.adults || 1);
+  if (r.children !== undefined) payload.youth = Number(r.children || 0);
+  if (r.infants !== undefined) payload.infants = Number(r.infants || 0);
+  if (r.trip_name || r.interest_items) payload.trip = String(r.trip_name || r.interest_items);
+  payload.diver = isDiver ? 1 : 0;
+  const jsonStr = JSON.stringify(payload);
+  const b64 = btoa(unescape(encodeURIComponent(jsonStr))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const detailsUrl = `${SITE_PUBLIC_BASE}${prefix}/booking-details?${ref ? 'ref=' + encodeURIComponent(ref) + '&' : ''}d=${encodeURIComponent(b64)}`;
+  const checkinUrl = `${SITE_PUBLIC_BASE}${prefix}/check-in${ref ? '?ref=' + encodeURIComponent(ref) : ''}`;
+  return {
+    is_diver_trip: isDiver,
+    primary: { label: 'View Full Booking Details', url: detailsUrl },
+    secondary: isDiver ? { label: 'Complete Online Diver Check-In', url: checkinUrl } : null
+  };
+}
+
+function formatOrderedClientCtasTextJs(recOrCtas) {
+  const ctas = (recOrCtas && recOrCtas.primary) ? recOrCtas : buildClientConfirmationCtasJs(recOrCtas);
+  let out = `\n\n1️⃣ *${ctas.primary.label}:*\n${ctas.primary.url}`;
+  if (ctas.is_diver_trip && ctas.secondary && ctas.secondary.url) {
+    out += `\n2️⃣ *${ctas.secondary.label}:*\n${ctas.secondary.url}`;
+  }
+  return out;
+}
+
+function buildEngSayedConfirmUrl(rec) {
+  const r = rec || {};
+  if (r.eng_sayed_wa_url) return r.eng_sayed_wa_url;
+  const hideFin = typeof isResOrOpsDeskOnly === 'function' && isResOrOpsDeskOnly();
+  const ref = r.booking_ref || r.voucher_no || r.linked_voucher_no || r.event_id || '';
+  const guest = r.guest_name || r.divers_names || r.name || 'Guest';
+  const phone = r.guest_phone || r.phone || '';
+  const email = r.guest_email || r.email || '';
+  const trip = r.trip_name || r.interest_items || r.interest || '';
+  const tier = r.trip_tier || r.option_name || '';
+  const dt = r.trip_date || r.date || r.arrival_date || '';
+  const tm = r.trip_time || r.pickup_time || '';
+  const hotel = r.hotel_name || r.hotel || '';
+  const room = r.room_no || r.room_number || '';
+  const vessel = r.vessel_code || '';
+  const seller = r.seller_name || r.seller || r.sales_rep || r.owner_agent || (STATE.user && (STATE.user.display_name_en || STATE.user.username)) || 'Sales / Lara';
+  const langMap = { en: 'English', it: 'Italiano', ar: 'العربية', ru: 'Русский', de: 'Deutsch', fr: 'Français', pl: 'Polski', zh: '中文', es: 'Español' };
+  const langKey = String(r.lang || '').toLowerCase().trim();
+  const langDisp = r.language_label || langMap[langKey] || r.nationality || 'English';
+  const adl = Number(r.adults !== undefined ? r.adults : (r.people || r.total_pax || 0));
+  const youth = Number(r.youth !== undefined ? r.youth : (r.children || 0));
+  const inf = Number(r.infants || 0);
+  const eur = hideFin ? 0 : Number(r.total_eur || r.estimated_eur || r.final_paid_eur || r.gross_eur_equiv || 0);
+  const egp = hideFin ? 0 : Number(r.gross_egp || r.booked_total_egp || r.estimated_revenue_egp || 0);
+  const paidEgp = hideFin ? 0 : Number(r.paid_egp || r.actual_paid_total_egp || r.deposit_egp_equiv || 0);
+  const restEgp = Number(r.rest_egp || r.open_rest_egp || r.rest_egp_equiv || 0);
+  const sep = '───────────────────────';
+  const lines = [
+    '🌊 *SEA COLLEGE DIVE CLUB · PADI 5★*',
+    `🎫 *Booking${ref ? ` ${ref}` : ''}*`
+  ];
+  if (dt) lines.push(`📅 Date: ${dt}`);
+  if (tm) lines.push(`⏰ Time: ${tm}`);
+  lines.push(sep);
+  lines.push(`👤 ${guest}`);
+  if (phone) lines.push(`📞 ${phone}`);
+  if (email) lines.push(`✉️ ${email}`);
+  if (hotel || room) lines.push(`🏨 ${hotel || 'Hotel TBC'}${room ? ` (Room #${room})` : ''}`);
+  if (adl > 0 || youth > 0 || inf > 0) lines.push(`👥 ${adl} adult · ${youth} youth · ${inf} infant`);
+  if (langDisp) lines.push(`🗣 ${langDisp}`);
+  if (trip || tier || vessel) {
+    lines.push(sep);
+    if (trip) lines.push(`*${trip}*`);
+    if (tier) lines.push(tier);
+    if (vessel) lines.push(`🛥️ Boat: ${vessel}`);
+  }
+  const payLines = [];
+  if (!hideFin && r.payment_instruction) {
+    payLines.push(r.payment_instruction);
+  } else {
+    const fin = [];
+    if (eur > 0) fin.push(`Total: €${eur.toFixed(eur % 1 ? 2 : 0)}`);
+    if (egp > 0) fin.push(`${Math.round(egp).toLocaleString('en-US')} EGP`);
+    if (paidEgp > 0) fin.push(`Paid: ${Math.round(paidEgp).toLocaleString('en-US')} EGP`);
+    if (restEgp > 0) fin.push(`Collect: ${Math.round(restEgp).toLocaleString('en-US')} EGP`);
+    if (fin.length) payLines.push(`💶 ${fin.join(' · ')}`);
+  }
+  if (r.extra_fees_line) payLines.push(r.extra_fees_line);
+  if (payLines.length) {
+    lines.push(sep);
+    payLines.forEach((p) => lines.push(p));
+  }
+  if (r.notes || r.message || r.modification_note) {
+    lines.push(sep);
+    lines.push(`📝 Notes: ${String(r.notes || r.message || r.modification_note).slice(0, 320)}`);
+  }
+  lines.push(sep);
+  lines.push(`💼 Seller: ${seller}`);
+  return `https://wa.me/${ENG_SAYED_WA_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+function showEngSayedConfirmBar(waUrl, label = '') {
+  if (!waUrl) return;
+  const ar = STATE.lang === 'ar';
+  let bar = document.getElementById('engSayedConfirmBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'engSayedConfirmBar';
+    bar.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;max-width:94vw;background:linear-gradient(135deg,#064e3b,#0f172a);border:1.5px solid #34d399;border-radius:14px;padding:10px 14px;box-shadow:0 14px 36px rgba(0,0,0,0.55);display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#ecfdf5;';
+    document.body.appendChild(bar);
+  }
+  bar.innerHTML = `
+    <div style="font-size:12px;line-height:1.35;">
+      <div style="font-weight:900;color:#6ee7b7;">📲 ${ar ? 'إرسال التفاصيل مباشرة لتأكيد م. سيد' : 'Send Directly to Eng. Sayed to Confirm'}</div>
+      <div style="font-size:11px;color:#cbd5e1;">${esc(label || '')} · WhatsApp <b>${esc(ENG_SAYED_WA_DISPLAY)}</b></div>
+    </div>
+    <a href="${esc(waUrl)}" target="_blank" rel="noopener" class="btn btn-emerald" style="font-size:12px;font-weight:900;padding:7px 12px;" onclick="const b=document.getElementById('engSayedConfirmBar');if(b)b.style.display='none';">💬 ${ar ? 'فتح واتساب م. سيد' : 'Send on WhatsApp'}</a>
+    <button type="button" class="btn" style="padding:5px 8px;font-size:11px;" onclick="const b=document.getElementById('engSayedConfirmBar');if(b)b.style.display='none';">✕</button>
+  `;
+  bar.style.display = 'flex';
+}
+
 function renderDirectory() {
   const box = document.getElementById('roleDirectoryList');
   if (!box) return;
@@ -4476,7 +4628,7 @@ function renderApp() {
 
   if (guestMode) {
     const gp = (STATE.guestPortal && STATE.guestPortal.guest_account) || {};
-    const waNum = (STATE.guestPortal && STATE.guestPortal.whatsapp_phone) || '201001106266';
+    const waNum = (STATE.guestPortal && STATE.guestPortal.whatsapp_phone) || LARA_CONCIERGE_WA_NUMBER;
     const conc = ar ? (gp.concierge_name_ar || 'مستشار رحلات سي كوليدج') : (gp.concierge_name_en || 'Sea College VIP Concierge');
     document.getElementById('welcomeScope').textContent = ar
       ? `🌟 عميل سي كوليدج المعتمد • مستشارك: ${conc}`
@@ -8124,6 +8276,7 @@ function renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust) {
     btns.push(`<button type="button" class="res-move-mini-btn" title="${ar ? 'تحريك الصف لأسفل (أو للمجموعة التالية)' : 'Move Row Down (or into next group)'}" onclick="moveResSheetRowStep(${Number(v.id)}, 'down')">▼</button>`);
     btns.push(`<button type="button" class="res-move-mini-btn" style="border-color:rgba(16,185,129,0.52);color:#6ee7b7;" title="${ar ? 'نقل الصف مباشرة إلى مجموعة أخرى (تصنيف / مورد / منفذ / قسم)' : 'Move Row Directly to Another Group (Category / Supplier / Executor / Section)'}" onclick="openMoveResRowGroupModal(${Number(v.id)})">⇄</button>`);
   }
+  btns.push(`<a href="${esc(buildEngSayedConfirmUrl(Object.assign({ source: 'Reservation Sheet' }, v)))}" target="_blank" rel="noopener" class="btn btn-amber" style="padding:3px 6px;font-size:10px;font-weight:900;" title="Confirm w/ Eng. Sayed (${esc(ENG_SAYED_WA_DISPLAY)})">📲</a>`);
   if (!isResOrOpsDeskOnly() && v.is_deposit_unverified && canVerifyDep) {
     btns.push(`<button type="button" class="btn btn-amber" style="padding:3px 6px;font-size:10px;font-weight:900;" title="${ar ? 'تأكيد استلام العربون بالخزينة وإصدار إيصال محاسبي' : 'Verify Deposit Receipt in Treasury'}" onclick="openVerifyDepositModal(${Number(v.id)})">🏦</button>`);
   }
@@ -9520,6 +9673,9 @@ async function submitVerifyDepositForm(e) {
   } else {
     showToast(`✅ Treasury Receipt ${res.receipt_no} issued for ${res.voucher_no} (${fmt(res.verified_amount_egp)} EGP in ${res.safe_code})!`);
   }
+  if (res.eng_sayed_wa_url) {
+    showEngSayedConfirmBar(res.eng_sayed_wa_url, `Deposit ${res.decision === 'REJECT_TO_REST' ? 'Rejected' : 'Verified'} ${res.voucher_no}`);
+  }
   await loadUserData();
 }
 
@@ -9574,6 +9730,9 @@ async function sellerConfirmBooking(id) {
       ? ` & Login Emailed to ${ga.guest_email}!`
       : (ga.guest_username ? ` (VIP Account @${ga.guest_username} Active!)` : '!');
     showToast(`✅ Confirmed ${res.voucher_no}${extra}`);
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Seller Confirmed ${res.voucher_no}`);
+    }
     document.getElementById('notifModal').style.display = 'none';
     await loadUserData();
   } else {
@@ -9589,6 +9748,9 @@ async function sellerConfirmByVoucher(voucherNo) {
       ? ` & Login Emailed to ${ga.guest_email}!`
       : (ga.guest_username ? ` (VIP Account @${ga.guest_username} Active!)` : '!');
     showToast(`✅ Confirmed ${res.voucher_no}${extra}`);
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Seller Confirmed ${res.voucher_no}`);
+    }
     document.getElementById('notifModal').style.display = 'none';
     await loadUserData();
   } else {
@@ -9601,6 +9763,9 @@ async function opsConfirmReservation(id) {
   const res = await apiPost({ action: 'ops_confirm_reservation', id, vessel_code: vessel.toUpperCase(), pickup_time: '07:55–08:10' });
   if (res && res.ok) {
     showToast(`📋 Reservation ${res.voucher_no} Confirmed! Sent to Accounting & Jetty.`);
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Ops Confirmed ${res.voucher_no}`);
+    }
     await loadUserData();
   } else {
     alert((res && res.error) || 'Could not confirm reservation');
@@ -10371,6 +10536,7 @@ async function submitFullReservationEditForm(e) {
     showToast(`ℹ️ No changes made — booking #${res.voucher_no} kept unchanged.`);
   } else {
     showToast(`✅ Updated ${res.voucher_no} (${Number(res.changes_count || 0)} field change(s) audited & Owners notified)!`);
+    showEngSayedConfirmBar(res.eng_sayed_wa_url || buildEngSayedConfirmUrl(res.reservation || payload), `Updated Reservation ${res.voucher_no}`);
   }
   await loadUserData();
 }
@@ -10449,6 +10615,9 @@ async function submitAdjustVoucherForm(e) {
   }
   document.getElementById('adjustVoucherModal').style.display = 'none';
   showToast(`✅ Updated ${res.voucher_no} (${res.change_type})! Logged to Audit & Accounting.`);
+  if (res.eng_sayed_wa_url) {
+    showEngSayedConfirmBar(res.eng_sayed_wa_url, `Modified ${res.voucher_no}`);
+  }
   await loadUserData();
 }
 
@@ -10466,12 +10635,24 @@ async function assignBoat(id) {
   const vessel = prompt('Enter Boat / Executor (OCEANO, OMAR_4, NIZAR, SOHS, YOUANA, FANAR, BAKAR):', 'OCEANO');
   if (!vessel) return;
   const res = await apiPost({ action: 'assign_dispatch', id, vessel_code: vessel.toUpperCase(), pickup_time: '07:45' });
-  if (res.ok) { showToast('Assigned to ' + vessel.toUpperCase()); await loadUserData(); }
+  if (res.ok) {
+    showToast('Assigned to ' + vessel.toUpperCase());
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Assigned ${vessel.toUpperCase()}${res.voucher_no ? ' — ' + res.voucher_no : ''}`);
+    }
+    await loadUserData();
+  }
 }
 
 async function boardGuest(id) {
   const res = await apiPost({ action: 'collect_rest_board', id });
-  if (res.ok) { showToast('Guest boarded! Collected REST: ' + fmt(res.collected_egp) + ' EGP'); await loadUserData(); }
+  if (res.ok) {
+    showToast('Guest boarded! Collected REST: ' + fmt(res.collected_egp) + ' EGP');
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Boarded & Settled${res.voucher_no ? ' — ' + res.voucher_no : ''}`);
+    }
+    await loadUserData();
+  }
 }
 
 function renderNewVoucherForm(ar) {
@@ -13334,6 +13515,9 @@ async function submitNewVoucher(e) {
     showToast(res.deduplicated
       ? `♻️ Reused existing reservation ${res.voucher_no} (prevented duplicate booking)!`
       : `✅ Saved Voucher ${res.voucher_no}${autoHotelNote}${restCutNote}${b2bNote}${pendNote}!`);
+    if (!res.deduplicated && res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `New Voucher ${res.voucher_no}`);
+    }
     STATE.resHorizon = 'day_sheet';
     STATE.resDate = tripDt;
     if (stayForNext) {
@@ -14341,6 +14525,9 @@ async function submitOnlineSaleForm(e) {
   STATE.activeDossier = null;
   STATE.workbookData = null;
   showToast(`🌐 Confirmed Online Sale ${res.voucher_no} (${fmt(res.gross_egp)} EGP) registered under Seller WEBSITE!`);
+  if (res.eng_sayed_wa_url) {
+    showEngSayedConfirmBar(res.eng_sayed_wa_url, `Online Sale ${res.voucher_no}`);
+  }
   await loadUserData();
 }
 
@@ -14539,6 +14726,7 @@ function renderWebsiteCrm(ar) {
                   <td class="num" style="color:${openRest > 0.5 ? '#fde68a' : '#94a3b8'};font-weight:900;">${fmt(openRest)} EGP</td>
                   <td>
                     <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                      <a href="${esc(buildEngSayedConfirmUrl(Object.assign({ source: 'Confirmed Online Sale' }, s)))}" target="_blank" rel="noopener" class="btn btn-amber" style="padding:4px 8px;font-size:11px;font-weight:900;" title="Confirm w/ Eng. Sayed (${esc(ENG_SAYED_WA_DISPLAY)})">📲 ${ar ? 'م. سيد' : 'Eng. Sayed'}</a>
                       ${unvClaim > 0.5 && canVerifyDep ? `<button type="button" class="btn btn-amber" style="padding:4px 8px;font-size:11px;font-weight:900;" onclick="openVerifyDepositModal(${Number(s.id)})">🧾 ${ar ? 'اعتماد / رفض' : 'Verify / Reject'}</button>` : ''}
                       ${canConfirm ? `<button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick="openUpdateOnlineVoucherModal('${esc(s.voucher_no)}')">✏️ ${ar ? 'تعديل' : 'Edit'}</button>` : '—'}
                     </div>
@@ -14587,6 +14775,7 @@ function renderWebsiteCrm(ar) {
                     <td>
                       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                         <span class="pill" style="border-color:${isConf ? '#10b981' : '#f59e0b'};color:${isConf ? '#34d399' : '#fde68a'};">${esc(l.status || 'NEW')}</span>
+                        <a href="${esc(buildEngSayedConfirmUrl(Object.assign({ source: 'Website Lead' }, l)))}" target="_blank" rel="noopener" class="btn btn-amber" style="padding:4px 8px;font-size:11px;font-weight:900;" title="Confirm w/ Eng. Sayed (${esc(ENG_SAYED_WA_DISPLAY)})">📲 ${ar ? 'م. سيد' : 'Eng. Sayed'}</a>
                         ${canConfirm ? `<button type="button" class="btn ${isConf ? '' : 'btn-emerald'}" style="padding:4px 9px;font-size:11px;" onclick="openConfirmLeadByEventId('${esc(l.event_id)}')">${isConf ? (ar ? '💳 تحديث الدفع' : '💳 Update Paid') : (ar ? '✅ تأكيد كبيعة ناجحة' : '✅ Confirm Sale')}</button>` : ''}
                       </div>
                     </td>
@@ -14627,6 +14816,9 @@ async function changeOmniLeadStage(eventId, newStage) {
   const res = await apiPost({ action: 'crm_update_stage', event_id: eventId, stage: newStage });
   if (res && res.ok) {
     showToast((STATE.lang === 'ar' ? '✅ تم تحديث المرحلة إلى: ' : '✅ Stage updated to: ') + newStage);
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Stage -> ${newStage}`);
+    }
     await refreshOmniCrm();
   } else {
     showToast('❌ ' + ((res && res.error) || 'Update failed'));
@@ -14647,6 +14839,9 @@ async function issueOmniVoucher(eventId) {
   const res = await apiPost({ action: 'crm_issue_voucher', event_id: eventId });
   if (res && res.ok) {
     showToast((STATE.lang === 'ar' ? '🎫 تم إصدار وربط الفوتشر: ' : '🎫 Issued & linked voucher: ') + res.voucher_no);
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Issued Voucher ${res.voucher_no}`);
+    }
     await refreshOmniCrm();
   } else {
     showToast('❌ ' + ((res && res.error) || 'Voucher creation failed'));
@@ -14667,6 +14862,9 @@ async function markOmniLeadPaid(eventId, defaultEur) {
   const res = await apiPost({ action: 'crm_mark_paid', event_id: eventId, final_paid_eur: val });
   if (res && res.ok) {
     showToast((STATE.lang === 'ar' ? '💶 تم التحصيل والتقفيل (Paid €' : '💶 Settled Paid (€') + fmt(val, 2) + ')');
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Paid €${fmt(val, 2)}${res.voucher_no ? ' — ' + res.voucher_no : ''}`);
+    }
     await refreshOmniCrm();
   } else {
     showToast('❌ ' + ((res && res.error) || 'Settlement failed'));
@@ -14716,7 +14914,9 @@ function renderOmniThreadModalContent() {
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        ${wa.quote_url ? `<a href="${esc(wa.quote_url)}" target="_blank" rel="noopener" class="btn btn-emerald" style="font-size:11px;padding:5px 9px;">📲 ${ar ? 'عرض سعر واتساب' : 'Quote WA'}</a>` : ''}
+        ${wa.eng_sayed_confirm_url ? `<a href="${esc(wa.eng_sayed_confirm_url)}" target="_blank" rel="noopener" class="btn btn-amber" style="font-size:11px;padding:5px 9px;font-weight:900;">📲 ${ar ? 'تأكيد م. سيد' : 'Confirm w/ Eng. Sayed'}</a>` : ''}
+        ${wa.confirm_url ? `<a href="${esc(wa.confirm_url)}" target="_blank" rel="noopener" class="btn btn-primary" style="font-size:11px;padding:5px 9px;">🎫 ${ar ? 'تأكيد الحجز للعميل' : 'Confirm WA'}</a>` : ''}
+        ${wa.quote_url ? `<a href="${esc(wa.quote_url)}" target="_blank" rel="noopener" class="btn btn-emerald" style="font-size:11px;padding:5px 9px;">💬 ${ar ? 'عرض سعر واتساب' : 'Quote WA'}</a>` : ''}
         ${wa.checkin_url ? `<a href="${esc(wa.checkin_url)}" target="_blank" rel="noopener" class="btn" style="font-size:11px;padding:5px 9px;">📋 ${ar ? 'رابط Check-In' : 'Check-In WA'}</a>` : ''}
         ${wa.review_url ? `<a href="${esc(wa.review_url)}" target="_blank" rel="noopener" class="btn" style="font-size:11px;padding:5px 9px;">⭐ ${ar ? 'طلب تقييم' : 'Review WA'}</a>` : ''}
       </div>
@@ -14803,6 +15003,8 @@ async function submitNewOmniLead(ev) {
   const res = await apiPost(payload);
   if (res && res.ok) {
     showToast(STATE.lang === 'ar' ? '✅ تم تسجيل العميل بنجاح في منظومة CRM الموحدة!' : '✅ Lead added to Unified Omnichannel CRM!');
+    const sayedUrl = res.eng_sayed_wa_url || buildEngSayedConfirmUrl(res.lead || payload);
+    showEngSayedConfirmBar(sayedUrl, `CRM Lead ${payload.guest_name}`);
     STATE.omniSubView = 'pipeline';
     await refreshOmniCrm();
   } else {
@@ -14965,6 +15167,8 @@ function renderOmnichannelCrmHub(ar) {
                     </td>
                     <td>
                       <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                        ${wa.eng_sayed_confirm_url ? `<a href="${esc(wa.eng_sayed_confirm_url)}" target="_blank" rel="noopener" class="btn btn-amber" style="font-size:10.5px;padding:4px 7px;font-weight:900;" title="Send Branded Card to Eng. Sayed (${esc(ENG_SAYED_WA_DISPLAY)})">📲 Eng. Sayed</a>` : ''}
+                        ${wa.confirm_url ? `<a href="${esc(wa.confirm_url)}" target="_blank" rel="noopener" class="btn btn-primary" style="font-size:10.5px;padding:4px 7px;" title="Send Ordered Booking Confirmation CTAs">🎫 Confirm</a>` : ''}
                         ${wa.quote_url ? `<a href="${esc(wa.quote_url)}" target="_blank" rel="noopener" class="btn btn-emerald" style="font-size:10.5px;padding:4px 7px;" title="8-Lang WhatsApp Quote">💬 WA</a>` : ''}
                         ${wa.checkin_url ? `<a href="${esc(wa.checkin_url)}" target="_blank" rel="noopener" class="btn" style="font-size:10.5px;padding:4px 7px;" title="Send /check-in Link">📋 CI</a>` : ''}
                         <button type="button" class="btn" style="font-size:10.5px;padding:4px 7px;" onclick="openOmniThreadModal(${Number(l.thread_id || 0)}, '${esc(l.event_id)}')">🧵 ${ar ? 'محادثة' : 'Thread'}</button>
@@ -16256,11 +16460,30 @@ async function submitFastBookForm(e) {
       ? `<div class="qr-box" style="margin:8px auto;">${window.SCQR.toSvg(String(res.qr_token || res.voucher_no), { size: 150 })}</div>`
       : '';
     const waDigitsGuest = waDigits(guestPhone);
+    const fbkTripTitle = (CURRENT_FBK_ITEM && (CURRENT_FBK_ITEM.name || CURRENT_FBK_ITEM.name_en)) || res.trip_name || 'Sharm Trip';
+    const fbkCtas = buildClientConfirmationCtasJs(Object.assign({
+      trip_name: fbkTripTitle,
+      trip_date: tripDate,
+      guest_name: guestName,
+      hotel_name: hotelName,
+      room_no: roomNo,
+      pickup_time: pickWin
+    }, res));
+    const sayedHref = res.eng_sayed_wa_url || buildEngSayedConfirmUrl(Object.assign({
+      trip_name: fbkTripTitle,
+      trip_date: tripDate,
+      guest_name: guestName,
+      guest_phone: guestPhone,
+      hotel_name: hotelName,
+      room_no: roomNo,
+      pickup_time: pickWin
+    }, res));
     const passMsg = `🌊 *Sea College Sharm El Sheikh — Official Boarding Voucher*\n`
       + `🎫 Voucher: *${res.voucher_no}* (${res.qr_token})\n`
-      + `✨ Trip: *${(CURRENT_FBK_ITEM && (CURRENT_FBK_ITEM.name || CURRENT_FBK_ITEM.name_en)) || 'Sharm Trip'}*\n`
+      + `✨ Trip: *${fbkTripTitle}*\n`
       + `📅 Date: *${tripDate}* • 🚐 Pickup: *${pickWin}* (${hotelName}${roomNo ? ' #' + roomNo : ''})\n`
       + `💵 Paid Deposit: *${fmt(depNow, 1)} ${cur}* • Balance at Pickup: *${fmt(restLater, 1)} ${restCurr}*`
+      + formatOrderedClientCtasTextJs(fbkCtas)
       + (ga.guest_username && ga.initial_password ? `\n\n🔐 *Your VIP Club App Account (Book Future Trips):*\n🔗 https://seacollegediveclub.com/app\n👤 Login: *${ga.guest_email || ga.guest_username}*\n🔑 Password: *${ga.initial_password}*` : '');
     const waHref = `https://wa.me/${waDigitsGuest.length >= 8 ? waDigitsGuest : ''}?text=${encodeURIComponent(passMsg)}`;
     rBox.style.display = 'block';
@@ -16277,9 +16500,15 @@ async function submitFastBookForm(e) {
       ` : ''}
       ${qrSvg}
       <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Digital Boarding Pass: ${esc(res.qr_token)}</div>
-      <a href="${esc(waHref)}" target="_blank" rel="noopener" class="btn btn-emerald" style="justify-content:center;padding:10px 16px;font-size:13.5px;font-weight:900;">💬 Send Boarding Pass &amp; VIP Login on WhatsApp</a>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <a href="${esc(fbkCtas.primary.url)}" target="_blank" rel="noopener" class="btn btn-primary" style="justify-content:center;padding:9px 14px;font-size:12.5px;font-weight:900;">🎫 1. ${esc(fbkCtas.primary.label)}</a>
+        ${fbkCtas.is_diver_trip && fbkCtas.secondary ? `<a href="${esc(fbkCtas.secondary.url)}" target="_blank" rel="noopener" class="btn" style="justify-content:center;padding:9px 14px;font-size:12.5px;font-weight:900;border-color:rgba(56,189,248,0.55);color:#7dd3fc;">🤿 2. ${esc(fbkCtas.secondary.label)}</a>` : ''}
+        <a href="${esc(waHref)}" target="_blank" rel="noopener" class="btn btn-emerald" style="justify-content:center;padding:10px 16px;font-size:13.5px;font-weight:900;">💬 Send Boarding Pass &amp; VIP Login to Guest on WhatsApp</a>
+        <a href="${esc(sayedHref)}" target="_blank" rel="noopener" class="btn btn-amber" style="justify-content:center;padding:9px 14px;font-size:12.5px;font-weight:900;">📲 Confirm Booking w/ Eng. Sayed WA (${esc(ENG_SAYED_WA_DISPLAY)})</a>
+      </div>
     `;
     showToast(`✅ Booking ${res.voucher_no} Confirmed${ga.email_sent ? ' + Login Email Sent!' : '!'}`);
+    showEngSayedConfirmBar(sayedHref, `Voucher ${res.voucher_no} — ${guestName}`);
     STATE.sellerWallet = null;
     const wp = { action: 'seller_wallet', month: STATE.walletMonth };
     if (STATE.walletSeller) wp.seller = STATE.walletSeller;
@@ -17417,12 +17646,21 @@ async function submitGuestFutureBooking(e) {
       return;
     }
     const sBox = document.getElementById('gbkSuccessBox');
-    const waMsg = encodeURIComponent(`Hello Sea College! Confirmed VIP App booking ${res.voucher_no}: ${res.trip_name} on ${res.trip_date} (€${res.total_eur})`);
+    const ctas = buildClientConfirmationCtasJs(res);
+    const conciergePhone = res.whatsapp_phone || LARA_CONCIERGE_WA_NUMBER;
+    const waMsg = encodeURIComponent(
+      `Hello Lara (Sea College Dive Club)! Confirmed VIP App booking ${res.voucher_no}: ${res.trip_name} on ${res.trip_date} (€${res.total_eur})`
+      + formatOrderedClientCtasTextJs(ctas)
+    );
     sBox.style.display = 'block';
     sBox.innerHTML = `
       <div style="font-size:15px;font-weight:900;color:#34d399;">✅ Trip Confirmed — Ref ${esc(res.voucher_no)}!</div>
       <div style="font-size:12px;margin-top:4px;">Pickup: <b>~${esc(res.pickup_time)}</b> • Total at Pickup: <b>€${fmt(res.total_eur, 0)}</b></div>
-      <a class="btn btn-emerald" style="margin-top:8px;justify-content:center;width:100%;" target="_blank" rel="noopener" href="https://wa.me/${esc(res.whatsapp_phone || '201001106266')}?text=${waMsg}">💬 Message Concierge on WhatsApp</a>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+        <a class="btn btn-primary" style="justify-content:center;width:100%;" target="_blank" rel="noopener" href="${esc(ctas.primary.url)}">🎫 1. ${esc(ctas.primary.label)}</a>
+        ${ctas.is_diver_trip && ctas.secondary ? `<a class="btn btn-amber" style="justify-content:center;width:100%;" target="_blank" rel="noopener" href="${esc(ctas.secondary.url)}">🤿 2. ${esc(ctas.secondary.label)}</a>` : ''}
+        <a class="btn btn-emerald" style="justify-content:center;width:100%;" target="_blank" rel="noopener" href="https://wa.me/${esc(conciergePhone)}?text=${waMsg}">💬 Message Concierge on WhatsApp (${esc(LARA_CONCIERGE_WA_DISPLAY)})</a>
+      </div>
     `;
     btn.style.display = 'none';
     showToast(`🎉 Future Trip ${res.voucher_no} Confirmed!`);
@@ -17436,7 +17674,7 @@ async function submitGuestFutureBooking(e) {
 function renderGuestMyTripsTab(ar) {
   const gp = STATE.guestPortal || {};
   const list = gp.bookings || [];
-  const waNum = gp.whatsapp_phone || '201001106266';
+  const waNum = gp.whatsapp_phone || LARA_CONCIERGE_WA_NUMBER;
   if (!list.length) {
     return `
       <div class="card" style="text-align:center;padding:28px;">
@@ -17449,6 +17687,7 @@ function renderGuestMyTripsTab(ar) {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(295px,1fr));gap:12px;">
       ${list.map((b) => {
         const isCancelled = String(b.booking_state || '').includes('CANCEL');
+        const cardCtas = !isCancelled ? buildClientConfirmationCtasJs(b) : null;
         const qrSvg = (!isCancelled && window.SCQR && typeof window.SCQR.toSvg === 'function')
           ? `<div class="qr-box" style="margin:6px auto;">${window.SCQR.toSvg(String(b.qr_token || b.voucher_no), { size: 120 })}</div>`
           : '';
@@ -17468,9 +17707,15 @@ function renderGuestMyTripsTab(ar) {
               <span>Total: <b>€${fmt(b.total_eur, 0)}</b></span>
               <span class="${Number(b.rest_egp || 0) > 1 ? '' : 'pos'}" style="font-weight:800;">${isCancelled ? '—' : (Number(b.rest_egp || 0) > 1 ? `Due at Pickup: €${fmt(b.rest_eur, 0)}` : '✅ Paid')}</span>
             </div>
+            ${cardCtas ? `
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <a class="btn" style="flex:1;justify-content:center;font-size:11.5px;" target="_blank" rel="noopener" href="${esc(cardCtas.primary.url)}">🎫 1. ${ar ? 'تفاصيل الحجز' : 'Booking Details'}</a>
+                ${cardCtas.is_diver_trip && cardCtas.secondary ? `<a class="btn btn-amber" style="flex:1;justify-content:center;font-size:11.5px;" target="_blank" rel="noopener" href="${esc(cardCtas.secondary.url)}">🤿 2. ${ar ? 'تسجيل الغواصين' : 'Diver Check-In'}</a>` : ''}
+              </div>
+            ` : ''}
             <div style="display:flex;gap:6px;">
               <button type="button" class="btn btn-primary" style="flex:1;justify-content:center;" onclick="STATE.activeTab='guest_book_trips';renderApp();">🌴 ${ar ? 'احجز رحلة أخرى' : 'Book Another Trip'}</button>
-              <a class="btn btn-emerald" target="_blank" rel="noopener" href="https://wa.me/${esc(waNum)}?text=${encodeURIComponent('Hi Sea College! Question about my booking ' + b.voucher_no)}">💬 WhatsApp</a>
+              <a class="btn btn-emerald" target="_blank" rel="noopener" href="https://wa.me/${esc(waNum)}?text=${encodeURIComponent('Hi Lara (Sea College)! Question about my booking ' + b.voucher_no)}">💬 WhatsApp</a>
             </div>
           </div>
         `;
