@@ -658,7 +658,7 @@ function omni_execute_sweep(bool $doSend, string $channelsArg, string $seenFile)
             $cRes  = omni_graph_bearer('GET', $pid . '/comments', [
                 'filter' => 'stream',
                 'limit'  => 50,
-                'fields' => 'id,from,message,created_time,parent{id},comment_count,comments{id,from,message}',
+                'fields' => 'id,from,message,created_time,can_comment,parent{id},comment_count,comments{id,from,message}',
             ], $tokB);
             $cList = $cRes['data']['data'] ?? [];
 
@@ -677,6 +677,9 @@ function omni_execute_sweep(bool $doSend, string $channelsArg, string $seenFile)
                 $fId    = (string) ($ci['from']['id'] ?? '');
                 $msgTxt = trim((string) ($ci['message'] ?? ''));
                 if ($parId !== '' || $cid === '' || $fId === META_PAGE_ID || isset($scRepliedParents[$cid]) || isset($seen['mids']['fb_c_' . $cid])) {
+                    continue;
+                }
+                if (array_key_exists('can_comment', $ci) && $ci['can_comment'] === false) {
                     continue;
                 }
                 $nestedAnswered = false;
