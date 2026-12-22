@@ -334,7 +334,7 @@ define('META_WEBHOOK_VERIFY_TOKEN', sc_env('META_WEBHOOK_VERIFY_TOKEN', sc_env('
 define('LARA_WEBHOOK_VERIFY_TOKEN', META_WEBHOOK_VERIFY_TOKEN);
 define('META_APP_SECRET', sc_secret('META_APP_SECRET', ''));
 define('META_GRAPH_VERSION', 'v21.0');
-define('LARA_WHATSAPP_AUTOREPLY', $sc_cfg_bool('LARA_WHATSAPP_AUTOREPLY', sc_env('LARA_WHATSAPP_AUTOREPLY', '0') === '1')); // OFF by default: protects live human team/vendor/captain chats
+define('LARA_WHATSAPP_AUTOREPLY', $sc_cfg_bool('LARA_WHATSAPP_AUTOREPLY', sc_env('LARA_WHATSAPP_AUTOREPLY', '1') === '1')); // ON: Lara Official WhatsApp Business Cloud API (+20 10 3399 1525) — all client chats + ads
 define('LARA_WHATSAPP_AD_AUTOREPLY', $sc_cfg_bool('LARA_WHATSAPP_AD_AUTOREPLY', sc_env('LARA_WHATSAPP_AD_AUTOREPLY', '1') !== '0')); // ON by default: instant <3s reply to Click-to-WhatsApp Meta Ad leads (`referral.source_type=ad`)
 define('LARA_COMMENTS_AUTOREPLY', $sc_cfg_bool('LARA_COMMENTS_AUTOREPLY', sc_env('LARA_COMMENTS_AUTOREPLY', '1') !== '0')); // ON by default: instant public reply + Private DM on Facebook & Instagram post/ad comments
 define('GEMINI_API_KEY', sc_secret('GEMINI_API_KEY', '')); // Optional Gemini 2.5 Flash key for natural contextual multi-turn concierge replies
