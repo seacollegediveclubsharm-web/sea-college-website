@@ -1,0 +1,134 @@
+{
+  "$schema": "https://modelcontextprotocol.io/schemas/server-card/v1",
+  "name": "sea-college-dive-club",
+  "version": "1.0.0",
+  "title": "Sea College Dive Club — Sharm El Sheikh",
+  "description": "Official PADI 5 Star Dive Resort & CDWS-accredited dive center in Al Montazah, Sharm El Sheikh, Egypt. Transparent EUR pricing, €0 upfront deposit, 8-language support, daily boat diving, PADI courses, and private speedboats/yachts.",
+  "protocolVersion": "2025-03-26",
+  "serverInfo": {
+    "name": "sea-college-dive-club",
+    "version": "1.0.0",
+    "title": "Sea College Dive Club — Sharm El Sheikh",
+    "websiteUrl": "https://seacollegediveclub.com/"
+  },
+  "endpoint": "https://seacollegediveclub.com/llms.txt",
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "https://seacollegediveclub.com/llms.txt"
+  },
+  "capabilities": {
+    "tools": {
+      "listChanged": false
+    },
+    "resources": {
+      "subscribe": false,
+      "listChanged": false
+    },
+    "prompts": {
+      "listChanged": false
+    }
+  },
+  "authentication": {
+    "required": false,
+    "type": "none"
+  },
+  "tools": [
+    {
+      "name": "search_diving_catalog",
+      "description": "Search Sea College Dive Club tours, PADI courses, bundles, snorkeling trips, and private boats in Sharm El Sheikh with transparent EUR prices.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Keyword such as 'tiran', 'open water', 'nitrox', 'thistlegorm', 'private boat', or 'beginner'."
+          },
+          "category": {
+            "type": "string",
+            "enum": ["all", "trips", "courses", "bundles", "snorkeling"],
+            "description": "Optional catalog category filter."
+          }
+        }
+      }
+    },
+    {
+      "name": "get_business_info",
+      "description": "Get official Sea College Dive Club resort credentials, Al Montazah address, opening hours, WhatsApp/email concierge, transparent fee policy (€0 deposit, €5 marine park, €25 optional gear), and 8 supported languages.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "calculate_dive_quote",
+      "description": "Calculate a transparent EUR estimate for scuba diving, PADI courses, or snorkeling in Sharm El Sheikh including mandatory €5/day marine park fee and optional €25/day full gear or €8 Nitrox.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "base_price_eur": {
+            "type": "number",
+            "description": "Base price per person in EUR (e.g. 85 for 2-dive boat day, 100 for All-In Boat DSD, 400 for PADI Open Water)."
+          },
+          "divers": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Number of guests/divers."
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Number of diving days (default 1)."
+          },
+          "include_gear_rental": {
+            "type": "boolean",
+            "description": "Add €25/person/day full Cressi/Mares/Scubapro scuba gear rental."
+          },
+          "include_nitrox": {
+            "type": "boolean",
+            "description": "Add €8/tank (2 tanks/day = €16/day) 32% Enriched Air Nitrox."
+          }
+        },
+        "required": ["base_price_eur", "divers"]
+      }
+    },
+    {
+      "name": "request_booking_inquiry",
+      "description": "Prepare a €0-deposit booking inquiry for Sea College Dive Club and pre-fill the on-page inquiry form or return a direct WhatsApp concierge link.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "description": "Guest full name." },
+          "email": { "type": "string", "description": "Guest email address." },
+          "activity": { "type": "string", "description": "Requested trip, PADI course, or private boat." },
+          "date": { "type": "string", "description": "Preferred start date (YYYY-MM-DD)." },
+          "guests": { "type": "integer", "minimum": 1, "description": "Number of guests." }
+        },
+        "required": ["activity"]
+      }
+    }
+  ],
+  "resources": [
+    {
+      "uri": "https://seacollegediveclub.com/llms.txt",
+      "name": "llms.txt",
+      "description": "Concise AI/LLM discovery summary of Sea College Dive Club with flagship EUR prices and canonical URLs.",
+      "mimeType": "text/plain"
+    },
+    {
+      "uri": "https://seacollegediveclub.com/llms-full.txt",
+      "name": "llms-full.txt",
+      "description": "Complete catalog, hotel pickup zones, FAQs, and Red Sea diving guides in Markdown/plain text.",
+      "mimeType": "text/plain"
+    },
+    {
+      "uri": "https://seacollegediveclub.com/sitemap.xml",
+      "name": "sitemap.xml",
+      "description": "8-language XML sitemap for seacollegediveclub.com.",
+      "mimeType": "application/xml"
+    }
+  ],
+  "contact": {
+    "email": "info@seacollegediveclub.com",
+    "url": "https://seacollegediveclub.com/contact"
+  }
+}

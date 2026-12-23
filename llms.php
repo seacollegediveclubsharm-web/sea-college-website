@@ -34,6 +34,7 @@ if (!headers_sent()) {
     @header_remove('X-Powered-By');
     header('Content-Type: text/plain; charset=utf-8');
     header('Content-Language: ' . $lang);
+    header('Content-Signal: search=yes, ai-input=yes, ai-train=no');
     header('Cache-Control: public, max-age=300, s-maxage=900');
     if (SITE_NOINDEX) {
         header('X-Robots-Tag: noindex, nofollow');

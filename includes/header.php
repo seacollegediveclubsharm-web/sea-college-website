@@ -37,9 +37,13 @@ if (!headers_sent()) {
             && empty($_COOKIE['sc_attr']);
         if ($sc_can_edge_cache) {
             header('Cache-Control: public, max-age=120, s-maxage=300, stale-while-revalidate=86400');
+            header('Vary: Accept');
         } elseif (empty($_COOKIE['sc_sid'])) {
             header('Cache-Control: private, no-cache');
+            header('Vary: Accept');
         }
+        $sc_md_alt = $sc_canonical . (str_contains($sc_canonical, '?') ? '&' : '?') . 'format=md';
+        header('Link: <' . SITE_URL . page_link('/llms.txt') . '>; rel="alternate"; type="text/plain"; title="llms.txt", <' . $sc_md_alt . '>; rel="alternate"; type="text/markdown"; title="Markdown", <' . SITE_URL . '/.well-known/mcp/server-card.json>; rel="mcp-server-card"; type="application/json"');
     }
 }
 
@@ -83,6 +87,8 @@ $sc_og_meta = sc_og_image_meta($sc_og_img);
 <?php endif; ?>
 <link rel="sitemap" type="application/xml" title="Sitemap" href="<?= e(SITE_URL . '/sitemap.xml') ?>">
 <link rel="alternate" type="text/plain" title="LLMs.txt (<?= e(strtoupper(LANG)) ?>)" href="<?= e(SITE_URL . page_link('/llms.txt')) ?>">
+<link rel="alternate" type="text/markdown" title="Markdown" href="<?= e($sc_canonical . (str_contains($sc_canonical, '?') ? '&' : '?') . 'format=md') ?>">
+<link rel="mcp-server-card" type="application/json" href="<?= e(SITE_URL . '/.well-known/mcp/server-card.json') ?>">
 <meta name="theme-color" content="#0B1D2C">
 <meta name="author" content="<?= e(SITE_NAME) ?>">
 <meta name="copyright" content="© <?= e(BUSINESS['founded'] . '–' . date('Y') . ' ' . SITE_NAME) ?>. <?= te('footer_rights') ?>">
@@ -149,6 +155,7 @@ $sc_og_meta = sc_og_image_meta($sc_og_img);
 <?php require ROOT_DIR . '/includes/tracking_head.php'; ?>
 <?php require ROOT_DIR . '/includes/schema.php'; ?>
 <script src="<?= e(asset('js/dist/' . $sc_js_key . '.min.js')) ?>" defer></script>
+<script src="<?= e(asset('js/webmcp.js')) ?>" defer></script>
 </head>
 <body class="page-<?= e($page['id']) ?><?= !empty($page['body_class']) ? ' ' . e((string) $page['body_class']) : '' ?>">
 <?php require ROOT_DIR . '/includes/tracking_body.php'; ?>

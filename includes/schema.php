@@ -14,6 +14,8 @@ $sc_sameAs = array_values(array_unique(array_filter([
     (function_exists('sc_is_dual_stage') && sc_is_dual_stage() && defined('SAYED_WHATSAPP_NUMBER')) ? ('https://wa.me/' . SAYED_WHATSAPP_NUMBER) : '',
     PADI_PROFILE_URL,
     CDWS_PROFILE_URL,
+    defined('TRIPADVISOR_URL') ? TRIPADVISOR_URL : '',
+    defined('GOOGLE_REVIEWS_URL') ? GOOGLE_REVIEWS_URL : '',
     MAPS_URL,
 ])));
 
@@ -52,13 +54,22 @@ if (function_exists('sc_is_dual_stage') && sc_is_dual_stage() && defined('SAYED_
 }
 
 $sc_business = [
-    '@type' => ['LocalBusiness', 'SportsActivityLocation'],
+    '@type' => ['Organization', 'LocalBusiness', 'SportsActivityLocation'],
     '@id' => $sc_org_id,
     'name' => SITE_NAME,
+    'legalName' => SITE_NAME,
     'alternateName' => $sc_alt_names[LANG] ?? $sc_alt_names['en'],
     'description' => t('meta_home_desc'),
     'url' => SITE_URL . '/',
-    'logo' => url('assets/images/logo.jpg'),
+    'foundingDate' => (string) (BUSINESS['founded'] ?? '2004'),
+    'areaServed' => [
+        '@type' => 'Place',
+        'name' => 'Sharm El Sheikh, South Sinai, Red Sea, Egypt',
+    ],
+    'logo' => [
+        '@type' => 'ImageObject',
+        'url' => url('assets/images/logo.jpg'),
+    ],
     'image' => [
         url('assets/images/hero.jpg'),
         url('assets/images/center/sea-college-dive-club-center-01-entrance-al-montazah-nov2026.jpg'),
@@ -71,6 +82,14 @@ $sc_business = [
     'currenciesAccepted' => implode(', ', array_keys(CURRENCY_RATES)),
     'paymentAccepted' => 'Cash, Credit Card, Debit Card, Bank Transfer',
     'openingHours' => BUSINESS['hours'],
+    'openingHoursSpecification' => [
+        [
+            '@type' => 'OpeningHoursSpecification',
+            'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+            'opens' => '08:00',
+            'closes' => '18:00',
+        ],
+    ],
     'address' => [
         '@type' => 'PostalAddress',
         'streetAddress' => BUSINESS['street'],

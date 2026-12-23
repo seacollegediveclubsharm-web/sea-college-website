@@ -210,8 +210,8 @@ AddDefaultCharset UTF-8
   RewriteRule ^(?:product|st_tour)/?$ /services [R=301,L,QSA]
 </IfModule>
 
-# Block source/data/backup/archive/database files (while allowing dynamic Google CSV ad feeds in /feeds/ and PWA manifest.json)
-<FilesMatch "^(?!manifest\.json$|google-(dsa-page-feed|ad-customizer)(-(en|ru|it|pl|de|fr|ar|zh))?\.csv$).*\.(md|csv|log|sh|py|ini|lock|json|jsonl|sqlite|sqlite3|sqlite-wal|sqlite-shm|sqlite3-wal|sqlite3-shm|db|db-wal|db-shm|dist|gs|ipynb|sql|bak|old|orig|swp|env|yml|yaml|tar|gz|zip)$">
+# Block source/data/backup/archive/database files (while allowing dynamic Google CSV ad feeds in /feeds/, PWA manifest.json, and MCP server-card.json)
+<FilesMatch "^(?!manifest\.json$|server-card\.json$|google-(dsa-page-feed|ad-customizer)(-(en|ru|it|pl|de|fr|ar|zh))?\.csv$).*\.(md|csv|log|sh|py|ini|lock|json|jsonl|sqlite|sqlite3|sqlite-wal|sqlite-shm|sqlite3-wal|sqlite3-shm|db|db-wal|db-shm|dist|gs|ipynb|sql|bak|old|orig|swp|env|yml|yaml|tar|gz|zip)$">
   Require all denied
 </FilesMatch>
 <FilesMatch "^(composer\.(json|lock)|package(-lock)?\.json|README\.md)$">
@@ -220,7 +220,7 @@ AddDefaultCharset UTF-8
 
 # Compression
 <IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/plain text/csv text/css application/javascript application/x-javascript text/javascript application/json image/svg+xml application/xml
+  AddOutputFilterByType DEFLATE text/html text/plain text/markdown text/csv text/css application/javascript application/x-javascript text/javascript application/json image/svg+xml application/xml
 </IfModule>
 
 # Browser & CDN caching (assets are versioned with ?v=filemtime)
@@ -246,8 +246,14 @@ AddDefaultCharset UTF-8
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Permitted-Cross-Domain-Policies "none"
+  Header always set Content-Signal "search=yes, ai-input=yes, ai-train=no"
   Header unset X-Powered-By
   Header always unset X-Powered-By
+  <FilesMatch "^server-card\.json$">
+    Header set Content-Type "application/json; charset=UTF-8"
+    Header set Access-Control-Allow-Origin "*"
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
   <FilesMatch "\.(css|js|mjs|jpg|jpeg|png|webp|avif|gif|svg|ico|woff|woff2|mp4)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>

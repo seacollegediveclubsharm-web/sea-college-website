@@ -10,11 +10,13 @@ if (SITE_NOINDEX) {
     exit;
 }
 echo "User-agent: *\n"
+    . "Content-Signal: search=yes, ai-input=yes, ai-train=no\n"
     . "Allow: /\n"
     . "Allow: /llms.txt\n"
     . "Allow: /llms-full.txt\n"
     . "Allow: /*/llms.txt\n"
     . "Allow: /*/llms-full.txt\n"
+    . "Allow: /.well-known/mcp/server-card.json\n"
     . "Disallow: /handlers/\n"
     . "Disallow: /webhooks/\n"
     . "Disallow: /api/\n"

@@ -46,6 +46,7 @@ if (!headers_sent()) {
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('X-Permitted-Cross-Domain-Policies: none');
+    header('Content-Signal: search=yes, ai-input=yes, ai-train=no');
     $scRawReferer = is_string($_SERVER['HTTP_REFERER'] ?? null) ? $_SERVER['HTTP_REFERER'] : '';
     $scIsTagAssistant = isset($_GET['gtm_debug']) || isset($_GET['__gsa']) || isset($_GET['tag_assistant'])
         || (bool) preg_match('#^https://(tagassistant\.google\.com|ads\.google\.com|www\.googletagmanager\.com)(/|$)#i', $scRawReferer);
@@ -952,4 +953,6 @@ if (defined('SC_CMS_ADMIN_RAW') && SC_CMS_ADMIN_RAW === true) {
         'schema' => [],
         'breadcrumbs' => [],
     ];
+    require_once ROOT_DIR . '/includes/agent_markdown.php';
+    sc_serve_agent_markdown_if_requested();
 }

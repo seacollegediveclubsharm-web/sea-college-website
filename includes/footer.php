@@ -72,7 +72,7 @@ $sc_footer_ta = ta_reviews_data();
     <span>© <bdi dir="ltr"><?= e(BUSINESS['founded'] . '–' . date('Y')) ?></bdi> <strong><?= e(SITE_NAME) ?></strong> (<?= e(t('padi_badge') !== 'padi_badge' ? t('padi_badge') : BUSINESS['padi_level']) ?>). <?= te('footer_rights') ?> 🔒</span>
     <span class="footer-bottom__links">
       <a href="<?= e(page_link('/privacy-policy')) ?>"><?= te('footer_privacy') ?></a>
-      <a href="<?= e(page_link('/terms', 'copyright')) ?>">© <?= te('footer_terms') ?></a>
+      <a href="<?= e(page_link('/terms')) ?>"><?= te('footer_terms') ?></a>
       <button type="button" class="linklike" data-consent-open><?= te('footer_cookie_settings') ?></button>
     </span>
   </div>

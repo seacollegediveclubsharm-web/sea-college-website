@@ -15,7 +15,7 @@ $val = static fn(string $k, string $d = ''): string => e((string) ($old[$k] ?? $
 $catalog = $catalog ?? require ROOT_DIR . '/data/catalog.php';
 $today = date('Y-m-d');
 ?>
-<form class="lead-form card" id="<?= e($form_id) ?>-form" action="/handlers/lead_capture.php" method="post" data-ajax-form data-event="generate_lead" novalidate>
+<form class="lead-form card" id="<?= e($form_id) ?>-form" action="/handlers/lead_capture.php" method="post" data-ajax-form data-event="generate_lead" toolname="submit_dive_booking_inquiry" tooldescription="Submit a €0 upfront deposit scuba diving, PADI course, or snorkeling booking inquiry to Sea College Dive Club in Sharm El Sheikh." novalidate>
   <?= csrf_field() ?>
   <?= attribution_fields() ?>
   <input type="hidden" name="form_id" value="<?= e($form_id) ?>">
