@@ -37,10 +37,8 @@ if (!headers_sent()) {
             && empty($_COOKIE['sc_attr']);
         if ($sc_can_edge_cache) {
             header('Cache-Control: public, max-age=120, s-maxage=300, stale-while-revalidate=86400');
-            header('Vary: Accept');
         } elseif (empty($_COOKIE['sc_sid'])) {
             header('Cache-Control: private, no-cache');
-            header('Vary: Accept');
         }
         $sc_md_alt = $sc_canonical . (str_contains($sc_canonical, '?') ? '&' : '?') . 'format=md';
         header('Link: <' . SITE_URL . page_link('/llms.txt') . '>; rel="alternate"; type="text/plain"; title="llms.txt", <' . $sc_md_alt . '>; rel="alternate"; type="text/markdown"; title="Markdown", <' . SITE_URL . '/.well-known/mcp/server-card.json>; rel="mcp-server-card"; type="application/json"');
@@ -155,7 +153,7 @@ $sc_og_meta = sc_og_image_meta($sc_og_img);
 <?php require ROOT_DIR . '/includes/tracking_head.php'; ?>
 <?php require ROOT_DIR . '/includes/schema.php'; ?>
 <script src="<?= e(asset('js/dist/' . $sc_js_key . '.min.js')) ?>" defer></script>
-<script src="<?= e(asset('js/webmcp.js')) ?>" defer></script>
+<script>if(typeof navigator!=='undefined'&&navigator.modelContext&&typeof navigator.modelContext.registerTool==='function'){var s=document.createElement('script');s.src=<?= json_encode(asset('js/webmcp.js'), JSON_UNESCAPED_SLASHES) ?>;s.defer=true;document.head.appendChild(s);}</script>
 </head>
 <body class="page-<?= e($page['id']) ?><?= !empty($page['body_class']) ? ' ' . e((string) $page['body_class']) : '' ?>">
 <?php require ROOT_DIR . '/includes/tracking_body.php'; ?>
