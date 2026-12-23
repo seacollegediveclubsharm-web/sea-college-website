@@ -88,8 +88,25 @@ if (str_contains(strtolower($source), 'vip') || str_contains(strtolower($source)
     );
 }
 
+$sayedWa = sc_eng_sayed_dispatch_confirmation([
+    'source_label' => 'Website Newsletter Form',
+    'event_id'     => $eventId,
+    'email'        => $email,
+    'lang'         => LANG,
+    'submitted_by' => 'Website Form',
+    'utm_source'   => (string) ($attr['utm_source'] ?? ''),
+    'utm_campaign' => (string) ($attr['utm_campaign'] ?? ''),
+]);
+
 if (CRM_WEBHOOK_URL !== '') {
-    post_json(CRM_WEBHOOK_URL, ['type' => 'newsletter', 'source' => $source, 'estimated_eur' => 0.0] + $row);
+    post_json(CRM_WEBHOOK_URL, [
+        'type'                => 'newsletter',
+        'source'              => $source,
+        'estimated_eur'       => 0.0,
+        'eng_sayed_wa_number' => $sayedWa['whatsapp_number'],
+        'eng_sayed_wa_url'    => $sayedWa['wa_url'],
+        'lara_wa_url'         => $sayedWa['lara_wa_url'],
+    ] + $row);
 }
 meta_capi_event('CompleteRegistration', $eventId, [
     'email' => $email,
@@ -98,4 +115,11 @@ meta_capi_event('CompleteRegistration', $eventId, [
     'fbp' => $fbpVal,
 ], ['content_name' => 'newsletter']);
 
-respond(true, ['message' => t('newsletter_ok'), 'event_id' => $eventId], $_SERVER['HTTP_REFERER'] ?? '/');
+respond(true, [
+    'message'              => t('newsletter_ok'),
+    'event_id'             => $eventId,
+    'eng_sayed_wa_url'     => $sayedWa['wa_url'],
+    'eng_sayed_wa_number'  => $sayedWa['whatsapp_number'],
+    'eng_sayed_wa_display' => $sayedWa['whatsapp_display'],
+    'lara_wa_url'          => $sayedWa['lara_wa_url'],
+], $_SERVER['HTTP_REFERER'] ?? '/');

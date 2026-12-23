@@ -48,6 +48,9 @@ if (!empty($in['website_url'])) {
 
 $rawCsrf = $in['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
 $csrf = is_string($rawCsrf) ? $rawCsrf : '';
+$inStr   = static fn(mixed $v, string $default = ''): string => (is_scalar($v) && !is_bool($v)) ? trim((string) $v) : $default;
+$inInt   = static fn(mixed $v, int $default = 0): int => (is_numeric($v) && !is_bool($v)) ? (int) $v : $default;
+$inFloat = static fn(mixed $v, float $default = 0.0): float => (is_numeric($v) && !is_bool($v) && is_finite((float) $v)) ? (float) $v : $default;
 if (!csrf_verify($csrf)) {
     http_response_code(419);
     echo json_encode(['ok' => false, 'error' => 'Session token expired — please refresh the page']);
@@ -193,8 +196,8 @@ $totalEur    = round($grossEgp / $fx['EUR'], 2);
 $promoApplied= $discEgpOut > 0.0;
 $discReason  = $promoApplied ? 'Signed Seller Promo Link' : '';
 
-$inCurr    = strtoupper(clean_line($in['currency'] ?? 'EUR', 8));
-$depRaw    = max(0.0, (float) ($in['deposit_paid_now'] ?? 0.0));
+$inCurr    = strtoupper(clean_line($inStr($in['currency'] ?? null, 'EUR'), 8));
+$depRaw    = max(0.0, $inFloat($in['deposit_paid_now'] ?? null, 0.0));
 $depInEur  = $inCurr === 'EUR' ? $depRaw : round(($depRaw * ($fx[$inCurr] ?? $fx['EUR'])) / $fx['EUR'], 2);
 $paidEur   = round(min($totalEur, $depInEur), 2);
 $remEur    = round(max(0.0, $totalEur - $paidEur), 2);
@@ -203,10 +206,76 @@ $restEgp   = round(max(0.0, $grossEgp - $depEgp), 2);
 // Never mark an unverified public brochure deposit claim as PAID before accountant verification.
 $payStatus = 'OPEN_REST';
 $depVerSt  = $depEgp > 0.5 ? 'PENDING_ACCOUNTANT' : 'NONE';
-$depPayMth = $depEgp > 0.5 ? clean_line($in['deposit_payment_method'] ?? 'SELLER_LINK_CLAIM', 32) : '';
-$depEvid   = $depEgp > 0.5 ? clean_line($in['deposit_evidence_ref'] ?? '', 80) : '';
+$depPayMth = $depEgp > 0.5 ? clean_line($inStr($in['deposit_payment_method'] ?? null, 'SELLER_LINK_CLAIM'), 32) : '';
+$depEvid   = $depEgp > 0.5 ? clean_line($inStr($in['deposit_evidence_ref'] ?? ''), 80) : '';
 
-$pickupWindow = clean_line($in['pickup_time'] ?? '08:00', 24);
+$pickupWindow = clean_line($inStr($in['pickup_time'] ?? null, '08:00'), 24);
+$sellerDisplayName = $seller ? (string) $seller['display_name_en'] : 'Sea College Concierge';
+
+$buildSlbDispatch = static function (string $activeVoNo, string $activePickup, bool $isDedup) use (
+    $pdo, $lang, $guestName, $phone, $guestEmail, $hotel, $room, $nat,
+    $tripName, $resolvedCode, $tripDate, $adults, $children, $infants,
+    $totalEur, $grossEgp, $paidEur, $depEgp, $remEur, $restEgp, $payStatus,
+    $sellerDisplayName, $sRep, $sSlug, $notes
+): array {
+    $slbBookingRecord = [
+        'source_label'   => 'Seller Shareable Brochure (' . $sSlug . ')',
+        'booking_ref'    => $activeVoNo,
+        'voucher_no'     => $activeVoNo,
+        'submitted_by'   => $sellerDisplayName . ' (' . $sRep . ')',
+        'seller_name'    => $sellerDisplayName,
+        'sales_rep'      => $sRep,
+        'lang'           => $lang,
+        'nationality'    => $nat,
+        'guest_name'     => $guestName,
+        'guest_phone'    => $phone,
+        'guest_email'    => $guestEmail,
+        'hotel_name'     => $hotel,
+        'room_no'        => $room,
+        'trip_name'      => $tripName,
+        'trip_code'      => $resolvedCode,
+        'trip_date'      => $tripDate,
+        'pickup_time'    => $activePickup,
+        'adults'         => $adults,
+        'children'       => $children,
+        'infants'        => $infants,
+        'total_eur'      => $totalEur,
+        'gross_egp'      => $grossEgp,
+        'deposit_eur'    => $paidEur,
+        'paid_egp'       => $depEgp,
+        'remaining_eur'  => $remEur,
+        'rest_egp'       => $restEgp,
+        'payment_status' => $payStatus,
+        'notes'          => $notes,
+        'skip_erp_notif' => $isDedup,
+    ];
+    $clientCtas = sc_booking_client_ctas($slbBookingRecord, $lang);
+    $sayedWa    = sc_eng_sayed_dispatch_confirmation($slbBookingRecord, $pdo);
+    $laraDigits = preg_replace('/\D+/', '', defined('WHATSAPP_NUMBER') ? (string) WHATSAPP_NUMBER : '201033991525') ?: '201033991525';
+    $laraWaText = "Hello Sea College! Confirmed booking {$activeVoNo}: {$tripName} on {$tripDate} ({$adults} Adl, {$children} Ch, {$infants} Inf — Total €{$totalEur}) — Ref: {$sSlug}\n\n"
+        . '1) ' . $clientCtas['primary']['label'] . ': ' . $clientCtas['primary']['url']
+        . (!empty($clientCtas['is_diver_trip']) && !empty($clientCtas['secondary']['url'])
+            ? ("\n2) " . $clientCtas['secondary']['label'] . ': ' . $clientCtas['secondary']['url'])
+            : '');
+    $laraWaUrl  = 'https://wa.me/' . $laraDigits . '?text=' . rawurlencode($laraWaText);
+
+    return [
+        '_record' => $slbBookingRecord,
+        'payload' => [
+            'whatsapp_phone'       => $laraDigits,
+            'lara_wa_number'       => $laraDigits,
+            'lara_wa_display'      => defined('WHATSAPP_DISPLAY') ? WHATSAPP_DISPLAY : '+20 10 33991525',
+            'lara_wa_url'          => $laraWaUrl,
+            'eng_sayed_wa_number'  => $sayedWa['whatsapp_number'],
+            'eng_sayed_wa_display' => $sayedWa['whatsapp_display'],
+            'eng_sayed_wa_url'     => $sayedWa['wa_url'],
+            'is_diver_trip'        => $clientCtas['is_diver_trip'],
+            'booking_details_url'  => $clientCtas['primary']['url'],
+            'checkin_url'          => $clientCtas['secondary']['url'] ?? null,
+            'client_ctas'          => $clientCtas,
+        ],
+    ];
+};
 
 $waTopicBase       = "Booking {$voNo}: {$tripName} on {$tripDate} ({$adults} Adl)";
 $laraWaUrlBase     = lara_whatsapp_link($waTopicBase, 'seller_link_booking');
@@ -263,8 +332,8 @@ if ($existingSlb && empty($in['allow_duplicate'])) {
         'whatsapp_phone'      => WHATSAPP_NUMBER,
         'lara_wa_url'         => lara_whatsapp_link($exTopic, 'seller_link_booking'),
         'sayed_backup_wa_url' => $isDualStageFlag ? sayed_whatsapp_link($exTopic, 'seller_link_booking_sayed') : '',
-        'reservation_email'   => $resEmailDefault,
-        'dual_stage'          => $isDualStageFlag,
+        'reservation_email'   => (defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com'),
+        'dual_stage'          => (function_exists('sc_is_dual_stage') ? sc_is_dual_stage() : (defined('LARA_STAGE_MODE') && LARA_STAGE_MODE === 'dual')),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
@@ -470,6 +539,36 @@ if (defined('CRM_WEBHOOK_URL') && CRM_WEBHOOK_URL !== '') {
     ]);
 }
 
+$slbNewExtra = $buildSlbDispatch($voNo, $pickupWindow, false);
+$slbCtas     = $slbNewExtra['payload']['client_ctas'];
+
+$mailLines = [
+    "Voucher Ref         : {$voNo}",
+    "Seller              : {$sellerDisplayName} ({$sRep} / {$sSlug})",
+    "Guest               : {$guestName} ({$phone}" . ($guestEmail !== '' ? " / {$guestEmail}" : '') . ')',
+    "Trip                : {$tripName} ({$resolvedCode})",
+    "Date / Pickup       : {$tripDate} (~{$pickupWindow})",
+    "Guests              : {$adults} adult · {$children} child · {$infants} infant",
+    "Hotel / Room        : {$hotel}" . ($room !== '' ? " (#{$room})" : ''),
+    "Total / Deposit     : EUR {$totalEur} (Deposit EUR {$paidEur}, Remaining EUR {$remEur})",
+    'Booking Details URL : ' . $slbNewExtra['payload']['booking_details_url'],
+];
+if (!empty($slbNewExtra['payload']['is_diver_trip']) && !empty($slbNewExtra['payload']['checkin_url'])) {
+    $mailLines[] = 'Diver Check-In URL  : ' . $slbNewExtra['payload']['checkin_url'];
+}
+if (!empty($slbNewExtra['payload']['eng_sayed_wa_url'])) {
+    $mailLines[] = 'Eng. Sayed WhatsApp : ' . $slbNewExtra['payload']['eng_sayed_wa_display'] . ' (' . $slbNewExtra['payload']['eng_sayed_wa_url'] . ')';
+}
+send_mail(
+    LEAD_NOTIFY_EMAIL,
+    "New Seller Brochure Booking ({$voNo}) — {$guestName} ({$tripName})",
+    implode("\n", $mailLines),
+    $guestEmail
+);
+if ($guestEmail !== '') {
+    sc_send_client_booking_confirmation_email($slbNewExtra['_record'], $slbCtas);
+}
+
 echo json_encode([
     'ok'                  => true,
     'voucher_id'          => $newVid,
@@ -498,9 +597,9 @@ echo json_encode([
     'seller_name'         => $sellerDisplayName,
     'seller_username'     => $sUser,
     'whatsapp_phone'      => WHATSAPP_NUMBER,
-    'lara_wa_url'         => $laraWaUrlBase,
-    'sayed_backup_wa_url' => $sayedBackupBase,
-    'reservation_email'   => $resEmailDefault,
-    'dual_stage'          => $isDualStageFlag,
-], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    'lara_wa_url'         => $slbNewExtra['payload']['lara_wa_url'] ?? '',
+    'sayed_backup_wa_url' => $slbNewExtra['payload']['eng_sayed_wa_url'] ?? '',
+    'reservation_email'   => defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com',
+    'dual_stage'          => function_exists('sc_is_dual_stage') ? sc_is_dual_stage() : (defined('LARA_STAGE_MODE') && LARA_STAGE_MODE === 'dual'),
+] + ($slbNewExtra['payload'] ?? []), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
 

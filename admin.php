@@ -498,5 +498,6 @@ $auditLog = $dashData['audit_log'] ?? [];
     <?php endif; ?>
   <?php endforeach; ?>
 <?php endif; ?>
+  <script src="<?= e(asset('js/searchable-select.js')) ?>" defer></script>
 </body>
 </html>

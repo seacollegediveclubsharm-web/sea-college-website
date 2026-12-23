@@ -147,7 +147,7 @@ foreach (($hotelData['hotels'] ?? []) as $h) {
 
 $canonicalShareUrl = 'https://seacollegediveclub.com' . ($lang === 'en' ? '' : '/' . $lang) . '/s/' . rawurlencode($sellerSlug);
 
-$rawPromo = trim((string) ($_GET['promo'] ?? ''));
+$rawPromo = sc_get_str('promo');
 $sUserForPolicy = $sellerRow ? (string) $sellerRow['username'] : 'website.online';
 $sellerDiscPolicy = $pdo ? sc_erp_get_seller_discount_policy($pdo, $sUserForPolicy) : ['is_enabled' => true, 'max_discount_pct' => 20.0, 'max_discount_eur' => 50.0];
 $verifiedPromo = ($pdo && $rawPromo !== '' && !empty($sellerDiscPolicy['is_enabled']))
@@ -495,8 +495,25 @@ if ($activePromoToken !== '') {
         const j = await resp.json();
         if (!j.ok) throw new Error(j.error || 'Booking failed');
         const box = document.getElementById('mSuccess');
-        const waMsg = encodeURIComponent(`Hello Sea College! Confirmed booking ${j.voucher_no}: ${j.trip_name} on ${j.trip_date} (${j.adults} Adl, ${j.children} Ch, ${j.infants} Inf — Total €${j.total_eur}) — Ref: ${SELLER_SLUG}`);
+        const ctas = j.client_ctas || {};
+        const isDiver = Boolean(j.is_diver_trip || ctas.is_diver_trip);
+        const primaryLbl = (ctas.primary && ctas.primary.label) || (IS_RTL ? 'عرض تفاصيل الحجز الكاملة' : 'View Full Booking Details');
+        const primaryUrl = (ctas.primary && ctas.primary.url) || j.booking_details_url || ('/booking-details?ref=' + encodeURIComponent(j.voucher_no));
+        const secondaryLbl = (isDiver && ctas.secondary && ctas.secondary.label) || (IS_RTL ? 'إكمال تسجيل الغواصين أونلاين' : 'Complete Online Diver Check-In');
+        const secondaryUrl = isDiver ? ((ctas.secondary && ctas.secondary.url) || j.checkin_url || '') : '';
+        const laraHref = j.lara_wa_url || (`https://wa.me/${encodeURIComponent(j.whatsapp_phone || '201033991525')}?text=` + encodeURIComponent(`Hello Sea College! Confirmed booking ${j.voucher_no}: ${j.trip_name} on ${j.trip_date} (${j.adults} Adl, ${j.children} Ch, ${j.infants} Inf — Total €${j.total_eur}) — Ref: ${SELLER_SLUG}`));
+        const laraDisp = j.lara_wa_display || '+20 10 33991525';
+        const sayedHref = j.eng_sayed_wa_url || '';
+        const sayedDisp = j.eng_sayed_wa_display || '';
         const emailBadge = j.guest_email ? `<br><span style="color:#7dd3fc">📧 ${IS_RTL ? 'سيتم إرسال بيانات دخول تطبيق VIP لبريدك الإلكتروني فور تأكيد المستشار!' : 'Your VIP Club App Login will be sent to ' + esc(j.guest_email) + ' once your concierge confirms!'}</span>` : '';
+        const ctas = j.client_ctas || {};
+        const primaryUrl = (ctas.primary && ctas.primary.url) ? ctas.primary.url : (j.booking_details_url || '');
+        const primaryLbl = (ctas.primary && ctas.primary.label) ? ctas.primary.label : (IS_RTL ? 'عرض تفاصيل الحجز الكاملة' : 'View Full Booking Details');
+        const isDiver = Boolean(j.is_diver_trip && ctas.secondary && ctas.secondary.url);
+        const secondaryUrl = isDiver ? ctas.secondary.url : '';
+        const secondaryLbl = isDiver ? (ctas.secondary.label || (IS_RTL ? 'تسجيل وصول الغواصين' : 'Online Diver Check-In')) : '';
+        const laraHref = j.lara_wa_url || `https://wa.me/${esc(j.whatsapp_phone)}?text=${waMsg}`;
+        const laraDisp = j.lara_whatsapp_display || LARA_WA_DISP;
         <?php if ($scDualBrochure): ?>
         const sayedExtra = (DUAL_STAGE && SAYED_WA_DIGITS && String(j.whatsapp_phone || '') !== SAYED_WA_DIGITS)
           ? `<a class="btn" style="margin-top:6px;width:100%;background:#0c4a6e;color:#e0f2fe;border:1px solid rgba(125,211,252,.35)" target="_blank" rel="noopener" href="https://wa.me/${esc(SAYED_WA_DIGITS)}?text=${waMsg}">💬 ${IS_RTL ? `نسخة للمهندس سيد (${esc(SAYED_WA_DISP)})` : `Copy to Eng. Sayed (${esc(SAYED_WA_DISP)})`}</a>`
@@ -504,7 +521,13 @@ if ($activePromoToken !== '') {
         <?php else: ?>
         const sayedExtra = '';
         <?php endif; ?>
-        box.innerHTML = `✅ <strong>${IS_RTL ? 'تم تسجيل حجزك بنجاح!' : 'Booking Confirmed!'}</strong><br>Ref: <strong>${esc(j.voucher_no)}</strong> · Total: <strong>€${esc(j.total_eur)}</strong>${j.promo_applied ? ` <span style="color:#fcd34d">(Saved €${esc(j.discount_eur)})</span>` : ''} · Pickup: ~${esc(j.pickup_time)}${emailBadge}<br><a class="btn btn-wa" style="margin-top:8px;width:100%" target="_blank" rel="noopener" href="https://wa.me/${esc(j.whatsapp_phone)}?text=${waMsg}">💬 ${IS_RTL ? `إرسال التأكيد إلى لارا عبر واتساب (${esc(LARA_WA_DISP)})` : `Send Confirmation to Lara on WhatsApp (${esc(LARA_WA_DISP)})`}</a>${sayedExtra}`;
+        box.innerHTML = `✅ <strong>${IS_RTL ? 'تم تسجيل حجزك بنجاح!' : 'Booking Confirmed!'}</strong><br>Ref: <strong>${esc(j.voucher_no)}</strong> · Total: <strong>€${esc(j.total_eur)}</strong>${j.promo_applied ? ` <span style="color:#fcd34d">(Saved €${esc(j.discount_eur)})</span>` : ''} · Pickup: ~${esc(j.pickup_time)}${emailBadge}`
+          + `<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">`
+          + (primaryUrl ? `<a class="btn btn-gold" style="width:100%;justify-content:center" data-cta-order="1" data-cta-role="booking-details" target="_blank" rel="noopener" href="${esc(primaryUrl)}">🎫 1. ${esc(primaryLbl)}</a>` : '')
+          + (isDiver && secondaryUrl ? `<a class="btn" style="width:100%;justify-content:center;background:#0284c7;color:#fff;font-weight:700" data-cta-order="2" data-cta-role="diver-checkin" target="_blank" rel="noopener" href="${esc(secondaryUrl)}">🤿 2. ${esc(secondaryLbl)}</a>` : '')
+          + `<a class="btn btn-wa" style="width:100%;justify-content:center" target="_blank" rel="noopener" href="${esc(laraHref)}">💬 ${IS_RTL ? `إرسال التأكيد إلى لارا عبر واتساب (${esc(laraDisp)})` : `Send Confirmation to Lara on WhatsApp (${esc(laraDisp)})`}</a>`
+          + sayedExtra
+          + `</div>`;
         box.style.display = 'block';
         btn.style.display = 'none';
       } catch (err) {
@@ -547,5 +570,6 @@ if ($activePromoToken !== '') {
       if (found) openBook(found.id);
     }
   </script>
+  <script src="/assets/js/searchable-select.js" defer></script>
 </body>
 </html>

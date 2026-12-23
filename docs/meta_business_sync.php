@@ -43,11 +43,12 @@ if ($token === '') {
 function sc_meta_api(string $method, string $path, array $params = []): array
 {
     $url = 'https://graph.facebook.com/' . META_GRAPH_VERSION . '/' . ltrim($path, '/');
-    $params['access_token'] = META_ACCESS_TOKEN;
 
     $ch = curl_init();
     if (strtoupper($method) === 'GET') {
-        $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($params);
+        if ($params !== []) {
+            $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($params);
+        }
         curl_setopt($ch, CURLOPT_HTTPGET, true);
     } else {
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, strtoupper($method));
@@ -57,6 +58,7 @@ function sc_meta_api(string $method, string $path, array $params = []): array
         CURLOPT_URL            => $url,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT        => 20,
+        CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . META_ACCESS_TOKEN],
     ]);
     $raw = (string) curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -65,7 +67,7 @@ function sc_meta_api(string $method, string $path, array $params = []): array
     $decoded = json_decode($raw, true);
     return [
         'status' => $code,
-        'data'   => is_array($decoded) ? $decoded : ['raw' => $raw],
+        'data'   => is_array($decoded) ? $decoded : ['raw' => (string) preg_replace('/EAA[A-Za-z0-9]{20,}/', '[REDACTED_META_TOKEN]', $raw)],
     ];
 }
 

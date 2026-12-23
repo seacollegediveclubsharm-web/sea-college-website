@@ -14,6 +14,8 @@
 4. **Collect All 5 Coastguard & Gear Items in ONE Message (or via `/check-in`):** Never drip-ask Passport → Cert → Hotel → Suit → Fins across 6 separate messages. Ask once in a clean numbered list + share `https://seacollegediveclub.com/check-in`.
 5. **Pickup Spot Precision:** Resort security gates require vans to wait **"at the main hotel gate by the main road"**; confirm exact morning time (`07:00–07:50 AM` depending on Tiran vs Ras Mohammed jetty) around **`16:30` the afternoon before**.
 6. **100% Policy-Compliant Reviews (Zero Incentives, Zero Gating):** Never offer discounts, tank upgrades, media packages, gifts, or perks in exchange for a Google or Tripadvisor review, and never ask only "happy/5-star" guests to review. Simply share our official links after the trip and invite honest feedback mentioning their instructor's name.
+7. **🚨 URGENT PEAK HOLIDAY PRIVATE BOAT RULE (24 Dec 2026 – 10 Jan 2027 — Until Website Update):** For any private boat trip between **24 December 2026 and 10 January 2027**, offer **ONLY `M/Y Nizar` at `€850`** per boat. **STRICTLY DO NOT offer `M/Y Omar 4`, `M/Y Oceano`, speedboats, or any other yacht** for private boat trips during those dates! (`M/Y Nizar` private boat rate = `€850`.)
+8. **Ordered Client Confirmation CTAs (Rule 3A):** On every confirmed booking sent to a client, **1st CTA = Full Booking Details (`/booking-details`)** and **2nd CTA = Online Diver Check-In (`/check-in`) ONLY when the trip is for divers** (strictly omit the 2nd CTA on pure snorkeling, non-diver private boat, or safari trips).
 
 ---
 
@@ -58,12 +60,9 @@
 >
 > 🗺️ **Planned Route:** Day 1 **Tiran Island** · Day 2 **Ras Mohammed National Park** *(Note: if you dived recently, just send a quick photo of your **recent dive computer log or logbook** and you can skip the Check Dive and go straight to the boat dives!).*
 >
-> **To lock in your Coastguard boat permit & lay out your gear, please send:**
-> 1️⃣ 📸 **Passport photo/PDF**
-> 2️⃣ 🪪 **Dive certificate + recent logbook/computer photo**
-> 3️⃣ 🏨 **Room number** *(if checking in tonight, send it once you get your room!)*
-> 4️⃣ 🤿 **Gear sizes:** Wetsuit (`XS–XXL`), BCD (`XS–XL`), and Fins/Shoe size (`EU 36–46`) — *or fill them in 60 seconds here:*
-> 👉 https://seacollegediveclub.com/check-in
+> **Your Confirmation Links:**
+> 1️⃣ **View Full Booking Details:** `https://seacollegediveclub.com/booking-details?ref=[REF]&d=[PAYLOAD]`
+> 2️⃣ *(Diver Trips Only)* **Complete Online Diver Check-In (Passport, Cert & Gear Sizes):** `https://seacollegediveclub.com/check-in?ref=[REF]`
 
 ---
 
@@ -499,3 +498,38 @@
 - When replying to `ru`, `it`, `pl`, `de`, `fr`, or `zh` guests from `/<lang>/new-year-2027#challenge` or IG/TikTok mentions (`@seacollege.diveclub` / `@seacollegediveclub`), reuse the native greeting from `10C–10H`, insert `https://seacollegediveclub.com/<lang>/new-year-2027#kits` + `/<lang>/check-in`, ask permission before reposting UGC (`"May we repost and tag you?"` translated natively), and never attach incentives to review links (`Template 8C`).
 
 
+---
+
+## Template 13 — Branded Reservation Confirmation Card (`lara_only` Active; Optional `dual` Copy to Eng. Sayed)
+*(Required for **Sales Team** and **Lara Customer Care** (`+20 10 3399 1525` / `info@seacollegediveclub.com`): send every confirmed booking and status update in Sea College Dive Club's branded card layout directly to **Eng. Sayed's Operations WhatsApp: `+20 11 1456 7886` (`https://wa.me/201114567886`)** alongside Stage 1 coexistence alerts to `eng.sayed` + `lara.care` and dual email `info@seacollegediveclub.com` + `info@seacollegediveclub.com`!)*
+
+> 🌊 *SEA COLLEGE DIVE CLUB · PADI 5★*
+> 🎫 *Booking [Voucher or Event ID]*
+> 📅 Date: [YYYY-MM-DD]
+> ⏰ Time: [Pickup Window]
+> ───────────────────────
+> 👤 [Full Name] ([Nationality])
+> 📞 [Guest Phone / WhatsApp]
+> ✉️ [Guest Email]
+> 🏨 [Hotel Name] (Room #[Room])
+> 👥 [Adults] adult · [Youth] youth · [Infants] infant
+> 🗣 [Language]
+> ───────────────────────
+> *[Exact Course / Dive Package / Boat / Cart Items]*
+> [Trip Tier / Option]
+> 🛥️ Boat: [Vessel if assigned]
+> ───────────────────────
+> 💶 Total: €[Total EUR] · [Total EGP] EGP · Paid: [Deposit] · Collect: [Remaining] · [[Payment Status]]
+> ───────────────────────
+> 🪪 Cert: [Agency & # · Logged Dives · Last Dive Date]
+> 🛂 Passport: [/v/<32hex> or status]
+> 🪪 License Doc: [/v/<32hex>]
+> 🎒 Gear: [Height · Weight · Suit · BCD · Fins · Nitrox · Medical]
+> 📝 Notes: [Guest Notes / Special Requests]
+> ───────────────────────
+> 💼 Seller: [Sales Rep Name or Website / Lara Customer Care]
+
+**Direct 1-Click Send Link:** `https://wa.me/201114567886?text=<URL-encoded branded card>`
+**Stage 1 Customer Care Concierge (Lara):** `+20 10 3399 1525` (`https://wa.me/201033991525`) · `info@seacollegediveclub.com`
+**Automated System Wiring (`includes/eng_sayed_wa_confirm.php`):**
+- All website forms (`/handlers/lead_capture.php`, `/handlers/diver_checkin.php`, `/handlers/seller_link_booking.php`, `/handlers/newsletter.php`), Lara Meta Webhook DMs, Lara Email Concierge, and ERP Sales Team / Omnichannel CRM creation & status-update actions automatically log to `storage/eng_sayed_wa_dispatches.jsonl`, notify both `eng.sayed` and `lara.care` in ERP (`user_notifications`), return `eng_sayed_wa_url` + `lara_wa_url` + ordered `client_ctas`, and push via WABA Cloud API (`Authorization: Bearer`) when configured.

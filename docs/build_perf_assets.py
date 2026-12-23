@@ -125,6 +125,7 @@ def build_css() -> None:
 def build_js() -> None:
     consent = open(os.path.join(ROOT, "assets/js/consent.js"), encoding="utf-8").read()
     main = open(os.path.join(ROOT, "assets/js/main.js"), encoding="utf-8").read()
+    sselect = open(os.path.join(ROOT, "assets/js/searchable-select.js"), encoding="utf-8").read()
     os.makedirs(os.path.join(ROOT, "assets/js/dist"), exist_ok=True)
 
     f1_marker = "  /* ---------------- Feature 1: Interactive Dive Budget & Fee Calculator ---------------- */"
@@ -142,7 +143,7 @@ def build_js() -> None:
     f4 = main[main.index(f4_marker) : main.index(item_marker)]
     f_item = main[main.index(item_marker) : main.index(checkin_marker)]
     f_checkin = main[main.index(checkin_marker) : main.index(tail_marker)]
-    tail = main[main.index(tail_marker) :]
+    tail = main[main.index(tail_marker) :] + "\n" + sselect
 
     bundles = {
         "home": consent + "\n" + head + f2 + tail,
@@ -151,7 +152,7 @@ def build_js() -> None:
         "sites": consent + "\n" + head + f3 + tail,
         "gallery": consent + "\n" + head + f4 + tail,
         "base": consent + "\n" + head + f_checkin + tail,
-        "full": consent + "\n" + main,
+        "full": consent + "\n" + main + "\n" + sselect,
     }
     print("=== JS BUNDLES ===")
     for name, src in bundles.items():

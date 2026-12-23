@@ -198,7 +198,7 @@ function strip_lang_prefix(string $path): string
     if ($p === '/dive-sites.php') {
         return '/dive-sites-sharm-el-sheikh';
     }
-    $p = (string) preg_replace('#^/(services|prices|about|contact|faq|privacy-policy|terms|check-in|guides|gallery|creatives|new-year-2027|thank-you)\.php$#i', '/$1', $p);
+    $p = (string) preg_replace('#^/(services|prices|about|contact|faq|privacy-policy|terms|check-in|booking-details|guides|gallery|creatives|new-year-2027|thank-you)\.php$#i', '/$1', $p);
     return str_starts_with($p, '/') ? $p : '/' . $p;
 }
 

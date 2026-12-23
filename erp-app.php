@@ -403,6 +403,36 @@ sc_erp_pdo();
       transition: 0.12s;
     }
     .res-date-collapse-btn:hover { background: rgba(0,210,255,0.22); border-color: var(--cyan); color: #fff; }
+    .res-drag-grip {
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: grab; color: rgba(125,211,252,0.68); font-size: 12px; font-weight: 900;
+      padding: 1px 4px; margin-inline-end: 3px; border-radius: 4px; user-select: none;
+      transition: 0.12s;
+    }
+    .res-drag-grip:hover { color: #fff; background: rgba(0,210,255,0.22); }
+    .res-drag-grip:active { cursor: grabbing; }
+    .res-move-mini-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 2px 5px; font-size: 10px; font-weight: 900; line-height: 1.15;
+      border-radius: 5px; border: 1px solid rgba(125,211,252,0.36);
+      background: rgba(4,16,30,0.72); color: #bae6fd; cursor: pointer;
+      transition: 0.12s;
+    }
+    .res-move-mini-btn:hover { background: rgba(16,185,129,0.28); border-color: #10b981; color: #fff; }
+    .res-sheet-table tr.res-row-dragging td { opacity: 0.42; }
+    .res-sheet-table tr.res-drop-before td { box-shadow: inset 0 3px 0 #10b981 !important; }
+    .res-sheet-table tr.res-drop-after td { box-shadow: inset 0 -3px 0 #10b981 !important; }
+    .res-sheet-table tr.res-sec-banner.res-drop-target td {
+      outline: 2px dashed #10b981;
+      background: linear-gradient(90deg, rgba(16,185,129,0.44), rgba(14,165,233,0.32)) !important;
+    }
+    .res-sheet-table tr.res-row-just-moved td {
+      animation: resMovedPulse 1.3s ease-out;
+    }
+    @keyframes resMovedPulse {
+      0% { background: rgba(16,185,129,0.42); }
+      100% { background: transparent; }
+    }
     .res-sheet-table tr.res-row-cancelled td {
       background: rgba(239,68,68,0.16) !important; color: #fecaca;
     }
@@ -802,6 +832,54 @@ sc_erp_pdo();
       }
       .erp-pillar-btn { min-width: 195px; flex-shrink: 0; scroll-snap-align: start; padding: 8px 10px; }
     }
+    /* CDWS-Style Searchable Nationality Dropdown (English Demonyms + Embedded Search Box) */
+    .sc-nat-picker { position: relative; width: 100%; direction: ltr; text-align: left; }
+    .sc-nat-trigger {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 13px; font-weight: 600;
+      cursor: pointer; text-align: left; direction: ltr; transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .sc-nat-trigger:hover { border-color: rgba(56, 189, 248, 0.65); }
+    .sc-nat-trigger.is-placeholder .sc-nat-trigger-text { color: var(--muted); font-weight: 500; }
+    .sc-nat-trigger.is-open {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+    }
+    .sc-nat-chevron { font-size: 11px; color: var(--muted); transition: transform 0.15s ease; flex-shrink: 0; }
+    .sc-nat-trigger.is-open .sc-nat-chevron { transform: rotate(180deg); color: #38bdf8; }
+    .sc-nat-menu {
+      display: none; position: absolute; top: calc(100% + 3px); left: 0; right: 0; z-index: 1600;
+      border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.42);
+      background: #07192d; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+      overflow: hidden; direction: ltr; text-align: left;
+    }
+    .sc-nat-menu.is-open { display: block; }
+    .sc-nat-search-wrap {
+      padding: 8px; border-bottom: 1px solid rgba(148, 163, 184, 0.16); background: rgba(4, 15, 28, 0.72);
+    }
+    .sc-nat-search-input {
+      width: 100%; padding: 7px 10px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.32);
+      background: #04101e; color: #f8fafc; font-size: 12.5px; outline: none; direction: ltr; text-align: left;
+    }
+    .sc-nat-search-input:focus { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18); }
+    .sc-nat-list { max-height: 225px; overflow-y: auto; padding: 4px 0; }
+    .sc-nat-opt {
+      padding: 7px 12px; font-size: 13px; color: #e2e8f0; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      transition: background 0.1s ease;
+    }
+    .sc-nat-opt:hover, .sc-nat-opt.is-highlighted { background: rgba(56, 189, 248, 0.18); color: #ffffff; }
+    .sc-nat-opt.is-selected { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; font-weight: 800; }
+    .sc-nat-opt-placeholder { color: #94a3b8; font-size: 12.5px; }
+    body.sheet-paper-mode .sc-nat-trigger { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+    body.sheet-paper-mode .sc-nat-trigger.is-open { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.24); }
+    body.sheet-paper-mode .sc-nat-menu { background: #ffffff; border-color: #cbd5e1; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.15); }
+    body.sheet-paper-mode .sc-nat-search-wrap { background: #ffffff; border-bottom-color: #e2e8f0; }
+    body.sheet-paper-mode .sc-nat-search-input { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+    body.sheet-paper-mode .sc-nat-opt { color: #1e293b; }
+    body.sheet-paper-mode .sc-nat-opt:hover, body.sheet-paper-mode .sc-nat-opt.is-highlighted { background: #eef2f6; color: #0f172a; }
+    body.sheet-paper-mode .sc-nat-opt.is-selected { background: #e0f2fe; color: #0369a1; }
   </style>
 </head>
 <body>
@@ -1166,17 +1244,29 @@ sc_erp_pdo();
       </div>
       <div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:3px;margin-bottom:4px;flex-wrap:wrap;">
-          <label style="margin:0;">🌍 Nationality</label>
+          <label style="margin:0;">🌍 Select Nationality</label>
           <div style="display:flex;gap:3px;">
-            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" onclick="document.getElementById('fbkNat').value='ITALY'">🇮🇹</button>
-            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" onclick="document.getElementById('fbkNat').value='RUSSIA'">🇷🇺</button>
-            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" onclick="document.getElementById('fbkNat').value='UK'">🇬🇧</button>
-            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" onclick="document.getElementById('fbkNat').value='GERMANY'">🇩🇪</button>
-            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" onclick="document.getElementById('fbkNat').value='POLAND'">🇵🇱</button>
-            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" onclick="document.getElementById('fbkNat').value='EGYPT'">🇪🇬</button>
+            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" title="Italian" onclick="setScNatPickerValue('fbkNat','ITALY')">🇮🇹</button>
+            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" title="Russian" onclick="setScNatPickerValue('fbkNat','RUSSIA')">🇷🇺</button>
+            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" title="British" onclick="setScNatPickerValue('fbkNat','UK')">🇬🇧</button>
+            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" title="German" onclick="setScNatPickerValue('fbkNat','GERMANY')">🇩🇪</button>
+            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" title="Polish" onclick="setScNatPickerValue('fbkNat','POLAND')">🇵🇱</button>
+            <button type="button" class="btn" style="padding:2px 5px;font-size:12px;" title="Egyptian" onclick="setScNatPickerValue('fbkNat','EGYPT')">🇪🇬</button>
           </div>
         </div>
-        <input type="text" id="fbkNat" value="ITALY">
+        <div class="sc-nat-picker" id="fbkNatPickerWrap">
+          <input type="hidden" id="fbkNat" value="ITALY">
+          <button type="button" class="sc-nat-trigger" id="fbkNatTrigger" onclick="toggleScNatPicker('fbkNat', event)">
+            <span class="sc-nat-trigger-text" id="fbkNatTriggerText">Italian</span>
+            <span class="sc-nat-chevron">▾</span>
+          </button>
+          <div class="sc-nat-menu" id="fbkNatMenu">
+            <div class="sc-nat-search-wrap">
+              <input type="text" class="sc-nat-search-input" id="fbkNatSearch" placeholder="Search nationality (British, Russian, Italian...)" autocomplete="off" oninput="filterScNatPicker('fbkNat', this.value)" onkeydown="onScNatPickerKeydown(event, 'fbkNat')">
+            </div>
+            <div class="sc-nat-list" id="fbkNatList"></div>
+          </div>
+        </div>
       </div>
       <div>
         <label style="font-weight:700;color:var(--text);">🏨 الفندق • Hotel (Auto Pickup)</label>
@@ -1437,8 +1527,20 @@ sc_erp_pdo();
           <input type="text" id="adjFullGuest" placeholder="Guest Name (or Room guest)">
         </div>
         <div>
-          <label>🌍 Nationality (Nat)</label>
-          <select id="adjFullNat" class="alpha-typeahead-select"></select>
+          <label>🌍 Select Nationality</label>
+          <div class="sc-nat-picker" id="adjFullNatPickerWrap">
+            <input type="hidden" id="adjFullNat" value="">
+            <button type="button" class="sc-nat-trigger is-placeholder" id="adjFullNatTrigger" onclick="toggleScNatPicker('adjFullNat', event)">
+              <span class="sc-nat-trigger-text" id="adjFullNatTriggerText">Select Nationality</span>
+              <span class="sc-nat-chevron">▾</span>
+            </button>
+            <div class="sc-nat-menu" id="adjFullNatMenu">
+              <div class="sc-nat-search-wrap">
+                <input type="text" class="sc-nat-search-input" id="adjFullNatSearch" placeholder="Search nationality (British, Russian, Italian...)" autocomplete="off" oninput="filterScNatPicker('adjFullNat', this.value)" onkeydown="onScNatPickerKeydown(event, 'adjFullNat')">
+              </div>
+              <div class="sc-nat-list" id="adjFullNatList"></div>
+            </div>
+          </div>
         </div>
         <div>
           <label>🏨 Hotel</label>
@@ -1838,6 +1940,34 @@ sc_erp_pdo();
         <button type="submit" class="btn btn-emerald" style="padding:10px 18px;font-weight:900;">💾 Save Supplier Cost &amp; Sync ERP</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Move Reservation Row to Group Modal (Trip Category / Supplier / Executor / Sheet Section) -->
+<div id="moveResRowGroupModal" class="modal-backdrop">
+  <div class="card" style="width:100%;max-width:560px;max-height:92vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+      <h3 style="font-size:15.5px;margin:0;color:#6ee7b7;" id="mrrgTitle">⇄ Move Reservation Row to Group</h3>
+      <button type="button" class="btn" onclick="document.getElementById('moveResRowGroupModal').style.display='none'">✕</button>
+    </div>
+    <div id="mrrgRowSummary" style="font-size:12px;color:#e0f2fe;background:rgba(4,16,30,0.68);border:1px solid rgba(56,189,248,0.32);border-radius:9px;padding:8px 10px;margin-bottom:10px;"></div>
+
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" id="mrrgModeTabs">
+      <button type="button" id="mrrgTabCategory" class="btn" style="padding:5px 10px;font-size:11.5px;font-weight:800;" onclick="setMoveResModalMode('category')">🧭 Trip Category</button>
+      <button type="button" id="mrrgTabSupplier" class="btn" style="padding:5px 10px;font-size:11.5px;font-weight:800;" onclick="setMoveResModalMode('supplier')">🏢 Supplier</button>
+      <button type="button" id="mrrgTabExecutor" class="btn" style="padding:5px 10px;font-size:11.5px;font-weight:800;" onclick="setMoveResModalMode('executor')">🛥️ Executor / Boat</button>
+      <button type="button" id="mrrgTabSection" class="btn" style="padding:5px 10px;font-size:11.5px;font-weight:800;" onclick="setMoveResModalMode('section')">📋 Daily Sheet Section</button>
+    </div>
+
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+      <input type="text" id="mrrgSearchInput" placeholder="Search target group (e.g. Submarine, Glass Boat, Water Sports, Bakar, Omar 4)..." style="flex:1;min-width:190px;" oninput="renderMoveResGroupTargetsList()">
+      <select id="mrrgPositionSelect" style="width:auto;padding:7px 10px;font-size:12px;font-weight:800;">
+        <option value="bottom">▼ Place at Bottom of Group</option>
+        <option value="top">▲ Place at Top of Group</option>
+      </select>
+    </div>
+
+    <div id="mrrgTargetsList" style="display:grid;gap:6px;max-height:360px;overflow-y:auto;padding-inline-end:2px;"></div>
   </div>
 </div>
 
@@ -2684,6 +2814,364 @@ function filterSelectAlphabetically(selectId, rawQuery, onMatchCallback = null) 
   return firstMatch;
 }
 
+const SC_DEFAULT_WORLD_NATIONALITIES = [
+  { code: 'AFGHANISTAN', demonym_en: 'Afghan', country_en: 'Afghanistan', short: 'AFG', label_ar: 'أفغاني', aliases: ['AF', 'AFGHANISTAN'] },
+  { code: 'ALBANIA', demonym_en: 'Albanian', country_en: 'Albania', short: 'ALB', label_ar: 'ألباني', aliases: ['AL', 'ALBANIA'] },
+  { code: 'ALGERIA', demonym_en: 'Algerian', country_en: 'Algeria', short: 'ALG', label_ar: 'جزائري', aliases: ['ALGER', 'ALG', 'DZ', 'ALGERIA'] },
+  { code: 'USA', demonym_en: 'American', country_en: 'United States', short: 'USA', label_ar: 'أمريكي', aliases: ['USA', 'US', 'UNITED STATES'] },
+  { code: 'ANDORRA', demonym_en: 'Andorran', country_en: 'Andorra', short: 'AND', label_ar: 'أندوري', aliases: ['AD', 'ANDORRA'] },
+  { code: 'ANGOLA', demonym_en: 'Angolan', country_en: 'Angola', short: 'AGO', label_ar: 'أنغولي', aliases: ['AO', 'ANGOLA'] },
+  { code: 'ARAB_GCC', demonym_en: 'Arab / GCC', country_en: 'Arab / GCC Countries', short: 'ARB', label_ar: 'عربي / خليجي', aliases: ['ARB', 'ARAB', 'GCC'] },
+  { code: 'ARGENTINA', demonym_en: 'Argentinian', country_en: 'Argentina', short: 'ARG', label_ar: 'أرجنتيني', aliases: ['ARGENTINE', 'ARGENTINA', 'AR'] },
+  { code: 'ARMENIA', demonym_en: 'Armenian', country_en: 'Armenia', short: 'ARM', label_ar: 'أرميني', aliases: ['ARM', 'ARMENIA'] },
+  { code: 'AUSTRALIA', demonym_en: 'Australian', country_en: 'Australia', short: 'AUS', label_ar: 'أسترالي', aliases: ['AUS', 'AUSTRALIA', 'AU'] },
+  { code: 'AUSTRIA', demonym_en: 'Austrian', country_en: 'Austria', short: 'AUT', label_ar: 'نمساوي', aliases: ['AUT', 'AUSTRIA', 'AT'] },
+  { code: 'AZERBAIJAN', demonym_en: 'Azerbaijani', country_en: 'Azerbaijan', short: 'AZE', label_ar: 'أذربيجاني', aliases: ['AZERI', 'AZERBAIJAN', 'AZ'] },
+  { code: 'BAHRAIN', demonym_en: 'Bahraini', country_en: 'Bahrain', short: 'BHR', label_ar: 'بحريني', aliases: ['BHR', 'BAHRAIN'] },
+  { code: 'BANGLADESH', demonym_en: 'Bangladeshi', country_en: 'Bangladesh', short: 'BGD', label_ar: 'بنغلاديشي', aliases: ['BGD', 'BANGLADESH'] },
+  { code: 'BELARUS', demonym_en: 'Belarusian', country_en: 'Belarus', short: 'BLR', label_ar: 'بيلاروسي', aliases: ['BLR', 'BELARUS'] },
+  { code: 'BELGIUM', demonym_en: 'Belgian', country_en: 'Belgium', short: 'BEL', label_ar: 'بلجيكي', aliases: ['BEL', 'BELGIUM'] },
+  { code: 'BOLIVIA', demonym_en: 'Bolivian', country_en: 'Bolivia', short: 'BOL', label_ar: 'بوليفي', aliases: ['BOL', 'BOLIVIA'] },
+  { code: 'BOSNIA', demonym_en: 'Bosnian', country_en: 'Bosnia and Herzegovina', short: 'BIH', label_ar: 'بوسني', aliases: ['BIH', 'BOSNIA'] },
+  { code: 'BRAZIL', demonym_en: 'Brazilian', country_en: 'Brazil', short: 'BRA', label_ar: 'برازيلي', aliases: ['BRA', 'BRAZIL', 'BR'] },
+  { code: 'UK', demonym_en: 'British', country_en: 'United Kingdom', short: 'ENG', label_ar: 'بريطاني', aliases: ['UK', 'ENG', 'ENGLAND', 'ENGLISH', 'UNITED KINGDOM', 'GREAT BRITAIN', 'GBR', 'GB'] },
+  { code: 'BULGARIA', demonym_en: 'Bulgarian', country_en: 'Bulgaria', short: 'BOLGH', label_ar: 'بلغاري', aliases: ['BOLGH', 'BGR', 'BULGARIA'] },
+  { code: 'CAMBODIA', demonym_en: 'Cambodian', country_en: 'Cambodia', short: 'KHM', label_ar: 'كمبودي', aliases: ['CAMBODIA'] },
+  { code: 'CAMEROON', demonym_en: 'Cameroonian', country_en: 'Cameroon', short: 'CMR', label_ar: 'كاميروني', aliases: ['CAMEROON'] },
+  { code: 'CANADA', demonym_en: 'Canadian', country_en: 'Canada', short: 'CAN', label_ar: 'كندي', aliases: ['CAN', 'CANADA', 'CA'] },
+  { code: 'CHILE', demonym_en: 'Chilean', country_en: 'Chile', short: 'CHL', label_ar: 'تشيلي', aliases: ['CHILE'] },
+  { code: 'CHINA', demonym_en: 'Chinese', country_en: 'China', short: 'CHN', label_ar: 'صيني', aliases: ['CHN', 'CHINA', 'CN'] },
+  { code: 'COLOMBIA', demonym_en: 'Colombian', country_en: 'Colombia', short: 'COL', label_ar: 'كولومبي', aliases: ['COLOMBIA'] },
+  { code: 'COSTA_RICA', demonym_en: 'Costa Rican', country_en: 'Costa Rica', short: 'CRI', label_ar: 'كوستاريكي', aliases: ['COSTA RICA'] },
+  { code: 'CROATIA', demonym_en: 'Croatian', country_en: 'Croatia', short: 'HRV', label_ar: 'كرواتي', aliases: ['CRO', 'CROATIA'] },
+  { code: 'CUBA', demonym_en: 'Cuban', country_en: 'Cuba', short: 'CUB', label_ar: 'كوبي', aliases: ['CUBA'] },
+  { code: 'CYPRUS', demonym_en: 'Cypriot', country_en: 'Cyprus', short: 'CYP', label_ar: 'قبرصي', aliases: ['CYP', 'CYPRUS'] },
+  { code: 'CZECH', demonym_en: 'Czech', country_en: 'Czechia', short: 'CZE', label_ar: 'تشيكي', aliases: ['CZE', 'CZECHIA', 'CZECH REPUBLIC'] },
+  { code: 'DENMARK', demonym_en: 'Danish', country_en: 'Denmark', short: 'DNK', label_ar: 'دنماركي', aliases: ['DEN', 'DENMARK'] },
+  { code: 'DOMINICAN_REPUBLIC', demonym_en: 'Dominican', country_en: 'Dominican Republic', short: 'DOM', label_ar: 'دومينيكاني', aliases: ['DOMINICAN'] },
+  { code: 'NETHERLANDS', demonym_en: 'Dutch', country_en: 'Netherlands', short: 'NED', label_ar: 'هولندي', aliases: ['NED', 'HOLLAND', 'NETHERLANDS', 'NL'] },
+  { code: 'ECUADOR', demonym_en: 'Ecuadorian', country_en: 'Ecuador', short: 'ECU', label_ar: 'إكوادوري', aliases: ['ECUADOR'] },
+  { code: 'EGYPT', demonym_en: 'Egyptian', country_en: 'Egypt', short: 'EGY', label_ar: 'مصري', aliases: ['EGY', 'EGYPT', 'EG'] },
+  { code: 'UAE', demonym_en: 'Emirati', country_en: 'United Arab Emirates', short: 'UAE', label_ar: 'إماراتي', aliases: ['UAE', 'EMIRATES', 'UNITED ARAB EMIRATES'] },
+  { code: 'ESTONIA', demonym_en: 'Estonian', country_en: 'Estonia', short: 'ESTON', label_ar: 'إستوني', aliases: ['ESTON', 'EST', 'ESTONIA'] },
+  { code: 'ETHIOPIA', demonym_en: 'Ethiopian', country_en: 'Ethiopia', short: 'ETH', label_ar: 'إثيوبي', aliases: ['ETHIOPIA'] },
+  { code: 'PHILIPPINES', demonym_en: 'Filipino', country_en: 'Philippines', short: 'PHL', label_ar: 'فلبيني', aliases: ['PHILIPPINES'] },
+  { code: 'FINLAND', demonym_en: 'Finnish', country_en: 'Finland', short: 'FIN', label_ar: 'فنلندي', aliases: ['FIN', 'FINLAND'] },
+  { code: 'FRANCE', demonym_en: 'French', country_en: 'France', short: 'FRA', label_ar: 'فرنسي', aliases: ['FRA', 'FRANCE', 'FR'] },
+  { code: 'GEORGIA', demonym_en: 'Georgian', country_en: 'Georgia', short: 'GEO', label_ar: 'جورجي', aliases: ['GEO', 'GEORGIA'] },
+  { code: 'GERMANY', demonym_en: 'German', country_en: 'Germany', short: 'GER', label_ar: 'ألماني', aliases: ['GER', 'GERMANY', 'DEU', 'DE'] },
+  { code: 'GHANA', demonym_en: 'Ghanaian', country_en: 'Ghana', short: 'GHA', label_ar: 'غاني', aliases: ['GHANA'] },
+  { code: 'GREECE', demonym_en: 'Greek', country_en: 'Greece', short: 'GRE', label_ar: 'يوناني', aliases: ['GRE', 'GREECE'] },
+  { code: 'GUATEMALA', demonym_en: 'Guatemalan', country_en: 'Guatemala', short: 'GTM', label_ar: 'غواتيمالي', aliases: ['GUATEMALA'] },
+  { code: 'HUNGARY', demonym_en: 'Hungarian', country_en: 'Hungary', short: 'HUN', label_ar: 'مجري', aliases: ['HUN', 'HUNGARY'] },
+  { code: 'ICELAND', demonym_en: 'Icelandic', country_en: 'Iceland', short: 'ISL', label_ar: 'آيسلندي', aliases: ['ICELAND'] },
+  { code: 'INDIA', demonym_en: 'Indian', country_en: 'India', short: 'IND', label_ar: 'هندي', aliases: ['IND', 'INDIA', 'IN'] },
+  { code: 'INDONESIA', demonym_en: 'Indonesian', country_en: 'Indonesia', short: 'IDN', label_ar: 'إندونيسي', aliases: ['INDONESIA'] },
+  { code: 'IRAN', demonym_en: 'Iranian', country_en: 'Iran', short: 'IRN', label_ar: 'إيراني', aliases: ['IRAN'] },
+  { code: 'IRAQ', demonym_en: 'Iraqi', country_en: 'Iraq', short: 'IRQ', label_ar: 'عراقي', aliases: ['IRAQ'] },
+  { code: 'IRELAND', demonym_en: 'Irish', country_en: 'Ireland', short: 'IRL', label_ar: 'أيرلندي', aliases: ['IRL', 'IRELAND'] },
+  { code: 'ITALY', demonym_en: 'Italian', country_en: 'Italy', short: 'ITALY', label_ar: 'إيطالي', aliases: ['ITALY', 'ITAL', 'ITA', 'IT'] },
+  { code: 'JAMAICA', demonym_en: 'Jamaican', country_en: 'Jamaica', short: 'JAM', label_ar: 'جامايكي', aliases: ['JAMAICA'] },
+  { code: 'JAPAN', demonym_en: 'Japanese', country_en: 'Japan', short: 'JPN', label_ar: 'ياباني', aliases: ['JPN', 'JAPAN', 'JP'] },
+  { code: 'JORDAN', demonym_en: 'Jordanian', country_en: 'Jordan', short: 'JORDEN', label_ar: 'أردني', aliases: ['JORDEN', 'JORDAN', 'JOR'] },
+  { code: 'KAZAKHSTAN', demonym_en: 'Kazakhstani', country_en: 'Kazakhstan', short: 'KAZ', label_ar: 'كازاخستاني', aliases: ['KAZ', 'KAZAKH', 'KAZAKHSTAN'] },
+  { code: 'KENYA', demonym_en: 'Kenyan', country_en: 'Kenya', short: 'KEN', label_ar: 'كيني', aliases: ['KENYA'] },
+  { code: 'KUWAIT', demonym_en: 'Kuwaiti', country_en: 'Kuwait', short: 'KWT', label_ar: 'كويتي', aliases: ['KWT', 'KUWAIT'] },
+  { code: 'KYRGYZSTAN', demonym_en: 'Kyrgyz', country_en: 'Kyrgyzstan', short: 'KGZ', label_ar: 'قيرغيزي', aliases: ['KYRGYZSTAN'] },
+  { code: 'LATVIA', demonym_en: 'Latvian', country_en: 'Latvia', short: 'LVA', label_ar: 'لاتفي', aliases: ['LATVIA'] },
+  { code: 'LEBANON', demonym_en: 'Lebanese', country_en: 'Lebanon', short: 'LBN', label_ar: 'لبناني', aliases: ['LEB', 'LEBANON'] },
+  { code: 'LIBYA', demonym_en: 'Libyan', country_en: 'Libya', short: 'LBY', label_ar: 'ليبي', aliases: ['LBY', 'LIBYA'] },
+  { code: 'LIECHTENSTEIN', demonym_en: 'Liechtensteiner', country_en: 'Liechtenstein', short: 'LIE', label_ar: 'ليختنشتايني', aliases: ['LIECHTENSTEIN'] },
+  { code: 'LITHUANIA', demonym_en: 'Lithuanian', country_en: 'Lithuania', short: 'LTU', label_ar: 'ليتواني', aliases: ['LTU', 'LITHUANIA'] },
+  { code: 'LUXEMBOURG', demonym_en: 'Luxembourgish', country_en: 'Luxembourg', short: 'LUX', label_ar: 'لوكسمبورغي', aliases: ['LUXEMBOURG'] },
+  { code: 'NORTH_MACEDONIA', demonym_en: 'Macedonian', country_en: 'North Macedonia', short: 'MKD', label_ar: 'مقدوني', aliases: ['MACEDONIA'] },
+  { code: 'MALAYSIA', demonym_en: 'Malaysian', country_en: 'Malaysia', short: 'MYS', label_ar: 'ماليزي', aliases: ['MAS', 'MALAYSIA'] },
+  { code: 'MALDIVES', demonym_en: 'Maldivian', country_en: 'Maldives', short: 'MDV', label_ar: 'مالديفي', aliases: ['MALDIVES'] },
+  { code: 'MALTA', demonym_en: 'Maltese', country_en: 'Malta', short: 'MLT', label_ar: 'مالطي', aliases: ['MALTA'] },
+  { code: 'MAURITIUS', demonym_en: 'Mauritian', country_en: 'Mauritius', short: 'MUS', label_ar: 'موريشيوسي', aliases: ['MAURITIUS'] },
+  { code: 'MEXICO', demonym_en: 'Mexican', country_en: 'Mexico', short: 'MEX', label_ar: 'مكسيكي', aliases: ['MEX', 'MEXICO'] },
+  { code: 'MOLDOVA', demonym_en: 'Moldovan', country_en: 'Moldova', short: 'MOLD', label_ar: 'مولدوفي', aliases: ['MOLD', 'MOLDOVA'] },
+  { code: 'MONGOLIA', demonym_en: 'Mongolian', country_en: 'Mongolia', short: 'MNG', label_ar: 'منغولي', aliases: ['MONGOLIA'] },
+  { code: 'MONTENEGRO', demonym_en: 'Montenegrin', country_en: 'Montenegro', short: 'MNE', label_ar: 'مونتينيغري', aliases: ['MONTENEGRO'] },
+  { code: 'MOROCCO', demonym_en: 'Moroccan', country_en: 'Morocco', short: 'MOROCO', label_ar: 'مغربي', aliases: ['MOROCO', 'MOROCCO', 'MAR'] },
+  { code: 'NAMIBIA', demonym_en: 'Namibian', country_en: 'Namibia', short: 'NAM', label_ar: 'ناميبي', aliases: ['NAMIBIA'] },
+  { code: 'NEPAL', demonym_en: 'Nepalese', country_en: 'Nepal', short: 'NPL', label_ar: 'نيبالي', aliases: ['NEPAL'] },
+  { code: 'NEW_ZEALAND', demonym_en: 'New Zealander', country_en: 'New Zealand', short: 'NZL', label_ar: 'نيوزيلندي', aliases: ['NZL', 'NEW ZEALAND'] },
+  { code: 'NIGERIA', demonym_en: 'Nigerian', country_en: 'Nigeria', short: 'NGA', label_ar: 'نيجيري', aliases: ['NIGERIA'] },
+  { code: 'NORWAY', demonym_en: 'Norwegian', country_en: 'Norway', short: 'NOR', label_ar: 'نرويجي', aliases: ['NOR', 'NORWAY'] },
+  { code: 'OMAN', demonym_en: 'Omani', country_en: 'Oman', short: 'OMN', label_ar: 'عماني', aliases: ['OMN', 'OMAN'] },
+  { code: 'PAKISTAN', demonym_en: 'Pakistani', country_en: 'Pakistan', short: 'PAK', label_ar: 'باكستاني', aliases: ['PAK', 'PAKISTAN'] },
+  { code: 'PALESTINE', demonym_en: 'Palestinian', country_en: 'Palestine', short: 'PSE', label_ar: 'فلسطيني', aliases: ['PALESTINE'] },
+  { code: 'PANAMA', demonym_en: 'Panamanian', country_en: 'Panama', short: 'PAN', label_ar: 'بنمي', aliases: ['PANAMA'] },
+  { code: 'PARAGUAY', demonym_en: 'Paraguayan', country_en: 'Paraguay', short: 'PRY', label_ar: 'باراغواياني', aliases: ['PARAGUAY'] },
+  { code: 'PERU', demonym_en: 'Peruvian', country_en: 'Peru', short: 'PER', label_ar: 'بيروفي', aliases: ['PERU'] },
+  { code: 'POLAND', demonym_en: 'Polish', country_en: 'Poland', short: 'POL', label_ar: 'بولندي', aliases: ['POL', 'POLAND', 'PL'] },
+  { code: 'PORTUGAL', demonym_en: 'Portuguese', country_en: 'Portugal', short: 'POR', label_ar: 'برتغالي', aliases: ['POR', 'PORTUGAL'] },
+  { code: 'QATAR', demonym_en: 'Qatari', country_en: 'Qatar', short: 'QAT', label_ar: 'قطري', aliases: ['QAT', 'QATAR'] },
+  { code: 'ROMANIA', demonym_en: 'Romanian', country_en: 'Romania', short: 'ROM', label_ar: 'روماني', aliases: ['ROM', 'ROMANIA'] },
+  { code: 'RUSSIA', demonym_en: 'Russian', country_en: 'Russia', short: 'RUS', label_ar: 'روسي', aliases: ['RUS', 'RUSSIA', 'RU'] },
+  { code: 'SAUDI_ARABIA', demonym_en: 'Saudi', country_en: 'Saudi Arabia', short: 'KSA', label_ar: 'سعودي', aliases: ['KSA', 'SAUDI', 'SAUDI ARABIA'] },
+  { code: 'SCOTLAND', demonym_en: 'Scottish', country_en: 'Scotland', short: 'SCO', label_ar: 'اسكتلندي', aliases: ['SCOTLAND'] },
+  { code: 'SENEGAL', demonym_en: 'Senegalese', country_en: 'Senegal', short: 'SEN', label_ar: 'سنغالي', aliases: ['SENEGAL'] },
+  { code: 'SERBIA', demonym_en: 'Serbian', country_en: 'Serbia', short: 'SRB', label_ar: 'صربي', aliases: ['SRB', 'SERBIA'] },
+  { code: 'SINGAPORE', demonym_en: 'Singaporean', country_en: 'Singapore', short: 'SGP', label_ar: 'سنغافوري', aliases: ['SINGAPORE'] },
+  { code: 'SLOVAKIA', demonym_en: 'Slovak', country_en: 'Slovakia', short: 'SVK', label_ar: 'سلوفاكي', aliases: ['SVK', 'SLOVAKIA'] },
+  { code: 'SLOVENIA', demonym_en: 'Slovenian', country_en: 'Slovenia', short: 'SVN', label_ar: 'سلوفيني', aliases: ['SVN', 'SLOVENIA'] },
+  { code: 'SOMALIA', demonym_en: 'Somali', country_en: 'Somalia', short: 'SOM', label_ar: 'صومالي', aliases: ['SOMALIA'] },
+  { code: 'SOUTH_AFRICA', demonym_en: 'South African', country_en: 'South Africa', short: 'RSA', label_ar: 'جنوب أفريقي', aliases: ['RSA', 'SOUTH AFRICA'] },
+  { code: 'SOUTH_KOREA', demonym_en: 'South Korean', country_en: 'South Korea', short: 'KOR', label_ar: 'كوري جنوبي', aliases: ['KOR', 'KOREA', 'KOREAN', 'SOUTH KOREA'] },
+  { code: 'SPAIN', demonym_en: 'Spanish', country_en: 'Spain', short: 'SPN', label_ar: 'إسباني', aliases: ['SPN', 'SPAIN', 'ES'] },
+  { code: 'SRI_LANKA', demonym_en: 'Sri Lankan', country_en: 'Sri Lanka', short: 'LKA', label_ar: 'سريلانكي', aliases: ['SRI LANKA'] },
+  { code: 'SUDAN', demonym_en: 'Sudanese', country_en: 'Sudan', short: 'SDN', label_ar: 'سوداني', aliases: ['SUDAN'] },
+  { code: 'SWEDEN', demonym_en: 'Swedish', country_en: 'Sweden', short: 'SWED', label_ar: 'سويدي', aliases: ['SWED', 'SWEDEN', 'SE'] },
+  { code: 'SWITZERLAND', demonym_en: 'Swiss', country_en: 'Switzerland', short: 'SUI', label_ar: 'سويسري', aliases: ['SUI', 'SWITZERLAND', 'CH'] },
+  { code: 'SYRIA', demonym_en: 'Syrian', country_en: 'Syria', short: 'SYR', label_ar: 'سوري', aliases: ['SYR', 'SYRIA'] },
+  { code: 'TAIWAN', demonym_en: 'Taiwanese', country_en: 'Taiwan', short: 'TWN', label_ar: 'تايواني', aliases: ['TAIWAN'] },
+  { code: 'TAJIKISTAN', demonym_en: 'Tajik', country_en: 'Tajikistan', short: 'TJK', label_ar: 'طاجيكي', aliases: ['TAJIKISTAN'] },
+  { code: 'TANZANIA', demonym_en: 'Tanzanian', country_en: 'Tanzania', short: 'TZA', label_ar: 'تنزاني', aliases: ['TANZANIA'] },
+  { code: 'THAILAND', demonym_en: 'Thai', country_en: 'Thailand', short: 'THA', label_ar: 'تايلاندي', aliases: ['THA', 'THAILAND'] },
+  { code: 'TUNISIA', demonym_en: 'Tunisian', country_en: 'Tunisia', short: 'TUN', label_ar: 'تونسي', aliases: ['TUN', 'TUNISIA'] },
+  { code: 'TURKEY', demonym_en: 'Turkish', country_en: 'Turkey', short: 'TUR', label_ar: 'تركي', aliases: ['TUR', 'TURKEY', 'TURKIYE'] },
+  { code: 'TURKMENISTAN', demonym_en: 'Turkmen', country_en: 'Turkmenistan', short: 'TKM', label_ar: 'تركماني', aliases: ['TURKMENISTAN'] },
+  { code: 'UGANDA', demonym_en: 'Ugandan', country_en: 'Uganda', short: 'UGA', label_ar: 'أوغندي', aliases: ['UGANDA'] },
+  { code: 'UKRAINE', demonym_en: 'Ukrainian', country_en: 'Ukraine', short: 'UKR', label_ar: 'أوكراني', aliases: ['UKR', 'UKRAINE', 'UA'] },
+  { code: 'URUGUAY', demonym_en: 'Uruguayan', country_en: 'Uruguay', short: 'URY', label_ar: 'أوروغواياني', aliases: ['URUGUAY'] },
+  { code: 'UZBEKISTAN', demonym_en: 'Uzbek', country_en: 'Uzbekistan', short: 'UZB', label_ar: 'أوزبكي', aliases: ['UZBEKISTAN'] },
+  { code: 'VENEZUELA', demonym_en: 'Venezuelan', country_en: 'Venezuela', short: 'VEN', label_ar: 'فنزويلي', aliases: ['VENEZUELA'] },
+  { code: 'VIETNAM', demonym_en: 'Vietnamese', country_en: 'Vietnam', short: 'VNM', label_ar: 'فيتنامي', aliases: ['VIETNAM'] },
+  { code: 'WALES', demonym_en: 'Welsh', country_en: 'Wales', short: 'WAL', label_ar: 'ويلزي', aliases: ['WALES'] },
+  { code: 'YEMEN', demonym_en: 'Yemeni', country_en: 'Yemen', short: 'YEM', label_ar: 'يمني', aliases: ['YEM', 'YEMEN'] },
+  { code: 'ZAMBIA', demonym_en: 'Zambian', country_en: 'Zambia', short: 'ZMB', label_ar: 'زامبي', aliases: ['ZAMBIA'] },
+  { code: 'ZIMBABWE', demonym_en: 'Zimbabwean', country_en: 'Zimbabwe', short: 'ZWE', label_ar: 'زيمبابوي', aliases: ['ZIMBABWE'] }
+];
+
+const _scNatHighlightIdx = {};
+
+function getScWorldNationalities() {
+  const wsList = (typeof STATE !== 'undefined' && STATE && STATE.ws && Array.isArray(STATE.ws.world_nationalities) && STATE.ws.world_nationalities.length)
+    ? STATE.ws.world_nationalities
+    : SC_DEFAULT_WORLD_NATIONALITIES;
+  const byCode = new Map();
+  wsList.forEach((n) => {
+    const code = String(n.code || '').trim().toUpperCase();
+    const dem = String(n.demonym_en || n.label_en || code).trim();
+    if (code && dem) {
+      byCode.set(code, {
+        code,
+        demonym_en: dem,
+        country_en: String(n.country_en || dem),
+        short: String(n.short || code),
+        label_ar: String(n.label_ar || ''),
+        aliases: Array.isArray(n.aliases) ? n.aliases.map((a) => String(a).toUpperCase()) : [code, dem.toUpperCase()]
+      });
+    }
+  });
+  return Array.from(byCode.values()).sort((a, b) => a.demonym_en.localeCompare(b.demonym_en, 'en', { sensitivity: 'base' }));
+}
+
+function findScNationalityEntry(rawVal) {
+  const up = String(rawVal || '').trim().toUpperCase();
+  if (!up || up === '—' || up === 'OTHER') return null;
+  const dir = getScWorldNationalities();
+  return dir.find((n) => n.code === up || n.demonym_en.toUpperCase() === up || n.short.toUpperCase() === up || (n.aliases || []).includes(up)) || null;
+}
+
+function resolveScNatDemonymLabel(rawVal) {
+  const clean = String(rawVal || '').trim();
+  if (!clean || clean === '—') return '';
+  if (clean.toUpperCase() === 'OTHER') return 'Other Nationality';
+  const entry = findScNationalityEntry(clean);
+  if (entry) return entry.demonym_en;
+  return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
+}
+
+function renderScNatPickerHtml(inputId, initialVal = '') {
+  const raw = String(initialVal || '').trim();
+  const label = resolveScNatDemonymLabel(raw);
+  const isPh = !label;
+  return `
+    <div class="sc-nat-picker" id="${esc(inputId)}PickerWrap">
+      <input type="hidden" id="${esc(inputId)}" value="${esc(raw)}">
+      <button type="button" class="sc-nat-trigger${isPh ? ' is-placeholder' : ''}" id="${esc(inputId)}Trigger" onclick="toggleScNatPicker('${esc(inputId)}', event)">
+        <span class="sc-nat-trigger-text" id="${esc(inputId)}TriggerText">${esc(isPh ? 'Select Nationality' : label)}</span>
+        <span class="sc-nat-chevron">▾</span>
+      </button>
+      <div class="sc-nat-menu" id="${esc(inputId)}Menu">
+        <div class="sc-nat-search-wrap">
+          <input type="text" class="sc-nat-search-input" id="${esc(inputId)}Search" placeholder="Search nationality (British, Russian, Italian...)" autocomplete="off" oninput="filterScNatPicker('${esc(inputId)}', this.value)" onkeydown="onScNatPickerKeydown(event, '${esc(inputId)}')">
+        </div>
+        <div class="sc-nat-list" id="${esc(inputId)}List"></div>
+      </div>
+    </div>
+  `;
+}
+
+function closeAllScNatPickers(exceptId = '') {
+  document.querySelectorAll('.sc-nat-menu.is-open').forEach((menu) => {
+    const id = String(menu.id || '').replace(/Menu$/, '');
+    if (exceptId && id === exceptId) return;
+    menu.classList.remove('is-open');
+    const trig = document.getElementById(id + 'Trigger');
+    if (trig) trig.classList.remove('is-open');
+  });
+}
+
+function toggleScNatPicker(inputId, ev = null) {
+  if (ev) {
+    ev.preventDefault();
+    ev.stopPropagation();
+  }
+  const menu = document.getElementById(inputId + 'Menu');
+  const trig = document.getElementById(inputId + 'Trigger');
+  const search = document.getElementById(inputId + 'Search');
+  if (!menu || !trig) return;
+  const opening = !menu.classList.contains('is-open');
+  closeAllScNatPickers(opening ? inputId : '');
+  if (opening && window.SCUniversalSelect && typeof window.SCUniversalSelect.closePortal === 'function') {
+    window.SCUniversalSelect.closePortal();
+  }
+  if (opening) {
+    menu.classList.add('is-open');
+    trig.classList.add('is-open');
+    if (search) search.value = '';
+    filterScNatPicker(inputId, '');
+    if (search) {
+      setTimeout(() => { try { search.focus(); } catch (_) {} }, 10);
+    }
+  } else {
+    menu.classList.remove('is-open');
+    trig.classList.remove('is-open');
+  }
+}
+
+function filterScNatPicker(inputId, rawQuery = '') {
+  const listEl = document.getElementById(inputId + 'List');
+  const inp = document.getElementById(inputId);
+  if (!listEl) return;
+  const curRaw = inp ? String(inp.value || '').trim() : '';
+  const curEntry = findScNationalityEntry(curRaw);
+  const curCode = curEntry ? curEntry.code : curRaw.toUpperCase();
+  const q = String(rawQuery || '').trim().toLowerCase();
+  const dir = getScWorldNationalities();
+
+  const prefix = [];
+  const substr = [];
+  dir.forEach((n) => {
+    if (!q) {
+      prefix.push(n);
+      return;
+    }
+    const demLow = n.demonym_en.toLowerCase();
+    const countryLow = n.country_en.toLowerCase();
+    const hay = `${demLow} ${countryLow} ${n.code.toLowerCase()} ${n.short.toLowerCase()} ${n.label_ar || ''} ${(n.aliases || []).join(' ').toLowerCase()}`;
+    if (demLow.startsWith(q) || countryLow.startsWith(q) || n.code.toLowerCase().startsWith(q)) {
+      prefix.push(n);
+    } else if (hay.includes(q)) {
+      substr.push(n);
+    }
+  });
+  const matches = prefix.concat(substr);
+  let html = '';
+  if (!q) {
+    html += `<div class="sc-nat-opt sc-nat-opt-placeholder" data-val="" data-label="" onclick="selectScNatPickerItem('${esc(inputId)}','', 'Select Nationality', true)"><span>Select Nationality</span></div>`;
+  }
+  matches.forEach((n, idx) => {
+    const isSel = curCode !== '' && curCode === n.code;
+    const isHi = q !== '' && idx === 0;
+    html += `<div class="sc-nat-opt${isSel ? ' is-selected' : ''}${isHi ? ' is-highlighted' : ''}" data-nat-idx="${idx}" data-val="${esc(n.code)}" data-label="${esc(n.demonym_en)}" onclick="selectScNatPickerItem('${esc(inputId)}','${esc(n.code)}','${esc(n.demonym_en)}', true)"><span>${esc(n.demonym_en)}</span>${isSel ? '<span>✓</span>' : ''}</div>`;
+  });
+  const trimmedCustom = String(rawQuery || '').trim();
+  if (q && !matches.some((n) => n.demonym_en.toLowerCase() === q || n.code.toLowerCase() === q)) {
+    const customTitle = trimmedCustom.charAt(0).toUpperCase() + trimmedCustom.slice(1);
+    html += `<div class="sc-nat-opt${matches.length === 0 ? ' is-highlighted' : ''}" data-nat-idx="${matches.length}" data-val="${esc(trimmedCustom.toUpperCase())}" data-label="${esc(customTitle)}" onclick="selectScNatPickerItem('${esc(inputId)}','${esc(trimmedCustom.toUpperCase())}','${esc(customTitle)}', true)"><span>➕ ${esc(customTitle)}</span></div>`;
+  }
+  listEl.innerHTML = html;
+  _scNatHighlightIdx[inputId] = q ? 0 : -1;
+  if (!q && curCode) {
+    const selRow = listEl.querySelector('.sc-nat-opt.is-selected');
+    if (selRow && typeof selRow.scrollIntoView === 'function') {
+      try { selRow.scrollIntoView({ block: 'nearest' }); } catch (_) {}
+    }
+  }
+}
+
+function setScNatPickerValue(inputId, rawVal, opts = {}) {
+  const inp = document.getElementById(inputId);
+  const trig = document.getElementById(inputId + 'Trigger');
+  const txt = document.getElementById(inputId + 'TriggerText');
+  const rawStr = String(rawVal ?? '').trim();
+  const entry = findScNationalityEntry(rawStr);
+  const valToStore = opts.preserveRaw ? rawStr : (entry ? entry.code : rawStr);
+  if (inp) inp.value = valToStore;
+  const label = resolveScNatDemonymLabel(rawStr);
+  if (txt) txt.textContent = label || 'Select Nationality';
+  if (trig) {
+    if (label) trig.classList.remove('is-placeholder');
+    else trig.classList.add('is-placeholder');
+  }
+  if (opts.userAction && inputId === 'adjFullNat' && typeof ADJ_MODAL_USER_DIRTY !== 'undefined') {
+    ADJ_MODAL_USER_DIRTY = true;
+  }
+}
+
+function selectScNatPickerItem(inputId, codeVal, displayLabel, userAction = true) {
+  setScNatPickerValue(inputId, codeVal, { preserveRaw: false, userAction });
+  const txt = document.getElementById(inputId + 'TriggerText');
+  const trig = document.getElementById(inputId + 'Trigger');
+  if (codeVal && displayLabel && txt) {
+    txt.textContent = displayLabel;
+    if (trig) trig.classList.remove('is-placeholder');
+  }
+  closeAllScNatPickers();
+}
+
+function onScNatPickerKeydown(ev, inputId) {
+  const listEl = document.getElementById(inputId + 'List');
+  if (!listEl) return;
+  const rows = Array.from(listEl.querySelectorAll('.sc-nat-opt[data-nat-idx]'));
+  if (ev.key === 'Escape') {
+    ev.preventDefault();
+    closeAllScNatPickers();
+    return;
+  }
+  if (!rows.length) return;
+  let cur = typeof _scNatHighlightIdx[inputId] === 'number' ? _scNatHighlightIdx[inputId] : -1;
+  if (ev.key === 'ArrowDown') {
+    ev.preventDefault();
+    cur = Math.min(rows.length - 1, cur + 1);
+  } else if (ev.key === 'ArrowUp') {
+    ev.preventDefault();
+    cur = Math.max(0, cur <= 0 ? 0 : cur - 1);
+  } else if (ev.key === 'Enter') {
+    ev.preventDefault();
+    const target = rows[Math.max(0, cur)] || rows[0];
+    if (target) {
+      selectScNatPickerItem(inputId, target.getAttribute('data-val') || '', target.getAttribute('data-label') || '', true);
+    }
+    return;
+  } else {
+    return;
+  }
+  _scNatHighlightIdx[inputId] = cur;
+  rows.forEach((r, idx) => {
+    if (idx === cur) {
+      r.classList.add('is-highlighted');
+      try { r.scrollIntoView({ block: 'nearest' }); } catch (_) {}
+    } else {
+      r.classList.remove('is-highlighted');
+    }
+  });
+}
+
+if (!window._scNatOutsideClickBound) {
+  window._scNatOutsideClickBound = true;
+  document.addEventListener('click', (ev) => {
+    if (!ev.target || !ev.target.closest || !ev.target.closest('.sc-nat-picker')) {
+      closeAllScNatPickers();
+    }
+  });
+}
+
 if (!window._scAlphaTypeaheadBound) {
   window._scAlphaTypeaheadBound = true;
   let _alphaBuf = '';
@@ -3192,6 +3680,158 @@ function renderAvatarHtml(u, size = 44) {
 
 function waDigits(phone) {
   return String(phone || '').replace(/[^0-9]/g, '');
+}
+
+const SITE_PUBLIC_BASE = <?= json_encode(defined('SITE_URL') ? rtrim((string) SITE_URL, '/') : 'https://seacollegediveclub.com') ?>;
+const LARA_CONCIERGE_WA_NUMBER = <?= json_encode(defined('WHATSAPP_NUMBER') ? (preg_replace('/\D+/', '', (string) WHATSAPP_NUMBER) ?: '201033991525') : '201033991525') ?>;
+const LARA_CONCIERGE_WA_DISPLAY = <?= json_encode(defined('WHATSAPP_DISPLAY') ? WHATSAPP_DISPLAY : '+20 10 33991525') ?>;
+const ENG_SAYED_WA_NUMBER = <?= json_encode($scDualErp ? (defined('ENG_SAYED_WHATSAPP_NUMBER') ? (preg_replace('/\D+/', '', (string) ENG_SAYED_WHATSAPP_NUMBER) ?: '201114567886') : '201114567886') : '') ?>;
+const ENG_SAYED_WA_DISPLAY = <?= json_encode($scDualErp ? (defined('ENG_SAYED_WHATSAPP_DISPLAY') ? ENG_SAYED_WHATSAPP_DISPLAY : '+20 11 1456 7886') : '') ?>;
+
+function isClientDiverTripJs(rec) {
+  const r = rec || {};
+  if (typeof r.is_diver_trip === 'boolean') return r.is_diver_trip;
+  if (r.client_ctas && typeof r.client_ctas.is_diver_trip === 'boolean') return r.client_ctas.is_diver_trip;
+  const raw = [r.trip_name, r.trip_tier, r.interest_items, r.interest, r.product_code, r.trip_code]
+    .filter(Boolean).join(' ').toLowerCase()
+    .replace(/sea\s+college\s+dive\s+club|padi\s+5[\s★*-]*(?:star\s+)?dive\s+resort|\bdive\s+(?:club|resort|center|centre|shop|deck|platform)\b/gi, ' ')
+    .replace(/\bnon[\s-_]*div(?:er|ers|ing)\b|\bno[\s-_]+div(?:e|es|er|ers|ing)\b|\bwithout[\s-_]+div(?:e|es|ing)\b|غير\s*غواص(?:ين)?|بدون\s*(?:غوص|غطس)|не[\s-_]*дайвер\w*|non[\s-_]*sub\w*|nicht[\s-_]*taucher\w*|non[\s-_]*plongeur\w*|nie[\s-_]*nurk\w*|非潜水\S*|不潜水|\bsin\s+buceo\b/gi, ' ');
+  return /\b(dive|dives|diving|diver|divers|scuba|padi|dsd|open\s*water|owd|aowd|advanced|nitrox|rescue|divemaster|efr|check\s*dive|refresher|thistlegorm|million\s*hope|intro\s*dive|try\s*scuba|bubblemaker|wreck|immersion[ei]|subacque\w*|plong[eé]e\w*|tauch\w*|nurkow\w*|buceo|inmersi\w*)\b/i.test(raw)
+    || /(дайвинг|погруж|غوص|غطس|潜水|水肺|深潜|体验潜)/i.test(raw);
+}
+
+function buildClientConfirmationCtasJs(rec) {
+  const r = rec || {};
+  if (r.client_ctas && r.client_ctas.primary && r.client_ctas.primary.url) {
+    return r.client_ctas;
+  }
+  const lang = String(r.lang || 'en').toLowerCase().trim();
+  const supported = ['ru', 'it', 'pl', 'de', 'fr', 'ar', 'zh'];
+  const prefix = supported.includes(lang) ? `/${lang}` : '';
+  const ref = String(r.booking_ref || r.voucher_no || r.linked_voucher_no || r.event_id || '').trim();
+  const isDiver = isClientDiverTripJs(r);
+  const payload = {};
+  if (ref) payload.ref = ref;
+  if (r.trip_date || r.date) payload.date = String(r.trip_date || r.date);
+  if (r.pickup_time || r.trip_time) payload.time = String(r.pickup_time || r.trip_time);
+  if (r.guest_name || r.divers_names) payload.guest = String(r.guest_name || r.divers_names);
+  if (r.hotel_name || r.hotel) payload.hotel = String(r.hotel_name || r.hotel);
+  if (r.room_no) payload.room = String(r.room_no);
+  if (r.adults !== undefined) payload.adults = Number(r.adults || 1);
+  if (r.children !== undefined) payload.youth = Number(r.children || 0);
+  if (r.infants !== undefined) payload.infants = Number(r.infants || 0);
+  if (r.trip_name || r.interest_items) payload.trip = String(r.trip_name || r.interest_items);
+  payload.diver = isDiver ? 1 : 0;
+  const jsonStr = JSON.stringify(payload);
+  const b64 = btoa(unescape(encodeURIComponent(jsonStr))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const detailsUrl = `${SITE_PUBLIC_BASE}${prefix}/booking-details?${ref ? 'ref=' + encodeURIComponent(ref) + '&' : ''}d=${encodeURIComponent(b64)}`;
+  const checkinUrl = `${SITE_PUBLIC_BASE}${prefix}/check-in${ref ? '?ref=' + encodeURIComponent(ref) : ''}`;
+  return {
+    is_diver_trip: isDiver,
+    primary: { label: 'View Full Booking Details', url: detailsUrl },
+    secondary: isDiver ? { label: 'Complete Online Diver Check-In', url: checkinUrl } : null
+  };
+}
+
+function formatOrderedClientCtasTextJs(recOrCtas) {
+  const ctas = (recOrCtas && recOrCtas.primary) ? recOrCtas : buildClientConfirmationCtasJs(recOrCtas);
+  let out = `\n\n1️⃣ *${ctas.primary.label}:*\n${ctas.primary.url}`;
+  if (ctas.is_diver_trip && ctas.secondary && ctas.secondary.url) {
+    out += `\n2️⃣ *${ctas.secondary.label}:*\n${ctas.secondary.url}`;
+  }
+  return out;
+}
+
+function buildEngSayedConfirmUrl(rec) {
+  const r = rec || {};
+  if (r.eng_sayed_wa_url) return r.eng_sayed_wa_url;
+  const hideFin = typeof isResOrOpsDeskOnly === 'function' && isResOrOpsDeskOnly();
+  const ref = r.booking_ref || r.voucher_no || r.linked_voucher_no || r.event_id || '';
+  const guest = r.guest_name || r.divers_names || r.name || 'Guest';
+  const phone = r.guest_phone || r.phone || '';
+  const email = r.guest_email || r.email || '';
+  const trip = r.trip_name || r.interest_items || r.interest || '';
+  const tier = r.trip_tier || r.option_name || '';
+  const dt = r.trip_date || r.date || r.arrival_date || '';
+  const tm = r.trip_time || r.pickup_time || '';
+  const hotel = r.hotel_name || r.hotel || '';
+  const room = r.room_no || r.room_number || '';
+  const vessel = r.vessel_code || '';
+  const seller = r.seller_name || r.seller || r.sales_rep || r.owner_agent || (STATE.user && (STATE.user.display_name_en || STATE.user.username)) || 'Sales / Lara';
+  const langMap = { en: 'English', it: 'Italiano', ar: 'العربية', ru: 'Русский', de: 'Deutsch', fr: 'Français', pl: 'Polski', zh: '中文', es: 'Español' };
+  const langKey = String(r.lang || '').toLowerCase().trim();
+  const langDisp = r.language_label || langMap[langKey] || r.nationality || 'English';
+  const adl = Number(r.adults !== undefined ? r.adults : (r.people || r.total_pax || 0));
+  const youth = Number(r.youth !== undefined ? r.youth : (r.children || 0));
+  const inf = Number(r.infants || 0);
+  const eur = hideFin ? 0 : Number(r.total_eur || r.estimated_eur || r.final_paid_eur || r.gross_eur_equiv || 0);
+  const egp = hideFin ? 0 : Number(r.gross_egp || r.booked_total_egp || r.estimated_revenue_egp || 0);
+  const paidEgp = hideFin ? 0 : Number(r.paid_egp || r.actual_paid_total_egp || r.deposit_egp_equiv || 0);
+  const restEgp = Number(r.rest_egp || r.open_rest_egp || r.rest_egp_equiv || 0);
+  const sep = '───────────────────────';
+  const lines = [
+    '🌊 *SEA COLLEGE DIVE CLUB · PADI 5★*',
+    `🎫 *Booking${ref ? ` ${ref}` : ''}*`
+  ];
+  if (dt) lines.push(`📅 Date: ${dt}`);
+  if (tm) lines.push(`⏰ Time: ${tm}`);
+  lines.push(sep);
+  lines.push(`👤 ${guest}`);
+  if (phone) lines.push(`📞 ${phone}`);
+  if (email) lines.push(`✉️ ${email}`);
+  if (hotel || room) lines.push(`🏨 ${hotel || 'Hotel TBC'}${room ? ` (Room #${room})` : ''}`);
+  if (adl > 0 || youth > 0 || inf > 0) lines.push(`👥 ${adl} adult · ${youth} youth · ${inf} infant`);
+  if (langDisp) lines.push(`🗣 ${langDisp}`);
+  if (trip || tier || vessel) {
+    lines.push(sep);
+    if (trip) lines.push(`*${trip}*`);
+    if (tier) lines.push(tier);
+    if (vessel) lines.push(`🛥️ Boat: ${vessel}`);
+  }
+  const payLines = [];
+  if (!hideFin && r.payment_instruction) {
+    payLines.push(r.payment_instruction);
+  } else {
+    const fin = [];
+    if (eur > 0) fin.push(`Total: €${eur.toFixed(eur % 1 ? 2 : 0)}`);
+    if (egp > 0) fin.push(`${Math.round(egp).toLocaleString('en-US')} EGP`);
+    if (paidEgp > 0) fin.push(`Paid: ${Math.round(paidEgp).toLocaleString('en-US')} EGP`);
+    if (restEgp > 0) fin.push(`Collect: ${Math.round(restEgp).toLocaleString('en-US')} EGP`);
+    if (fin.length) payLines.push(`💶 ${fin.join(' · ')}`);
+  }
+  if (r.extra_fees_line) payLines.push(r.extra_fees_line);
+  if (payLines.length) {
+    lines.push(sep);
+    payLines.forEach((p) => lines.push(p));
+  }
+  if (r.notes || r.message || r.modification_note) {
+    lines.push(sep);
+    lines.push(`📝 Notes: ${String(r.notes || r.message || r.modification_note).slice(0, 320)}`);
+  }
+  lines.push(sep);
+  lines.push(`💼 Seller: ${seller}`);
+  return ENG_SAYED_WA_NUMBER ? `https://wa.me/${ENG_SAYED_WA_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}` : '';
+}
+
+function showEngSayedConfirmBar(waUrl, label = '') {
+  if (!waUrl) return;
+  const ar = STATE.lang === 'ar';
+  let bar = document.getElementById('engSayedConfirmBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'engSayedConfirmBar';
+    bar.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;max-width:94vw;background:linear-gradient(135deg,#064e3b,#0f172a);border:1.5px solid #34d399;border-radius:14px;padding:10px 14px;box-shadow:0 14px 36px rgba(0,0,0,0.55);display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#ecfdf5;';
+    document.body.appendChild(bar);
+  }
+  bar.innerHTML = `
+    <div style="font-size:12px;line-height:1.35;">
+      <div style="font-weight:900;color:#6ee7b7;">📲 ${ar ? 'إرسال التفاصيل مباشرة لتأكيد م. سيد' : 'Send Directly to Eng. Sayed to Confirm'}</div>
+      <div style="font-size:11px;color:#cbd5e1;">${esc(label || '')} · WhatsApp <b>${esc(ENG_SAYED_WA_DISPLAY)}</b></div>
+    </div>
+    <a href="${esc(waUrl)}" target="_blank" rel="noopener" class="btn btn-emerald" style="font-size:12px;font-weight:900;padding:7px 12px;" onclick="const b=document.getElementById('engSayedConfirmBar');if(b)b.style.display='none';">💬 ${ar ? 'فتح واتساب م. سيد' : 'Send on WhatsApp'}</a>
+    <button type="button" class="btn" style="padding:5px 8px;font-size:11px;" onclick="const b=document.getElementById('engSayedConfirmBar');if(b)b.style.display='none';">✕</button>
+  `;
+  bar.style.display = 'flex';
 }
 
 function renderDirectory() {
@@ -3998,7 +4638,7 @@ function renderApp() {
 
   if (guestMode) {
     const gp = (STATE.guestPortal && STATE.guestPortal.guest_account) || {};
-    const waNum = (STATE.guestPortal && STATE.guestPortal.whatsapp_phone) || '201033991525';
+    const waNum = (STATE.guestPortal && STATE.guestPortal.whatsapp_phone) || LARA_CONCIERGE_WA_NUMBER;
     const conc = ar ? (gp.concierge_name_ar || 'مستشار رحلات سي كوليدج') : (gp.concierge_name_en || 'Sea College VIP Concierge');
     document.getElementById('welcomeScope').textContent = ar
       ? `🌟 عميل سي كوليدج المعتمد • مستشارك: ${conc}`
@@ -7307,9 +7947,92 @@ function openFullMonthReservationSheet(monthCode = '2026-11') {
 }
 
 function exportCurrentResSheetCsv() {
-  const qp = buildResSheetQueryParams({ action: 'export_reservations_sheet_csv' });
+  const qp = buildResSheetQueryParams({ action: 'export_reservations_sheet_csv', group_by: STATE.resGroupBy || 'date' });
   const qs = new URLSearchParams(qp).toString();
   window.open('/handlers/erp_api.php?' + qs, '_blank', 'noopener');
+}
+
+function getScGroupPaletteJs(key) {
+  const explicit = {
+    WHITE_ISLAND_RAS_MO: { color_hex: '#06b6d4', color_light: '#67e8f9', bg_rgba: 'rgba(6, 182, 212, 0.22)', border_rgba: 'rgba(6, 182, 212, 0.65)' },
+    TIRAN_BOAT: { color_hex: '#3b82f6', color_light: '#93c5fd', bg_rgba: 'rgba(59, 130, 246, 0.22)', border_rgba: 'rgba(59, 130, 246, 0.65)' },
+    PRIVATE_BOAT: { color_hex: '#f59e0b', color_light: '#fcd34d', bg_rgba: 'rgba(245, 158, 11, 0.22)', border_rgba: 'rgba(245, 158, 11, 0.65)' },
+    BOAT_SHARING: { color_hex: '#8b5cf6', color_light: '#c4b5fd', bg_rgba: 'rgba(139, 92, 246, 0.22)', border_rgba: 'rgba(139, 92, 246, 0.65)' },
+    SHORE_DIVE: { color_hex: '#14b8a6', color_light: '#5eead4', bg_rgba: 'rgba(20, 184, 166, 0.22)', border_rgba: 'rgba(20, 184, 166, 0.65)' },
+    DIVING_COURSES: { color_hex: '#10b981', color_light: '#6ee7b7', bg_rgba: 'rgba(16, 185, 129, 0.22)', border_rgba: 'rgba(16, 185, 129, 0.65)' },
+    WATER_SPORTS: { color_hex: '#ec4899', color_light: '#f9a8d4', bg_rgba: 'rgba(236, 72, 153, 0.22)', border_rgba: 'rgba(236, 72, 153, 0.65)' },
+    SUBMARINE: { color_hex: '#f97316', color_light: '#fdba74', bg_rgba: 'rgba(249, 115, 22, 0.22)', border_rgba: 'rgba(249, 115, 22, 0.65)' },
+    GLASS_BOAT: { color_hex: '#84cc16', color_light: '#bef264', bg_rgba: 'rgba(132, 204, 22, 0.22)', border_rgba: 'rgba(132, 204, 22, 0.65)' },
+    DOLPHIN: { color_hex: '#0ea5e9', color_light: '#7dd3fc', bg_rgba: 'rgba(14, 165, 233, 0.22)', border_rgba: 'rgba(14, 165, 233, 0.65)' },
+    DINNER_CRUISE: { color_hex: '#d946ef', color_light: '#f0abfc', bg_rgba: 'rgba(217, 70, 239, 0.22)', border_rgba: 'rgba(217, 70, 239, 0.65)' },
+    SAFARI_DESERT: { color_hex: '#ef4444', color_light: '#fca5a5', bg_rgba: 'rgba(239, 68, 68, 0.22)', border_rgba: 'rgba(239, 68, 68, 0.65)' },
+    CAIRO_DAHAB_LAND: { color_hex: '#eab308', color_light: '#fde047', bg_rgba: 'rgba(234, 179, 8, 0.22)', border_rgba: 'rgba(234, 179, 8, 0.65)' },
+    OTHER_ACTIVITIES: { color_hex: '#64748b', color_light: '#cbd5e1', bg_rgba: 'rgba(100, 116, 139, 0.22)', border_rgba: 'rgba(100, 116, 139, 0.65)' },
+    SEA_COLLEGE: { color_hex: '#06b6d4', color_light: '#67e8f9', bg_rgba: 'rgba(6, 182, 212, 0.22)', border_rgba: 'rgba(6, 182, 212, 0.65)' },
+    AP_SUBMARINE: { color_hex: '#f97316', color_light: '#fdba74', bg_rgba: 'rgba(249, 115, 22, 0.22)', border_rgba: 'rgba(249, 115, 22, 0.65)' },
+    AP_SHARMINA: { color_hex: '#ec4899', color_light: '#f9a8d4', bg_rgba: 'rgba(236, 72, 153, 0.22)', border_rgba: 'rgba(236, 72, 153, 0.65)' },
+    AP_BAKAR: { color_hex: '#ef4444', color_light: '#fca5a5', bg_rgba: 'rgba(239, 68, 68, 0.22)', border_rgba: 'rgba(239, 68, 68, 0.65)' },
+    AP_A_SAAD: { color_hex: '#eab308', color_light: '#fde047', bg_rgba: 'rgba(234, 179, 8, 0.22)', border_rgba: 'rgba(234, 179, 8, 0.65)' },
+    AP_SPHINX: { color_hex: '#8b5cf6', color_light: '#c4b5fd', bg_rgba: 'rgba(139, 92, 246, 0.22)', border_rgba: 'rgba(139, 92, 246, 0.65)' },
+    UNASSIGNED: { color_hex: '#64748b', color_light: '#cbd5e1', bg_rgba: 'rgba(100, 116, 139, 0.22)', border_rgba: 'rgba(100, 116, 139, 0.65)' }
+  };
+  const u = String(key || '').trim().toUpperCase();
+  if (explicit[u]) return explicit[u];
+  const ring = Object.values(explicit).slice(0, 13);
+  let h = 0;
+  for (let i = 0; i < u.length; i++) h = ((h << 5) - h + u.charCodeAt(i)) | 0;
+  return ring[Math.abs(h) % ring.length];
+}
+
+function jumpToResCustomGroup(gk) {
+  if (!STATE.collapsedResGroups) STATE.collapsedResGroups = {};
+  if (STATE.collapsedResGroups[gk]) {
+    delete STATE.collapsedResGroups[gk];
+    renderApp();
+  }
+  setTimeout(() => {
+    const sel = CSS && CSS.escape ? CSS.escape(gk) : gk;
+    const el = document.querySelector(`[data-res-grp-banner="${sel}"]`);
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, 30);
+}
+
+function classifyFallbackTripCategoryJs(r) {
+  const manual = String(r.manual_category_key || r.category_key || '').trim().toUpperCase();
+  const catMeta = {
+    WHITE_ISLAND_RAS_MO: { key: 'WHITE_ISLAND_RAS_MO', icon: '🏝️', label_en: 'White Island & Ras Mohammed (Yacht)', label_ar: 'وايت آيلاند ورأس محمد (يخت)', order: 1, ...getScGroupPaletteJs('WHITE_ISLAND_RAS_MO') },
+    TIRAN_BOAT: { key: 'TIRAN_BOAT', icon: '⛵', label_en: 'Tiran Island Yacht Trips', label_ar: 'رحلات يخت جزيرة تيران', order: 2, ...getScGroupPaletteJs('TIRAN_BOAT') },
+    PRIVATE_BOAT: { key: 'PRIVATE_BOAT', icon: '🛥️', label_en: 'Private Boat & VIP Yacht Charter', label_ar: 'يخت خاص وحجوزات المراكب الخاصة (Private Boat)', order: 3, ...getScGroupPaletteJs('PRIVATE_BOAT') },
+    BOAT_SHARING: { key: 'BOAT_SHARING', icon: '🤝', label_en: 'Boat Sharing & Partner Yachts', label_ar: 'رحلات المشاركة على اليخوت المشتركة (Boat Sharing)', order: 4, ...getScGroupPaletteJs('BOAT_SHARING') },
+    SHORE_DIVE: { key: 'SHORE_DIVE', icon: '🏖️', label_en: 'Shore Dive & Beach Reef (Fanar / House Reef)', label_ar: 'غطس الشاطئ والفنار والشعاب الشاطئية (Shore Dive)', order: 5, ...getScGroupPaletteJs('SHORE_DIVE') },
+    DIVING_COURSES: { key: 'DIVING_COURSES', icon: '🤿', label_en: 'Diving, Intro Dives & PADI Courses', label_ar: 'الغطس والإنترودايف ودورات PADI', order: 6, ...getScGroupPaletteJs('DIVING_COURSES') },
+    WATER_SPORTS: { key: 'WATER_SPORTS', icon: '🪂', label_en: 'Water Sports, Parasailing & Speedboat', label_ar: 'الألعاب المائية والبراشوت واللنشات', order: 7, ...getScGroupPaletteJs('WATER_SPORTS') },
+    SUBMARINE: { key: 'SUBMARINE', icon: '🔭', label_en: 'Submarine & Royal Seascope', label_ar: 'الغواصة البحرية (سي سكوب)', order: 8, ...getScGroupPaletteJs('SUBMARINE') },
+    GLASS_BOAT: { key: 'GLASS_BOAT', icon: '🛶', label_en: 'Glassboat (Coral Reef Glass-Bottom)', label_ar: 'المركب الزجاجي (Glassboat)', order: 9, ...getScGroupPaletteJs('GLASS_BOAT') },
+    DOLPHIN: { key: 'DOLPHIN', icon: '🐬', label_en: 'Dolphin Show & Swim with Dolphins', label_ar: 'عرض الدولفين والسباحة مع الدلافين', order: 10, ...getScGroupPaletteJs('DOLPHIN') },
+    DINNER_CRUISE: { key: 'DINNER_CRUISE', icon: '🍽️', label_en: 'Romantic Dinner Cruise & Night Yacht', label_ar: 'سهرة العشاء البحري الرومانسي (دينر كروز)', order: 11, ...getScGroupPaletteJs('DINNER_CRUISE') },
+    SAFARI_DESERT: { key: 'SAFARI_DESERT', icon: '🏜️', label_en: 'Desert Safari, Quad, Buggy, Horse & Camel', label_ar: 'السفاري والبيتش باجي والخيل والجمال', order: 12, ...getScGroupPaletteJs('SAFARI_DESERT') },
+    CAIRO_DAHAB_LAND: { key: 'CAIRO_DAHAB_LAND', icon: '🚌', label_en: 'Cairo, Luxor, Dahab, Canyon & St. Catherine', label_ar: 'القاهرة والأقصر ودهب والكانيون وسانت كاترين', order: 13, ...getScGroupPaletteJs('CAIRO_DAHAB_LAND') },
+    OTHER_ACTIVITIES: { key: 'OTHER_ACTIVITIES', icon: '🧭', label_en: 'Other Excursions & Special Activities', label_ar: 'رحلات وأنشطة أخرى', order: 14, ...getScGroupPaletteJs('OTHER_ACTIVITIES') }
+  };
+  if (manual && catMeta[manual]) return catMeta[manual];
+  const blob = `${r.trip_name || ''} ${r.trip_code || ''} ${r.unified_trip_code || ''} ${r.executor_display || r.executor || ''}`.toUpperCase();
+  if (/GLASS[\s_-]*(BOTTOM|BOAT)|GLASSBOAT|BOAT[\s_-]*GLASS/.test(blob)) return catMeta.GLASS_BOAT;
+  if (/SUB\s*MARIN|SEASCOPE|\bUNITED\b/.test(blob)) return catMeta.SUBMARINE;
+  if (/PARAS[A-Z]*L|PARAC[A-Z]*L|PARIS[A-Z]*L|PAEAS[A-Z]*L|PARASI+NG|PRASIL|PARSIL|PARACHUT|BANAN[A]?|\bTUB[EA]\b|SOFA|\d*\s*RO?UND\b|WATER\s*SKI|WATER\s*SPORT|SPEE+D|SPEAD|ZOD[IAU]+[CK]+|ZOUDIC|YOANO|YOUANA/.test(blob)) return catMeta.WATER_SPORTS;
+  if (/DOLPH+IN|DESOKI/.test(blob)) return catMeta.DOLPHIN;
+  if (/DINNER\s*(CRUISE|CROUSE|CRUSIE|BOAT)|SINAI\s*DREAM/.test(blob)) return catMeta.DINNER_CRUISE;
+  if (/CAIRO|PYRAMID|LUXOR|PETRA|CATHERIN|CATERNE|MOSES|MOSA|DAHAB|CANYON|CANIN|CANION|BLUE\s*HOLE|RAS.?MO.*BUS|A\.?\s*SAAD/.test(blob)) return catMeta.CAIRO_DAHAB_LAND;
+  if (/SAFARI|QUAD|BUGGY|BAGGY|MOTO|CAMEL|CAMAL|BEDOUIN|BEDWIN|HORSE|HOURSE|STAR[\s_-]*GAZ|\bBAKK?AR\b/.test(blob)) return catMeta.SAFARI_DESERT;
+  if (/\bSHORE\b|SHORE[\s_-]*DIV|FANARA?|BEACH|HOUSE[\s_-]*REEF|DSD-QUICK-REEF|SNORK-BEACH-DAY|\bSHORT\b/.test(blob)) return catMeta.SHORE_DIVE;
+  if (/\bPRIVATE\b|\bPRIVET\b|\bPRIVAT\b|PRIVATE-(1-5|6-10|11-20)|\bCHARTER\b|VIP[\s_-]*YACHT/.test(blob)) return catMeta.PRIVATE_BOAT;
+  if (/\bSHARING\b|^SHARE-|[\s_-]SHARE-|BOAT[\s_-]*SHARING|\bSPHINX\b|\bELNAHAS\b|\bREEMA\b|C[.,]PLEASURE/.test(blob)) return catMeta.BOAT_SHARING;
+  if (/TIRAN/.test(blob)) return catMeta.TIRAN_BOAT;
+  if (/WHITE\s*ISLAN|RAS\s*MOHAM/.test(blob)) return catMeta.WHITE_ISLAND_RAS_MO;
+  if (/DIV|INTRO|DSD|PADI|OWD|O\.W\.C|AOWD|COURSE|THISTLEGORM/.test(blob) || Number(r.intro1_pax || 0) + Number(r.intro2_pax || 0) + Number(r.dives_pax || 0) > 0) return catMeta.DIVING_COURSES;
+  return catMeta.OTHER_ACTIVITIES;
 }
 
 function synthesizeSheetFallbackFromWs(ws, ar) {
@@ -7324,6 +8047,7 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
     const bState = String(v.booking_state || 'EXECUTED').toUpperCase();
     const isCancel = bState.startsWith('CANCEL');
     const tDate = String(v.trip_date || todayIso);
+    const catFb = classifyFallbackTripCategoryJs(v);
     return {
       ...v,
       adults: adl,
@@ -7334,6 +8058,11 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
       intro1_pax: Number(v.intro1_pax || 0),
       intro2_pax: Number(v.intro2_pax || 0),
       dives_pax: Number(v.dives_pax || 0),
+      category_key: v.category_key || catFb.key,
+      category_icon: v.category_icon || catFb.icon,
+      category_color: v.category_color || catFb.color_hex,
+      category_label_en: v.category_label_en || catFb.label_en,
+      category_label_ar: v.category_label_ar || catFb.label_ar,
       nat_short: v.nat_short || (v.nationality ? String(v.nationality).slice(0, 7).toUpperCase() : '—'),
       is_b2b_booking: isB2bReservationRowJs(v),
       b2b_client_label: isB2bReservationRowJs(v) ? cleanB2bClientNameJs(v.b2b_client_label || v.client_agency || v.sales_display || v.sales_rep || 'B2B Client') : '',
@@ -7396,6 +8125,69 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
     past_completed: { vouchers_count: pastRows.length, total_pax: sumPax(pastRows), rest_egp: sumRest(pastRows), rev_egp: sumRev(pastRows), latest_date: pastRows[0] ? pastRows[0].trip_date : '' }
   };
 
+  const buildFbGroupMap = (keyFn) => {
+    const mp = {};
+    rows.forEach((r) => {
+      const m = keyFn(r);
+      const pal = getScGroupPaletteJs(m.key);
+      if (!mp[m.key]) {
+        mp[m.key] = {
+          group_key: m.key, icon: m.icon || '📦', label_en: m.label_en, label_ar: m.label_ar || m.label_en, order: m.order || 50,
+          color_hex: m.color_hex || pal.color_hex, color_light: m.color_light || pal.color_light, bg_rgba: m.bg_rgba || pal.bg_rgba, border_rgba: m.border_rgba || pal.border_rgba,
+          active_count: 0, cancel_count: 0, adl: 0, ch: 0, inf: 0, total_pax: 0, snk: 0, intro1: 0, intro2: 0, total_intro_dives: 0, diver: 0, rest_egp: 0, rows: []
+        };
+      }
+      const g = mp[m.key];
+      g.rows.push(r);
+      if (r.row_style === 'CANCELLED') {
+        g.cancel_count += 1;
+      } else {
+        g.active_count += 1;
+        g.adl += Number(r.adults || 0);
+        g.ch += Number(r.children || 0);
+        g.inf += Number(r.infants || 0);
+        g.total_pax += Number(r.total_pax || 0);
+        g.snk += Number(r.snork_pax || 0);
+        g.intro1 += Number(r.intro1_pax || 0);
+        g.intro2 += Number(r.intro2_pax || 0);
+        g.total_intro_dives += Number(r.intro1_pax || 0) + (Number(r.intro2_pax || 0) * 2);
+        g.diver += Number(r.dives_pax || 0);
+        g.rest_egp += Number(r.rest_egp_equiv || 0);
+      }
+    });
+    return Object.values(mp).sort((a, b) => (a.order - b.order) || (b.total_pax - a.total_pax));
+  };
+
+  const supDirMap = {};
+  ((ws && ws.suppliers_list) || []).forEach((s) => {
+    if (s && s.supplier_code) supDirMap[String(s.supplier_code).toUpperCase()] = s;
+  });
+
+  const fbCategories = buildFbGroupMap((r) => classifyFallbackTripCategoryJs(r));
+  const fbSuppliers = buildFbGroupMap((r) => {
+    const sc = String(r.supplier_group_key || r.ap_supplier_code || 'SEA_COLLEGE').trim().toUpperCase() || 'SEA_COLLEGE';
+    const sm = supDirMap[sc];
+    return {
+      key: sc,
+      icon: sc === 'SEA_COLLEGE' ? '⚓' : '🏢',
+      label_en: sm ? (sm.name_en || sc) : (sc === 'SEA_COLLEGE' ? 'Sea College Fleet & Center' : sc),
+      label_ar: sm ? (sm.name_ar || sm.name_en || sc) : (sc === 'SEA_COLLEGE' ? 'أسطول ومراكز سي كوليدج' : sc),
+      order: sc === 'SEA_COLLEGE' ? 1 : 10,
+      ...getScGroupPaletteJs(sc)
+    };
+  });
+  const fbExecutors = buildFbGroupMap((r) => {
+    const ex = String(r.executor_group_key || r.executor_display || r.executor || 'UNASSIGNED').trim().toUpperCase() || 'UNASSIGNED';
+    return {
+      key: ex,
+      icon: ex === 'UNASSIGNED' ? '⏳' : '🛥️',
+      label_en: ex === 'UNASSIGNED' ? 'Unassigned Executor' : `Executor: ${ex}`,
+      label_ar: ex === 'UNASSIGNED' ? 'بانتظار توزيع المنفذ' : `المنفذ / المركب: ${ex}`,
+      order: ex === 'UNASSIGNED' ? 99 : 10,
+      ...getScGroupPaletteJs(ex)
+    };
+  });
+
   const exMap = {};
   activeRows.forEach((r) => {
     const ex = r.executor_display || 'SEA COLLEGE';
@@ -7447,6 +8239,9 @@ function synthesizeSheetFallbackFromWs(ws, ar) {
     available_months: [],
     available_executors: Object.keys(exMap),
     rows,
+    categories_grouped: fbCategories,
+    suppliers_grouped: fbSuppliers,
+    executors_grouped: fbExecutors,
     sections_grouped: rows.length ? [{
       section_key: 'CYRENE_ISLAND',
       icon: '⚓',
@@ -7477,10 +8272,21 @@ function formatCompactPickupTime(rawPick) {
   return s.replace(/^(\d{1,2}:\d{2}):00$/, '$1');
 }
 
+function canMoveResSheetRowsUi(canAdjust = false) {
+  if (isSalesRepUser() || isGuestCustomerUser()) return false;
+  return Boolean(canAdjust) || hasPerm('res.manage_bookings', 'ops.view_manifests', 'ops.assign_boat_driver', 'ops.allocate_divers_extras', 'gl.view_all_ledgers', 'bi.view_executive');
+}
+
 function renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust) {
   const wf = String(v.workflow_status || v.boarding_status || 'CONFIRMED');
   const canVerifyDep = !isSalesRepUser() && hasPerm('gl.view_all_ledgers', 'safe.record_tx', 'bi.view_executive');
   const btns = [];
+  if (canMoveResSheetRowsUi(canAdjust)) {
+    btns.push(`<button type="button" class="res-move-mini-btn" title="${ar ? 'تحريك الصف لأعلى (أو للمجموعة السابقة)' : 'Move Row Up (or into previous group)'}" onclick="moveResSheetRowStep(${Number(v.id)}, 'up')">▲</button>`);
+    btns.push(`<button type="button" class="res-move-mini-btn" title="${ar ? 'تحريك الصف لأسفل (أو للمجموعة التالية)' : 'Move Row Down (or into next group)'}" onclick="moveResSheetRowStep(${Number(v.id)}, 'down')">▼</button>`);
+    btns.push(`<button type="button" class="res-move-mini-btn" style="border-color:rgba(16,185,129,0.52);color:#6ee7b7;" title="${ar ? 'نقل الصف مباشرة إلى مجموعة أخرى (تصنيف / مورد / منفذ / قسم)' : 'Move Row Directly to Another Group (Category / Supplier / Executor / Section)'}" onclick="openMoveResRowGroupModal(${Number(v.id)})">⇄</button>`);
+  }
+  if (ENG_SAYED_WA_NUMBER) btns.push(`<a href="${esc(buildEngSayedConfirmUrl(Object.assign({ source: 'Reservation Sheet' }, v)))}" target="_blank" rel="noopener" class="btn btn-amber" style="padding:3px 6px;font-size:10px;font-weight:900;" title="Confirm w/ Eng. Sayed (${esc(ENG_SAYED_WA_DISPLAY)})">📲</a>`);
   if (!isResOrOpsDeskOnly() && v.is_deposit_unverified && canVerifyDep) {
     btns.push(`<button type="button" class="btn btn-amber" style="padding:3px 6px;font-size:10px;font-weight:900;" title="${ar ? 'تأكيد استلام العربون بالخزينة وإصدار إيصال محاسبي' : 'Verify Deposit Receipt in Treasury'}" onclick="openVerifyDepositModal(${Number(v.id)})">🏦</button>`);
   }
@@ -7612,7 +8418,9 @@ function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust, dataObj 
   const groupMode = STATE.resGroupBy || 'date';
   const customGroups = (groupMode === 'category' && (d.categories_grouped || []).length > 0)
     ? d.categories_grouped
-    : ((groupMode === 'supplier' && (d.suppliers_grouped || []).length > 0) ? d.suppliers_grouped : null);
+    : ((groupMode === 'supplier' && (d.suppliers_grouped || []).length > 0)
+      ? d.suppliers_grouped
+      : ((groupMode === 'executor' && (d.executors_grouped || []).length > 0) ? d.executors_grouped : null));
   const daysGrouped = !customGroups && (d.days_grouped && d.days_grouped.length > 1) ? d.days_grouped : null;
 
   if (customGroups) {
@@ -7621,14 +8429,20 @@ function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust, dataObj 
         ${customGroups.map((cg) => {
           const gk = groupMode + ':' + cg.group_key;
           const isCol = Boolean(STATE.collapsedResGroups && STATE.collapsedResGroups[gk]);
+          const pal = getScGroupPaletteJs(cg.group_key);
+          const cHex = cg.color_hex || pal.color_hex;
+          const cLight = cg.color_light || pal.color_light;
+          const cBg = cg.bg_rgba || pal.bg_rgba;
+          const cBdr = cg.border_rgba || pal.border_rgba;
           return `
             <div>
-              <div class="card res-mob-day-head" style="padding:9px 12px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:linear-gradient(90deg,rgba(14,165,233,0.22),rgba(11,34,57,0.94));border-color:rgba(56,189,248,0.45);" onclick="toggleResGroupCollapse('${esc(gk)}')">
-                <div style="font-size:13px;font-weight:900;color:#7dd3fc;">
-                  ${esc(cg.icon || '📦')} ${esc(ar ? (cg.label_ar || cg.label_en) : cg.label_en)}
+              <div class="card res-mob-day-head" data-res-grp-banner="${esc(gk)}" data-grp-color="${esc(cHex)}" style="padding:9px 12px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:linear-gradient(90deg,${esc(cBg)},rgba(11,34,57,0.94));border-color:${esc(cBdr)};border-inline-start:6px solid ${esc(cHex)};" onclick="toggleResGroupCollapse('${esc(gk)}')">
+                <div style="font-size:13px;font-weight:900;color:${esc(cLight)};display:flex;align-items:center;gap:7px;">
+                  <span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${esc(cHex)};box-shadow:0 0 8px ${esc(cHex)};flex-shrink:0;"></span>
+                  <span>${esc(cg.icon || '📦')} ${esc(ar ? (cg.label_ar || cg.label_en) : cg.label_en)}</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:7px;font-size:11px;flex-wrap:wrap;">
-                  <span style="color:#e0f2fe;font-weight:800;"><b>${fmt(cg.active_count)}</b> ${ar ? 'حجز' : 'Vou'} • <b>${fmt(cg.total_pax)}</b> PAX • Intro: <b>${fmt(cg.total_intro_dives)}</b></span>
+                  <span style="color:#e0f2fe;font-weight:800;"><b>${fmt(cg.active_count)}</b> ${ar ? 'حجز' : 'Vou'} • <b>${fmt(cg.total_pax)}</b> PAX • Total Intro Dives: <b>${fmt(cg.total_intro_dives)}</b></span>
                   <button type="button" class="res-date-collapse-btn" onclick="event.stopPropagation();toggleResGroupCollapse('${esc(gk)}')">
                     ${isCol ? `▶ (${(cg.rows || []).length})` : `▼ ${ar ? 'طي' : 'Collapse'}`}
                   </button>
@@ -7769,26 +8583,29 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
 
   const groupMode = STATE.resGroupBy || 'date';
   const useCustomGroupBanners = (groupMode === 'category' && (data.categories_grouped || []).length > 0)
-    || (groupMode === 'supplier' && (data.suppliers_grouped || []).length > 0);
+    || (groupMode === 'supplier' && (data.suppliers_grouped || []).length > 0)
+    || (groupMode === 'executor' && (data.executors_grouped || []).length > 0);
   const isSingleDayHorizon = (data.horizon === 'day_sheet' || data.horizon === 'current');
   const useSectionBanners = !useCustomGroupBanners && isSingleDayHorizon && (data.sections_grouped || []).length > 0;
   const useDayBanners = !useCustomGroupBanners && !isSingleDayHorizon && (data.days_grouped || []).length > 0;
   const deskHiddenFin = isResOrOpsDeskOnly();
   const canSeeExecCost = canViewTripCosts();
+  const canMoveRows = canMoveResSheetRowsUi(canAdjust);
 
   const numCell = (val, cls = '') => {
     const n = Number(val || 0);
     return n > 0 ? `<td class="c-center col-num-mini ${cls}"><b>${n}</b></td>` : `<td class="c-zero col-num-mini">·</td>`;
   };
 
-  const renderTr = (v, dayGroupIso = '', customGrpKey = '') => {
+  const renderTr = (v, dayGroupIso = '', customGrpKey = '', rowGMode = '', rowGKey = '', grpAccentHex = '') => {
     const isEditedRow = v.row_style !== 'CANCELLED' && (Boolean(v.is_edited_booking) || Number(v.has_modification || 0) === 1);
+    const isJustMoved = Number(STATE.lastMovedResId || 0) === Number(v.id);
     const baseCls = v.row_style === 'CANCELLED'
       ? 'res-row-cancelled'
       : (v.row_style === 'AWAITING_CONFIRM'
         ? 'res-row-awaiting'
         : (v.row_style === 'OUTSIDE_B2B' ? 'res-row-b2b' : (v.row_style === 'ONLINE' ? 'res-row-online' : '')));
-    const rowCls = [baseCls, isEditedRow ? 'res-row-edited' : ''].filter(Boolean).join(' ');
+    const rowCls = [baseCls, isEditedRow ? 'res-row-edited' : '', isJustMoved ? 'res-row-just-moved' : ''].filter(Boolean).join(' ');
     const restStr = String(v.rest_sheet_display || '—');
     const isBlankRest = restStr === '—' || restStr === '';
     const isUnver = !deskHiddenFin && Boolean(v.is_deposit_unverified);
@@ -7802,10 +8619,16 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
     const noteSheetClean = (v.notes_sheet_display && !isSystemAuditNoteString(v.notes_sheet_display))
       ? v.notes_sheet_display
       : (extractCleanHumanNote(v) || '—');
+    const dragAttrs = canMoveRows
+      ? ` draggable="true" data-res-id="${Number(v.id)}" data-res-gmode="${esc(rowGMode)}" data-res-gkey="${esc(rowGKey)}" ondragstart="handleResRowDragStart(event)" ondragover="handleResRowDragOver(event)" ondragleave="handleResRowDragLeave(event)" ondrop="handleResRowDrop(event)" ondragend="handleResRowDragEnd(event)"`
+      : ` data-res-id="${Number(v.id)}"`;
+    const catDotHex = v.category_color || grpAccentHex || '';
+    const catDotTitle = ar ? (v.category_label_ar || v.category_label_en || '') : (v.category_label_en || '');
+    const firstTdAccent = grpAccentHex ? `border-inline-start:4px solid ${esc(grpAccentHex)};` : '';
     return `
-      <tr class="${rowCls}"${dayGroupIso ? ` data-res-day-row="${esc(dayGroupIso)}"` : ''}${customGrpKey ? ` data-res-grp-row="${esc(customGrpKey)}"` : ''} style="${rowStyle}">
-        <td style="font-weight:900;white-space:nowrap;color:${v.row_style === 'CANCELLED' ? '#fca5a5' : 'var(--cyan)'};">
-          ${esc(v.voucher_no)}
+      <tr id="res-sheet-row-${Number(v.id)}" class="${rowCls}"${dayGroupIso ? ` data-res-day-row="${esc(dayGroupIso)}"` : ''}${customGrpKey ? ` data-res-grp-row="${esc(customGrpKey)}"` : ''}${dragAttrs} style="${rowStyle}">
+        <td style="${firstTdAccent}font-weight:900;white-space:nowrap;color:${v.row_style === 'CANCELLED' ? '#fca5a5' : 'var(--cyan)'};">
+          ${canMoveRows ? `<span class="res-drag-grip" title="${ar ? 'اسحب الصف بالكامل لأعلى أو لأسفل أو لمجموعة أخرى' : 'Drag whole row up/down or into another group'}">⠿</span>` : ''}${esc(v.voucher_no)}
           ${v.row_style === 'CANCELLED' ? `<span class="pill" style="padding:0 4px;font-size:9px;border-color:#ef4444;color:#fca5a5;">CANCEL</span>` : ''}
         </td>
         <td style="white-space:nowrap;font-size:10.5px;" class="c-center">
@@ -7815,7 +8638,7 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
         ${numCell(v.children)}
         ${numCell(v.infants)}
         <td class="col-wrap" style="font-weight:700;max-width:128px;">${esc(v.hotel_name || '—')}</td>
-        <td class="col-wrap" style="font-weight:800;color:#fff;max-width:146px;">${esc(v.trip_name || '—')}${v.trip_attributes_summary ? `<div style="font-size:9.5px;color:#67e8f9;font-weight:700;line-height:1.2;margin-top:1px;">🧩 ${esc(v.trip_attributes_summary)}</div>` : ''}</td>
+        <td class="col-wrap" style="font-weight:800;color:#fff;max-width:146px;">${catDotHex ? `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(catDotHex)};margin-inline-end:5px;vertical-align:middle;" title="${esc(catDotTitle)}"></span>` : ''}${esc(v.trip_name || '—')}${v.trip_attributes_summary ? `<div style="font-size:9.5px;color:#67e8f9;font-weight:700;line-height:1.2;margin-top:1px;">🧩 ${esc(v.trip_attributes_summary)}</div>` : ''}</td>
         <td class="col-wrap" style="max-width:112px;font-size:10.5px;">${esc(roomTitle)}</td>
         <td class="c-center" style="font-weight:800;font-size:10.5px;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(125,211,252,0.35);" onclick="openNationalityReportModal()" title="${ar ? 'افتح تقرير الجنسيات خلال الفترة' : 'Open Nationality Period Report'}">${esc(v.nat_short || '—')}</td>
         <td class="c-center" style="font-weight:900;color:#fde68a;white-space:nowrap;">${esc(formatCompactPickupTime(v.pickup_time))}</td>
@@ -7834,37 +8657,53 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
 
   let tbodyHtml = '';
   if (useCustomGroupBanners) {
-    const groupsArr = groupMode === 'category' ? (data.categories_grouped || []) : (data.suppliers_grouped || []);
+    const groupsArr = groupMode === 'category'
+      ? (data.categories_grouped || [])
+      : (groupMode === 'executor' ? (data.executors_grouped || []) : (data.suppliers_grouped || []));
+    const invMonthRef = data.active_month || (STATE.resMonth && STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11');
     tbodyHtml = groupsArr.map((grp) => {
-      const gk = groupMode + ':' + String(grp.group_key || '');
+      const rawKey = String(grp.group_key || '');
+      const gk = groupMode + ':' + rawKey;
       const isCol = Boolean(STATE.collapsedResGroups && STATE.collapsedResGroups[gk]);
       const rowCnt = (grp.rows || []).length;
-      const boatKeyClean = groupMode === 'supplier' && grp.group_key && grp.group_key !== 'UNASSIGNED' ? String(grp.group_key) : '';
+      const pal = getScGroupPaletteJs(rawKey);
+      const cHex = grp.color_hex || pal.color_hex;
+      const cLight = grp.color_light || pal.color_light;
+      const cBg = grp.bg_rgba || pal.bg_rgba;
+      const cBdr = grp.border_rgba || pal.border_rgba;
+      const execKeyClean = groupMode === 'executor' && rawKey && rawKey !== 'UNASSIGNED' ? rawKey : '';
+      const supKeyClean = groupMode === 'supplier' && rawKey && rawKey.startsWith('AP_') ? rawKey : '';
+      const bannerDropAttrs = canMoveRows
+        ? ` data-drop-gmode="${esc(groupMode)}" data-drop-gkey="${esc(rawKey)}" ondragover="handleResBannerDragOver(event)" ondragleave="handleResBannerDragLeave(event)" ondrop="handleResBannerDrop(event)"`
+        : '';
       return `
-        <tr class="res-sec-banner" style="background:linear-gradient(90deg,rgba(14,165,233,0.24),rgba(6,78,59,0.45));">
-          <td colspan="${colSpanTotal}">
+        <tr class="res-sec-banner" data-res-grp-banner="${esc(gk)}" data-grp-color="${esc(cHex)}"${bannerDropAttrs} style="background:linear-gradient(90deg,${esc(cBg)},rgba(6,21,38,0.88));border-top:1px solid ${esc(cBdr)};border-bottom:1px solid ${esc(cBdr)};">
+          <td colspan="${colSpanTotal}" style="border-inline-start:6px solid ${esc(cHex)};">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;" onclick="toggleResGroupCollapse('${esc(gk)}')">
                 <button type="button" id="res-grp-btn-${esc(gk)}" data-cnt="${rowCnt}" class="res-date-collapse-btn" onclick="event.stopPropagation();toggleResGroupCollapse('${esc(gk)}')">
                   ${isCol ? `▶ ${ar ? `عرض (${rowCnt})` : `Expand (${rowCnt})`}` : `▼ ${ar ? 'طي المجموعة' : 'Collapse'}`}
                 </button>
-                <span style="font-size:12.5px;font-weight:900;color:#7dd3fc;">
-                  ${esc(grp.icon || '📦')} ${esc(ar ? (grp.label_ar || grp.label_en) : grp.label_en)}
+                <span style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(4,15,28,0.62);border:1.5px solid ${esc(cHex)};font-size:12.5px;font-weight:900;color:${esc(cLight)};">
+                  <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(cHex)};box-shadow:0 0 8px ${esc(cHex)};"></span>
+                  <span>${esc(grp.icon || '📦')} ${esc(ar ? (grp.label_ar || grp.label_en) : grp.label_en)}</span>
                 </span>
               </div>
               <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:#e0f2fe;">
                 <span>
                   <b>${fmt(grp.active_count)}</b> ${ar ? 'حجز' : 'Vou'}${grp.cancel_count > 0 ? ` (${grp.cancel_count} ❌)` : ''}
                   • PAX: <b>${grp.adl} Adl + ${grp.ch} CH + ${grp.inf} Inf = <span style="color:#fde68a;">${grp.total_pax} PAX</span></b>
-                  • 🤿 Snk:<b>${grp.snk}</b> | 1-Int:<b>${grp.intro1}</b> | 2-Int:<b>${grp.intro2}</b> | <b style="color:#6ee7b7;">${ar ? 'إجمالي الإنترو' : 'Total Intro'}: ${grp.total_intro_dives}</b> | Div:<b>${grp.diver}</b>
-                  ${Number(grp.rest_egp || 0) > 0.5 ? ` • Rest: <b>${fmt(grp.rest_egp)} LE</b>` : ''}
+                  • 🤿 Snk:<b>${grp.snk}</b> | 1-Int:<b>${grp.intro1}</b> | 2-Int:<b>${grp.intro2}</b> | <b style="color:#6ee7b7;">${ar ? 'إجمالي الإنترو' : 'Total Intro Dives'}: ${grp.total_intro_dives}</b> | Div:<b>${grp.diver}</b>
+                  ${!deskHiddenFin && Number(grp.rest_egp || 0) > 0.5 ? ` • Rest: <b>${fmt(grp.rest_egp)} LE</b>` : ''}
                 </span>
-                ${boatKeyClean && hasOperationDeskPerm() ? `<button type="button" class="btn btn-emerald" style="padding:2px 8px;font-size:10.5px;" onclick="jumpToBoatDiversOpsDate('${esc(data.active_date || todayIso)}','${esc(boatKeyClean)}')">🛥️🤿 ${ar ? 'توزيع الغواصين' : 'Allocate Divers'}</button>` : ''}
+                ${supKeyClean && canSeeExecCost && !deskHiddenFin ? `<button type="button" class="btn btn-amber" style="padding:2px 8px;font-size:10.5px;" onclick="openSupplierInvoiceModal('${esc(supKeyClean)}','${esc(invMonthRef)}')">🧾 ${ar ? 'فاتورة وكشف المورد' : 'Supplier Invoice'}</button>` : ''}
+                ${execKeyClean ? `<button type="button" class="btn" style="padding:2px 8px;font-size:10.5px;border-color:${esc(cHex)};color:${esc(cLight)};" onclick="openExecutorLedgerModal('${esc(execKeyClean)}')">📒 ${ar ? 'شيت المنفذ' : 'Executor Sheet'}</button>` : ''}
+                ${execKeyClean && hasOperationDeskPerm() ? `<button type="button" class="btn btn-emerald" style="padding:2px 8px;font-size:10.5px;" onclick="jumpToBoatDiversOpsDate('${esc(data.active_date || todayIso)}','${esc(execKeyClean)}')">🛥️🤿 ${ar ? 'توزيع الغواصين' : 'Allocate Divers'}</button>` : ''}
               </span>
             </div>
           </td>
         </tr>
-        ${(grp.rows || []).map((r) => renderTr(r, '', gk)).join('')}
+        ${(grp.rows || []).map((r) => renderTr(r, '', gk, groupMode, rawKey, cHex)).join('')}
       `;
     }).join('');
   } else if (useDayBanners) {
@@ -7899,27 +8738,33 @@ function renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust) {
             </div>
           </td>
         </tr>
-        ${(dy.rows || []).map((r) => renderTr(r, dy.date, '')).join('')}
+        ${(dy.rows || []).map((r) => renderTr(r, dy.date, '', 'day', dy.date)).join('')}
       `;
     }).join('');
   } else if (useSectionBanners) {
-    tbodyHtml = (data.sections_grouped || []).map((sec) => `
-      <tr class="res-sec-banner">
-        <td colspan="${colSpanTotal}">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span>${esc(sec.icon)} ${esc(ar ? sec.label_ar : sec.label_en)}</span>
-            <span style="font-size:11px;color:#e0f2fe;">
-              ${fmt(sec.active_count)} ${ar ? 'حجز نشط' : 'Active'}${sec.cancel_count > 0 ? ` (${sec.cancel_count} ${ar ? 'ملغي' : 'Cancel'})` : ''}
-              • PAX: <b>${sec.adl} Adl + ${sec.ch} CH + ${sec.inf} Inf = ${sec.total_pax}</b>
-              ${(sec.snk + sec.intro1 + sec.intro2 + sec.diver) > 0 ? ` • 🤿 Snk:${sec.snk} | 1-Int:${sec.intro1} | 2-Int:${sec.intro2} | Div:${sec.diver}` : ''}
-            </span>
-          </div>
-        </td>
-      </tr>
-      ${(sec.rows || []).map((r) => renderTr(r, '', '')).join('')}
-    `).join('');
+    tbodyHtml = (data.sections_grouped || []).map((sec) => {
+      const secKey = String(sec.section_key || '');
+      const secDropAttrs = canMoveRows && secKey
+        ? ` data-drop-gmode="section" data-drop-gkey="${esc(secKey)}" ondragover="handleResBannerDragOver(event)" ondragleave="handleResBannerDragLeave(event)" ondrop="handleResBannerDrop(event)"`
+        : '';
+      return `
+        <tr class="res-sec-banner"${secDropAttrs}>
+          <td colspan="${colSpanTotal}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span>${esc(sec.icon)} ${esc(ar ? sec.label_ar : sec.label_en)}</span>
+              <span style="font-size:11px;color:#e0f2fe;">
+                ${fmt(sec.active_count)} ${ar ? 'حجز نشط' : 'Active'}${sec.cancel_count > 0 ? ` (${sec.cancel_count} ${ar ? 'ملغي' : 'Cancel'})` : ''}
+                • PAX: <b>${sec.adl} Adl + ${sec.ch} CH + ${sec.inf} Inf = ${sec.total_pax}</b>
+                ${(sec.snk + sec.intro1 + sec.intro2 + sec.diver) > 0 ? ` • 🤿 Snk:${sec.snk} | 1-Int:${sec.intro1} | 2-Int:${sec.intro2} | Div:${sec.diver}` : ''}
+              </span>
+            </div>
+          </td>
+        </tr>
+        ${(sec.rows || []).map((r) => renderTr(r, '', '', 'section', secKey)).join('')}
+      `;
+    }).join('');
   } else {
-    tbodyHtml = rows.map((r) => renderTr(r, '', '')).join('');
+    tbodyHtml = rows.map((r) => renderTr(r, '', '', 'flat', 'ALL')).join('');
   }
 
   const tot = data.sheet_totals || {};
@@ -8379,6 +9224,7 @@ function renderVouchersOps(ar) {
   const multiDatesCount = (data.days_grouped || []).length;
   const catGroups = data.categories_grouped || [];
   const supGroups = data.suppliers_grouped || [];
+  const execGroups = data.executors_grouped || [];
   const chCounts = data.channel_counts || {};
   const activeChannel = STATE.resBookingChannel || data.active_booking_channel || 'ALL';
   const activeSellersList = ws.sellers_directory || [];
@@ -8393,7 +9239,7 @@ function renderVouchersOps(ar) {
     ['DIVING_BEACH', ar ? '🏖️ غطس الشاطئ والفنار' : '🏖️ Diving Beach'],
     ['OUT_CITY_TRIPS', ar ? '🚌 رحلات خارجية وغواصة وقاهرة' : '🚌 Out City / Submarine / Cairo'],
     ['SAFARI', ar ? '🏜️ رحلات السفاري والبدوي' : '🏜️ Safari (Quad/Buggy/Camel)'],
-    ['WATER_SPORTS', ar ? '🚤 الألعاب المائية واللنشات' : '🚤 Water Sports & Speedboat']
+    ['WATER_SPORTS', ar ? '🪂 الألعاب المائية والبراشوت واللنشات' : '🪂 Water Sports, Parasailing & Speedboat']
   ];
 
   const waitingConfirm = (ws.vouchers || []).filter((v) => String(v.workflow_status || '') === 'AWAITING_SELLER_CONFIRM').length;
@@ -8430,7 +9276,7 @@ function renderVouchersOps(ar) {
         <div class="card" style="padding:11px;"><div class="kpi-label">${ar ? 'إجمالي مبيعاتي المنفذة' : 'Completed Sales'}</div><div class="kpi-val pos">${fmt(myStats ? myStats.est_rev_egp : 0)} EGP</div></div>
       </div>
     ` : `
-      <!-- Prominent Hero CTA + Category & Supplier Grouping Switcher -->
+      <!-- Prominent Hero CTA + Category, Supplier & Executor Grouping Switcher -->
       <div class="card" style="margin-bottom:10px;padding:12px 14px;background:linear-gradient(135deg,rgba(16,185,129,0.16),rgba(14,165,233,0.12));border-color:rgba(16,185,129,0.48);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           ${hasReservationDeskPerm() ? `
@@ -8446,17 +9292,57 @@ function renderVouchersOps(ar) {
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <span style="font-size:11.5px;font-weight:900;color:#7dd3fc;">🗂️ ${ar ? 'تجميع الشيت حسب:' : 'Group Trips By:'}</span>
-          <button type="button" class="btn ${groupMode === 'date' ? 'btn-primary' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="STATE.resGroupBy='date';renderApp();">
+          <button type="button" id="grpByDateBtn" class="btn ${groupMode === 'date' ? 'btn-primary' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="STATE.resGroupBy='date';renderApp();">
             📅 ${ar ? 'التاريخ / الأقسام' : 'Date / Sections'}
           </button>
           <button type="button" id="grpByCategoryBtn" class="btn ${groupMode === 'category' ? 'btn-emerald' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="STATE.resGroupBy='category';STATE.resSubView='sheet';renderApp();">
-            🧭 ${ar ? 'تصنيف الرحلة (وايت آيلاند / سفاري...)' : 'Trip Category'} (${catGroups.length})
+            🧭 ${ar ? 'تصنيف الرحلة' : 'Trip Category'} (${catGroups.length})
           </button>
           <button type="button" id="grpBySupplierBtn" class="btn ${groupMode === 'supplier' ? 'btn-amber' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="STATE.resGroupBy='supplier';STATE.resSubView='sheet';renderApp();">
-            🛥️ ${ar ? 'المركب / المورد المنفذ' : 'Boat / Supplier'} (${supGroups.length})
+            🏢 ${ar ? 'المورد (Supplier)' : 'Supplier'} (${supGroups.length})
+          </button>
+          <button type="button" id="grpByExecutorBtn" class="btn ${groupMode === 'executor' ? 'btn-primary' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="STATE.resGroupBy='executor';STATE.resSubView='sheet';renderApp();">
+            🛥️ ${ar ? 'المنفذ / المركب (Executor)' : 'Executor'} (${execGroups.length})
           </button>
         </div>
       </div>
+
+      ${(() => {
+        const legendGroups = groupMode === 'category'
+          ? catGroups
+          : (groupMode === 'supplier' ? supGroups : (groupMode === 'executor' ? execGroups : []));
+        if (!legendGroups.length) return '';
+        const modeTitle = groupMode === 'category'
+          ? (ar ? '🎨 دليل ألوان تصنيفات الرحلات:' : '🎨 Category Color Legend (Click to Jump):')
+          : (groupMode === 'supplier'
+            ? (ar ? '🎨 دليل ألوان الموردين:' : '🎨 Supplier Color Legend (Click to Jump):')
+            : (ar ? '🎨 دليل ألوان المراكب / المنفذين:' : '🎨 Executor Color Legend (Click to Jump):'));
+        return `
+          <div id="resCustomGroupsLegendBar" class="card" style="margin-bottom:10px;padding:9px 12px;background:rgba(4,16,30,0.86);border-color:rgba(56,189,248,0.32);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:11px;font-weight:900;color:#7dd3fc;">${modeTitle}</span>
+              ${legendGroups.map((lg) => {
+                const lgKey = groupMode + ':' + String(lg.group_key || '');
+                const pal = getScGroupPaletteJs(lg.group_key);
+                const cHex = lg.color_hex || pal.color_hex;
+                const cLight = lg.color_light || pal.color_light;
+                const cBg = lg.bg_rgba || pal.bg_rgba;
+                const isCol = Boolean(STATE.collapsedResGroups && STATE.collapsedResGroups[lgKey]);
+                return `
+                  <button type="button" class="btn" data-legend-grp="${esc(lgKey)}" style="padding:4px 9px;font-size:11px;font-weight:800;border-radius:999px;background:${esc(cBg)};border:1.5px solid ${esc(cHex)};color:${esc(cLight)};opacity:${isCol ? '0.68' : '1'};" onclick="jumpToResCustomGroup('${esc(lgKey)}')">
+                    <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(cHex)};margin-inline-end:4px;"></span>
+                    ${esc(lg.icon || '📦')} ${esc(ar ? (lg.label_ar || lg.label_en) : lg.label_en)} <b>(${fmt(lg.active_count)} / ${fmt(lg.total_pax)} PAX)</b>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button type="button" class="btn" style="padding:4px 8px;font-size:10.5px;" onclick="collapseAllResCustomGroups(false)">▼ ${ar ? 'فتح الكل' : 'Expand All'}</button>
+              <button type="button" class="btn" style="padding:4px 8px;font-size:10.5px;" onclick="collapseAllResCustomGroups(true)">▶ ${ar ? 'طي الكل' : 'Collapse All'}</button>
+            </div>
+          </div>
+        `;
+      })()}
 
       <!-- 3-Channel Reservations Navigation Bar (v3.20) -->
       <div id="resChannelNavBar" class="card" style="margin-bottom:10px;padding:10px 13px;background:rgba(4,16,30,0.82);border-color:rgba(56,189,248,0.34);">
@@ -8588,6 +9474,10 @@ function renderVouchersOps(ar) {
           ${multiDatesCount > 1 && groupMode === 'date' ? `
             <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="collapseAllResDates(true)" title="${ar ? 'طي جميع التواريخ لسهولة الوصول لأي يوم' : 'Collapse all dates to scan days quickly'}">📁 ${ar ? 'طي التواريخ' : 'Collapse Dates'}</button>
             <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="collapseAllResDates(false)" title="${ar ? 'فتح جميع التواريخ' : 'Expand all dates'}">📂 ${ar ? 'فتح التواريخ' : 'Expand Dates'}</button>
+          ` : ''}
+          ${['category', 'supplier', 'executor'].includes(groupMode) ? `
+            <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="collapseAllResCustomGroups(true)" title="${ar ? 'طي جميع المجموعات لمعاينة ملخص الأعداد سريعاً' : 'Collapse all groups to scan totals quickly'}">📁 ${ar ? 'طي المجموعات' : 'Collapse Groups'}</button>
+            <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="collapseAllResCustomGroups(false)" title="${ar ? 'فتح جميع المجموعات' : 'Expand all groups'}">📂 ${ar ? 'فتح المجموعات' : 'Expand Groups'}</button>
           ` : ''}
           <button type="button" class="btn ${dispMode === 'cards' ? 'btn-amber' : ''}" style="padding:5px 10px;font-size:11.5px;font-weight:800;" onclick="STATE.resSubView='sheet';STATE.resDisplayMode='${nextDispMode}';renderApp();">
             ${dispMode === 'cards' ? `📋 ${ar ? 'عرض الجدول' : 'Sheet View'}` : `📱 ${ar ? 'بطاقات موبايل' : 'Mobile Cards'}`}
@@ -8793,6 +9683,9 @@ async function submitVerifyDepositForm(e) {
   } else {
     showToast(`✅ Treasury Receipt ${res.receipt_no} issued for ${res.voucher_no} (${fmt(res.verified_amount_egp)} EGP in ${res.safe_code})!`);
   }
+  if (res.eng_sayed_wa_url) {
+    showEngSayedConfirmBar(res.eng_sayed_wa_url, `Deposit ${res.decision === 'REJECT_TO_REST' ? 'Rejected' : 'Verified'} ${res.voucher_no}`);
+  }
   await loadUserData();
 }
 
@@ -8847,6 +9740,9 @@ async function sellerConfirmBooking(id) {
       ? ` & Login Emailed to ${ga.guest_email}!`
       : (ga.guest_username ? ` (VIP Account @${ga.guest_username} Active!)` : '!');
     showToast(`✅ Confirmed ${res.voucher_no}${extra}`);
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Seller Confirmed ${res.voucher_no}`);
+    }
     document.getElementById('notifModal').style.display = 'none';
     await loadUserData();
   } else {
@@ -8862,6 +9758,9 @@ async function sellerConfirmByVoucher(voucherNo) {
       ? ` & Login Emailed to ${ga.guest_email}!`
       : (ga.guest_username ? ` (VIP Account @${ga.guest_username} Active!)` : '!');
     showToast(`✅ Confirmed ${res.voucher_no}${extra}`);
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Seller Confirmed ${res.voucher_no}`);
+    }
     document.getElementById('notifModal').style.display = 'none';
     await loadUserData();
   } else {
@@ -8874,6 +9773,9 @@ async function opsConfirmReservation(id) {
   const res = await apiPost({ action: 'ops_confirm_reservation', id, vessel_code: vessel.toUpperCase(), pickup_time: '07:55–08:10' });
   if (res && res.ok) {
     showToast(`📋 Reservation ${res.voucher_no} Confirmed! Sent to Accounting & Jetty.`);
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Ops Confirmed ${res.voucher_no}`);
+    }
     await loadUserData();
   } else {
     alert((res && res.error) || 'Could not confirm reservation');
@@ -9359,18 +10261,9 @@ function populateAdjustVoucherModalFromRow(v) {
     onAdjFullChannelChange();
     ADJ_MODAL_USER_DIRTY = false;
 
-    const natEl = document.getElementById('adjFullNat');
-    const nats = ws.ranked_nationalities || [];
     const vNat = String(v.nationality ?? '').trim();
-    if (natEl) {
-      let nHtml = `<option value="">— Unspecified —</option>`
-        + nats.map((n) => `<option value="${esc(n.code)}" data-alpha="${esc(n.label_en || n.code)}">${esc(n.label_en || n.code)} (${esc(n.short || n.code)})</option>`).join('');
-      if (vNat && !nats.some((n) => String(n.code) === vNat)) {
-        nHtml = `<option value="${esc(vNat)}">${esc(vNat)} (Current)</option>` + nHtml;
-      }
-      natEl.innerHTML = nHtml;
-      natEl.value = vNat;
-    }
+    closeAllScNatPickers();
+    setScNatPickerValue('adjFullNat', vNat, { preserveRaw: true, userAction: false });
 
     const hotEl = document.getElementById('adjFullHotel');
     const hotels = ws.hotels || [];
@@ -9653,6 +10546,7 @@ async function submitFullReservationEditForm(e) {
     showToast(`ℹ️ No changes made — booking #${res.voucher_no} kept unchanged.`);
   } else {
     showToast(`✅ Updated ${res.voucher_no} (${Number(res.changes_count || 0)} field change(s) audited & Owners notified)!`);
+    showEngSayedConfirmBar(res.eng_sayed_wa_url || buildEngSayedConfirmUrl(res.reservation || payload), `Updated Reservation ${res.voucher_no}`);
   }
   await loadUserData();
 }
@@ -9731,6 +10625,9 @@ async function submitAdjustVoucherForm(e) {
   }
   document.getElementById('adjustVoucherModal').style.display = 'none';
   showToast(`✅ Updated ${res.voucher_no} (${res.change_type})! Logged to Audit & Accounting.`);
+  if (res.eng_sayed_wa_url) {
+    showEngSayedConfirmBar(res.eng_sayed_wa_url, `Modified ${res.voucher_no}`);
+  }
   await loadUserData();
 }
 
@@ -9748,12 +10645,24 @@ async function assignBoat(id) {
   const vessel = prompt('Enter Boat / Executor (OCEANO, OMAR_4, NIZAR, SOHS, YOUANA, FANAR, BAKAR):', 'OCEANO');
   if (!vessel) return;
   const res = await apiPost({ action: 'assign_dispatch', id, vessel_code: vessel.toUpperCase(), pickup_time: '07:45' });
-  if (res.ok) { showToast('Assigned to ' + vessel.toUpperCase()); await loadUserData(); }
+  if (res.ok) {
+    showToast('Assigned to ' + vessel.toUpperCase());
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Assigned ${vessel.toUpperCase()}${res.voucher_no ? ' — ' + res.voucher_no : ''}`);
+    }
+    await loadUserData();
+  }
 }
 
 async function boardGuest(id) {
   const res = await apiPost({ action: 'collect_rest_board', id });
-  if (res.ok) { showToast('Guest boarded! Collected REST: ' + fmt(res.collected_egp) + ' EGP'); await loadUserData(); }
+  if (res.ok) {
+    showToast('Guest boarded! Collected REST: ' + fmt(res.collected_egp) + ' EGP');
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Boarded & Settled${res.voucher_no ? ' — ' + res.voucher_no : ''}`);
+    }
+    await loadUserData();
+  }
 }
 
 function renderNewVoucherForm(ar) {
@@ -9761,14 +10670,21 @@ function renderNewVoucherForm(ar) {
   const canSeeCost = canViewTripCosts();
   const deskOnly = isResOrOpsDeskOnly();
   const unifiedTrips = (ws.unified_trips_catalog && ws.unified_trips_catalog.length) ? ws.unified_trips_catalog : (ws.catalog || []);
-  const catFilter = STATE.nvCategoryFilter || 'ALL';
+  const catFilter = STATE.nvCategoryFilter === 'WATERSPORTS_SPEED' ? 'WATER_SPORTS' : (STATE.nvCategoryFilter || 'ALL');
   const classifyNvCat = (c) => {
-    const blob = (String(c.code || '') + ' ' + String(c.name_en || '') + ' ' + String(c.category_group || '')).toUpperCase();
+    const blob = (String(c.code || '') + ' ' + String(c.name_en || '') + ' ' + String(c.category_group || '') + ' ' + String(c.main_family_code || '')).toUpperCase();
+    if (/GLASS[\s_-]*(BOTTOM|BOAT)|GLASSBOAT|BOAT[\s_-]*GLASS|MAIN_GLASS_BOAT/.test(blob)) return 'GLASS_BOAT';
+    if (/SUB\s*MARIN|SEASCOPE|MAIN_SUBMARINE/.test(blob)) return 'SUBMARINE';
+    if (/PARAS[A-Z]*L|PARAC[A-Z]*L|PARIS[A-Z]*L|PAEAS[A-Z]*L|PARACHUTE|BANAN[A]?|\bTUB[EA]\b|SOFA|\d*\s*RO?UND\b|WATER\s*SKI|WATER\s*SPORT|SPEE+D|SPEAD|ZOD[IAU]+[CK]+|MAIN_WATERSPORTS/.test(blob)) return 'WATER_SPORTS';
+    if (/DOLPH+IN|MAIN_DOLPHIN/.test(blob)) return 'DOLPHIN';
+    if (/DINNER\s*(CRUISE|CROUSE|CRUSIE|BOAT)|MAIN_DINNER_CRUISE/.test(blob)) return 'DINNER_CRUISE';
     if (/DAHAB|CANYON|BLUE\s*HOLE|CAIRO|LUXOR|PETRA|CATHERIN|BUS/.test(blob)) return 'CAIRO_DAHAB_LAND';
     if (!blob.includes('BUNDLE-STARS') && /\b(SAFARI|QUAD|BUGGY|MOTO|CAMEL|BEDOUIN|HORSE)\b|STAR[\s_-]*GAZ/.test(blob)) return 'SAFARI_DESERT';
+    if (/\bSHORE\b|SHORE[\s_-]*DIV|FANARA?|BEACH|HOUSE[\s_-]*REEF|DSD-QUICK-REEF|SNORK-BEACH-DAY/.test(blob)) return 'SHORE_DIVE';
+    if (/\bPRIVATE\b|\bPRIVET\b|PRIVATE-(1-5|6-10|11-20)|\bCHARTER\b/.test(blob)) return 'PRIVATE_BOAT';
+    if (/\bSHARING\b|^SHARE-|[\s_-]SHARE-|BOAT[\s_-]*SHARING/.test(blob)) return 'BOAT_SHARING';
     if (/WHITE|RAS.?MO.*BOAT|ISLAND/.test(blob) && !/TIRAN|BUS/.test(blob)) return 'WHITE_ISLAND_RAS_MO';
     if (/TIRAN/.test(blob)) return 'TIRAN_BOAT';
-    if (/SPEED|ZODIAC|PARASAIL|SUBMARIN|SEASCOPE|GLASS|DOLPHIN|DINNER/.test(blob)) return 'WATERSPORTS_SPEED';
     if (/DIV|INTRO|DSD|OWD|AOWD|PADI|COURSE|THISTLEGORM/.test(blob) || String(c.category_group || '').toUpperCase().includes('COURSE')) return 'DIVING_COURSES';
     return 'WHITE_ISLAND_RAS_MO';
   };
@@ -9843,9 +10759,16 @@ function renderNewVoucherForm(ar) {
     ['ALL', '🧭', ar ? 'كل الأنشطة' : 'All Trips'],
     ['WHITE_ISLAND_RAS_MO', '🏝️', 'White Island / Ras Mo'],
     ['TIRAN_BOAT', '⛵', 'Tiran Island'],
-    ['SAFARI_DESERT', '🏜️', 'Safari & Desert'],
+    ['PRIVATE_BOAT', '🛥️', 'Private Boat'],
+    ['BOAT_SHARING', '🤝', 'Boat Sharing'],
+    ['SHORE_DIVE', '🏖️', 'Shore Dive'],
     ['DIVING_COURSES', '🤿', 'Diving & PADI'],
-    ['WATERSPORTS_SPEED', '🚤', 'Watersports & Marine'],
+    ['WATER_SPORTS', '🪂', 'Water Sports & Parasailing'],
+    ['SUBMARINE', '🔭', 'Submarine'],
+    ['GLASS_BOAT', '🛶', 'Glassboat'],
+    ['DOLPHIN', '🐬', 'Dolphin'],
+    ['DINNER_CRUISE', '🍽️', 'Dinner Cruise'],
+    ['SAFARI_DESERT', '🏜️', 'Safari & Desert'],
     ['CAIRO_DAHAB_LAND', '🚌', 'Cairo / Luxor / Canyon']
   ];
 
@@ -9934,7 +10857,7 @@ function renderNewVoucherForm(ar) {
               <label style="margin-bottom:4px;">🏷️ ${ar ? 'البائع المعتمد النشط • Verified Seller' : 'Verified Internal Seller (Active Only)'}</label>
               ${canViewSellerLedgerUi() ? `<button type="button" class="btn" style="padding:2px 7px;font-size:10.5px;color:#fde68a;" onclick="openSellerLedgerFromNvForm()">📒 ${ar ? 'دفتر البائع' : 'Seller Ledger'}</button>` : ''}
             </div>
-            <input type="search" id="nvSellerAlphaSearch" style="font-size:11px;padding:4px 8px;margin-bottom:4px;" placeholder="🔤 ${ar ? 'اكتب أول حرف من اسم البائع...' : 'Type letter to filter verified sellers...'}" oninput="filterSelectAlphabetically('nvSellerUser', this.value, (v)=>{ STATE.nvStickySeller=v; })">
+            <input type="search" id="nvSellerAlphaSearch" style="display:none;font-size:11px;padding:4px 8px;margin-bottom:4px;" placeholder="🔤 ${ar ? 'اكتب أول حرف من اسم البائع...' : 'Type letter to filter verified sellers...'}" oninput="filterSelectAlphabetically('nvSellerUser', this.value, (v)=>{ STATE.nvStickySeller=v; })">
             <select id="nvSellerUser" class="alpha-typeahead-select" onchange="STATE.nvStickySeller=this.value;">
               ${sellersDir.map((sl) => `<option value="${esc(sl.username)}" data-alpha="${esc(sl.rep_scope || sl.display_name_en)}" ${stickySellerVal === sl.username ? 'selected' : ''}>🏷️ ${esc(sl.rep_scope || sl.display_name_en)} — ${esc(sl.display_name_en)} (${esc(sl.branch_scope || 'MAIN')})</option>`).join('')}
             </select>
@@ -9954,7 +10877,7 @@ function renderNewVoucherForm(ar) {
                 ${!deskOnly ? `<button type="button" class="btn" style="padding:2px 8px;font-size:10.5px;color:#7dd3fc;" onclick="openB2bClientInvoiceFromForm()">🧾 ${ar ? 'فتح فاتورة العميل' : 'Open B2B Invoice'}</button>` : ''}
               </div>
             </div>
-            <input type="search" id="nvB2bAlphaSearch" style="font-size:11px;padding:4px 8px;margin-bottom:5px;" placeholder="🔤 ${ar ? 'اكتب اسم العميل التجاري B2B...' : 'Type letter to filter B2B Business Clients...'}" oninput="filterSelectAlphabetically('nvB2bClient', this.value, ()=>{ onNvB2bClientChange(document.getElementById('nvB2bClient')); })">
+            <input type="search" id="nvB2bAlphaSearch" style="display:none;font-size:11px;padding:4px 8px;margin-bottom:5px;" placeholder="🔤 ${ar ? 'اكتب اسم العميل التجاري B2B...' : 'Type letter to filter B2B Business Clients...'}" oninput="filterSelectAlphabetically('nvB2bClient', this.value, ()=>{ onNvB2bClientChange(document.getElementById('nvB2bClient')); })">
             <div style="display:grid;grid-template-columns:${!deskOnly ? '1.8fr 1fr 0.7fr' : '1fr'};gap:6px;align-items:center;">
               <select id="nvB2bClient" class="alpha-typeahead-select" onchange="onNvB2bClientChange(this)">
                 <option value="">— ${ar ? 'اختر عميل B2B أو أضف عميلاً جديداً' : 'Select B2B Business Client'} —</option>
@@ -10025,8 +10948,8 @@ function renderNewVoucherForm(ar) {
             <label style="margin:0;color:#7dd3fc;font-weight:900;">🧭 ${ar ? 'الرحلة الرئيسية (بالإنجليزية دائماً — اكتب W لـ White Island مثلاً)' : 'Main Trip / Activity (English Always — Type W for White Island, S for Safari)'}</label>
             <button type="button" class="btn" style="padding:2px 8px;font-size:10.5px;color:#fde68a;" onclick="toggleNvInlineBox('nvAddTripBox')">➕ ${ar ? 'إضافة رحلة' : 'Add Trip'}</button>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 2fr;gap:7px;align-items:center;">
-            <input type="search" id="nvProdAlphaSearch" placeholder="🔤 ${ar ? 'اكتب حرفاً (W = White Island)...' : 'Type letter (e.g. W → White Island)...'}" value="${esc(STATE.nvTripSearch || '')}" oninput="STATE.nvTripSearch=this.value;filterNvProdAlphabetically(this.value);">
+          <div style="display:grid;grid-template-columns:1fr;gap:7px;align-items:center;">
+            <input type="search" id="nvProdAlphaSearch" style="display:none;" placeholder="🔤 ${ar ? 'اكتب حرفاً (W = White Island)...' : 'Type letter (e.g. W → White Island)...'}" value="${esc(STATE.nvTripSearch || '')}" oninput="STATE.nvTripSearch=this.value;filterNvProdAlphabetically(this.value);">
             <select id="nvProd" class="alpha-typeahead-select" onchange="onNvTripChange()">
               <optgroup label="🤿 Sea College Diving, Courses & Marine Trips">
                 ${seaTrips.map((c) => {
@@ -10077,17 +11000,13 @@ function renderNewVoucherForm(ar) {
           </div>
         </div>
 
-        <!-- Ranked Nationality (Nat) Dropdown with Alphabetical Jump -->
+        <!-- CDWS-Style Searchable Nationality Dropdown (English Demonyms + Embedded Search Box) -->
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <label style="margin-bottom:4px;">🌍 ${ar ? 'الجنسية (مرتبة حسب الأكثر + بحث بالحروف) • Nat' : 'Nationality (Ranked Highest→Least & A-Z Typeahead)'}</label>
+            <label style="margin-bottom:4px;">🌍 Select Nationality</label>
             <button type="button" class="btn" style="padding:2px 7px;font-size:10.5px;color:#7dd3fc;" onclick="openNationalityReportModal()">📊 ${ar ? 'تقرير' : 'Report'}</button>
           </div>
-          <select id="nvNat" class="alpha-typeahead-select" onchange="document.getElementById('nvNatOther').style.display=(this.value==='__OTHER__'?'block':'none');">
-            ${nats.map((n) => `<option value="${esc(n.code)}" data-alpha="${esc(n.label_en || n.code)}">#${Number(n.rank || 1)} ${esc(ar ? (n.label_ar || n.label_en) : n.label_en)} (${esc(n.short || n.code)})${Number(n.total_pax || 0) > 0 ? ` — ${fmt(n.total_pax)} PAX` : ''}</option>`).join('')}
-            <option value="__OTHER__">➕ ${ar ? 'جنسية أخرى (كتابة يدوية)...' : 'Other Nationality (Write-in)...'}</option>
-          </select>
-          <input type="text" id="nvNatOther" style="display:none;margin-top:5px;" placeholder="${ar ? 'اكتب الجنسية (مثال: BRAZIL / JAPAN)' : 'Type Nationality (e.g. BRAZIL / JAPAN)'}">
+          ${renderScNatPickerHtml('nvNat', '')}
         </div>
 
         <div>
@@ -10652,14 +11571,14 @@ function shouldShowNvMarineBreakdown(tripCodeOrObj, isSafari = false) {
   if ([
     'MAIN_CANYON_DAHAB', 'MAIN_SAFARI', 'MAIN_CAIRO', 'MAIN_LUXOR',
     'MAIN_ST_CATHERINE', 'MAIN_HORSE_RIDING', 'MAIN_DOLPHIN',
-    'MAIN_SUBMARINE', 'MAIN_DINNER_CRUISE', 'MAIN_WATERSPORTS'
+    'MAIN_SUBMARINE', 'MAIN_GLASS_BOAT', 'MAIN_DINNER_CRUISE', 'MAIN_WATERSPORTS'
   ].includes(famCode)) {
     return false;
   }
   if (/^(exc-dahab-|sup-dahab|exc-safari-|ops-safari-|exc-horse-|saf-|exc-cairo-|cai-|exc-luxor-|ext-luxor-|lux-|petra-|exc-mount-moses-|sinai-st-catherine|exc-dolphin-|dolphin-|exc-royal-submarine|sub-royal-|exc-glass-bottom|boat-glass|exc-romantic-dinner|boat-dinner|ops-parasailing-|ws-parasail-|ops-banana|ws-banana|ops-tube|mtc-ops-tube)/i.test(codeLow)) {
     return false;
   }
-  if (/\b(canyon|dahab|safari|quad|buggy|cairo|luxor|petra|catherine|moses|horse|dolphin|submarine|seascope|parasail)\b|blue[\s_-]*hole/.test(blob)) {
+  if (/\b(canyon|dahab|safari|quad|buggy|cairo|luxor|petra|catherine|moses|horse|dolphin|submarine|seascope|parasail)\b|glass[\s_-]*(boat|bottom)|blue[\s_-]*hole/.test(blob)) {
     return false;
   }
   return true;
@@ -11862,6 +12781,611 @@ function toggleResGroupCollapse(grpKey) {
   renderApp();
 }
 
+function collapseAllResCustomGroups(shouldCollapse) {
+  const data = STATE.resSheetData || {};
+  const gm = STATE.resGroupBy || 'date';
+  const arr = gm === 'category'
+    ? (data.categories_grouped || [])
+    : (gm === 'executor' ? (data.executors_grouped || []) : (data.suppliers_grouped || []));
+  if (!STATE.collapsedResGroups) STATE.collapsedResGroups = {};
+  arr.forEach((g) => {
+    const gk = gm + ':' + String(g.group_key || '');
+    if (shouldCollapse) {
+      STATE.collapsedResGroups[gk] = true;
+    } else {
+      delete STATE.collapsedResGroups[gk];
+    }
+  });
+  renderApp();
+}
+
+function getActiveResSheetGroupingStructure() {
+  const ar = STATE.lang === 'ar';
+  const data = STATE.resSheetData || synthesizeSheetFallbackFromWs(STATE.ws || {}, ar);
+  const gm = STATE.resGroupBy || 'date';
+  if (gm === 'category' && (data.categories_grouped || []).length > 0) {
+    return {
+      effectiveMode: 'category',
+      canCrossGroups: true,
+      groups: (data.categories_grouped || []).map((g) => ({
+        key: String(g.group_key || ''),
+        labelEn: String(g.label_en || g.group_key || ''),
+        labelAr: String(g.label_ar || g.label_en || g.group_key || ''),
+        rows: g.rows || []
+      }))
+    };
+  }
+  if (gm === 'supplier' && (data.suppliers_grouped || []).length > 0) {
+    return {
+      effectiveMode: 'supplier',
+      canCrossGroups: true,
+      groups: (data.suppliers_grouped || []).map((g) => ({
+        key: String(g.group_key || ''),
+        labelEn: String(g.label_en || g.group_key || ''),
+        labelAr: String(g.label_ar || g.label_en || g.group_key || ''),
+        rows: g.rows || []
+      }))
+    };
+  }
+  if (gm === 'executor' && (data.executors_grouped || []).length > 0) {
+    return {
+      effectiveMode: 'executor',
+      canCrossGroups: true,
+      groups: (data.executors_grouped || []).map((g) => ({
+        key: String(g.group_key || ''),
+        labelEn: String(g.label_en || g.group_key || ''),
+        labelAr: String(g.label_ar || g.label_en || g.group_key || ''),
+        rows: g.rows || []
+      }))
+    };
+  }
+  const isSingleDay = (data.horizon === 'day_sheet' || data.horizon === 'current');
+  if (isSingleDay && (data.sections_grouped || []).length > 0) {
+    return {
+      effectiveMode: 'section',
+      canCrossGroups: true,
+      groups: (data.sections_grouped || []).map((s) => ({
+        key: String(s.section_key || ''),
+        labelEn: String(s.label_en || s.section_key || ''),
+        labelAr: String(s.label_ar || s.label_en || s.section_key || ''),
+        rows: s.rows || []
+      }))
+    };
+  }
+  if (!isSingleDay && (data.days_grouped || []).length > 0) {
+    return {
+      effectiveMode: 'day',
+      canCrossGroups: false,
+      groups: (data.days_grouped || []).map((d) => ({
+        key: String(d.date || ''),
+        labelEn: String(d.date || ''),
+        labelAr: String(d.date || ''),
+        rows: d.rows || []
+      }))
+    };
+  }
+  return {
+    effectiveMode: 'flat',
+    canCrossGroups: false,
+    groups: [{ key: 'ALL', labelEn: 'All Rows', labelAr: 'كل الصفوف', rows: data.rows || [] }]
+  };
+}
+
+let RES_MOVE_BUSY = false;
+async function executeResSheetRowMovePayload(payload, movedResId) {
+  if (RES_MOVE_BUSY) return false;
+  RES_MOVE_BUSY = true;
+  const ar = STATE.lang === 'ar';
+  try {
+    const res = await apiPost({ action: 'move_reservation_sheet_row', ...payload });
+    if (!res || !res.ok) {
+      showToast('❌ ' + ((res && res.error) || (ar ? 'تعذر تحريك الصف' : 'Could not move row')));
+      return false;
+    }
+    STATE.lastMovedResId = Number(movedResId || 0);
+    const lbl = ar ? (res.target_label_ar || res.target_label_en || '') : (res.target_label_en || '');
+    if (res.group_changed && lbl) {
+      showToast(`✅ ${ar ? 'تم نقل الفوتشر' : 'Moved'} #${res.voucher_no || movedResId} → ${lbl}`);
+    } else {
+      showToast(`✅ ${ar ? 'تم تحديث ترتيب الصف' : 'Row order saved'} (#${res.voucher_no || movedResId})`);
+    }
+    await reloadReservationsSheet();
+    setTimeout(() => {
+      const trEl = document.getElementById('res-sheet-row-' + Number(movedResId));
+      if (trEl && typeof trEl.scrollIntoView === 'function') {
+        trEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }, 45);
+    setTimeout(() => {
+      if (Number(STATE.lastMovedResId || 0) === Number(movedResId)) {
+        STATE.lastMovedResId = 0;
+      }
+    }, 1500);
+    return true;
+  } catch (err) {
+    showToast('❌ ' + (err && err.message ? err.message : (ar ? 'خطأ أثناء نقل الصف' : 'Error moving row')));
+    return false;
+  } finally {
+    RES_MOVE_BUSY = false;
+  }
+}
+
+async function moveResSheetRowStep(resId, dir) {
+  const idNum = Number(resId || 0);
+  if (!idNum) return;
+  const ar = STATE.lang === 'ar';
+  const st = getActiveResSheetGroupingStructure();
+  let gIdx = -1;
+  let rIdx = -1;
+  for (let gi = 0; gi < st.groups.length; gi++) {
+    const idx = (st.groups[gi].rows || []).findIndex((r) => Number(r.id) === idNum);
+    if (idx !== -1) {
+      gIdx = gi;
+      rIdx = idx;
+      break;
+    }
+  }
+  if (gIdx === -1 || rIdx === -1) return;
+
+  const curGrp = st.groups[gIdx];
+  const curIds = (curGrp.rows || []).map((r) => Number(r.id));
+
+  // 1) Reorder within the same group
+  if (dir === 'up' && rIdx > 0) {
+    const nextIds = curIds.slice();
+    const tmp = nextIds[rIdx - 1];
+    nextIds[rIdx - 1] = nextIds[rIdx];
+    nextIds[rIdx] = tmp;
+    await executeResSheetRowMovePayload({
+      reservation_id: idNum,
+      group_mode: st.effectiveMode,
+      ordered_row_ids: nextIds
+    }, idNum);
+    return;
+  }
+  if (dir === 'down' && rIdx < curIds.length - 1) {
+    const nextIds = curIds.slice();
+    const tmp = nextIds[rIdx + 1];
+    nextIds[rIdx + 1] = nextIds[rIdx];
+    nextIds[rIdx] = tmp;
+    await executeResSheetRowMovePayload({
+      reservation_id: idNum,
+      group_mode: st.effectiveMode,
+      ordered_row_ids: nextIds
+    }, idNum);
+    return;
+  }
+
+  // 2) Step across group boundary into previous / next group!
+  if (st.canCrossGroups) {
+    const targetGIdx = dir === 'up' ? (gIdx - 1) : (gIdx + 1);
+    if (targetGIdx >= 0 && targetGIdx < st.groups.length) {
+      const adjGrp = st.groups[targetGIdx];
+      if (STATE.collapsedResGroups) {
+        delete STATE.collapsedResGroups[st.effectiveMode + ':' + adjGrp.key];
+      }
+      const adjIds = (adjGrp.rows || []).map((r) => Number(r.id)).filter((x) => x !== idNum);
+      const orderedTargetIds = dir === 'up' ? [...adjIds, idNum] : [idNum, ...adjIds];
+      await executeResSheetRowMovePayload({
+        reservation_id: idNum,
+        group_mode: st.effectiveMode,
+        target_group_key: adjGrp.key,
+        ordered_row_ids: orderedTargetIds
+      }, idNum);
+      return;
+    }
+  }
+
+  showToast(ar
+    ? (dir === 'up' ? '⬆️ هذا الصف في أعلى القائمة بالفعل — اضغط ⇄ لنقله لأي مجموعة أخرى' : '⬇️ هذا الصف في أسفل القائمة بالفعل — اضغط ⇄ لنقله لأي مجموعة أخرى')
+    : (dir === 'up' ? '⬆️ Already at the top — click ⇄ to jump to any group' : '⬇️ Already at the bottom — click ⇄ to jump to any group'));
+}
+
+const RES_DRAG_STATE = { resId: 0, srcMode: '', srcKey: '' };
+
+function clearResDragHighlights() {
+  document.querySelectorAll('.res-row-dragging, .res-drop-before, .res-drop-after, .res-drop-target').forEach((el) => {
+    el.classList.remove('res-row-dragging', 'res-drop-before', 'res-drop-after', 'res-drop-target');
+  });
+}
+
+function handleResRowDragStart(ev) {
+  const originTag = (ev.target && ev.target.tagName) ? ev.target.tagName.toUpperCase() : '';
+  if (['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA'].includes(originTag)) {
+    ev.preventDefault();
+    return;
+  }
+  const tr = ev.currentTarget;
+  if (!tr) return;
+  const rid = Number(tr.getAttribute('data-res-id') || 0);
+  if (!rid) return;
+  RES_DRAG_STATE.resId = rid;
+  RES_DRAG_STATE.srcMode = String(tr.getAttribute('data-res-gmode') || '');
+  RES_DRAG_STATE.srcKey = String(tr.getAttribute('data-res-gkey') || '');
+  tr.classList.add('res-row-dragging');
+  if (ev.dataTransfer) {
+    ev.dataTransfer.effectAllowed = 'move';
+    try { ev.dataTransfer.setData('text/plain', String(rid)); } catch (_) {}
+  }
+}
+
+function handleResRowDragOver(ev) {
+  if (!RES_DRAG_STATE.resId) return;
+  const tr = ev.currentTarget;
+  if (!tr) return;
+  const targetId = Number(tr.getAttribute('data-res-id') || 0);
+  if (!targetId || targetId === RES_DRAG_STATE.resId) return;
+  const targetMode = String(tr.getAttribute('data-res-gmode') || '');
+  const targetKey = String(tr.getAttribute('data-res-gkey') || '');
+  if (targetMode === 'day' && RES_DRAG_STATE.srcMode === 'day' && targetKey !== RES_DRAG_STATE.srcKey) {
+    return; // Prevent accidental trip_date change on multi-day date view
+  }
+  ev.preventDefault();
+  if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+  const rect = tr.getBoundingClientRect();
+  const isBefore = (ev.clientY - rect.top) < (rect.height / 2);
+  tr.classList.toggle('res-drop-before', isBefore);
+  tr.classList.toggle('res-drop-after', !isBefore);
+}
+
+function handleResRowDragLeave(ev) {
+  const tr = ev.currentTarget;
+  if (tr) tr.classList.remove('res-drop-before', 'res-drop-after');
+}
+
+async function handleResRowDrop(ev) {
+  ev.preventDefault();
+  const tr = ev.currentTarget;
+  const draggedId = Number(RES_DRAG_STATE.resId || 0);
+  if (!tr || !draggedId) {
+    clearResDragHighlights();
+    return;
+  }
+  const targetId = Number(tr.getAttribute('data-res-id') || 0);
+  const targetKey = String(tr.getAttribute('data-res-gkey') || '');
+  const rect = tr.getBoundingClientRect();
+  const insertBefore = (ev.clientY - rect.top) < (rect.height / 2);
+  clearResDragHighlights();
+  RES_DRAG_STATE.resId = 0;
+
+  if (!targetId || targetId === draggedId) return;
+  const st = getActiveResSheetGroupingStructure();
+  const targetGrp = st.groups.find((g) => String(g.key) === targetKey) || st.groups.find((g) => (g.rows || []).some((r) => Number(r.id) === targetId));
+  if (!targetGrp) return;
+  if (st.effectiveMode === 'day' && String(targetGrp.key) !== RES_DRAG_STATE.srcKey) return;
+
+  const baseIds = (targetGrp.rows || []).map((r) => Number(r.id)).filter((id) => id !== draggedId);
+  const anchorIdx = baseIds.indexOf(targetId);
+  if (anchorIdx === -1) {
+    baseIds.push(draggedId);
+  } else {
+    baseIds.splice(insertBefore ? anchorIdx : (anchorIdx + 1), 0, draggedId);
+  }
+
+  const payload = {
+    reservation_id: draggedId,
+    group_mode: st.effectiveMode,
+    ordered_row_ids: baseIds
+  };
+  if (st.canCrossGroups && targetGrp.key && String(targetGrp.key) !== RES_DRAG_STATE.srcKey) {
+    payload.target_group_key = targetGrp.key;
+  }
+  await executeResSheetRowMovePayload(payload, draggedId);
+}
+
+function handleResRowDragEnd() {
+  RES_DRAG_STATE.resId = 0;
+  clearResDragHighlights();
+}
+
+function handleResBannerDragOver(ev) {
+  if (!RES_DRAG_STATE.resId) return;
+  const tr = ev.currentTarget;
+  if (!tr) return;
+  ev.preventDefault();
+  if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+  tr.classList.add('res-drop-target');
+}
+
+function handleResBannerDragLeave(ev) {
+  const tr = ev.currentTarget;
+  if (tr) tr.classList.remove('res-drop-target');
+}
+
+async function handleResBannerDrop(ev) {
+  ev.preventDefault();
+  const tr = ev.currentTarget;
+  const draggedId = Number(RES_DRAG_STATE.resId || 0);
+  if (!tr || !draggedId) {
+    clearResDragHighlights();
+    return;
+  }
+  const dropMode = String(tr.getAttribute('data-drop-gmode') || '');
+  const dropKey = String(tr.getAttribute('data-drop-gkey') || '');
+  clearResDragHighlights();
+  RES_DRAG_STATE.resId = 0;
+  if (!dropMode || !dropKey) return;
+
+  if (STATE.collapsedResGroups) {
+    delete STATE.collapsedResGroups[dropMode + ':' + dropKey];
+  }
+  const st = getActiveResSheetGroupingStructure();
+  const targetGrp = st.groups.find((g) => String(g.key) === dropKey);
+  const existingIds = targetGrp ? (targetGrp.rows || []).map((r) => Number(r.id)).filter((id) => id !== draggedId) : [];
+  const orderedIds = [draggedId, ...existingIds];
+
+  await executeResSheetRowMovePayload({
+    reservation_id: draggedId,
+    group_mode: dropMode,
+    target_group_key: dropKey,
+    position: 'top',
+    ordered_row_ids: orderedIds
+  }, draggedId);
+}
+
+const MOVE_RES_MODAL_STATE = { resId: 0, mode: 'category' };
+
+function findReservationRowInSheetById(resId) {
+  const idNum = Number(resId || 0);
+  const data = STATE.resSheetData || {};
+  const found = (data.rows || []).find((r) => Number(r.id) === idNum);
+  if (found) return found;
+  const ws = STATE.ws || {};
+  return ((ws.vouchers || []).find((r) => Number(r.id) === idNum)) || null;
+}
+
+function openMoveResRowGroupModal(resId) {
+  const row = findReservationRowInSheetById(resId);
+  if (!row) return;
+  const ar = STATE.lang === 'ar';
+  const data = STATE.resSheetData || {};
+  const gm = STATE.resGroupBy || 'date';
+  const isSingleDay = (data.horizon === 'day_sheet' || data.horizon === 'current');
+  const initialMode = ['category', 'supplier', 'executor'].includes(gm)
+    ? gm
+    : (isSingleDay ? 'section' : 'category');
+
+  MOVE_RES_MODAL_STATE.resId = Number(row.id);
+  MOVE_RES_MODAL_STATE.mode = initialMode;
+
+  const titleEl = document.getElementById('mrrgTitle');
+  if (titleEl) {
+    titleEl.textContent = ar ? '⇄ نقل الصف إلى مجموعة أخرى' : '⇄ Move Reservation Row to Group';
+  }
+  const sumEl = document.getElementById('mrrgRowSummary');
+  if (sumEl) {
+    sumEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span><b style="color:var(--cyan);">🎫 #${esc(row.voucher_no || row.id)}</b> • <b>${esc(row.trip_name || '—')}</b></span>
+        <span class="pill" style="font-size:10.5px;">📅 ${esc(row.trip_date || '')} • ${Number(row.total_pax || row.adults || 1)} PAX</span>
+      </div>
+      <div style="font-size:11px;color:#93c5fd;margin-top:4px;">
+        🏨 ${esc(row.hotel_name || '—')} • 🛥️ ${ar ? 'المنفذ الحالي:' : 'Executor:'} <b>${esc(row.executor_display || row.executor || '—')}</b>
+      </div>
+    `;
+  }
+  const searchEl = document.getElementById('mrrgSearchInput');
+  if (searchEl) searchEl.value = '';
+  const posEl = document.getElementById('mrrgPositionSelect');
+  if (posEl) {
+    posEl.options[0].textContent = ar ? '▼ وضع في أسفل المجموعة' : '▼ Place at Bottom of Group';
+    posEl.options[1].textContent = ar ? '▲ وضع في أعلى المجموعة' : '▲ Place at Top of Group';
+    posEl.value = 'bottom';
+  }
+
+  setMoveResModalMode(initialMode);
+  const modal = document.getElementById('moveResRowGroupModal');
+  if (modal) modal.style.display = 'flex';
+  setTimeout(() => { if (searchEl) searchEl.focus(); }, 40);
+}
+
+function setMoveResModalMode(mode) {
+  MOVE_RES_MODAL_STATE.mode = mode;
+  const ar = STATE.lang === 'ar';
+  const tabDefs = [
+    ['mrrgTabCategory', 'category', 'btn-emerald', ar ? '🧭 تصنيف الرحلة' : '🧭 Trip Category'],
+    ['mrrgTabSupplier', 'supplier', 'btn-amber', ar ? '🏢 المورد (Supplier)' : '🏢 Supplier'],
+    ['mrrgTabExecutor', 'executor', 'btn-primary', ar ? '🛥️ المنفذ / المركب' : '🛥️ Executor / Boat'],
+    ['mrrgTabSection', 'section', 'btn-primary', ar ? '📋 قسم الشيت اليومي' : '📋 Daily Sheet Section']
+  ];
+  tabDefs.forEach(([elId, mKey, actCls, lbl]) => {
+    const btn = document.getElementById(elId);
+    if (!btn) return;
+    btn.textContent = lbl;
+    btn.classList.remove('btn-emerald', 'btn-amber', 'btn-primary');
+    if (mode === mKey) btn.classList.add(actCls);
+  });
+  renderMoveResGroupTargetsList();
+}
+
+function getMoveModalCatalogForMode(mode) {
+  const data = STATE.resSheetData || {};
+  const cat = data.group_targets_catalog || {};
+  const ws = STATE.ws || {};
+
+  if (mode === 'category') {
+    const activeMap = {};
+    (data.categories_grouped || []).forEach((g) => { activeMap[String(g.group_key || '').toUpperCase()] = (g.rows || []).length; });
+    const list = (cat.categories && cat.categories.length) ? cat.categories : [
+      { key: 'WHITE_ISLAND_RAS_MO', icon: '🏝️', label_en: 'White Island & Ras Mohammed (Yacht)', label_ar: 'وايت آيلاند ورأس محمد (يخت)' },
+      { key: 'TIRAN_BOAT', icon: '⛵', label_en: 'Tiran Island Yacht Trips', label_ar: 'رحلات يخت جزيرة تيران' },
+      { key: 'DIVING_COURSES', icon: '🤿', label_en: 'Diving, Intro Dives & PADI Courses', label_ar: 'الغطس والإنترودايف ودورات PADI' },
+      { key: 'WATER_SPORTS', icon: '🪂', label_en: 'Water Sports, Parasailing & Speedboat', label_ar: 'الألعاب المائية والبراشوت واللنشات' },
+      { key: 'SUBMARINE', icon: '🤿', label_en: 'Submarine & Royal Seascope', label_ar: 'الغواصة البحرية (سي سكوب)' },
+      { key: 'GLASS_BOAT', icon: '🚤', label_en: 'Glass Bottom Boat', label_ar: 'المركب الزجاجي (جلاس بوت)' },
+      { key: 'DOLPHIN', icon: '🐬', label_en: 'Dolphin Show & Swim with Dolphins', label_ar: 'عرض الدولفين والسباحة مع الدلافين' },
+      { key: 'DINNER_CRUISE', icon: '🍽️', label_en: 'Romantic Dinner Cruise & Night Yacht', label_ar: 'سهرة العشاء البحري الرومانسي (دينر كروز)' },
+      { key: 'SAFARI_DESERT', icon: '🏜️', label_en: 'Desert Safari, Quad, Buggy, Horse & Camel', label_ar: 'السفاري والبيتش باجي والخيل والجمال' },
+      { key: 'CAIRO_DAHAB_LAND', icon: '🚌', label_en: 'Cairo, Luxor, Dahab, Canyon & St. Catherine', label_ar: 'القاهرة والأقصر ودهب والكانيون وسانت كاترين' },
+      { key: 'OTHER_ACTIVITIES', icon: '🎫', label_en: 'Other Excursions & Special Activities', label_ar: 'رحلات وأنشطة أخرى' }
+    ];
+    return list.map((x) => ({
+      key: String(x.key || '').toUpperCase(),
+      icon: x.icon || '🧭',
+      label_en: x.label_en || x.key,
+      label_ar: x.label_ar || x.label_en || x.key,
+      count: activeMap[String(x.key || '').toUpperCase()] || 0
+    }));
+  }
+
+  if (mode === 'supplier') {
+    const activeMap = {};
+    (data.suppliers_grouped || []).forEach((g) => { activeMap[String(g.group_key || '').toUpperCase()] = (g.rows || []).length; });
+    let list = (cat.suppliers && cat.suppliers.length) ? cat.suppliers.slice() : [];
+    if (!list.length) {
+      list = [{ key: 'SEA_COLLEGE', icon: '⚓', label_en: 'Sea College Fleet & Center', label_ar: 'أسطول ومراكز سي كوليدج' }];
+      (ws.suppliers_list || []).forEach((s) => {
+        if (s && s.supplier_code) {
+          list.push({ key: String(s.supplier_code).toUpperCase(), icon: '🏢', label_en: s.name_en || s.supplier_code, label_ar: s.name_ar || s.name_en || s.supplier_code });
+        }
+      });
+    }
+    return list.map((x) => ({
+      key: String(x.key || '').toUpperCase(),
+      icon: x.icon || '🏢',
+      label_en: x.label_en || x.key,
+      label_ar: x.label_ar || x.label_en || x.key,
+      count: activeMap[String(x.key || '').toUpperCase()] || 0
+    }));
+  }
+
+  if (mode === 'executor') {
+    const activeMap = {};
+    (data.executors_grouped || []).forEach((g) => { activeMap[String(g.group_key || '').toUpperCase()] = (g.rows || []).length; });
+    const seen = {};
+    const out = [];
+    const pushEx = (k, ico, en, arLbl) => {
+      const up = String(k || '').trim().toUpperCase();
+      if (!up || seen[up]) return;
+      seen[up] = true;
+      out.push({ key: up, icon: ico || '🛥️', label_en: en || up, label_ar: arLbl || en || up, count: activeMap[up] || 0 });
+    };
+    (data.executors_grouped || []).forEach((g) => pushEx(g.group_key, g.icon || '🛥️', g.label_en || g.group_key, g.label_ar || g.label_en || g.group_key));
+    ((cat.executors) || []).forEach((x) => pushEx(x.key, x.icon || '🛥️', x.label_en || x.key, x.label_ar || x.key));
+    (ws.executors_directory || []).forEach((e) => pushEx(e.display_name || e.executor_code, '🛥️', e.display_name || e.executor_code, e.name_ar || e.display_name));
+    pushEx('UNASSIGNED', '⏳', 'Unassigned Executor', 'بانتظار توزيع المنفذ');
+    return out;
+  }
+
+  // Daily sheet section
+  const activeSecMap = {};
+  (data.sections_grouped || []).forEach((s) => { activeSecMap[String(s.section_key || '').toUpperCase()] = (s.rows || []).length; });
+  const secList = (cat.sections && cat.sections.length) ? cat.sections : [
+    { key: 'CYRENE_ISLAND', icon: '⚓', label_en: 'CYRENE & ISLAND BOATS / SEA COLLEGE CENTER', label_ar: 'مراكب سيرين وآيلاند ومركز سي كوليدج' },
+    { key: 'DREAMS_FAYROUZ', icon: '🌴', label_en: 'DREAMS BEACH, DREAMS VACATION & EL FAYROUZ', label_ar: 'فنادق دريمز بيتش ودريمز فاكيشن والفيروز' },
+    { key: 'OUT_SIDE_B2B', icon: '🤝', label_en: 'OUT SIDE & TOUR OPERATORS (B2B)', label_ar: 'حجوزات الشركات والوكالات الخارجية (Out Side)' },
+    { key: 'PRIVATE_SHARING_BOAT', icon: '🛥️', label_en: 'PRIVATE YACHTS & EXTERNAL BOAT SHARING', label_ar: 'اليخوت الخاصة ومشاركة المراكب الخارجية' },
+    { key: 'DIVING_BEACH', icon: '🏖️', label_en: 'DIVING BEACH & SHORE INTRO', label_ar: 'غطس الشاطئ والإنترودايف والفنار' },
+    { key: 'OUT_CITY_TRIPS', icon: '🚌', label_en: 'OUT CITY TRIPS / SUBMARINE / DOLPHIN / CAIRO', label_ar: 'الرحلات الخارجية والغواصة والدولفين والقاهرة ودهب' },
+    { key: 'SAFARI', icon: '🏜️', label_en: 'DESERT SAFARI (QUAD / BUGGY / CAMEL / BEDOUIN)', label_ar: 'رحلات السفاري والبيتش باجي والجمال والعشاء البدوي' },
+    { key: 'WATER_SPORTS', icon: '🪂', label_en: 'WATER SPORTS, PARASAILING, GLASS BOAT & SPEEDBOAT', label_ar: 'الألعاب المائية والبراشوت والجلاس بوت واللنشات السريعة' }
+  ];
+  return secList.map((x) => ({
+    key: String(x.key || '').toUpperCase(),
+    icon: x.icon || '📋',
+    label_en: x.label_en || x.key,
+    label_ar: x.label_ar || x.label_en || x.key,
+    count: activeSecMap[String(x.key || '').toUpperCase()] || 0
+  }));
+}
+
+function renderMoveResGroupTargetsList() {
+  const box = document.getElementById('mrrgTargetsList');
+  if (!box) return;
+  const ar = STATE.lang === 'ar';
+  const row = findReservationRowInSheetById(MOVE_RES_MODAL_STATE.resId);
+  const mode = MOVE_RES_MODAL_STATE.mode || 'category';
+  const q = String((document.getElementById('mrrgSearchInput') && document.getElementById('mrrgSearchInput').value) || '').trim().toUpperCase();
+
+  let curKey = '';
+  if (row) {
+    if (mode === 'category') {
+      curKey = String(row.category_key || row.manual_category_key || classifyFallbackTripCategoryJs(row).key || '').toUpperCase();
+    } else if (mode === 'supplier') {
+      curKey = String(row.supplier_group_key || row.ap_supplier_code || 'SEA_COLLEGE').toUpperCase();
+    } else if (mode === 'executor') {
+      curKey = String(row.executor_group_key || row.executor_display || row.executor || 'UNASSIGNED').toUpperCase();
+    } else {
+      curKey = String(row.manual_section_key || row.sheet_section_key || '').toUpperCase();
+    }
+  }
+
+  const allItems = getMoveModalCatalogForMode(mode);
+  const filtered = q
+    ? allItems.filter((it) => `${it.key} ${it.label_en} ${it.label_ar}`.toUpperCase().includes(q))
+    : allItems;
+
+  let html = filtered.map((it) => {
+    const isCur = curKey && it.key === curKey;
+    return `
+      <button type="button" class="btn" style="width:100%;justify-content:space-between;text-align:start;padding:9px 12px;border-color:${isCur ? '#10b981' : 'rgba(56,189,248,0.28)'};background:${isCur ? 'rgba(16,185,129,0.18)' : 'rgba(11,34,57,0.85)'};" onclick="applyMoveResRowToGroup('${esc(it.key)}')">
+        <span style="font-weight:800;font-size:12.5px;color:${isCur ? '#6ee7b7' : '#e0f2fe'};">
+          ${esc(it.icon)} ${esc(ar ? (it.label_ar || it.label_en) : it.label_en)}
+          ${mode === 'supplier' && it.key !== 'SEA_COLLEGE' && canViewTripCosts() ? `<span style="font-size:10.5px;color:var(--muted);font-family:monospace;"> (${esc(it.key)})</span>` : ''}
+        </span>
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          ${it.count > 0 ? `<span class="pill" style="font-size:10.5px;">${it.count} ${ar ? 'صف' : 'rows'}</span>` : ''}
+          ${isCur ? `<span class="pill" style="background:#10b981;color:#041322;border:none;font-weight:900;font-size:10px;">${ar ? 'الحالية' : 'Current'}</span>` : `<span style="color:#7dd3fc;font-weight:900;">⇄</span>`}
+        </span>
+      </button>
+    `;
+  }).join('');
+
+  if (mode === 'executor' && q.length >= 2 && !allItems.some((it) => it.key === q)) {
+    html = `
+      <button type="button" class="btn btn-emerald" style="width:100%;justify-content:space-between;padding:9px 12px;" onclick="applyMoveResRowToGroup('${esc(q)}')">
+        <span>🛥️ ${ar ? `نقل وتعيين منفذ جديد: "${esc(q)}"` : `Move & Assign Custom Executor: "${esc(q)}"`}</span>
+        <span>➕⇄</span>
+      </button>
+    ` + html;
+  }
+
+  if (!html) {
+    html = `<div style="text-align:center;padding:18px;color:var(--muted);font-size:12px;">${ar ? 'لا توجد مجموعة مطابقة للبحث.' : 'No matching group found.'}</div>`;
+  }
+  box.innerHTML = html;
+}
+
+async function applyMoveResRowToGroup(targetKey) {
+  const resId = Number(MOVE_RES_MODAL_STATE.resId || 0);
+  const mode = MOVE_RES_MODAL_STATE.mode || 'category';
+  if (!resId || !targetKey) return;
+  const posEl = document.getElementById('mrrgPositionSelect');
+  const pos = (posEl && posEl.value === 'top') ? 'top' : 'bottom';
+  const modal = document.getElementById('moveResRowGroupModal');
+  if (modal) modal.style.display = 'none';
+
+  // Switch active sheet grouping view to match if user picked Category / Supplier / Executor so they immediately see the row inside its new group!
+  if (['category', 'supplier', 'executor'].includes(mode) && STATE.resGroupBy !== mode) {
+    STATE.resGroupBy = mode;
+  }
+  if (STATE.collapsedResGroups) {
+    delete STATE.collapsedResGroups[mode + ':' + targetKey];
+  }
+
+  // Compute exact ordered_row_ids if target group is currently loaded on screen
+  const st = getActiveResSheetGroupingStructure();
+  let orderedIds = [];
+  if (st.effectiveMode === mode) {
+    const grp = st.groups.find((g) => String(g.key).toUpperCase() === String(targetKey).toUpperCase());
+    if (grp) {
+      const base = (grp.rows || []).map((r) => Number(r.id)).filter((x) => x !== resId);
+      orderedIds = pos === 'top' ? [resId, ...base] : [...base, resId];
+    }
+  }
+
+  const payload = {
+    reservation_id: resId,
+    group_mode: mode,
+    target_group_key: targetKey,
+    position: pos
+  };
+  if (orderedIds.length > 0) {
+    payload.ordered_row_ids = orderedIds;
+  }
+  await executeResSheetRowMovePayload(payload, resId);
+}
+
 async function submitNewVoucher(e) {
   e.preventDefault();
   const vCheck = getCurrentNvPaxValidation();
@@ -11889,9 +13413,8 @@ async function submitNewVoucher(e) {
   const selHotelVal = (document.getElementById('nvHotel') && document.getElementById('nvHotel').value) || '';
   const hotelToSend = typedHotel !== '' ? typedHotel : (selHotelVal !== '__ADD_HOTEL__' ? selHotelVal : 'Cyrene Sharm Hotel');
 
-  const natSelVal = (document.getElementById('nvNat') && document.getElementById('nvNat').value) || 'ITALY';
-  const natOtherVal = (document.getElementById('nvNatOther') && document.getElementById('nvNatOther').value.trim()) || '';
-  const natToSend = natSelVal === '__OTHER__' ? (natOtherVal || 'OTHER') : natSelVal;
+  const natSelVal = (document.getElementById('nvNat') && document.getElementById('nvNat').value.trim()) || '';
+  const natToSend = natSelVal || 'OTHER';
 
   const prodVal = (document.getElementById('nvProd') && document.getElementById('nvProd').value) || 'dsd-2-boat';
   if (prodVal === '__ADD_TRIP__') {
@@ -12002,6 +13525,9 @@ async function submitNewVoucher(e) {
     showToast(res.deduplicated
       ? `♻️ Reused existing reservation ${res.voucher_no} (prevented duplicate booking)!`
       : `✅ Saved Voucher ${res.voucher_no}${autoHotelNote}${restCutNote}${b2bNote}${pendNote}!`);
+    if (!res.deduplicated && res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `New Voucher ${res.voucher_no}`);
+    }
     STATE.resHorizon = 'day_sheet';
     STATE.resDate = tripDt;
     if (stayForNext) {
@@ -13009,6 +14535,9 @@ async function submitOnlineSaleForm(e) {
   STATE.activeDossier = null;
   STATE.workbookData = null;
   showToast(`🌐 Confirmed Online Sale ${res.voucher_no} (${fmt(res.gross_egp)} EGP) registered under Seller WEBSITE!`);
+  if (res.eng_sayed_wa_url) {
+    showEngSayedConfirmBar(res.eng_sayed_wa_url, `Online Sale ${res.voucher_no}`);
+  }
   await loadUserData();
 }
 
@@ -13207,6 +14736,7 @@ function renderWebsiteCrm(ar) {
                   <td class="num" style="color:${openRest > 0.5 ? '#fde68a' : '#94a3b8'};font-weight:900;">${fmt(openRest)} EGP</td>
                   <td>
                     <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                      <a href="${esc(buildEngSayedConfirmUrl(Object.assign({ source: 'Confirmed Online Sale' }, s)))}" target="_blank" rel="noopener" class="btn btn-amber" style="padding:4px 8px;font-size:11px;font-weight:900;" title="Confirm w/ Eng. Sayed (${esc(ENG_SAYED_WA_DISPLAY)})">📲 ${ar ? 'م. سيد' : 'Eng. Sayed'}</a>
                       ${unvClaim > 0.5 && canVerifyDep ? `<button type="button" class="btn btn-amber" style="padding:4px 8px;font-size:11px;font-weight:900;" onclick="openVerifyDepositModal(${Number(s.id)})">🧾 ${ar ? 'اعتماد / رفض' : 'Verify / Reject'}</button>` : ''}
                       ${canConfirm ? `<button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick="openUpdateOnlineVoucherModal('${esc(s.voucher_no)}')">✏️ ${ar ? 'تعديل' : 'Edit'}</button>` : '—'}
                     </div>
@@ -13255,6 +14785,7 @@ function renderWebsiteCrm(ar) {
                     <td>
                       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                         <span class="pill" style="border-color:${isConf ? '#10b981' : '#f59e0b'};color:${isConf ? '#34d399' : '#fde68a'};">${esc(l.status || 'NEW')}</span>
+                        <a href="${esc(buildEngSayedConfirmUrl(Object.assign({ source: 'Website Lead' }, l)))}" target="_blank" rel="noopener" class="btn btn-amber" style="padding:4px 8px;font-size:11px;font-weight:900;" title="Confirm w/ Eng. Sayed (${esc(ENG_SAYED_WA_DISPLAY)})">📲 ${ar ? 'م. سيد' : 'Eng. Sayed'}</a>
                         ${canConfirm ? `<button type="button" class="btn ${isConf ? '' : 'btn-emerald'}" style="padding:4px 9px;font-size:11px;" onclick="openConfirmLeadByEventId('${esc(l.event_id)}')">${isConf ? (ar ? '💳 تحديث الدفع' : '💳 Update Paid') : (ar ? '✅ تأكيد كبيعة ناجحة' : '✅ Confirm Sale')}</button>` : ''}
                       </div>
                     </td>
@@ -13295,6 +14826,9 @@ async function changeOmniLeadStage(eventId, newStage) {
   const res = await apiPost({ action: 'crm_update_stage', event_id: eventId, stage: newStage });
   if (res && res.ok) {
     showToast((STATE.lang === 'ar' ? '✅ تم تحديث المرحلة إلى: ' : '✅ Stage updated to: ') + newStage);
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Stage -> ${newStage}`);
+    }
     await refreshOmniCrm();
   } else {
     showToast('❌ ' + ((res && res.error) || 'Update failed'));
@@ -13315,6 +14849,9 @@ async function issueOmniVoucher(eventId) {
   const res = await apiPost({ action: 'crm_issue_voucher', event_id: eventId });
   if (res && res.ok) {
     showToast((STATE.lang === 'ar' ? '🎫 تم إصدار وربط الفوتشر: ' : '🎫 Issued & linked voucher: ') + res.voucher_no);
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Issued Voucher ${res.voucher_no}`);
+    }
     await refreshOmniCrm();
   } else {
     showToast('❌ ' + ((res && res.error) || 'Voucher creation failed'));
@@ -13335,6 +14872,9 @@ async function markOmniLeadPaid(eventId, defaultEur) {
   const res = await apiPost({ action: 'crm_mark_paid', event_id: eventId, final_paid_eur: val });
   if (res && res.ok) {
     showToast((STATE.lang === 'ar' ? '💶 تم التحصيل والتقفيل (Paid €' : '💶 Settled Paid (€') + fmt(val, 2) + ')');
+    if (res.eng_sayed_wa_url) {
+      showEngSayedConfirmBar(res.eng_sayed_wa_url, `Paid €${fmt(val, 2)}${res.voucher_no ? ' — ' + res.voucher_no : ''}`);
+    }
     await refreshOmniCrm();
   } else {
     showToast('❌ ' + ((res && res.error) || 'Settlement failed'));
@@ -13384,7 +14924,9 @@ function renderOmniThreadModalContent() {
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        ${wa.quote_url ? `<a href="${esc(wa.quote_url)}" target="_blank" rel="noopener" class="btn btn-emerald" style="font-size:11px;padding:5px 9px;">📲 ${ar ? 'عرض سعر واتساب' : 'Quote WA'}</a>` : ''}
+        ${wa.eng_sayed_confirm_url ? `<a href="${esc(wa.eng_sayed_confirm_url)}" target="_blank" rel="noopener" class="btn btn-amber" style="font-size:11px;padding:5px 9px;font-weight:900;">📲 ${ar ? 'تأكيد م. سيد' : 'Confirm w/ Eng. Sayed'}</a>` : ''}
+        ${wa.confirm_url ? `<a href="${esc(wa.confirm_url)}" target="_blank" rel="noopener" class="btn btn-primary" style="font-size:11px;padding:5px 9px;">🎫 ${ar ? 'تأكيد الحجز للعميل' : 'Confirm WA'}</a>` : ''}
+        ${wa.quote_url ? `<a href="${esc(wa.quote_url)}" target="_blank" rel="noopener" class="btn btn-emerald" style="font-size:11px;padding:5px 9px;">💬 ${ar ? 'عرض سعر واتساب' : 'Quote WA'}</a>` : ''}
         ${wa.checkin_url ? `<a href="${esc(wa.checkin_url)}" target="_blank" rel="noopener" class="btn" style="font-size:11px;padding:5px 9px;">📋 ${ar ? 'رابط Check-In' : 'Check-In WA'}</a>` : ''}
         ${wa.review_url ? `<a href="${esc(wa.review_url)}" target="_blank" rel="noopener" class="btn" style="font-size:11px;padding:5px 9px;">⭐ ${ar ? 'طلب تقييم' : 'Review WA'}</a>` : ''}
       </div>
@@ -13471,6 +15013,8 @@ async function submitNewOmniLead(ev) {
   const res = await apiPost(payload);
   if (res && res.ok) {
     showToast(STATE.lang === 'ar' ? '✅ تم تسجيل العميل بنجاح في منظومة CRM الموحدة!' : '✅ Lead added to Unified Omnichannel CRM!');
+    const sayedUrl = res.eng_sayed_wa_url || buildEngSayedConfirmUrl(res.lead || payload);
+    showEngSayedConfirmBar(sayedUrl, `CRM Lead ${payload.guest_name}`);
     STATE.omniSubView = 'pipeline';
     await refreshOmniCrm();
   } else {
@@ -13633,6 +15177,8 @@ function renderOmnichannelCrmHub(ar) {
                     </td>
                     <td>
                       <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                        ${wa.eng_sayed_confirm_url ? `<a href="${esc(wa.eng_sayed_confirm_url)}" target="_blank" rel="noopener" class="btn btn-amber" style="font-size:10.5px;padding:4px 7px;font-weight:900;" title="Send Branded Card to Eng. Sayed (${esc(ENG_SAYED_WA_DISPLAY)})">📲 Eng. Sayed</a>` : ''}
+                        ${wa.confirm_url ? `<a href="${esc(wa.confirm_url)}" target="_blank" rel="noopener" class="btn btn-primary" style="font-size:10.5px;padding:4px 7px;" title="Send Ordered Booking Confirmation CTAs">🎫 Confirm</a>` : ''}
                         ${wa.quote_url ? `<a href="${esc(wa.quote_url)}" target="_blank" rel="noopener" class="btn btn-emerald" style="font-size:10.5px;padding:4px 7px;" title="8-Lang WhatsApp Quote">💬 WA</a>` : ''}
                         ${wa.lara_confirm_url ? `<a href="${esc(wa.lara_confirm_url)}" target="_blank" rel="noopener" class="btn" style="font-size:10.5px;padding:4px 7px;" title="Send Booking Card to Lara (+20 10 3399 1525)">📲 Lara</a>` : ''}
                         <?php if ($scDualErp): ?>
@@ -14928,11 +16474,30 @@ async function submitFastBookForm(e) {
       ? `<div class="qr-box" style="margin:8px auto;">${window.SCQR.toSvg(String(res.qr_token || res.voucher_no), { size: 150 })}</div>`
       : '';
     const waDigitsGuest = waDigits(guestPhone);
+    const fbkTripTitle = (CURRENT_FBK_ITEM && (CURRENT_FBK_ITEM.name || CURRENT_FBK_ITEM.name_en)) || res.trip_name || 'Sharm Trip';
+    const fbkCtas = buildClientConfirmationCtasJs(Object.assign({
+      trip_name: fbkTripTitle,
+      trip_date: tripDate,
+      guest_name: guestName,
+      hotel_name: hotelName,
+      room_no: roomNo,
+      pickup_time: pickWin
+    }, res));
+    const sayedHref = res.eng_sayed_wa_url || buildEngSayedConfirmUrl(Object.assign({
+      trip_name: fbkTripTitle,
+      trip_date: tripDate,
+      guest_name: guestName,
+      guest_phone: guestPhone,
+      hotel_name: hotelName,
+      room_no: roomNo,
+      pickup_time: pickWin
+    }, res));
     const passMsg = `🌊 *Sea College Sharm El Sheikh — Official Boarding Voucher*\n`
       + `🎫 Voucher: *${res.voucher_no}* (${res.qr_token})\n`
-      + `✨ Trip: *${(CURRENT_FBK_ITEM && (CURRENT_FBK_ITEM.name || CURRENT_FBK_ITEM.name_en)) || 'Sharm Trip'}*\n`
+      + `✨ Trip: *${fbkTripTitle}*\n`
       + `📅 Date: *${tripDate}* • 🚐 Pickup: *${pickWin}* (${hotelName}${roomNo ? ' #' + roomNo : ''})\n`
       + `💵 Paid Deposit: *${fmt(depNow, 1)} ${cur}* • Balance at Pickup: *${fmt(restLater, 1)} ${restCurr}*`
+      + formatOrderedClientCtasTextJs(fbkCtas)
       + (ga.guest_username && ga.initial_password ? `\n\n🔐 *Your VIP Club App Account (Book Future Trips):*\n🔗 https://seacollegediveclub.com/app\n👤 Login: *${ga.guest_email || ga.guest_username}*\n🔑 Password: *${ga.initial_password}*` : '');
     const waHref = `https://wa.me/${waDigitsGuest.length >= 8 ? waDigitsGuest : ''}?text=${encodeURIComponent(passMsg)}`;
     rBox.style.display = 'block';
@@ -14949,9 +16514,15 @@ async function submitFastBookForm(e) {
       ` : ''}
       ${qrSvg}
       <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Digital Boarding Pass: ${esc(res.qr_token)}</div>
-      <a href="${esc(waHref)}" target="_blank" rel="noopener" class="btn btn-emerald" style="justify-content:center;padding:10px 16px;font-size:13.5px;font-weight:900;">💬 Send Boarding Pass &amp; VIP Login on WhatsApp</a>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <a href="${esc(fbkCtas.primary.url)}" target="_blank" rel="noopener" class="btn btn-primary" style="justify-content:center;padding:9px 14px;font-size:12.5px;font-weight:900;">🎫 1. ${esc(fbkCtas.primary.label)}</a>
+        ${fbkCtas.is_diver_trip && fbkCtas.secondary ? `<a href="${esc(fbkCtas.secondary.url)}" target="_blank" rel="noopener" class="btn" style="justify-content:center;padding:9px 14px;font-size:12.5px;font-weight:900;border-color:rgba(56,189,248,0.55);color:#7dd3fc;">🤿 2. ${esc(fbkCtas.secondary.label)}</a>` : ''}
+        <a href="${esc(waHref)}" target="_blank" rel="noopener" class="btn btn-emerald" style="justify-content:center;padding:10px 16px;font-size:13.5px;font-weight:900;">💬 Send Boarding Pass &amp; VIP Login to Guest on WhatsApp</a>
+        <a href="${esc(sayedHref)}" target="_blank" rel="noopener" class="btn btn-amber" style="justify-content:center;padding:9px 14px;font-size:12.5px;font-weight:900;">📲 Confirm Booking w/ Eng. Sayed WA (${esc(ENG_SAYED_WA_DISPLAY)})</a>
+      </div>
     `;
     showToast(`✅ Booking ${res.voucher_no} Confirmed${ga.email_sent ? ' + Login Email Sent!' : '!'}`);
+    showEngSayedConfirmBar(sayedHref, `Voucher ${res.voucher_no} — ${guestName}`);
     STATE.sellerWallet = null;
     const wp = { action: 'seller_wallet', month: STATE.walletMonth };
     if (STATE.walletSeller) wp.seller = STATE.walletSeller;
@@ -16089,21 +17660,21 @@ async function submitGuestFutureBooking(e) {
       return;
     }
     const sBox = document.getElementById('gbkSuccessBox');
-    const waMsg = encodeURIComponent(`Hello Sea College! Confirmed VIP App booking ${res.voucher_no}: ${res.trip_name} on ${res.trip_date} (€${res.total_eur})`);
-    const guestPrimaryWa = String(res.whatsapp_phone || SC_LARA_WA_DIGITS || '201033991525');
-    <?php if ($scDualErp): ?>
-    const guestSayedBackup = (SC_DUAL_STAGE && SC_SAYED_WA_DIGITS && guestPrimaryWa !== SC_SAYED_WA_DIGITS)
-      ? `<a class="btn" style="margin-top:6px;justify-content:center;width:100%;background:#0c4a6e;color:#e0f2fe;border:1px solid rgba(125,211,252,.35);" target="_blank" rel="noopener" href="https://wa.me/${esc(SC_SAYED_WA_DIGITS)}?text=${waMsg}">💬 Stage 1 Operations Desk (Eng. Sayed ${esc(SC_SAYED_PHONE_DISP)})</a>`
-      : '';
-    <?php else: ?>
-    const guestSayedBackup = '';
-    <?php endif; ?>
+    const ctas = buildClientConfirmationCtasJs(res);
+    const conciergePhone = res.whatsapp_phone || LARA_CONCIERGE_WA_NUMBER;
+    const waMsg = encodeURIComponent(
+      `Hello Lara (Sea College Dive Club)! Confirmed VIP App booking ${res.voucher_no}: ${res.trip_name} on ${res.trip_date} (€${res.total_eur})`
+      + formatOrderedClientCtasTextJs(ctas)
+    );
     sBox.style.display = 'block';
     sBox.innerHTML = `
       <div style="font-size:15px;font-weight:900;color:#34d399;">✅ Trip Confirmed — Ref ${esc(res.voucher_no)}!</div>
       <div style="font-size:12px;margin-top:4px;">Pickup: <b>~${esc(res.pickup_time)}</b> • Total at Pickup: <b>€${fmt(res.total_eur, 0)}</b></div>
-      <a class="btn btn-emerald" style="margin-top:8px;justify-content:center;width:100%;" target="_blank" rel="noopener" href="https://wa.me/${esc(guestPrimaryWa)}?text=${waMsg}">💬 Message Lara on WhatsApp (${esc(SC_LARA_PHONE_DISP)})</a>
-      ${guestSayedBackup}
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+        <a class="btn btn-primary" style="justify-content:center;width:100%;" target="_blank" rel="noopener" href="${esc(ctas.primary.url)}">🎫 1. ${esc(ctas.primary.label)}</a>
+        ${ctas.is_diver_trip && ctas.secondary ? `<a class="btn btn-amber" style="justify-content:center;width:100%;" target="_blank" rel="noopener" href="${esc(ctas.secondary.url)}">🤿 2. ${esc(ctas.secondary.label)}</a>` : ''}
+        <a class="btn btn-emerald" style="justify-content:center;width:100%;" target="_blank" rel="noopener" href="https://wa.me/${esc(conciergePhone)}?text=${waMsg}">💬 Message Concierge on WhatsApp (${esc(LARA_CONCIERGE_WA_DISPLAY)})</a>
+      </div>
     `;
     btn.style.display = 'none';
     showToast(`🎉 Future Trip ${res.voucher_no} Confirmed!`);
@@ -16117,7 +17688,7 @@ async function submitGuestFutureBooking(e) {
 function renderGuestMyTripsTab(ar) {
   const gp = STATE.guestPortal || {};
   const list = gp.bookings || [];
-  const waNum = gp.whatsapp_phone || '201033991525';
+  const waNum = gp.whatsapp_phone || LARA_CONCIERGE_WA_NUMBER;
   if (!list.length) {
     return `
       <div class="card" style="text-align:center;padding:28px;">
@@ -16130,6 +17701,7 @@ function renderGuestMyTripsTab(ar) {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(295px,1fr));gap:12px;">
       ${list.map((b) => {
         const isCancelled = String(b.booking_state || '').includes('CANCEL');
+        const cardCtas = !isCancelled ? buildClientConfirmationCtasJs(b) : null;
         const qrSvg = (!isCancelled && window.SCQR && typeof window.SCQR.toSvg === 'function')
           ? `<div class="qr-box" style="margin:6px auto;">${window.SCQR.toSvg(String(b.qr_token || b.voucher_no), { size: 120 })}</div>`
           : '';
@@ -16149,9 +17721,15 @@ function renderGuestMyTripsTab(ar) {
               <span>Total: <b>€${fmt(b.total_eur, 0)}</b></span>
               <span class="${Number(b.rest_egp || 0) > 1 ? '' : 'pos'}" style="font-weight:800;">${isCancelled ? '—' : (Number(b.rest_egp || 0) > 1 ? `Due at Pickup: €${fmt(b.rest_eur, 0)}` : '✅ Paid')}</span>
             </div>
+            ${cardCtas ? `
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <a class="btn" style="flex:1;justify-content:center;font-size:11.5px;" target="_blank" rel="noopener" href="${esc(cardCtas.primary.url)}">🎫 1. ${ar ? 'تفاصيل الحجز' : 'Booking Details'}</a>
+                ${cardCtas.is_diver_trip && cardCtas.secondary ? `<a class="btn btn-amber" style="flex:1;justify-content:center;font-size:11.5px;" target="_blank" rel="noopener" href="${esc(cardCtas.secondary.url)}">🤿 2. ${ar ? 'تسجيل الغواصين' : 'Diver Check-In'}</a>` : ''}
+              </div>
+            ` : ''}
             <div style="display:flex;gap:6px;">
               <button type="button" class="btn btn-primary" style="flex:1;justify-content:center;" onclick="STATE.activeTab='guest_book_trips';renderApp();">🌴 ${ar ? 'احجز رحلة أخرى' : 'Book Another Trip'}</button>
-              <a class="btn btn-emerald" target="_blank" rel="noopener" href="https://wa.me/${esc(waNum)}?text=${encodeURIComponent('Hi Sea College! Question about my booking ' + b.voucher_no)}">💬 WhatsApp</a>
+              <a class="btn btn-emerald" target="_blank" rel="noopener" href="https://wa.me/${esc(waNum)}?text=${encodeURIComponent('Hi Lara (Sea College)! Question about my booking ' + b.voucher_no)}">💬 WhatsApp</a>
             </div>
           </div>
         `;
@@ -19120,5 +20698,6 @@ async function openReportScheduleLedgerModal(schedule = 'pnl', month = '2026-10'
 
 boot();
 </script>
+<script src="/assets/js/searchable-select.js" defer></script>
 </body>
 </html>

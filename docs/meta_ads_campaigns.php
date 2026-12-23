@@ -70,12 +70,13 @@ function sc_scrub_secrets(string $text): string
 function sc_meta_graph(string $method, string $path, array $params = [], bool $multipart = false, int $timeout = 60): array
 {
     $url = 'https://graph.facebook.com/' . META_GRAPH_VERSION . '/' . ltrim($path, '/');
-    $params['access_token'] = META_ACCESS_TOKEN;
 
     $ch = curl_init();
     $methodU = strtoupper($method);
     if ($methodU === 'GET') {
-        $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($params);
+        if ($params !== []) {
+            $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($params);
+        }
         curl_setopt($ch, CURLOPT_HTTPGET, true);
     } else {
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, $methodU);
@@ -86,6 +87,7 @@ function sc_meta_graph(string $method, string $path, array $params = [], bool $m
         CURLOPT_URL            => $url,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT        => $timeout,
+        CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . META_ACCESS_TOKEN],
     ]);
     $raw = (string) curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);

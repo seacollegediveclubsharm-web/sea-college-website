@@ -12,6 +12,86 @@ require_once dirname(__DIR__) . '/includes/bootstrap.php';
 require_once dirname(__DIR__) . '/includes/csv_safety.php';
 require_once dirname(__DIR__) . '/includes/lead_lib.php';
 require_once dirname(__DIR__) . '/includes/erp_db.php';
+require_once dirname(__DIR__) . '/includes/eng_sayed_wa_confirm.php';
+
+/**
+ * Dispatch full branded card to Eng. Sayed (+20 11 1456 7886) + alert `eng.sayed` & `lara.care` server-side,
+ * and return RBAC `$deskOnly`-safe `eng_sayed_wa_*` + ordered `client_ctas` fields for JSON responses.
+ *
+ * @param array<string,mixed> $record
+ * @return array<string,mixed>
+ */
+function sc_erp_api_pack_booking_confirm(PDO $pdo, array $record, bool $deskOnly = false, bool $dispatchServerSide = true): array
+{
+    $voLookup = isset($record['voucher_no']) && is_scalar($record['voucher_no']) ? trim((string) $record['voucher_no']) : '';
+    if ($voLookup !== '' && (!array_key_exists('dives_pax', $record) || !array_key_exists('intro1_pax', $record) || !array_key_exists('intro2_pax', $record) || !array_key_exists('product_category', $record))) {
+        try {
+            $mSt = $pdo->prepare('SELECT unified_trip_code, product_category, dives_pax, intro1_pax, intro2_pax, snork_pax FROM reservations_fact WHERE voucher_no = ? ORDER BY id DESC LIMIT 1');
+            $mSt->execute([$voLookup]);
+            $mRow = $mSt->fetch(PDO::FETCH_ASSOC);
+            if (is_array($mRow)) {
+                $record += [
+                    'trip_code'         => (string) ($mRow['unified_trip_code'] ?? ''),
+                    'unified_trip_code' => (string) ($mRow['unified_trip_code'] ?? ''),
+                    'product_category'  => (string) ($mRow['product_category'] ?? ''),
+                    'dives_pax'         => (int) ($mRow['dives_pax'] ?? 0),
+                    'intro1_pax'        => (int) ($mRow['intro1_pax'] ?? 0),
+                    'intro2_pax'        => (int) ($mRow['intro2_pax'] ?? 0),
+                    'snork_pax'         => (int) ($mRow['snork_pax'] ?? 0),
+                ];
+            }
+        } catch (Throwable $e) {
+            // Non-fatal: proceed with supplied record fields
+        }
+    }
+
+    $sayedWa = $dispatchServerSide
+        ? sc_eng_sayed_dispatch_confirmation($record, $pdo)
+        : [
+            'whatsapp_number'  => sc_eng_sayed_wa_digits(),
+            'whatsapp_display' => sc_eng_sayed_wa_display(),
+            'message'          => sc_eng_sayed_build_message($record),
+            'wa_url'           => sc_eng_sayed_wa_url($record),
+            'lara_wa_url'      => 'https://wa.me/' . (defined('WHATSAPP_NUMBER') ? (preg_replace('/\D+/', '', (string) WHATSAPP_NUMBER) ?: '201033991525') : '201033991525'),
+        ];
+
+    $clientRec = $record;
+    if ($deskOnly) {
+        unset(
+            $clientRec['gross_egp'], $clientRec['net_total_egp'], $clientRec['estimated_revenue_egp'],
+            $clientRec['booked_total_egp'],
+            $clientRec['paid_egp'], $clientRec['deposit_egp'], $clientRec['actual_paid_total_egp'],
+            $clientRec['total_eur'], $clientRec['estimated_total_eur'], $clientRec['estimated_eur'],
+            $clientRec['deposit_eur'], $clientRec['final_paid_eur'],
+            $clientRec['payment_instruction'], $clientRec['pay_line']
+        );
+        if (isset($clientRec['cart']) && is_array($clientRec['cart'])) {
+            foreach ($clientRec['cart'] as &$ci) {
+                if (is_array($ci)) {
+                    unset($ci['unit_price'], $ci['price'], $ci['line_total'], $ci['total']);
+                }
+            }
+            unset($ci);
+        }
+        $publicMsg = sc_eng_sayed_build_message($clientRec);
+        $publicUrl = sc_eng_sayed_wa_url($clientRec, $publicMsg);
+    } else {
+        $publicMsg = $sayedWa['message'];
+        $publicUrl = $sayedWa['wa_url'];
+    }
+
+    $ctas = sc_booking_client_ctas($clientRec);
+    return [
+        'is_diver_trip'        => $ctas['is_diver_trip'],
+        'booking_details_url'  => $ctas['primary']['url'],
+        'checkin_url'          => $ctas['secondary']['url'] ?? null,
+        'client_ctas'          => $ctas,
+        'eng_sayed_wa_number'  => $sayedWa['whatsapp_number'],
+        'eng_sayed_wa_display' => $sayedWa['whatsapp_display'],
+        'eng_sayed_wa_url'     => $publicUrl,
+        'eng_sayed_wa_message' => $publicMsg,
+    ];
+}
 
 sc_ensure_session();
 header('Content-Type: application/json; charset=utf-8');
@@ -47,14 +127,16 @@ if ($method === 'POST') {
         $rawIn = is_array($decoded) ? $decoded : $_POST;
     }
 }
-$action = trim((string) ($rawIn['action'] ?? $_GET['action'] ?? ($method === 'POST' ? '' : 'me')));
+$rawAct = $rawIn['action'] ?? ($_GET['action'] ?? ($method === 'POST' ? '' : 'me'));
+$action = (is_scalar($rawAct) && !is_bool($rawAct)) ? trim((string) $rawAct) : '';
 if ($action === '') {
     http_response_code(400);
     echo json_encode(['ok' => false, 'error' => 'Missing required action parameter']);
     exit;
 }
 
-$isAdminPortalReq = strtolower(trim((string) ($_SERVER['HTTP_X_ERP_PORTAL'] ?? ($rawIn['portal'] ?? ($_GET['portal'] ?? ''))))) === 'admin';
+$rawPortal = $_SERVER['HTTP_X_ERP_PORTAL'] ?? ($rawIn['portal'] ?? ($_GET['portal'] ?? ''));
+$isAdminPortalReq = (is_scalar($rawPortal) && !is_bool($rawPortal)) && strtolower(trim((string) $rawPortal)) === 'admin';
 
 /**
  * Resolve authenticated user + permission list from session.
@@ -2700,6 +2782,7 @@ if ($action === 'role_workspace') {
         $out['can_verify_suppliers']      = sc_erp_can_verify_suppliers($user, $perms);
         $out['hotels']                = $pdo->query('SELECT code, name_en, zone_code, zone_label_en, zone_label_ar, pickup_window FROM hotels_directory ORDER BY zone_code, name_en')->fetchAll();
         $out['ranked_nationalities']  = sc_erp_get_ranked_nationalities($pdo);
+        $out['world_nationalities']   = sc_erp_get_world_nationalities_directory();
         $out['executors_directory']   = sc_erp_get_executors_directory($pdo, $canSeeCostWs);
         $out['collector_places']      = sc_erp_collector_places_catalog($canSeeCostWs);
         $out['excursion_subitems']    = sc_erp_get_excursion_subitems_catalog($pdo, $perms, $user);
@@ -3680,6 +3763,7 @@ if ($action === 'export_reservations_sheet_csv') {
     $qExport = $_GET;
     $qExport['per_page'] = 2000;
     $qExport['page']     = 1;
+    $groupByCsv = strtolower(trim((string) ($_GET['group_by'] ?? 'date')));
     $payload = sc_erp_build_reservations_sheet_hub($pdo, $ctx['user'], $ctx['perms'], $qExport);
     $csvSafe = static function ($val): string {
         $s = str_replace("\0", '', trim((string) ($val ?? '')));
@@ -3690,19 +3774,50 @@ if ($action === 'export_reservations_sheet_csv') {
         return $s;
     };
     $fileTag = ($payload['active_date'] ?? '') !== '' ? $payload['active_date'] : ($payload['horizon'] ?? gmdate('Ymd'));
+    if (in_array($groupByCsv, ['category', 'supplier', 'executor'], true)) {
+        $fileTag .= '_BY_' . strtoupper($groupByCsv);
+    }
     $fileTag = (string) preg_replace('/[^a-zA-Z0-9_-]/', '_', (string) $fileTag);
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="RESERVATION_SHEET_' . $fileTag . '.csv"');
     $fp = fopen('php://output', 'wb');
     fwrite($fp, "\xEF\xBB\xBF");
     fputcsv($fp, [
-        'Date', 'Day', 'Section',
+        'Date', 'Day', 'Active Group', 'Trip Category', 'Supplier', 'Section',
         'Vou', 'Adl', 'CH', 'Inf',
         'Hotel', 'Trip', 'Room / Guest', 'Nat', 'Pick Up',
         'Snk', '1 Intro', '2 Intro', 'Diver',
         'Rest', 'EXCUTER', 'Sales', 'NOTS', 'Status',
     ], ',', '"', '');
-    foreach (($payload['rows'] ?? []) as $rw) {
+    $exportRows = [];
+    if ($groupByCsv === 'category' && !empty($payload['categories_grouped'])) {
+        foreach ($payload['categories_grouped'] as $grp) {
+            foreach (($grp['rows'] ?? []) as $gr) {
+                $gr['_active_group_label'] = (string) ($grp['label_en'] ?? '');
+                $exportRows[] = $gr;
+            }
+        }
+    } elseif ($groupByCsv === 'supplier' && !empty($payload['suppliers_grouped'])) {
+        foreach ($payload['suppliers_grouped'] as $grp) {
+            foreach (($grp['rows'] ?? []) as $gr) {
+                $gr['_active_group_label'] = (string) ($grp['label_en'] ?? '');
+                $exportRows[] = $gr;
+            }
+        }
+    } elseif ($groupByCsv === 'executor' && !empty($payload['executors_grouped'])) {
+        foreach ($payload['executors_grouped'] as $grp) {
+            foreach (($grp['rows'] ?? []) as $gr) {
+                $gr['_active_group_label'] = (string) ($grp['label_en'] ?? '');
+                $exportRows[] = $gr;
+            }
+        }
+    } else {
+        foreach (($payload['rows'] ?? []) as $gr) {
+            $gr['_active_group_label'] = (string) ($gr['sheet_section_en'] ?? '');
+            $exportRows[] = $gr;
+        }
+    }
+    foreach ($exportRows as $rw) {
         $roomGuest = trim((string) ($rw['room_no'] ?? ''));
         if (!empty($rw['divers_names']) && $rw['divers_names'] !== $roomGuest) {
             $roomGuest = $roomGuest !== '' ? ($roomGuest . ' - ' . $rw['divers_names']) : (string) $rw['divers_names'];
@@ -3710,6 +3825,9 @@ if ($action === 'export_reservations_sheet_csv') {
         fputcsv($fp, [
             $csvSafe($rw['trip_date'] ?? ''),
             $csvSafe($rw['weekday_ar'] ?? ''),
+            $csvSafe($rw['_active_group_label'] ?? ''),
+            $csvSafe($rw['category_label_en'] ?? ''),
+            $csvSafe($rw['supplier_group_label_en'] ?? ''),
             $csvSafe($rw['sheet_section_en'] ?? ''),
             $csvSafe($rw['voucher_no'] ?? ''),
             (int) ($rw['adults'] ?? 0),
@@ -5490,7 +5608,36 @@ if ($method === 'POST') {
                         $cvDupOut['commission_egp'], $cvDupOut['commission_type'], $cvDupOut['commission_status']
                     );
                 }
-                echo json_encode($cvDupOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+                $dupConfirmPack = sc_erp_api_pack_booking_confirm($pdo, [
+                    'source_label'      => 'Sales Team Reservation Voucher',
+                    'voucher_no'        => (string) $dupRes['voucher_no'],
+                    'submitted_by'      => $repName . ' (' . (string) $user['username'] . ')',
+                    'guest_name'        => (string) ($dupRes['divers_names'] ?? $guest),
+                    'guest_phone'       => (string) ($dupRes['guest_phone'] ?? $guestPh),
+                    'guest_email'       => (string) ($dupRes['guest_email'] ?? $guestEm),
+                    'nationality'       => (string) ($dupRes['nationality'] ?? $nat),
+                    'lang'              => $guestLg,
+                    'trip_name'         => (string) ($dupRes['trip_name'] ?? $tripName),
+                    'trip_code'         => (string) ($dupRes['unified_trip_code'] ?? ($masterTrip ? $masterTrip['trip_code'] : $prodCode)),
+                    'unified_trip_code' => (string) ($dupRes['unified_trip_code'] ?? ($masterTrip ? $masterTrip['trip_code'] : $prodCode)),
+                    'product_category'  => (string) ($dupRes['product_category'] ?? ''),
+                    'trip_date'         => (string) ($dupRes['trip_date'] ?? $tripDt),
+                    'adults'            => (int) ($dupRes['adults'] ?? $adults),
+                    'children'          => (int) ($dupRes['children'] ?? $children),
+                    'infants'           => (int) ($dupRes['infants'] ?? $infants),
+                    'dives_pax'         => (int) ($dupRes['dives_pax'] ?? $divPaxVal),
+                    'intro1_pax'        => (int) ($dupRes['intro1_pax'] ?? $int1PaxVal),
+                    'intro2_pax'        => (int) ($dupRes['intro2_pax'] ?? $int2PaxVal),
+                    'snork_pax'         => (int) ($dupRes['snork_pax'] ?? $snkPaxVal),
+                    'hotel_name'        => (string) ($dupRes['hotel_name'] ?? $hotel),
+                    'room_no'           => (string) ($dupRes['room_no'] ?? $room),
+                    'pickup_time'       => (string) ($dupRes['pickup_time'] ?? $pickup),
+                    'gross_egp'         => (float) ($dupRes['estimated_revenue_egp'] ?? $grossEgp),
+                    'paid_egp'          => (float) ($dupRes['deposit_egp_equiv'] ?? 0.0),
+                    'rest_egp'          => (float) ($dupRes['rest_egp_equiv'] ?? $restEq),
+                    'payment_status'    => (string) ($dupRes['payment_status'] ?? ($restEq <= 0.01 ? 'PAID' : 'OPEN_REST')),
+                ], $deskOnlyCv, false);
+                echo json_encode(array_merge($cvDupOut, $dupConfirmPack), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
         }
@@ -5708,7 +5855,40 @@ if ($method === 'POST') {
                 $cvOut['commission_egp'], $cvOut['commission_type'], $cvOut['commission_status']
             );
         }
-        echo json_encode($cvOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        $confirmPack = sc_erp_api_pack_booking_confirm($pdo, [
+            'source_label'      => 'Sales Team Reservation Voucher',
+            'voucher_no'        => $voNo,
+            'submitted_by'      => $repName . ' (' . (string) $user['username'] . ')',
+            'guest_name'        => $guest,
+            'guest_phone'       => $guestPh,
+            'guest_email'       => $guestEm,
+            'nationality'       => $nat,
+            'lang'              => $guestLg,
+            'trip_name'         => $tripName,
+            'trip_code'         => $masterTrip ? (string) $masterTrip['trip_code'] : $prodCode,
+            'unified_trip_code' => $masterTrip ? (string) $masterTrip['trip_code'] : $prodCode,
+            'product_category'  => $isOnlineDirectVoucher ? 'WEBSITE_ONLINE_BOOKING' : 'MOBILE_VOUCHER',
+            'trip_date'         => $tripDt,
+            'adults'            => $adults,
+            'children'          => $children,
+            'infants'           => $infants,
+            'total_pax'         => $pax,
+            'dives_pax'         => $divPaxVal,
+            'intro1_pax'        => $int1PaxVal,
+            'intro2_pax'        => $int2PaxVal,
+            'snork_pax'         => $snkPaxVal,
+            'hotel_name'        => $hotel,
+            'room_no'           => $room,
+            'pickup_time'       => $pickup,
+            'vessel_code'       => $vesselInVal,
+            'gross_egp'         => $grossEgp,
+            'discount_egp'      => $discEgpOut,
+            'paid_egp'          => $depositEgp,
+            'rest_egp'          => $restEq,
+            'payment_status'    => $restEq <= 0.01 ? 'PAID' : 'OPEN_REST',
+            'notes'             => $notes,
+        ], $deskOnlyCv, true);
+        echo json_encode(array_merge($cvOut, $confirmPack), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -5720,7 +5900,44 @@ if ($method === 'POST') {
         $upd = $pdo->prepare("UPDATE reservations_fact SET vessel_code = ?, executor = ?, pickup_time = ?, boarding_status = 'DISPATCHED', workflow_stage = 'CONFIRMED_OPS' WHERE id = ? AND booking_state != 'CANCELLED'");
         $upd->execute([$vessel, $vessel, $pickup, $id]);
         sc_erp_audit($pdo, (string) $ctx['user']['username'], (string) $ctx['user']['role_code'], 'ASSIGN_BOAT', 'VOUCHER_ID', (string) $id, ['vessel' => $vessel]);
-        echo json_encode(['ok' => true]);
+        $dispOut = ['ok' => true];
+        $vStDisp = $pdo->prepare('SELECT * FROM reservations_fact WHERE id = ? LIMIT 1');
+        $vStDisp->execute([$id]);
+        $vDisp = $vStDisp->fetch(PDO::FETCH_ASSOC);
+        if ($vDisp) {
+            $deskOnlyDisp = sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms']);
+            $dispPack = sc_erp_api_pack_booking_confirm($pdo, [
+                'source_label'      => 'Boat & Pickup Assigned (DISPATCHED)',
+                'voucher_no'        => (string) ($vDisp['voucher_no'] ?? ''),
+                'submitted_by'      => (string) ($ctx['user']['display_name_en'] ?? $ctx['user']['username'] ?? 'Operations'),
+                'guest_name'        => (string) ($vDisp['divers_names'] ?? ''),
+                'guest_phone'       => (string) ($vDisp['guest_phone'] ?? ''),
+                'guest_email'       => (string) ($vDisp['guest_email'] ?? ''),
+                'nationality'       => (string) ($vDisp['nationality'] ?? ''),
+                'trip_name'         => (string) ($vDisp['trip_name'] ?? ''),
+                'trip_code'         => (string) ($vDisp['unified_trip_code'] ?? ''),
+                'unified_trip_code' => (string) ($vDisp['unified_trip_code'] ?? ''),
+                'product_category'  => (string) ($vDisp['product_category'] ?? ''),
+                'trip_date'         => (string) ($vDisp['trip_date'] ?? ''),
+                'adults'            => (int) ($vDisp['adults'] ?? 0),
+                'children'          => (int) ($vDisp['children'] ?? 0),
+                'infants'           => (int) ($vDisp['infants'] ?? 0),
+                'dives_pax'         => (int) ($vDisp['dives_pax'] ?? 0),
+                'intro1_pax'        => (int) ($vDisp['intro1_pax'] ?? 0),
+                'intro2_pax'        => (int) ($vDisp['intro2_pax'] ?? 0),
+                'snork_pax'         => (int) ($vDisp['snork_pax'] ?? 0),
+                'hotel_name'        => (string) ($vDisp['hotel_name'] ?? ''),
+                'room_no'           => (string) ($vDisp['room_no'] ?? ''),
+                'pickup_time'       => $pickup,
+                'vessel_code'       => $vessel,
+                'gross_egp'         => (float) ($vDisp['estimated_revenue_egp'] ?? 0.0),
+                'paid_egp'          => (float) ($vDisp['deposit_egp_equiv'] ?? 0.0),
+                'rest_egp'          => (float) ($vDisp['rest_egp_equiv'] ?? 0.0),
+                'payment_status'    => (string) ($vDisp['payment_status'] ?? ''),
+            ], $deskOnlyDisp, true);
+            $dispOut = array_merge($dispOut, ['voucher_no' => (string) ($vDisp['voucher_no'] ?? '')], $dispPack);
+        }
+        echo json_encode($dispOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -5789,13 +6006,45 @@ if ($method === 'POST') {
             "Guest {$v['divers_names']} · {$v['trip_name']} ({$v['total_pax']} PAX) on {$v['trip_date']}.",
             "العميل {$v['divers_names']} · {$v['trip_name']} ({$v['total_pax']} أفراد) بتاريخ {$v['trip_date']}."
         );
-        echo json_encode([
+        $deskOnlySellerConf = function_exists('sc_erp_is_reservation_or_operation_desk_only')
+            && sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms']);
+        $sellerConfirmPack = sc_erp_api_pack_booking_confirm($pdo, [
+            'source_label'      => 'Sales Team Confirmed Booking',
+            'voucher_no'        => $voNo,
+            'submitted_by'      => (string) ($ctx['user']['display_name_en'] ?? $ctx['user']['username'] ?? 'Sales Rep'),
+            'guest_name'        => (string) ($v['divers_names'] ?? ''),
+            'guest_phone'       => $optPhone !== '' ? $optPhone : (string) ($v['guest_phone'] ?? ''),
+            'guest_email'       => $optEmail !== '' ? $optEmail : (string) ($v['guest_email'] ?? ''),
+            'nationality'       => (string) ($v['nationality'] ?? ''),
+            'trip_name'         => (string) ($v['trip_name'] ?? ''),
+            'trip_code'         => (string) ($v['unified_trip_code'] ?? ''),
+            'unified_trip_code' => (string) ($v['unified_trip_code'] ?? ''),
+            'product_category'  => (string) ($v['product_category'] ?? ''),
+            'trip_date'         => (string) ($v['trip_date'] ?? ''),
+            'adults'            => (int) ($v['adults'] ?? 0),
+            'children'          => (int) ($v['children'] ?? 0),
+            'infants'           => (int) ($v['infants'] ?? 0),
+            'dives_pax'         => (int) ($v['dives_pax'] ?? 0),
+            'intro1_pax'        => (int) ($v['intro1_pax'] ?? 0),
+            'intro2_pax'        => (int) ($v['intro2_pax'] ?? 0),
+            'snork_pax'         => (int) ($v['snork_pax'] ?? 0),
+            'hotel_name'        => (string) ($v['hotel_name'] ?? ''),
+            'room_no'           => (string) ($v['room_no'] ?? ''),
+            'pickup_time'       => (string) ($v['pickup_time'] ?? ''),
+            'vessel_code'       => (string) ($v['vessel_code'] ?? ''),
+            'gross_egp'         => $bookedVal,
+            'paid_egp'          => $paidVal,
+            'rest_egp'          => (float) ($v['rest_egp_equiv'] ?? 0.0),
+            'payment_status'    => (string) ($v['payment_status'] ?? ''),
+            'workflow_stage'    => 'SELLER_CONFIRMED_PENDING_OPS',
+        ], $deskOnlySellerConf, true);
+        echo json_encode(array_merge([
             'ok'              => true,
             'voucher_no'      => $voNo,
             'workflow_stage'  => 'SELLER_CONFIRMED_PENDING_OPS',
             'workflow_status' => 'SELLER_CONFIRMED_PENDING_OPS',
             'guest_account'   => $guestAcctRes,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        ], $sellerConfirmPack), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -5869,13 +6118,44 @@ if ($method === 'POST') {
             "{$v['divers_names']} · {$v['trip_name']} · Total: " . number_format((float) $v['estimated_revenue_egp']) . " EGP · Paid: " . number_format($paidValNotif) . " EGP{$unverSuffixEn} · Rest: " . number_format($restValNotif) . " EGP.",
             "العميل {$v['divers_names']} · {$v['trip_name']} · الإجمالي: " . number_format((float) $v['estimated_revenue_egp']) . " ج.م · المدفوع: " . number_format($paidValNotif) . " ج.م{$unverSuffixAr} · المتبقي للتحصيل: " . number_format($restValNotif) . " ج.م."
         );
-        echo json_encode([
+        $deskOnlyOps = sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms']);
+        $opsConfirmPack = sc_erp_api_pack_booking_confirm($pdo, [
+            'source_label'      => 'Operations Confirmed Reservation',
+            'voucher_no'        => $voNo,
+            'submitted_by'      => (string) ($ctx['user']['display_name_en'] ?? $ctx['user']['username'] ?? 'Operations'),
+            'guest_name'        => (string) ($v['divers_names'] ?? ''),
+            'guest_phone'       => (string) ($v['guest_phone'] ?? ''),
+            'guest_email'       => $optEmail !== '' ? $optEmail : (string) ($v['guest_email'] ?? ''),
+            'nationality'       => (string) ($v['nationality'] ?? ''),
+            'trip_name'         => (string) ($v['trip_name'] ?? ''),
+            'trip_code'         => (string) ($v['unified_trip_code'] ?? ''),
+            'unified_trip_code' => (string) ($v['unified_trip_code'] ?? ''),
+            'product_category'  => (string) ($v['product_category'] ?? ''),
+            'trip_date'         => (string) ($v['trip_date'] ?? ''),
+            'adults'            => (int) ($v['adults'] ?? 0),
+            'children'          => (int) ($v['children'] ?? 0),
+            'infants'           => (int) ($v['infants'] ?? 0),
+            'dives_pax'         => (int) ($v['dives_pax'] ?? 0),
+            'intro1_pax'        => (int) ($v['intro1_pax'] ?? 0),
+            'intro2_pax'        => (int) ($v['intro2_pax'] ?? 0),
+            'snork_pax'         => (int) ($v['snork_pax'] ?? 0),
+            'hotel_name'        => (string) ($v['hotel_name'] ?? ''),
+            'room_no'           => (string) ($v['room_no'] ?? ''),
+            'pickup_time'       => $newPickup,
+            'vessel_code'       => $newVessel,
+            'gross_egp'         => (float) ($v['estimated_revenue_egp'] ?? 0.0),
+            'paid_egp'          => (float) ($v['deposit_egp_equiv'] ?? 0.0),
+            'rest_egp'          => (float) ($v['rest_egp_equiv'] ?? 0.0),
+            'payment_status'    => (string) ($v['payment_status'] ?? ''),
+            'workflow_stage'    => 'OPS_CONFIRMED',
+        ], $deskOnlyOps, true);
+        echo json_encode(array_merge([
             'ok'              => true,
             'voucher_no'      => $voNo,
             'workflow_stage'  => 'OPS_CONFIRMED',
             'workflow_status' => 'OPS_CONFIRMED',
             'guest_account'   => $guestAcctRes,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        ], $opsConfirmPack), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -5967,7 +6247,7 @@ if ($method === 'POST') {
             try {
                 sc_crm_mark_lead_or_voucher_paid(
                     $pdo,
-                    ['voucher_no' => $voNo, 'paid_egp' => $totalPaidNow, 'from_cashier_hook' => true],
+                    ['voucher_no' => $voNo, 'paid_egp' => $totalPaidNow, 'from_cashier_hook' => true, 'skip_sayed_dispatch' => true],
                     (string) $ctx['user']['username'],
                     (string) $ctx['user']['role_code']
                 );
@@ -5990,15 +6270,50 @@ if ($method === 'POST') {
         }
 
         sc_erp_audit($pdo, (string) $ctx['user']['username'], (string) $ctx['user']['role_code'], 'JETTY_BOARD_COLLECT_REST', 'VOUCHER', $voNo, ['collected_egp' => $collectedEgp, 'unverified_deposit_pending' => $isUnverifiedDep]);
-        echo json_encode([
-            'ok'                         => true,
-            'collected_egp'              => $collectedEgp,
-            'actual_paid_total_egp'      => $totalPaidNow,
-            'payment_status'             => $newPayStatus,
-            'commission_status'          => $newCommStatus,
-            'workflow_stage'             => $newWfStage,
+        $deskOnlyBoard = sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms']);
+        $boardPack = sc_erp_api_pack_booking_confirm($pdo, [
+            'source_label'      => 'Guest Boarded & Rest Settled (PAID)',
+            'voucher_no'        => $voNo,
+            'submitted_by'      => (string) ($ctx['user']['display_name_en'] ?? $ctx['user']['username'] ?? 'Jetty / Cashier'),
+            'guest_name'        => (string) ($v['divers_names'] ?? ''),
+            'guest_phone'       => (string) ($v['guest_phone'] ?? ''),
+            'guest_email'       => (string) ($v['guest_email'] ?? ''),
+            'nationality'       => (string) ($v['nationality'] ?? ''),
+            'trip_name'         => (string) ($v['trip_name'] ?? ''),
+            'trip_code'         => (string) ($v['unified_trip_code'] ?? ''),
+            'unified_trip_code' => (string) ($v['unified_trip_code'] ?? ''),
+            'product_category'  => (string) ($v['product_category'] ?? ''),
+            'trip_date'         => (string) ($v['trip_date'] ?? ''),
+            'adults'            => (int) ($v['adults'] ?? 0),
+            'children'          => (int) ($v['children'] ?? 0),
+            'infants'           => (int) ($v['infants'] ?? 0),
+            'dives_pax'         => (int) ($v['dives_pax'] ?? 0),
+            'intro1_pax'        => (int) ($v['intro1_pax'] ?? 0),
+            'intro2_pax'        => (int) ($v['intro2_pax'] ?? 0),
+            'snork_pax'         => (int) ($v['snork_pax'] ?? 0),
+            'hotel_name'        => (string) ($v['hotel_name'] ?? ''),
+            'room_no'           => (string) ($v['room_no'] ?? ''),
+            'pickup_time'       => (string) ($v['pickup_time'] ?? ''),
+            'vessel_code'       => (string) ($v['vessel_code'] ?? ''),
+            'gross_egp'         => $totalPaidNow,
+            'paid_egp'          => $totalPaidNow,
+            'rest_egp'          => 0.0,
+            'payment_status'    => $newPayStatus,
+        ], $deskOnlyBoard, true);
+        $boardOut = array_merge([
+            'ok'                    => true,
+            'voucher_no'            => $voNo,
+            'collected_egp'         => $collectedEgp,
+            'actual_paid_total_egp' => $totalPaidNow,
+            'payment_status'        => $newPayStatus,
+            'commission_status'     => $newCommStatus,
+            'workflow_stage'        => $newWfStage,
             'unverified_deposit_pending' => $isUnverifiedDep,
-        ]);
+        ], $boardPack);
+        if ($deskOnlyBoard) {
+            unset($boardOut['actual_paid_total_egp'], $boardOut['commission_status']);
+        }
+        echo json_encode($boardOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -6206,7 +6521,27 @@ if ($method === 'POST') {
             ]);
             // Retain (or create!) the guest's verified account as ACTIVE even on full cancellation!
             $guestSync = sc_erp_sync_guest_account_on_voucher_change($pdo, $v, 'CANCELLED_RETAINED');
-            echo json_encode(['ok' => true, 'voucher_no' => $voNo, 'change_type' => 'FULL_CANCEL', 'status' => 'CANCELLED', 'new_commission_egp' => 0.0, 'guest_account' => $guestSync]);
+            $fullCancelPack = sc_erp_api_pack_booking_confirm($pdo, [
+                'source_label'   => 'Voucher Settlement Modified (FULL_CANCEL)',
+                'voucher_no'     => $voNo,
+                'submitted_by'   => (string) ($ctx['user']['display_name_en'] ?? $ctx['user']['username'] ?? 'ERP Staff'),
+                'guest_name'     => (string) ($v['divers_names'] ?? ''),
+                'guest_phone'    => (string) ($v['guest_phone'] ?? ''),
+                'guest_email'    => (string) ($v['guest_email'] ?? ''),
+                'trip_name'      => (string) ($v['trip_name'] ?? ''),
+                'trip_date'      => (string) ($v['trip_date'] ?? ''),
+                'hotel_name'     => (string) ($v['hotel_name'] ?? ''),
+                'payment_status' => 'CANCELLED',
+                'notes'          => $reason,
+            ], sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms']), true);
+            echo json_encode(array_merge([
+                'ok'                 => true,
+                'voucher_no'         => $voNo,
+                'change_type'        => 'FULL_CANCEL',
+                'status'             => 'CANCELLED',
+                'new_commission_egp' => 0.0,
+                'guest_account'      => $guestSync,
+            ], $fullCancelPack), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
             exit;
         }
 
@@ -6531,7 +6866,7 @@ if ($method === 'POST') {
             try {
                 sc_crm_mark_lead_or_voucher_paid(
                     $pdo,
-                    ['voucher_no' => $voNo, 'paid_egp' => $actualPaidTotal, 'from_cashier_hook' => true],
+                    ['voucher_no' => $voNo, 'paid_egp' => $actualPaidTotal, 'from_cashier_hook' => true, 'skip_sayed_dispatch' => true],
                     (string) $ctx['user']['username'],
                     (string) $ctx['user']['role_code']
                 );
@@ -6572,7 +6907,37 @@ if ($method === 'POST') {
                 $modOut['new_commission_egp'], $modOut['commission_status']
             );
         }
-        echo json_encode($modOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        $modConfirmPack = sc_erp_api_pack_booking_confirm($pdo, [
+            'source_label'      => 'Voucher Settlement Modified (' . $changeType . ')',
+            'voucher_no'        => $voNo,
+            'submitted_by'      => (string) ($ctx['user']['display_name_en'] ?? $ctx['user']['username'] ?? 'ERP Staff'),
+            'guest_name'        => (string) ($v['divers_names'] ?? ''),
+            'guest_phone'       => (string) ($v['guest_phone'] ?? ''),
+            'guest_email'       => (string) ($v['guest_email'] ?? ''),
+            'nationality'       => (string) ($v['nationality'] ?? ''),
+            'trip_name'         => (string) ($v['trip_name'] ?? ''),
+            'trip_code'         => $modProdCode,
+            'unified_trip_code' => $modProdCode,
+            'product_category'  => (string) ($v['product_category'] ?? ''),
+            'trip_date'         => (string) ($v['trip_date'] ?? ''),
+            'adults'            => $newAdl,
+            'children'          => $newChd,
+            'infants'           => $newInf,
+            'dives_pax'         => $modDivVal,
+            'intro1_pax'        => $modInt1Val,
+            'intro2_pax'        => $modInt2Val,
+            'snork_pax'         => $modSnkVal,
+            'hotel_name'        => (string) ($v['hotel_name'] ?? ''),
+            'room_no'           => (string) ($v['room_no'] ?? ''),
+            'pickup_time'       => (string) ($v['pickup_time'] ?? ''),
+            'vessel_code'       => (string) ($v['vessel_code'] ?? ''),
+            'gross_egp'         => $newTotalEgp,
+            'paid_egp'          => $actualPaidTotal,
+            'rest_egp'          => $newRestEquiv,
+            'payment_status'    => $newPayState,
+            'notes'             => $reason,
+        ], $deskOnlyMod, true);
+        echo json_encode(array_merge($modOut, $modConfirmPack), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -6878,7 +7243,27 @@ if ($method === 'POST') {
         $guestSync = sc_erp_sync_guest_account_on_voucher_change($pdo, $v, 'CANCELLED_RETAINED');
 
         sc_erp_audit($pdo, (string) $ctx['user']['username'], (string) $ctx['user']['role_code'], 'CANCEL_VOUCHER', 'VOUCHER', $voNo, ['reason' => $reason]);
-        echo json_encode(['ok' => true, 'voucher_no' => $voNo, 'status' => 'CANCELLED', 'commission_status' => 'REVERSED_CANCELLED', 'guest_account' => $guestSync]);
+        $cancelPack = sc_erp_api_pack_booking_confirm($pdo, [
+            'source_label'   => 'Reservation CANCELLED',
+            'voucher_no'     => $voNo,
+            'submitted_by'   => (string) ($ctx['user']['display_name_en'] ?? $ctx['user']['username'] ?? 'ERP Staff'),
+            'guest_name'     => (string) ($v['divers_names'] ?? ''),
+            'guest_phone'    => (string) ($v['guest_phone'] ?? ''),
+            'guest_email'    => (string) ($v['guest_email'] ?? ''),
+            'trip_name'      => (string) ($v['trip_name'] ?? ''),
+            'trip_date'      => (string) ($v['trip_date'] ?? ''),
+            'hotel_name'     => (string) ($v['hotel_name'] ?? ''),
+            'room_no'        => (string) ($v['room_no'] ?? ''),
+            'payment_status' => 'CANCELLED',
+            'notes'          => $reason,
+        ], sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms']), true);
+        echo json_encode(array_merge([
+            'ok'                => true,
+            'voucher_no'        => $voNo,
+            'status'            => 'CANCELLED',
+            'commission_status' => 'REVERSED_CANCELLED',
+            'guest_account'     => $guestSync,
+        ], $cancelPack), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -7336,7 +7721,27 @@ if ($method === 'POST') {
                     $pdo->prepare('UPDATE reservations_fact SET guest_account_username = ? WHERE id = ?')
                         ->execute([$gUser, (int) $dupVip['id']]);
                 }
-                echo json_encode([
+                $dupVipPack = sc_erp_api_pack_booking_confirm($pdo, [
+                    'source_label'   => 'VIP Guest App Booking',
+                    'voucher_no'     => (string) $dupVip['voucher_no'],
+                    'submitted_by'   => $sUser !== '' ? ('VIP Guest via ' . $sUser) : 'VIP Guest App',
+                    'guest_name'     => $guestName,
+                    'guest_phone'    => $guestPh,
+                    'guest_email'    => $guestEm,
+                    'nationality'    => $nat,
+                    'trip_name'      => $tripName,
+                    'trip_date'      => $tripDt,
+                    'adults'         => (int) ($dupVip['adults'] ?? $adults),
+                    'children'       => (int) ($dupVip['children'] ?? $children),
+                    'infants'        => (int) ($dupVip['infants'] ?? $infants),
+                    'hotel_name'     => $hotel,
+                    'room_no'        => $room,
+                    'pickup_time'    => (string) ($dupVip['pickup_time'] ?: $pickup),
+                    'total_eur'      => $totalEur,
+                    'gross_egp'      => (float) ($dupVip['estimated_revenue_egp'] ?? $grossEgp),
+                    'payment_status' => (string) ($dupVip['payment_status'] ?? 'OPEN_REST'),
+                ], false, false);
+                echo json_encode(array_merge([
                     'ok'             => true,
                     'deduplicated'   => true,
                     'voucher_id'     => (int) $dupVip['id'],
@@ -7351,7 +7756,7 @@ if ($method === 'POST') {
                     'total_eur'      => $totalEur,
                     'total_egp'      => (float) ($dupVip['estimated_revenue_egp'] ?? $grossEgp),
                     'whatsapp_phone' => WHATSAPP_NUMBER,
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+                ], $dupVipPack), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
         }
@@ -7452,7 +7857,29 @@ if ($method === 'POST') {
             'eur'  => $totalEur,
         ]);
 
-        echo json_encode([
+        $vipConfirmPack = sc_erp_api_pack_booking_confirm($pdo, [
+            'source_label'   => 'VIP Guest App Booking',
+            'voucher_no'     => $voNo,
+            'submitted_by'   => $sUser !== '' ? ('VIP Guest via ' . $sUser) : 'VIP Guest App',
+            'guest_name'     => $guestName,
+            'guest_phone'    => $guestPh,
+            'guest_email'    => $guestEm,
+            'nationality'    => $nat,
+            'trip_name'      => $tripName,
+            'trip_date'      => $tripDt,
+            'adults'         => $adults,
+            'children'       => $children,
+            'infants'        => $infants,
+            'hotel_name'     => $hotel,
+            'room_no'        => $room,
+            'pickup_time'    => $pickup,
+            'total_eur'      => $totalEur,
+            'gross_egp'      => $grossEgp,
+            'payment_status' => 'OPEN_REST',
+            'notes'          => $notes,
+        ], false, true);
+
+        echo json_encode(array_merge([
             'ok'             => true,
             'voucher_id'     => $newId,
             'voucher_no'     => $voNo,
@@ -7466,7 +7893,7 @@ if ($method === 'POST') {
             'total_eur'      => $totalEur,
             'total_egp'      => $grossEgp,
             'whatsapp_phone' => WHATSAPP_NUMBER,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        ], $vipConfirmPack), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -7998,13 +8425,40 @@ if ($method === 'POST') {
         }
 
         try {
+            $packOnlineSale = static function (array $saleOut, array $saleIn) use ($pdo, $action, $me): array {
+                $confirmPack = sc_erp_api_pack_booking_confirm($pdo, [
+                    'source_label'   => $action === 'confirm_website_lead_sale' ? 'Online Hub — Confirmed Website Lead' : 'Online Hub — Registered Direct Sale',
+                    'voucher_no'     => (string) ($saleOut['voucher_no'] ?? ''),
+                    'event_id'       => (string) ($saleIn['event_id'] ?? ''),
+                    'submitted_by'   => (string) ($me['display_name_en'] ?? $me['username'] ?? 'Online Sales / Lara'),
+                    'guest_name'     => (string) ($saleIn['guest_name'] ?? $saleOut['guest_name'] ?? ''),
+                    'guest_phone'    => (string) ($saleIn['guest_phone'] ?? $saleIn['phone'] ?? ''),
+                    'guest_email'    => (string) ($saleIn['guest_email'] ?? $saleIn['email'] ?? ''),
+                    'lang'           => (string) ($saleIn['lang'] ?? 'en'),
+                    'trip_name'      => (string) ($saleIn['trip_name'] ?? $saleOut['trip_name'] ?? ''),
+                    'trip_date'      => (string) ($saleIn['trip_date'] ?? $saleOut['trip_date'] ?? ''),
+                    'adults'         => (int) ($saleIn['adults'] ?? 1),
+                    'children'       => (int) ($saleIn['children'] ?? 0),
+                    'infants'        => (int) ($saleIn['infants'] ?? 0),
+                    'hotel_name'     => (string) ($saleIn['hotel_name'] ?? ''),
+                    'room_no'        => (string) ($saleIn['room_no'] ?? ''),
+                    'gross_egp'      => (float) ($saleOut['gross_egp'] ?? $saleOut['total_egp'] ?? 0.0),
+                    'paid_egp'       => (float) ($saleOut['paid_egp'] ?? 0.0),
+                    'rest_egp'       => (float) ($saleOut['open_rest_egp'] ?? 0.0),
+                    'payment_status' => (string) ($saleOut['payment_status'] ?? ''),
+                    'notes'          => (string) ($saleIn['notes'] ?? ''),
+                ], false, empty($saleOut['deduplicated']));
+                return array_merge($saleOut, $confirmPack);
+            };
+
             if (!empty($rawIn['sales_batch']) && is_array($rawIn['sales_batch'])) {
                 $results = [];
                 foreach ($rawIn['sales_batch'] as $item) {
                     if (!is_array($item)) {
                         continue;
                     }
-                    $results[] = sc_erp_register_or_confirm_online_sale($pdo, $item, $me);
+                    $itemRes = sc_erp_register_or_confirm_online_sale($pdo, $item, $me);
+                    $results[] = $packOnlineSale($itemRes, $item);
                 }
                 echo json_encode([
                     'ok'               => true,
@@ -8027,10 +8481,11 @@ if ($method === 'POST') {
                     sc_crm_mark_lead_or_voucher_paid(
                         $pdo,
                         [
-                            'voucher_no'        => (string) $res['voucher_no'],
-                            'event_id'          => (string) ($rawIn['event_id'] ?? ''),
-                            'paid_egp'          => (float) ($res['paid_egp'] ?? $res['total_egp'] ?? 0.0),
-                            'from_cashier_hook' => true,
+                            'voucher_no'          => (string) $res['voucher_no'],
+                            'event_id'            => (string) ($rawIn['event_id'] ?? ''),
+                            'paid_egp'            => (float) ($res['paid_egp'] ?? $res['total_egp'] ?? 0.0),
+                            'from_cashier_hook'   => true,
+                            'skip_sayed_dispatch' => true,
                         ],
                         (string) ($me['username'] ?? 'online'),
                         (string) ($me['role_code'] ?? 'ONLINE_SELLER')
@@ -8039,6 +8494,7 @@ if ($method === 'POST') {
                     error_log('Online sale CRM sync warning: ' . $onlCrmErr->getMessage());
                 }
             }
+            $res = $packOnlineSale($res, $rawIn);
             echo json_encode($res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
             exit;
         } catch (Throwable $e) {
@@ -8177,6 +8633,53 @@ if ($method === 'POST') {
         }
         try {
             $res = sc_erp_verify_or_reject_reservation_deposit($pdo, $rawIn, $ctx['user'], $ctx['perms']);
+            $depId = (int) ($rawIn['id'] ?? ($res['id'] ?? 0));
+            $depVo = trim((string) ($res['voucher_no'] ?? ($rawIn['voucher_no'] ?? '')));
+            $depRow = null;
+            if ($depId > 0) {
+                $dSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE id = ? LIMIT 1');
+                $dSt->execute([$depId]);
+                $depRow = $dSt->fetch(PDO::FETCH_ASSOC) ?: null;
+            } elseif ($depVo !== '') {
+                $dSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? ORDER BY id DESC LIMIT 1');
+                $dSt->execute([$depVo]);
+                $depRow = $dSt->fetch(PDO::FETCH_ASSOC) ?: null;
+            }
+            if ($depRow) {
+                $decStr = strtoupper((string) ($res['decision'] ?? 'VERIFIED_SAFE'));
+                $deskOnlyDep = function_exists('sc_erp_is_reservation_or_operation_desk_only')
+                    && sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms']);
+                $depPack = sc_erp_api_pack_booking_confirm($pdo, [
+                    'source_label'      => 'Treasury Deposit ' . ($decStr === 'REJECT_TO_REST' ? 'Rejected to Rest' : 'Verified (' . ($res['receipt_no'] ?? '') . ')'),
+                    'voucher_no'        => (string) ($depRow['voucher_no'] ?? $depVo),
+                    'submitted_by'      => (string) ($ctx['user']['display_name_en'] ?? $ctx['user']['username'] ?? 'Treasury / Accountant'),
+                    'guest_name'        => (string) ($depRow['divers_names'] ?? ''),
+                    'guest_phone'       => (string) ($depRow['guest_phone'] ?? ''),
+                    'guest_email'       => (string) ($depRow['guest_email'] ?? ''),
+                    'nationality'       => (string) ($depRow['nationality'] ?? ''),
+                    'trip_name'         => (string) ($depRow['trip_name'] ?? ''),
+                    'trip_code'         => (string) ($depRow['unified_trip_code'] ?? ''),
+                    'unified_trip_code' => (string) ($depRow['unified_trip_code'] ?? ''),
+                    'product_category'  => (string) ($depRow['product_category'] ?? ''),
+                    'trip_date'         => (string) ($depRow['trip_date'] ?? ''),
+                    'adults'            => (int) ($depRow['adults'] ?? 0),
+                    'children'          => (int) ($depRow['children'] ?? 0),
+                    'infants'           => (int) ($depRow['infants'] ?? 0),
+                    'dives_pax'         => (int) ($depRow['dives_pax'] ?? 0),
+                    'intro1_pax'        => (int) ($depRow['intro1_pax'] ?? 0),
+                    'intro2_pax'        => (int) ($depRow['intro2_pax'] ?? 0),
+                    'snork_pax'         => (int) ($depRow['snork_pax'] ?? 0),
+                    'hotel_name'        => (string) ($depRow['hotel_name'] ?? ''),
+                    'room_no'           => (string) ($depRow['room_no'] ?? ''),
+                    'pickup_time'       => (string) ($depRow['pickup_time'] ?? ''),
+                    'vessel_code'       => (string) ($depRow['vessel_code'] ?? ''),
+                    'gross_egp'         => (float) ($depRow['estimated_revenue_egp'] ?? 0.0),
+                    'paid_egp'          => (float) ($depRow['deposit_egp_equiv'] ?? 0.0),
+                    'rest_egp'          => (float) ($depRow['rest_egp_equiv'] ?? 0.0),
+                    'payment_status'    => (string) ($depRow['payment_status'] ?? ''),
+                ], $deskOnlyDep, true);
+                $res = array_merge($res, $depPack);
+            }
             echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
             exit;
         } catch (InvalidArgumentException $invEx) {
@@ -8543,6 +9046,47 @@ if ($method === 'POST') {
         erp_require_perm($ctx, 'sales.create_voucher', 'res.manage_bookings', 'gl.view_all_ledgers', 'bi.view_executive');
         try {
             $editRes = sc_erp_update_reservation_full($pdo, $rawIn, $ctx['user'], $ctx['perms']);
+            if (empty($editRes['no_changes']) && !empty($editRes['reservation_id'])) {
+                $uSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE id = ? LIMIT 1');
+                $uSt->execute([(int) $editRes['reservation_id']]);
+                $uRow = $uSt->fetch(PDO::FETCH_ASSOC);
+                if ($uRow) {
+                    $deskOnlyEdit = function_exists('sc_erp_is_reservation_or_operation_desk_only')
+                        && sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms']);
+                    $changedCsv = implode(', ', (array) ($editRes['changed_fields'] ?? []));
+                    $confirmPack = sc_erp_api_pack_booking_confirm($pdo, [
+                        'source_label'      => 'Reservation Updated (' . ($uRow['booking_state'] ?? 'ACTIVE') . ')',
+                        'voucher_no'        => (string) ($uRow['voucher_no'] ?? ''),
+                        'submitted_by'      => (string) ($ctx['user']['display_name_en'] ?? $ctx['user']['username'] ?? 'ERP Staff'),
+                        'guest_name'        => (string) ($uRow['divers_names'] ?? ''),
+                        'guest_phone'       => (string) ($uRow['guest_phone'] ?? ''),
+                        'guest_email'       => (string) ($uRow['guest_email'] ?? ''),
+                        'nationality'       => (string) ($uRow['nationality'] ?? ''),
+                        'trip_name'         => (string) ($uRow['trip_name'] ?? ''),
+                        'trip_code'         => (string) ($uRow['unified_trip_code'] ?? ''),
+                        'unified_trip_code' => (string) ($uRow['unified_trip_code'] ?? ''),
+                        'product_category'  => (string) ($uRow['product_category'] ?? ''),
+                        'trip_date'         => (string) ($uRow['trip_date'] ?? ''),
+                        'adults'            => (int) ($uRow['adults'] ?? 0),
+                        'children'          => (int) ($uRow['children'] ?? 0),
+                        'infants'           => (int) ($uRow['infants'] ?? 0),
+                        'dives_pax'         => (int) ($uRow['dives_pax'] ?? 0),
+                        'intro1_pax'        => (int) ($uRow['intro1_pax'] ?? 0),
+                        'intro2_pax'        => (int) ($uRow['intro2_pax'] ?? 0),
+                        'snork_pax'         => (int) ($uRow['snork_pax'] ?? 0),
+                        'hotel_name'        => (string) ($uRow['hotel_name'] ?? ''),
+                        'room_no'           => (string) ($uRow['room_no'] ?? ''),
+                        'pickup_time'       => (string) ($uRow['pickup_time'] ?? ''),
+                        'vessel_code'       => (string) ($uRow['vessel_code'] ?? ($uRow['executor'] ?? '')),
+                        'gross_egp'         => (float) (($uRow['booked_total_egp'] ?? 0) > 0 ? $uRow['booked_total_egp'] : ($uRow['estimated_revenue_egp'] ?? 0)),
+                        'paid_egp'          => (float) ($uRow['deposit_egp_equiv'] ?? 0),
+                        'rest_egp'          => (float) ($uRow['rest_egp_equiv'] ?? 0),
+                        'payment_status'    => (string) ($uRow['booking_state'] === 'CANCELLED' ? 'CANCELLED' : ($uRow['payment_status'] ?? '')),
+                        'notes'             => trim(((string) ($uRow['reservation_notes'] ?? '')) . ($changedCsv !== '' ? " [Edited: {$changedCsv}]" : '')),
+                    ], $deskOnlyEdit, true);
+                    $editRes = array_merge($editRes, $confirmPack);
+                }
+            }
             echo json_encode(array_merge(['ok' => true], $editRes), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         } catch (RuntimeException $forbErr) {
             http_response_code(str_starts_with($forbErr->getMessage(), 'FORBIDDEN') ? 403 : 422);
@@ -8664,6 +9208,31 @@ if ($method === 'POST') {
             echo json_encode(['ok' => false, 'error' => $dvEx->getMessage()]);
             exit;
         }
+    }
+
+    if ($action === 'move_reservation_sheet_row') {
+        erp_require_perm($ctx, 'res.manage_bookings', 'ops.view_manifests', 'ops.assign_boat_driver', 'ops.allocate_divers_extras', 'gl.view_all_ledgers', 'bi.view_executive');
+        try {
+            $mvRes = sc_erp_move_or_reorder_reservation_sheet_row($pdo, $rawIn, $ctx['user'], $ctx['perms']);
+            sc_erp_audit(
+                $pdo,
+                (string) ($ctx['user']['username'] ?? 'system'),
+                (string) ($ctx['user']['role_code'] ?? 'STAFF'),
+                'MOVE_RESERVATION_SHEET_ROW',
+                'reservations_fact',
+                (string) ($mvRes['voucher_no'] ?: ($mvRes['reservation_id'] ?? '')),
+                [
+                    'group_mode' => $mvRes['group_mode'] ?? '',
+                    'target_key' => $mvRes['target_key'] ?? '',
+                    'reordered'  => $mvRes['reordered_count'] ?? 0,
+                ]
+            );
+            echo json_encode($mvRes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (Throwable $mvErr) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $mvErr->getMessage()]);
+        }
+        exit;
     }
 }
 

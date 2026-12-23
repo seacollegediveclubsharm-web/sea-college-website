@@ -688,7 +688,22 @@
               } catch (err) { /* ignore URLSearchParams issues */ }
               location.href = dest; return;
             }
-            if (status) { status.className = 'form-status is-ok'; status.textContent = res.message || ''; }
+            if (status) {
+              status.className = 'form-status is-ok';
+              status.textContent = res.message || '';
+              if (res.eng_sayed_wa_url && ev !== 'newsletter_signup' && typeof form._scOnConfirmed !== 'function') {
+                var waWrap = document.createElement('div');
+                waWrap.style.marginTop = '10px';
+                var waLink = document.createElement('a');
+                waLink.className = 'btn btn--wa btn--sm';
+                waLink.href = res.lara_wa_url || res.eng_sayed_wa_url;
+                waLink.target = '_blank';
+                waLink.rel = 'noopener';
+                waLink.textContent = '💬 ' + (T.checkinWaBtn || 'Confirm on WhatsApp') + ' (' + (res.lara_whatsapp_display || res.eng_sayed_wa_display || '+20 10 33991525') + ')';
+                waWrap.appendChild(waLink);
+                status.appendChild(waWrap);
+              }
+            }
             if (typeof form._scOnConfirmed === 'function') {
               form._scOnConfirmed(res);
             } else {
@@ -771,7 +786,7 @@
     if (cart.length) {
       cart.forEach(function (l) { lines.push('• ' + l.name + ' × ' + l.qty + (l.price ? ' (' + fmt(l.price * l.qty) + ')' : '')); });
     }
-    [['name', T.name], ['interest', T.interest], ['people', T.people], ['date', T.date], ['hotel', T.hotel], ['level', T.level]].forEach(function (p) {
+    [['name', T.name], ['phone', 'Phone'], ['email', 'Email'], ['interest', T.interest], ['people', T.people], ['date', T.date], ['hotel', T.hotel], ['level', T.level]].forEach(function (p) {
       var v = get(p[0]);
       if ((p[0] === 'level' || p[0] === 'interest') && v && form.elements[p[0]] && form.elements[p[0]].selectedIndex > 0) {
         v = form.elements[p[0]].options[form.elements[p[0]].selectedIndex].text;

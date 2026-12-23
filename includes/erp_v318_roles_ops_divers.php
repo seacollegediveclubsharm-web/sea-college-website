@@ -1527,152 +1527,714 @@ function sc_erp_build_separated_diver_commissions_ledgers(PDO $pdo, array $q): a
 }
 
 /**
- * Classify each reservation row into a clean operational Activity Category for Reservations Grouping.
+ * Official Trip Categories Catalog for Reservation Sheet Grouping & Row Move-to-Group.
+ * Separates Submarine vs Glass Boat and places Parasailing cleanly inside Water Sports.
  *
- * @return array{key:string, order:int, icon:string, label_en:string, label_ar:string}
+ * @return array<string, array{key:string, order:int, icon:string, label_en:string, label_ar:string}>
  */
-function sc_erp_classify_trip_category(array $row): array
+/**
+ * Deterministic distinct color palette for Supplier & Executor grouping banners/badges.
+ *
+ * @return array{color_hex:string, color_light:string, bg_rgba:string, border_rgba:string}
+ */
+function sc_erp_group_color_palette(string $key): array
 {
-    $tripUp = strtoupper(trim((string) ($row['trip_name'] ?? '')));
-    $codeUp = strtoupper(trim((string) ($row['unified_trip_code'] ?? '')));
-    $blob   = $tripUp . ' ' . $codeUp;
+    $explicit = [
+        'SEA_COLLEGE'       => ['#06b6d4', '#67e8f9', 'rgba(6, 182, 212, 0.22)',   'rgba(6, 182, 212, 0.65)'],
+        'AP_BAKAR'          => ['#ef4444', '#fca5a5', 'rgba(239, 68, 68, 0.22)',   'rgba(239, 68, 68, 0.65)'],
+        'AP_SHARMINA'       => ['#ec4899', '#f9a8d4', 'rgba(236, 72, 153, 0.22)',  'rgba(236, 72, 153, 0.65)'],
+        'AP_A_SAAD'         => ['#eab308', '#fde047', 'rgba(234, 179, 8, 0.22)',   'rgba(234, 179, 8, 0.65)'],
+        'AP_SUBMARINE'      => ['#f97316', '#fdba74', 'rgba(249, 115, 22, 0.22)',  'rgba(249, 115, 22, 0.65)'],
+        'AP_DOLPHIN'        => ['#0ea5e9', '#7dd3fc', 'rgba(14, 165, 233, 0.22)',  'rgba(14, 165, 233, 0.65)'],
+        'AP_DINNER'         => ['#d946ef', '#f0abfc', 'rgba(217, 70, 239, 0.22)',  'rgba(217, 70, 239, 0.65)'],
+        'AP_DINNER_CRUISE'  => ['#d946ef', '#f0abfc', 'rgba(217, 70, 239, 0.22)',  'rgba(217, 70, 239, 0.65)'],
+        'AP_SPHINX'         => ['#8b5cf6', '#c4b5fd', 'rgba(139, 92, 246, 0.22)',  'rgba(139, 92, 246, 0.65)'],
+        'AP_ELNAHAS'        => ['#6366f1', '#a5b4fc', 'rgba(99, 102, 241, 0.22)',  'rgba(99, 102, 241, 0.65)'],
+        'AP_HADY_FANAR'     => ['#14b8a6', '#5eead4', 'rgba(20, 184, 166, 0.22)',  'rgba(20, 184, 166, 0.65)'],
+        'AP_INFINITY'       => ['#10b981', '#6ee7b7', 'rgba(16, 185, 129, 0.22)',  'rgba(16, 185, 129, 0.65)'],
+        'AP_EXTERNAL_BOATS' => ['#3b82f6', '#93c5fd', 'rgba(59, 130, 246, 0.22)',  'rgba(59, 130, 246, 0.65)'],
+        'AP_HORSE'          => ['#f59e0b', '#fcd34d', 'rgba(245, 158, 11, 0.22)',  'rgba(245, 158, 11, 0.65)'],
+        'OMAR 4'            => ['#06b6d4', '#67e8f9', 'rgba(6, 182, 212, 0.22)',   'rgba(6, 182, 212, 0.65)'],
+        'OCEANO'            => ['#3b82f6', '#93c5fd', 'rgba(59, 130, 246, 0.22)',  'rgba(59, 130, 246, 0.65)'],
+        'NIZAR'             => ['#f59e0b', '#fcd34d', 'rgba(245, 158, 11, 0.22)',  'rgba(245, 158, 11, 0.65)'],
+        'SOHS'              => ['#10b981', '#6ee7b7', 'rgba(16, 185, 129, 0.22)',  'rgba(16, 185, 129, 0.65)'],
+        'OMAR 1'            => ['#0ea5e9', '#7dd3fc', 'rgba(14, 165, 233, 0.22)',  'rgba(14, 165, 233, 0.65)'],
+        'FANAR'             => ['#14b8a6', '#5eead4', 'rgba(20, 184, 166, 0.22)',  'rgba(20, 184, 166, 0.65)'],
+        'SHARMINA'          => ['#ec4899', '#f9a8d4', 'rgba(236, 72, 153, 0.22)',  'rgba(236, 72, 153, 0.65)'],
+        'SPHINX'            => ['#8b5cf6', '#c4b5fd', 'rgba(139, 92, 246, 0.22)',  'rgba(139, 92, 246, 0.65)'],
+        'BAKAR'             => ['#ef4444', '#fca5a5', 'rgba(239, 68, 68, 0.22)',   'rgba(239, 68, 68, 0.65)'],
+        'UNITED SUBMARINE'  => ['#f97316', '#fdba74', 'rgba(249, 115, 22, 0.22)',  'rgba(249, 115, 22, 0.65)'],
+        'SUBMARINE'         => ['#f97316', '#fdba74', 'rgba(249, 115, 22, 0.22)',  'rgba(249, 115, 22, 0.65)'],
+        'UNASSIGNED'        => ['#64748b', '#cbd5e1', 'rgba(100, 116, 139, 0.22)', 'rgba(100, 116, 139, 0.65)'],
+    ];
+    $u = strtoupper(trim($key));
+    if (isset($explicit[$u])) {
+        [$hx, $lt, $bg, $bd] = $explicit[$u];
+        return ['color_hex' => $hx, 'color_light' => $lt, 'bg_rgba' => $bg, 'border_rgba' => $bd];
+    }
+    $ring = [
+        ['#06b6d4', '#67e8f9', 'rgba(6, 182, 212, 0.22)',  'rgba(6, 182, 212, 0.65)'],
+        ['#3b82f6', '#93c5fd', 'rgba(59, 130, 246, 0.22)', 'rgba(59, 130, 246, 0.65)'],
+        ['#f59e0b', '#fcd34d', 'rgba(245, 158, 11, 0.22)', 'rgba(245, 158, 11, 0.65)'],
+        ['#8b5cf6', '#c4b5fd', 'rgba(139, 92, 246, 0.22)', 'rgba(139, 92, 246, 0.65)'],
+        ['#14b8a6', '#5eead4', 'rgba(20, 184, 166, 0.22)', 'rgba(20, 184, 166, 0.65)'],
+        ['#10b981', '#6ee7b7', 'rgba(16, 185, 129, 0.22)', 'rgba(16, 185, 129, 0.65)'],
+        ['#ec4899', '#f9a8d4', 'rgba(236, 72, 153, 0.22)', 'rgba(236, 72, 153, 0.65)'],
+        ['#f97316', '#fdba74', 'rgba(249, 115, 22, 0.22)', 'rgba(249, 115, 22, 0.65)'],
+        ['#84cc16', '#bef264', 'rgba(132, 204, 22, 0.22)', 'rgba(132, 204, 22, 0.65)'],
+        ['#d946ef', '#f0abfc', 'rgba(217, 70, 239, 0.22)', 'rgba(217, 70, 239, 0.65)'],
+        ['#ef4444', '#fca5a5', 'rgba(239, 68, 68, 0.22)',  'rgba(239, 68, 68, 0.65)'],
+        ['#eab308', '#fde047', 'rgba(234, 179, 8, 0.22)',  'rgba(234, 179, 8, 0.65)'],
+    ];
+    [$hx, $lt, $bg, $bd] = $ring[abs(crc32($u)) % count($ring)];
+    return ['color_hex' => $hx, 'color_light' => $lt, 'bg_rgba' => $bg, 'border_rgba' => $bd];
+}
 
-    if (preg_match('/SAFARI|QUAD|BUGGY|MOTO|CAMEL|BEDOUIN|STAR\s*GAZ|DINNER\s*BEDOUIN|HORSE/i', $blob)) {
-        return ['key' => 'SAFARI_DESERT', 'order' => 3, 'icon' => '🏜️', 'label_en' => 'Desert Safari (Quad / Buggy / Camel / Dinner)', 'label_ar' => 'رحلات السفاري والموتوسيكل والجمل والبدوي'];
-    }
-    if (preg_match('/WHITE\s*ISLAND|RAS\s*MO.*BOAT|RAS\s*MOHAM?MED\s*(SNK|BOAT|INTRO|SEA)|W\.I\b|ISLAND/i', $blob)
-        && !preg_match('/TIRAN|BY\s*BUS|BUS/i', $blob)) {
-        return ['key' => 'WHITE_ISLAND_RAS_MO', 'order' => 1, 'icon' => '🏝️', 'label_en' => 'White Island & Ras Mohammed by Boat', 'label_ar' => 'الجزيرة البيضاء ورأس محمد بالمركب (وايت آيلاند)'];
-    }
-    if (preg_match('/TIRAN/i', $blob)) {
-        return ['key' => 'TIRAN_BOAT', 'order' => 2, 'icon' => '⛵', 'label_en' => 'Tiran Island & Sea Yachts', 'label_ar' => 'جزيرة تيران واليخوت البحرية'];
-    }
-    if (preg_match('/SPEED|ZODIAC|PARASAIL|ROUND|BANANA|TUBE|SUBMARIN|SEASCOPE|GLASS\s*BOAT|DOLPHIN|DINNER\s*CRUISE/i', $blob)) {
-        return ['key' => 'WATERSPORTS_SPEED', 'order' => 4, 'icon' => '🚤', 'label_en' => 'Speedboats, Watersports, Submarine & Dolphin', 'label_ar' => 'اللنشات السريعة والباراشوت والألعاب المائية والغواصة والدولفين'];
-    }
-    if (preg_match('/DAHAB|CANYON|BLUE\s*HOLE|CAIRO|LUXOR|PETRA|CATHERIN|MOUSA|BY\s*BUS|RAS\s*MOHAM?MED\s*BUS/i', $blob)) {
-        return ['key' => 'CAIRO_DAHAB_LAND', 'order' => 6, 'icon' => '🚌', 'label_en' => 'Dahab, Canyon, Ras Mo Bus, Cairo & Land Trips', 'label_ar' => 'دهب وكانيون ورأس محمد باص والقاهرة وسانت كاترين'];
-    }
-    if ((int) ($row['dives_pax'] ?? 0) > 0 || (int) ($row['intro1_pax'] ?? 0) > 0 || (int) ($row['intro2_pax'] ?? 0) > 0
-        || preg_match('/DIV|INTRO|DSD|OWD|AOWD|PADI|CHECK\s*DIVE|THISTLEGORM|BEACH|FANAR|SHORE/i', $blob)) {
-        return ['key' => 'DIVING_COURSES', 'order' => 5, 'icon' => '🤿', 'label_en' => 'Scuba Diving, Intro Dives & PADI Courses', 'label_ar' => 'الغطس والغطس التجريبي ودورات PADI'];
-    }
-    if (preg_match('/SEA\s*FOOD|YACHT|BOAT|SNK|SNORKEL/i', $blob)) {
-        return ['key' => 'WHITE_ISLAND_RAS_MO', 'order' => 1, 'icon' => '🏝️', 'label_en' => 'White Island & Ras Mohammed by Boat', 'label_ar' => 'الجزيرة البيضاء ورأس محمد بالمركب'];
-    }
-    return ['key' => 'OTHER_ACTIVITIES', 'order' => 7, 'icon' => '🧭', 'label_en' => 'Other Activities & Special Trips', 'label_ar' => 'أنشطة ورحلات أخرى'];
+function sc_erp_get_trip_categories_catalog(): array
+{
+    return [
+        'WHITE_ISLAND_RAS_MO' => [
+            'key'         => 'WHITE_ISLAND_RAS_MO',
+            'order'       => 1,
+            'icon'        => '🏝️',
+            'label_en'    => 'White Island & Ras Mohammed by Boat',
+            'label_ar'    => 'الجزيرة البيضاء ورأس محمد بالمركب (وايت آيلاند)',
+            'color_hex'   => '#06b6d4',
+            'color_light' => '#67e8f9',
+            'bg_rgba'     => 'rgba(6, 182, 212, 0.22)',
+            'border_rgba' => 'rgba(6, 182, 212, 0.65)',
+        ],
+        'TIRAN_BOAT' => [
+            'key'         => 'TIRAN_BOAT',
+            'order'       => 2,
+            'icon'        => '⛵',
+            'label_en'    => 'Tiran Island & Sea Yachts',
+            'label_ar'    => 'جزيرة تيران واليخوت البحرية',
+            'color_hex'   => '#3b82f6',
+            'color_light' => '#93c5fd',
+            'bg_rgba'     => 'rgba(59, 130, 246, 0.22)',
+            'border_rgba' => 'rgba(59, 130, 246, 0.65)',
+        ],
+        'PRIVATE_BOAT' => [
+            'key'         => 'PRIVATE_BOAT',
+            'order'       => 3,
+            'icon'        => '🛥️',
+            'label_en'    => 'Private Boat & VIP Yacht Charter',
+            'label_ar'    => 'يخت خاص وحجوزات المراكب الخاصة (Private Boat)',
+            'color_hex'   => '#f59e0b',
+            'color_light' => '#fcd34d',
+            'bg_rgba'     => 'rgba(245, 158, 11, 0.22)',
+            'border_rgba' => 'rgba(245, 158, 11, 0.65)',
+        ],
+        'BOAT_SHARING' => [
+            'key'         => 'BOAT_SHARING',
+            'order'       => 4,
+            'icon'        => '🤝',
+            'label_en'    => 'Boat Sharing & Partner Yachts',
+            'label_ar'    => 'رحلات المشاركة على اليخوت المشتركة (Boat Sharing)',
+            'color_hex'   => '#8b5cf6',
+            'color_light' => '#c4b5fd',
+            'bg_rgba'     => 'rgba(139, 92, 246, 0.22)',
+            'border_rgba' => 'rgba(139, 92, 246, 0.65)',
+        ],
+        'SHORE_DIVE' => [
+            'key'         => 'SHORE_DIVE',
+            'order'       => 5,
+            'icon'        => '🏖️',
+            'label_en'    => 'Shore Dive & Beach Reef (Fanar / House Reef)',
+            'label_ar'    => 'غطس الشاطئ والفنار والشعاب الشاطئية (Shore Dive)',
+            'color_hex'   => '#14b8a6',
+            'color_light' => '#5eead4',
+            'bg_rgba'     => 'rgba(20, 184, 166, 0.22)',
+            'border_rgba' => 'rgba(20, 184, 166, 0.65)',
+        ],
+        'DIVING_COURSES' => [
+            'key'         => 'DIVING_COURSES',
+            'order'       => 6,
+            'icon'        => '🤿',
+            'label_en'    => 'Scuba Diving, Intro Dives & PADI Courses',
+            'label_ar'    => 'الغطس والغطس التجريبي ودورات PADI',
+            'color_hex'   => '#10b981',
+            'color_light' => '#6ee7b7',
+            'bg_rgba'     => 'rgba(16, 185, 129, 0.22)',
+            'border_rgba' => 'rgba(16, 185, 129, 0.65)',
+        ],
+        'WATER_SPORTS' => [
+            'key'         => 'WATER_SPORTS',
+            'order'       => 7,
+            'icon'        => '🪂',
+            'label_en'    => 'Water Sports (Parasailing, Banana, Tube, Speedboat & Zodiac)',
+            'label_ar'    => 'الألعاب المائية والباراشوت واللنشات السريعة والزودياك',
+            'color_hex'   => '#ec4899',
+            'color_light' => '#f9a8d4',
+            'bg_rgba'     => 'rgba(236, 72, 153, 0.22)',
+            'border_rgba' => 'rgba(236, 72, 153, 0.65)',
+        ],
+        'SUBMARINE' => [
+            'key'         => 'SUBMARINE',
+            'order'       => 8,
+            'icon'        => '🔭',
+            'label_en'    => 'Submarine & Royal Seascope',
+            'label_ar'    => 'الغواصة الملكية والسي سكوب (Submarine)',
+            'color_hex'   => '#f97316',
+            'color_light' => '#fdba74',
+            'bg_rgba'     => 'rgba(249, 115, 22, 0.22)',
+            'border_rgba' => 'rgba(249, 115, 22, 0.65)',
+        ],
+        'GLASS_BOAT' => [
+            'key'         => 'GLASS_BOAT',
+            'order'       => 9,
+            'icon'        => '🛶',
+            'label_en'    => 'Glassboat (Coral Reef Glass-Bottom Boat)',
+            'label_ar'    => 'القارب الزجاجي لمشاهدة الشعاب (Glassboat)',
+            'color_hex'   => '#84cc16',
+            'color_light' => '#bef264',
+            'bg_rgba'     => 'rgba(132, 204, 22, 0.22)',
+            'border_rgba' => 'rgba(132, 204, 22, 0.65)',
+        ],
+        'DOLPHIN' => [
+            'key'         => 'DOLPHIN',
+            'order'       => 10,
+            'icon'        => '🐬',
+            'label_en'    => 'Dolphin Show & Swim',
+            'label_ar'    => 'عرض وسباحة الدولفين (Dolphin)',
+            'color_hex'   => '#0ea5e9',
+            'color_light' => '#7dd3fc',
+            'bg_rgba'     => 'rgba(14, 165, 233, 0.22)',
+            'border_rgba' => 'rgba(14, 165, 233, 0.65)',
+        ],
+        'DINNER_CRUISE' => [
+            'key'         => 'DINNER_CRUISE',
+            'order'       => 11,
+            'icon'        => '🍽️',
+            'label_en'    => 'Dinner Cruise Yacht',
+            'label_ar'    => 'سهرة اليخت والعشاء البحري (Dinner Cruise)',
+            'color_hex'   => '#d946ef',
+            'color_light' => '#f0abfc',
+            'bg_rgba'     => 'rgba(217, 70, 239, 0.22)',
+            'border_rgba' => 'rgba(217, 70, 239, 0.65)',
+        ],
+        'SAFARI_DESERT' => [
+            'key'         => 'SAFARI_DESERT',
+            'order'       => 12,
+            'icon'        => '🏜️',
+            'label_en'    => 'Desert Safari (Quad / Buggy / Camel / Horse / Bedouin)',
+            'label_ar'    => 'رحلات السفاري والبيتش باجي والجمل والخيل والعشاء البدوي',
+            'color_hex'   => '#ef4444',
+            'color_light' => '#fca5a5',
+            'bg_rgba'     => 'rgba(239, 68, 68, 0.22)',
+            'border_rgba' => 'rgba(239, 68, 68, 0.65)',
+        ],
+        'CAIRO_DAHAB_LAND' => [
+            'key'         => 'CAIRO_DAHAB_LAND',
+            'order'       => 13,
+            'icon'        => '🚌',
+            'label_en'    => 'Canyon & Dahab, Ras Mo Bus, Cairo, Luxor & St. Catherine',
+            'label_ar'    => 'دهب وكانيون ورأس محمد باص والقاهرة والأقصر وسانت كاترين',
+            'color_hex'   => '#eab308',
+            'color_light' => '#fde047',
+            'bg_rgba'     => 'rgba(234, 179, 8, 0.22)',
+            'border_rgba' => 'rgba(234, 179, 8, 0.65)',
+        ],
+        'OTHER_ACTIVITIES' => [
+            'key'         => 'OTHER_ACTIVITIES',
+            'order'       => 14,
+            'icon'        => '🧭',
+            'label_en'    => 'Other Activities & Special Trips',
+            'label_ar'    => 'أنشطة ورحلات أخرى',
+            'color_hex'   => '#64748b',
+            'color_light' => '#cbd5e1',
+            'bg_rgba'     => 'rgba(100, 116, 139, 0.22)',
+            'border_rgba' => 'rgba(100, 116, 139, 0.65)',
+        ],
+    ];
 }
 
 /**
- * Build grouped Reservations aggregations by Activity Category & by Supplier/Executor (`EXCUTER`)
- * with exact Total PAX, Snk, 1-Intro, 2-Intro, Total Intro Dives (`intro1 + 2*intro2`) and Licensed Divers!
+ * Classify each reservation row into a clean operational Activity Category for Reservations Grouping.
+ * Honors explicit `manual_category_key` when a user manually moves a row into another Trip Category group.
+ *
+ * @return array{key:string, order:int, icon:string, label_en:string, label_ar:string, color_hex:string, color_light:string, bg_rgba:string, border_rgba:string}
+ */
+function sc_erp_classify_trip_category(array $row): array
+{
+    $catalog   = sc_erp_get_trip_categories_catalog();
+    $manualCat = strtoupper(trim((string) ($row['manual_category_key'] ?? '')));
+    if ($manualCat === 'WATERSPORTS_SPEED') {
+        $manualCat = 'WATER_SPORTS';
+    }
+    if ($manualCat !== '' && isset($catalog[$manualCat])) {
+        return $catalog[$manualCat];
+    }
+
+    $tripUp = strtoupper(trim((string) ($row['trip_name'] ?? '')));
+    $codeUp = strtoupper(trim((string) ($row['unified_trip_code'] ?? '')));
+    $supUp  = strtoupper(trim((string) ($row['ap_supplier_code'] ?? '')));
+    $execUp = strtoupper(trim((string) ($row['executor'] ?? $row['executor_display'] ?? '')));
+    $secUp  = strtoupper(trim((string) ($row['sheet_section'] ?? $row['manual_section_key'] ?? '')));
+    $blob   = $tripUp . ' ' . $codeUp;
+
+    // 1. Glassboat vs Submarine — strictly separated categories!
+    if (preg_match('/GLASS[\s_-]*(BOAT|BOTTOM)|GLASSBOAT|BOAT[\s_-]*GLASS|EXC-GLASS-BOTTOM/i', $blob)) {
+        return $catalog['GLASS_BOAT'];
+    }
+    if (preg_match('/SUB\s*MARIN|SEASCOPE|EXC-ROYAL-SUBMARINE|SUB-ROYAL/i', $blob) || $supUp === 'AP_SUBMARINE') {
+        return $catalog['SUBMARINE'];
+    }
+
+    // 2. Dolphin Show & Swim (handles historical typo DOLPHHIN)
+    if (preg_match('/DOLPH+IN/i', $blob) || $supUp === 'AP_DOLPHIN') {
+        return $catalog['DOLPHIN'];
+    }
+
+    // 3. Dinner Cruise Yacht (strictly separate from Bedouin Safari Dinner and White Island Boats!)
+    if (
+        !preg_match('/BEDO?U?IN|BEDWIN|SAFARI|QUAD|BU?GGY|BAGGY|MOTO|CAM[EA]L/i', $blob)
+        && (preg_match('/DINNER[\s_-]*(BOAT|CRUIS|CROUS|CRUSI|YACHT)|ROMANTIC[\s_-]*DINNER|BOAT[\s_-]*DINNER/i', $blob)
+            || in_array($supUp, ['AP_DINNER', 'AP_DINNER_CRUISE'], true))
+    ) {
+        return $catalog['DINNER_CRUISE'];
+    }
+
+    // 4. Water Sports (Parasailing incl. PARASILING/PARSILLNG/PARACILING/PARASELING/PARASIING/PRASILING/PARISILING/PAEASILING/PARACHUTE, Banana, Tube, Sofa, Round, Ski, Speedboat, Zodiac)
+    if (preg_match('/PARAS[A-Z]*L|PARAC[A-Z]*L|PARIS[A-Z]*L|PAEAS[A-Z]*L|PARASI+NG|PRASIL|PARSIL|PARACHUT|PARASHOT|\bPARA\b|BANAN[A]?|\bTUB[EA]\b|\bSOFA\b|\d*\s*RO?UND\b|WATER\s*SKI|\bSKI\b|\bWIND\b|JET\s*SKI/i', $blob)) {
+        return $catalog['WATER_SPORTS'];
+    }
+    if (
+        preg_match('/SPEE+D|SPEAD|ZOD[IAU]+[CK]+|ZOUDIC|YOU?AN[OA]|SHARM\s*REE[FB]/i', $blob)
+        && !((int) ($row['dives_pax'] ?? 0) > 0 && preg_match('/\bDIVE\b/i', $tripUp) && !preg_match('/RO?UND|TUB[EA]|BANAN|ZOD[IAU]+[CK]+|ZOUDIC/i', $tripUp))
+    ) {
+        return $catalog['WATER_SPORTS'];
+    }
+
+    // 5. Canyon & Dahab, Ras Mohammed by Bus, Cairo, Luxor, Petra & St. Catherine / Mount Moses (checked BEFORE Safari & Private Boat!)
+    if (
+        !preg_match('/\b(DIVER|2\s*DIVE|3\s*DIVE)\b/i', $tripUp)
+        && preg_match('/DAHAB|CAN[YI]O?N|CANIN|BLUE[\s_-]*HOLE|CAIRO|LUXOR|PETRA|CATHERIN|CATERNE|CATREN|MOU?SA|MOSES|MOUNTI?AN|BY\s*BUS|R\.?\s*M\.?\s*BY\s*BUS|RAS\s*MOHAM?MED\s*(BY\s*)?(BUS|LAND)|SNORK-RAS-LAND/i', $blob)
+    ) {
+        return $catalog['CAIRO_DAHAB_LAND'];
+    }
+
+    // 6. Desert Safari (checked BEFORE Private Boat so `MOTO 1D ( PRIVATE )` stays in Safari!)
+    if (
+        !str_contains($codeUp, 'BUNDLE-STARS')
+        && (preg_match('/SAFARI|QUAD|BU?GGY|BAGGY|MOTO|CAM[EA]L|BEDO?U?IN|BEDWIN|STAR[\s_-]*GAZ|HO?U?RSE/i', $blob)
+            || in_array($supUp, ['AP_BAKAR', 'AP_HORSE'], true))
+    ) {
+        return $catalog['SAFARI_DESERT'];
+    }
+
+    // 7. Shore Dive & Beach Reef (checked BEFORE Private Boat & Diving Courses so `30 MIN INTRO PRIVATE FANAR` & `SHORE DIVE` stay in Shore Dive!)
+    if (
+        preg_match('/\bSHORE\b|SHORE[\s_-]*DIV|FANARA?|BEACH|HOUSE[\s_-]*REEF|DSD-QUICK-REEF|SNORK-BEACH-DAY|\bSHORT\b/i', $blob)
+        || in_array($execUp, ['FANAR', 'FANARA'], true)
+        || in_array($supUp, ['AP_HADY_FANAR', 'AP_MILLINIOM'], true)
+        || str_contains($secUp, 'BEACH')
+    ) {
+        return $catalog['SHORE_DIVE'];
+    }
+
+    // 8. Private Boat & VIP Yacht Charter
+    if (
+        preg_match('/\bPRIVATE\b|\bPRIVET\b|\bPRIVAT\b|PRIVATE-(1-5|6-10|11-20)|\bCHARTER\b|VIP[\s_-]*YACHT/i', $blob)
+        || str_contains($secUp, 'PRIVET')
+        || str_contains($secUp, 'PRIVATE')
+    ) {
+        return $catalog['PRIVATE_BOAT'];
+    }
+
+    // 9. Boat Sharing & Partner Yachts
+    if (
+        preg_match('/\bSHARING\b|^SHARE-|[\s_-]SHARE-|BOAT[\s_-]*SHARING/i', $blob)
+        || str_contains($secUp, 'SHARING')
+        || in_array($supUp, ['AP_SPHINX', 'AP_ELNAHAS'], true)
+        || in_array($execUp, ['SPHINX', 'ELNAHAS', 'REEMA 1', 'REMA 1', 'C.PLEASURE', 'C,PLEASURE'], true)
+    ) {
+        return $catalog['BOAT_SHARING'];
+    }
+
+    // 10. White Island & Ras Mohammed by Boat (handles historical `WHITE ISLAN`)
+    if (
+        preg_match('/WHITE\s*ISLAN|RAS\s*MO.*(BOAT|YACHT|SEA|SNK|INTRO)|W\.I\b/i', $blob)
+        && !preg_match('/TIRAN|BY\s*BUS|\bBUS\b/i', $blob)
+    ) {
+        return $catalog['WHITE_ISLAND_RAS_MO'];
+    }
+
+    // 11. Tiran Island & Sea Yachts
+    if (preg_match('/TIRAN/i', $blob)) {
+        return $catalog['TIRAN_BOAT'];
+    }
+
+    // 12. Scuba Diving, Intro Dives & PADI Courses (boat dives, courses, Thistlegorm)
+    if (
+        (int) ($row['dives_pax'] ?? 0) > 0
+        || (int) ($row['intro1_pax'] ?? 0) > 0
+        || (int) ($row['intro2_pax'] ?? 0) > 0
+        || preg_match('/DIV|INTRO|DSD|O\.?W\.?[CD]|A\.?O\.?W\.?D?|PADI|CHECK\s*DIVE|THISTLEGORM|BUBBLEMAKER|NITROX|RESCUE/i', $blob)
+        || $execUp === 'SHARM DIVERS'
+    ) {
+        return $catalog['DIVING_COURSES'];
+    }
+
+    // 13. Remaining Sea / Yacht / Boat / Snorkeling trips
+    if (preg_match('/SEA\s*FOOD|YACHT|BOAT|SNK|SNORKEL|ISLAND/i', $blob)) {
+        return $catalog['WHITE_ISLAND_RAS_MO'];
+    }
+
+    return $catalog['OTHER_ACTIVITIES'];
+}
+
+/**
+ * Normalize historical Excel spelling variants of Executor / Boat names (`EXCUTER`) into clean canonical keys
+ * so grouping by Executor never splits one boat across typos like `OMAR 4` / `OMAR  4` / `OMER 4` or `OCEANO` / `OCHINO`.
+ */
+function sc_erp_canonicalize_executor_key(string $rawExec): string
+{
+    $u = strtoupper(trim((string) preg_replace('/\s+/', ' ', $rawExec)));
+    if ($u === '' || $u === '—' || $u === '-') {
+        return 'UNASSIGNED';
+    }
+    $aliases = [
+        'OMAR 4'       => ['OMAR 4', 'OMER 4', 'OMAR_4', 'OMAR4'],
+        'OMAR 1'       => ['OMAR 1', 'OMER 1', 'OMAR_1', 'OMAR1'],
+        'OCEANO'       => ['OCEANO', 'OCHINO', 'OCIANO'],
+        'SOHS'         => ['SOHS', 'SEHSS', 'SHESS'],
+        'SEA COLLEGE'  => ['SEA COLLEGE', 'SEACOLLAGE', 'SEA COLLAGE', 'SEA COLLEGEG', 'SEACOLLEGE', 'SEA_COLLEGE'],
+        'REEMA 1'      => ['REEMA 1', 'REMA 1', 'REEMA_1', 'REEMA1'],
+        'C.PLEASURE'   => ['C.PLEASURE', 'C,PLEASURE', 'C_PLEASURE', 'C PLEASURE'],
+        'CRAZY SHARK'  => ['CRAZY SHARK', 'CRIZY SHARK', 'CREZY SHARK'],
+        'KING MISHO'   => ['KING MISHO', 'KING MIISHO', 'KING_MISHO'],
+        'INFINITY'     => ['INFINITY', 'INFINTY'],
+        'A.SAAD'       => ['A.SAAD', 'SAAD', 'A_SAAD', 'AHMED SAAD'],
+        'BAKAR'        => ['BAKAR', 'BAKKAR'],
+        'SHARMINA'     => ['SHARMINA', 'SHARMMINYA', 'SHARMINYA', 'SHARMINIA'],
+        'FANAR'        => ['FANAR', 'FANARA'],
+        'DINNER CRUISE'=> ['DINNER CRUISE', 'DINNER', 'LUXURY', 'LUXURY CROUS', 'LUXURY CRUSE', 'LUXURY CRUISE'],
+        'CYRENE'       => ['CYRENE', 'CRYENE', 'CYREEN'],
+        'MABROUKA'     => ['MABROUKA', 'ELMABROKA', 'EL MABROUKA'],
+        'C.AHMED ALI'  => ['C.AHMED ALI', 'C. AH ALI', 'AHMED ALI'],
+        'KAMATCO'      => ['KAMATCO', 'CAMATSHO'],
+        'SHARM REEF'   => ['SHARM REEF', 'SHARM REEB', 'SHARM_REEF'],
+    ];
+    foreach ($aliases as $canon => $list) {
+        if (in_array($u, $list, true)) {
+            return $canon;
+        }
+    }
+    return $u;
+}
+
+/**
+ * Resolve canonical Supplier group metadata (`supplier_code`, `icon`, `label_en`, `label_ar`, color palette) for a reservation row,
+ * cleanly distinct from the Executor (`EXCUTER`) boat/driver!
+ *
+ * @param array<string, mixed> $row
+ * @param array<string, array{code:string, name_en:string, name_ar:string, tab:string}> $supDirMap
+ * @return array{key:string, icon:string, label_en:string, label_ar:string, color_hex:string, color_light:string, bg_rgba:string, border_rgba:string}
+ */
+function sc_erp_resolve_row_supplier_meta(array $row, array $supDirMap = []): array
+{
+    $rawSup = strtoupper(trim((string) ($row['ap_supplier_code'] ?? '')));
+    $execKey = sc_erp_canonicalize_executor_key((string) ($row['executor_display'] ?? $row['executor'] ?? ''));
+    $tripUp = strtoupper(trim((string) ($row['trip_name'] ?? '') . ' ' . (string) ($row['unified_trip_code'] ?? '')));
+
+    $inHouseExecs = ['OMAR 4', 'OCEANO', 'NIZAR', 'SOHS', 'OMAR 1', 'SEA COLLEGE', 'YOUANA', 'SHARM REEF', 'CYRENE', 'FAYROUZ'];
+
+    if ($rawSup === 'SEA_COLLEGE') {
+        $supCode = 'SEA_COLLEGE';
+    } elseif ($rawSup === '') {
+        if (in_array($execKey, $inHouseExecs, true) || $execKey === 'UNASSIGNED') {
+            $supCode = 'SEA_COLLEGE';
+        } elseif ($execKey === 'BAKAR') {
+            $supCode = 'AP_BAKAR';
+        } elseif (in_array($execKey, ['HILTON', 'SHARMINA'], true)) {
+            $supCode = 'AP_SHARMINA';
+        } elseif ($execKey === 'A.SAAD') {
+            $supCode = 'AP_A_SAAD';
+        } elseif (in_array($execKey, ['SUBMARINE', 'UNITED', 'UNITED SUBMARINE'], true)) {
+            $supCode = 'AP_SUBMARINE';
+        } elseif (in_array($execKey, ['DOLPHIN', 'DESOKI'], true)) {
+            $supCode = 'AP_DOLPHIN';
+        } elseif ($execKey === 'INFINITY') {
+            $supCode = 'AP_INFINITY';
+        } elseif ($execKey === 'FANAR') {
+            $supCode = 'AP_HADY_FANAR';
+        } elseif ($execKey === 'SPHINX') {
+            $supCode = 'AP_SPHINX';
+        } elseif ($execKey === 'ELNAHAS') {
+            $supCode = 'AP_ELNAHAS';
+        } elseif ($execKey === 'DINNER CRUISE') {
+            $supCode = 'AP_DINNER';
+        } elseif ($execKey === 'HORSE') {
+            $supCode = 'AP_HORSE';
+        } elseif ($execKey === 'ONE TOURS') {
+            $supCode = 'AP_ONE_TOUR';
+        } elseif ($execKey === 'LUXOR TOURS') {
+            $supCode = 'AP_LUXOR_TOURS';
+        } else {
+            $supCode = 'AP_EXTERNAL_BOATS';
+        }
+    } elseif ($rawSup === 'AP_EXTERNAL_BOATS') {
+        if (in_array($execKey, $inHouseExecs, true)) {
+            $supCode = 'SEA_COLLEGE';
+        } elseif (in_array($execKey, ['UNITED', 'UNITED SUBMARINE'], true) && preg_match('/SUB\s*MARIN|SEASCOPE/i', $tripUp)) {
+            $supCode = 'AP_SUBMARINE';
+        } else {
+            $supCode = 'AP_EXTERNAL_BOATS';
+        }
+    } elseif ($rawSup === 'AP_DINNER_CRUISE' && isset($supDirMap['AP_DINNER']) && !isset($supDirMap['AP_DINNER_CRUISE'])) {
+        $supCode = 'AP_DINNER';
+    } else {
+        $supCode = $rawSup;
+    }
+
+    $icons = [
+        'SEA_COLLEGE'       => '⚓',
+        'AP_BAKAR'          => '🏜️',
+        'AP_SHARMINA'       => '🪂',
+        'AP_A_SAAD'         => '🚌',
+        'AP_SUBMARINE'      => '🔭',
+        'AP_DOLPHIN'        => '🐬',
+        'AP_DINNER'         => '🍽️',
+        'AP_DINNER_CRUISE'  => '🍽️',
+        'AP_INFINITY'       => '🏔️',
+        'AP_EXTERNAL_BOATS' => '🛥️',
+        'AP_HADY_FANAR'     => '🏖️',
+        'AP_MILLINIOM'      => '🏖️',
+        'AP_SPHINX'         => '🤝',
+        'AP_ELNAHAS'        => '🤝',
+        'AP_ONE_TOUR'       => '✈️',
+        'AP_LUXOR_TOURS'    => '🏛️',
+        'AP_HORSE'          => '🐎',
+        'AP_THISTLE_GORM'   => '🤿',
+    ];
+    $ico = $icons[$supCode] ?? '🏢';
+    $pal = sc_erp_group_color_palette($supCode);
+
+    if (isset($supDirMap[$supCode])) {
+        $sd = $supDirMap[$supCode];
+        $tab = trim($sd['tab']);
+        $en  = trim($sd['name_en']) !== '' ? trim($sd['name_en']) : $supCode;
+        $ar  = trim($sd['name_ar']) !== '' ? trim($sd['name_ar']) : $en;
+        if ($tab !== '' && $supCode !== 'SEA_COLLEGE' && stripos($en, $tab) === false) {
+            $en = "{$tab} — {$en}";
+        }
+        return array_merge([
+            'key'      => $supCode,
+            'icon'     => $ico,
+            'label_en' => $en,
+            'label_ar' => $ar,
+        ], $pal);
+    }
+
+    if ($supCode === 'SEA_COLLEGE') {
+        return array_merge([
+            'key'      => 'SEA_COLLEGE',
+            'icon'     => '⚓',
+            'label_en' => 'Sea College Fleet & Dive Center (Own / Partner Boats)',
+            'label_ar' => 'أسطول ومراكز سي كوليدج (أوشينو / عمر 4 / نزار / يوانا)',
+        ], $pal);
+    }
+
+    $human = ucwords(strtolower(str_replace('_', ' ', (string) preg_replace('/^AP_/i', '', $supCode))));
+    return array_merge([
+        'key'      => $supCode,
+        'icon'     => $ico,
+        'label_en' => $human,
+        'label_ar' => $human,
+    ], $pal);
+}
+
+/**
+ * Load lightweight Supplier Directory lookup map (`supplier_code => {code, name_en, name_ar, tab}`).
+ *
+ * @return array<string, array{code:string, name_en:string, name_ar:string, tab:string}>
+ */
+function sc_erp_get_suppliers_grouping_lookup(?PDO $pdo = null): array
+{
+    if (!$pdo) {
+        return [];
+    }
+    $map = [];
+    try {
+        $st = $pdo->query('SELECT supplier_code, name_en, name_ar, sheet_tab_name FROM suppliers_directory ORDER BY supplier_code ASC');
+        foreach (($st ? $st->fetchAll() : []) as $r) {
+            $cd = strtoupper(trim((string) ($r['supplier_code'] ?? '')));
+            if ($cd === '') {
+                continue;
+            }
+            $map[$cd] = [
+                'code'    => $cd,
+                'name_en' => (string) ($r['name_en'] ?? $cd),
+                'name_ar' => (string) ($r['name_ar'] ?? ($r['name_en'] ?? $cd)),
+                'tab'     => trim((string) ($r['sheet_tab_name'] ?? '')),
+            ];
+        }
+    } catch (Throwable $e) {}
+    return $map;
+}
+
+/**
+ * Build grouped Reservations aggregations by:
+ *   1. `categories_grouped` — Trip Category (Submarine vs Glassboat, Parasailing in Water Sports, Boat Sharing, Private Boat, Shore Dive — each color-coded)
+ *   2. `suppliers_grouped`  — Supplier / Vendor (`SEA_COLLEGE`, `AP_BAKAR`, `AP_SHARMINA`, `AP_A_SAAD`, `AP_SUBMARINE`, `AP_SPHINX`, etc. — color-coded)
+ *   3. `executors_grouped`  — Executor / Boat (`OMAR 4`, `OCEANO`, `NIZAR`, `FANAR`, `SPHINX`, `SHARMINA`, `BAKAR`, etc. — color-coded)
  *
  * @param list<array<string,mixed>> $formattedRows
- * @return array{categories_grouped:list<array<string,mixed>>, suppliers_grouped:list<array<string,mixed>>}
+ * @return array{categories_grouped:list<array<string,mixed>>, suppliers_grouped:list<array<string,mixed>>, executors_grouped:list<array<string,mixed>>}
  */
-function sc_erp_build_reservations_category_and_supplier_groups(array $formattedRows): array
+function sc_erp_build_reservations_category_and_supplier_groups(array $formattedRows, ?PDO $pdo = null): array
 {
-    $catsMap = [];
-    $supsMap = [];
+    $supDirMap = sc_erp_get_suppliers_grouping_lookup($pdo);
+    $catsMap   = [];
+    $supsMap   = [];
+    $execsMap  = [];
+
+    $accumulateRow = static function (array &$bucket, array $fr): void {
+        $bucket['rows'][] = $fr;
+        if (($fr['row_style'] ?? '') === 'CANCELLED') {
+            $bucket['cancel_count']++;
+            return;
+        }
+        $bucket['active_count']++;
+        $bucket['adl']               += (int) ($fr['adults'] ?? 0);
+        $bucket['ch']                += (int) ($fr['children'] ?? 0);
+        $bucket['inf']               += (int) ($fr['infants'] ?? 0);
+        $bucket['total_pax']         += (int) ($fr['total_pax'] ?? 0);
+        $bucket['snk']               += (int) ($fr['snork_pax'] ?? 0);
+        $i1 = (int) ($fr['intro1_pax'] ?? 0);
+        $i2 = (int) ($fr['intro2_pax'] ?? 0);
+        $bucket['intro1']            += $i1;
+        $bucket['intro2']            += $i2;
+        $bucket['total_intro_dives'] += $i1 + (2 * $i2);
+        $bucket['diver']             += (int) ($fr['dives_pax'] ?? 0);
+        $bucket['rest_egp']          = round($bucket['rest_egp'] + (float) ($fr['rest_egp_equiv'] ?? 0.0), 2);
+    };
+
+    $makeEmptyBucket = static function (string $key, int $order, string $icon, string $labelEn, string $labelAr, array $pal, array $extra = []): array {
+        return array_merge([
+            'group_key'         => $key,
+            'order'             => $order,
+            'icon'              => $icon,
+            'label_en'          => $labelEn,
+            'label_ar'          => $labelAr,
+            'color_hex'         => $pal['color_hex'] ?? '#06b6d4',
+            'color_light'       => $pal['color_light'] ?? '#67e8f9',
+            'bg_rgba'           => $pal['bg_rgba'] ?? 'rgba(6, 182, 212, 0.22)',
+            'border_rgba'       => $pal['border_rgba'] ?? 'rgba(6, 182, 212, 0.65)',
+            'active_count'      => 0,
+            'cancel_count'      => 0,
+            'adl'               => 0,
+            'ch'                => 0,
+            'inf'               => 0,
+            'total_pax'         => 0,
+            'snk'               => 0,
+            'intro1'            => 0,
+            'intro2'            => 0,
+            'total_intro_dives' => 0,
+            'diver'             => 0,
+            'rest_egp'          => 0.0,
+            'rows'              => [],
+        ], $extra);
+    };
 
     foreach ($formattedRows as $fr) {
+        // 1. Trip Category
         $cat = sc_erp_classify_trip_category($fr);
         $ck  = $cat['key'];
         if (!isset($catsMap[$ck])) {
-            $catsMap[$ck] = [
-                'group_key'         => $ck,
-                'order'             => $cat['order'],
-                'icon'              => $cat['icon'],
-                'label_en'          => $cat['label_en'],
-                'label_ar'          => $cat['label_ar'],
-                'active_count'      => 0,
-                'cancel_count'      => 0,
-                'adl'               => 0,
-                'ch'                => 0,
-                'inf'               => 0,
-                'total_pax'         => 0,
-                'snk'               => 0,
-                'intro1'            => 0,
-                'intro2'            => 0,
-                'total_intro_dives' => 0,
-                'diver'             => 0,
-                'rest_egp'          => 0.0,
-                'rows'              => [],
-            ];
-        }
-        $catsMap[$ck]['rows'][] = $fr;
-        if (($fr['row_style'] ?? '') === 'CANCELLED') {
-            $catsMap[$ck]['cancel_count']++;
-        } else {
-            $catsMap[$ck]['active_count']++;
-            $catsMap[$ck]['adl']               += (int) ($fr['adults'] ?? 0);
-            $catsMap[$ck]['ch']                += (int) ($fr['children'] ?? 0);
-            $catsMap[$ck]['inf']               += (int) ($fr['infants'] ?? 0);
-            $catsMap[$ck]['total_pax']         += (int) ($fr['total_pax'] ?? 0);
-            $catsMap[$ck]['snk']               += (int) ($fr['snork_pax'] ?? 0);
-            $i1 = (int) ($fr['intro1_pax'] ?? 0);
-            $i2 = (int) ($fr['intro2_pax'] ?? 0);
-            $catsMap[$ck]['intro1']            += $i1;
-            $catsMap[$ck]['intro2']            += $i2;
-            $catsMap[$ck]['total_intro_dives'] += $i1 + (2 * $i2);
-            $catsMap[$ck]['diver']             += (int) ($fr['dives_pax'] ?? 0);
-            $catsMap[$ck]['rest_egp']          = round($catsMap[$ck]['rest_egp'] + (float) ($fr['rest_egp_equiv'] ?? 0.0), 2);
+            $catsMap[$ck] = $makeEmptyBucket($ck, (int) $cat['order'], $cat['icon'], $cat['label_en'], $cat['label_ar'], $cat);
         }
 
-        $exDisp = strtoupper(trim((string) ($fr['executor_display'] ?? '')));
-        if ($exDisp === '' || $exDisp === '—') {
-            $exDisp = 'UNASSIGNED';
+        // 2. Supplier
+        $supMeta = sc_erp_resolve_row_supplier_meta($fr, $supDirMap);
+        $sk      = $supMeta['key'];
+        if (!isset($supsMap[$sk])) {
+            $supsMap[$sk] = $makeEmptyBucket($sk, $sk === 'SEA_COLLEGE' ? 0 : 10, $supMeta['icon'], $supMeta['label_en'], $supMeta['label_ar'], $supMeta, [
+                'supplier_code' => $sk,
+            ]);
         }
-        if (!isset($supsMap[$exDisp])) {
-            $supsMap[$exDisp] = [
-                'group_key'         => $exDisp,
-                'icon'              => '🛥️',
-                'label_en'          => $exDisp === 'UNASSIGNED' ? 'Unassigned / Pending Boat Dispatch' : $exDisp,
-                'label_ar'          => $exDisp === 'UNASSIGNED' ? 'بانتظار توزيع المركب / المنفذ' : $exDisp,
-                'active_count'      => 0,
-                'cancel_count'      => 0,
-                'adl'               => 0,
-                'ch'                => 0,
-                'inf'               => 0,
-                'total_pax'         => 0,
-                'snk'               => 0,
-                'intro1'            => 0,
-                'intro2'            => 0,
-                'total_intro_dives' => 0,
-                'diver'             => 0,
-                'rest_egp'          => 0.0,
-                'rows'              => [],
-            ];
+
+        // 3. Executor (`EXCUTER`)
+        $exKey = sc_erp_canonicalize_executor_key((string) ($fr['executor_display'] ?? $fr['executor'] ?? ''));
+        if (!isset($execsMap[$exKey])) {
+            $exPal = sc_erp_group_color_palette($exKey);
+            $execsMap[$exKey] = $makeEmptyBucket(
+                $exKey,
+                $exKey === 'UNASSIGNED' ? 999 : 10,
+                '🛥️',
+                $exKey === 'UNASSIGNED' ? 'Unassigned / Pending Executor Dispatch' : $exKey,
+                $exKey === 'UNASSIGNED' ? 'بانتظار توزيع المركب / المنفذ (EXCUTER)' : $exKey,
+                $exPal,
+                ['executor_code' => $exKey]
+            );
         }
-        $supsMap[$exDisp]['rows'][] = $fr;
-        if (($fr['row_style'] ?? '') === 'CANCELLED') {
-            $supsMap[$exDisp]['cancel_count']++;
-        } else {
-            $supsMap[$exDisp]['active_count']++;
-            $supsMap[$exDisp]['adl']               += (int) ($fr['adults'] ?? 0);
-            $supsMap[$exDisp]['ch']                += (int) ($fr['children'] ?? 0);
-            $supsMap[$exDisp]['inf']               += (int) ($fr['infants'] ?? 0);
-            $supsMap[$exDisp]['total_pax']         += (int) ($fr['total_pax'] ?? 0);
-            $supsMap[$exDisp]['snk']               += (int) ($fr['snork_pax'] ?? 0);
-            $i1 = (int) ($fr['intro1_pax'] ?? 0);
-            $i2 = (int) ($fr['intro2_pax'] ?? 0);
-            $supsMap[$exDisp]['intro1']            += $i1;
-            $supsMap[$exDisp]['intro2']            += $i2;
-            $supsMap[$exDisp]['total_intro_dives'] += $i1 + (2 * $i2);
-            $supsMap[$exDisp]['diver']             += (int) ($fr['dives_pax'] ?? 0);
-            $supsMap[$exDisp]['rest_egp']          = round($supsMap[$exDisp]['rest_egp'] + (float) ($fr['rest_egp_equiv'] ?? 0.0), 2);
-        }
+
+        $frEnriched = array_merge($fr, [
+            'category_key'            => $ck,
+            'category_icon'           => $cat['icon'],
+            'category_color'          => $cat['color_hex'],
+            'category_label_en'       => $cat['label_en'],
+            'category_label_ar'       => $cat['label_ar'],
+            'supplier_group_key'      => $sk,
+            'supplier_group_label_en' => $supMeta['label_en'],
+            'supplier_group_label_ar' => $supMeta['label_ar'],
+            'executor_group_key'      => $exKey,
+            'executor_group_label'    => $exKey,
+        ]);
+
+        $accumulateRow($catsMap[$ck], $frEnriched);
+        $accumulateRow($supsMap[$sk], $frEnriched);
+        $accumulateRow($execsMap[$exKey], $frEnriched);
     }
 
+    $sortBucketRows = static function (array &$groups): void {
+        foreach ($groups as &$g) {
+            if (empty($g['rows']) || count($g['rows']) < 2) {
+                continue;
+            }
+            $hasCustomOrder = false;
+            foreach ($g['rows'] as $idx => &$rw) {
+                $rw['_orig_idx'] = $idx;
+                if ((int) ($rw['sheet_sort_order'] ?? 0) > 0) {
+                    $hasCustomOrder = true;
+                }
+            }
+            unset($rw);
+            if ($hasCustomOrder) {
+                usort($g['rows'], static function (array $a, array $b): int {
+                    $sa = (int) ($a['sheet_sort_order'] ?? 0);
+                    $sb = (int) ($b['sheet_sort_order'] ?? 0);
+                    $ea = $sa > 0 ? $sa : (100000000 + (int) ($a['_orig_idx'] ?? 0));
+                    $eb = $sb > 0 ? $sb : (100000000 + (int) ($b['_orig_idx'] ?? 0));
+                    return ($ea <=> $eb) ?: (((int) ($a['_orig_idx'] ?? 0)) <=> ((int) ($b['_orig_idx'] ?? 0)));
+                });
+            }
+            foreach ($g['rows'] as &$rwClean) {
+                unset($rwClean['_orig_idx']);
+            }
+            unset($rwClean);
+        }
+        unset($g);
+    };
+
     $catsOut = array_values($catsMap);
+    $sortBucketRows($catsOut);
     usort($catsOut, static fn(array $a, array $b): int => ($a['order'] <=> $b['order']) ?: ($b['total_pax'] <=> $a['total_pax']));
 
     $supsOut = array_values($supsMap);
-    usort($supsOut, static fn(array $a, array $b): int => $b['total_pax'] <=> $a['total_pax']);
+    $sortBucketRows($supsOut);
+    usort($supsOut, static fn(array $a, array $b): int => ($a['order'] <=> $b['order']) ?: ($b['total_pax'] <=> $a['total_pax']) ?: strcmp((string) $a['label_en'], (string) $b['label_en']));
+
+    $execsOut = array_values($execsMap);
+    $sortBucketRows($execsOut);
+    usort($execsOut, static fn(array $a, array $b): int => ($a['order'] <=> $b['order']) ?: ($b['total_pax'] <=> $a['total_pax']) ?: strcmp((string) $a['label_en'], (string) $b['label_en']));
 
     return [
         'categories_grouped' => $catsOut,
         'suppliers_grouped'  => $supsOut,
+        'executors_grouped'  => $execsOut,
     ];
 }
 
@@ -1688,16 +2250,17 @@ function sc_erp_get_top_selling_trips_ranked(PDO $pdo): array
         ['code' => 'exc-tiran-island-yacht', 'category' => 'TIRAN_BOAT', 'icon' => '⛵', 'label_en' => 'Tiran Island', 'label_ar' => 'Tiran Island', 'default_act' => ['snk' => 2, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 2],
         ['code' => 'dsd-quick-boat', 'category' => 'DIVING_COURSES', 'icon' => '🤿', 'label_en' => 'Intro Diving (Discover Scuba)', 'label_ar' => 'Intro Diving (Discover Scuba)', 'default_act' => ['snk' => 0, 'intro1' => 2, 'intro2' => 0, 'diver' => 0], 'rank' => 3],
         ['code' => 'exc-safari-quad-single', 'category' => 'SAFARI_DESERT', 'icon' => '🏍️', 'label_en' => 'Safari', 'label_ar' => 'Safari', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 4],
-        ['code' => 'speed-1h', 'category' => 'WATERSPORTS_SPEED', 'icon' => '🚤', 'label_en' => 'Speedboat & Zodiac', 'label_ar' => 'Speedboat & Zodiac', 'default_act' => ['snk' => 2, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 5],
-        ['code' => 'ops-parasailing-double', 'category' => 'WATERSPORTS_SPEED', 'icon' => '🪂', 'label_en' => 'Parasailing & Watersports', 'label_ar' => 'Parasailing & Watersports', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 6],
+        ['code' => 'speed-1h', 'category' => 'WATER_SPORTS', 'icon' => '🚤', 'label_en' => 'Speedboat & Zodiac', 'label_ar' => 'Speedboat & Zodiac', 'default_act' => ['snk' => 2, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 5],
+        ['code' => 'ops-parasailing-double', 'category' => 'WATER_SPORTS', 'icon' => '🪂', 'label_en' => 'Parasailing & Watersports', 'label_ar' => 'Parasailing & Watersports', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 6],
         ['code' => 'dive-2', 'category' => 'DIVING_COURSES', 'icon' => '🏅', 'label_en' => 'Certified Diving Packages', 'label_ar' => 'Certified Diving Packages', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 2], 'rank' => 7],
-        ['code' => 'snork-beach-day', 'category' => 'DIVING_COURSES', 'icon' => '🏖️', 'label_en' => 'Beach & House Reef Snorkeling', 'label_ar' => 'Beach & House Reef Snorkeling', 'default_act' => ['snk' => 2, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 8],
-        ['code' => 'exc-ras-mohammed-bus', 'category' => 'CAIRO_DAHAB_LAND', 'icon' => '🚌', 'label_en' => 'Ras Mohammed by Bus', 'label_ar' => 'Ras Mohammed by Bus', 'default_act' => ['snk' => 2, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 9],
+        ['code' => 'snork-beach-day', 'category' => 'SHORE_DIVE', 'icon' => '🏖️', 'label_en' => 'Shore Dive & Beach Reef', 'label_ar' => 'Shore Dive & Beach Reef', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 8],
+        ['code' => 'exc-ras-mohammed-bus', 'category' => 'CAIRO_DAHAB_LAND', 'icon' => '🚌', 'label_en' => 'Ras Mohammed by Bus', 'label_ar' => 'Ras Mohammed by Bus', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 9],
         ['code' => 'exc-dahab-canyon-bluehole', 'category' => 'CAIRO_DAHAB_LAND', 'icon' => '🏔️', 'label_en' => 'Canyon & Dahab', 'label_ar' => 'Canyon & Dahab', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 10],
-        ['code' => 'exc-royal-submarine', 'category' => 'WATERSPORTS_SPEED', 'icon' => '🔭', 'label_en' => 'Submarine & Glass Boat', 'label_ar' => 'Submarine & Glass Boat', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 11],
-        ['code' => 'exc-cairo-by-bus', 'category' => 'CAIRO_DAHAB_LAND', 'icon' => '🏛️', 'label_en' => 'Cairo', 'label_ar' => 'Cairo', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 12],
-        ['code' => 'exc-luxor-by-plane', 'category' => 'CAIRO_DAHAB_LAND', 'icon' => '✈️', 'label_en' => 'Luxor', 'label_ar' => 'Luxor', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 13],
-        ['code' => 'exc-dolphin-show', 'category' => 'WATERSPORTS_SPEED', 'icon' => '🐬', 'label_en' => 'Dolphin', 'label_ar' => 'Dolphin', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 14],
+        ['code' => 'exc-royal-submarine', 'category' => 'SUBMARINE', 'icon' => '🔭', 'label_en' => 'Submarine', 'label_ar' => 'Submarine', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 11],
+        ['code' => 'exc-glass-bottom-boat', 'category' => 'GLASS_BOAT', 'icon' => '🚤', 'label_en' => 'Glass Boat', 'label_ar' => 'Glass Boat', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 12],
+        ['code' => 'exc-cairo-by-bus', 'category' => 'CAIRO_DAHAB_LAND', 'icon' => '🏛️', 'label_en' => 'Cairo', 'label_ar' => 'Cairo', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 13],
+        ['code' => 'exc-luxor-by-plane', 'category' => 'CAIRO_DAHAB_LAND', 'icon' => '✈️', 'label_en' => 'Luxor', 'label_ar' => 'Luxor', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 14],
+        ['code' => 'exc-dolphin-show', 'category' => 'DOLPHIN', 'icon' => '🐬', 'label_en' => 'Dolphin', 'label_ar' => 'Dolphin', 'default_act' => ['snk' => 0, 'intro1' => 0, 'intro2' => 0, 'diver' => 0], 'rank' => 15],
     ];
 
     $availCodes = [];
@@ -2019,7 +2582,7 @@ function sc_erp_scrub_sheet_hub_response(array $payload, array $user, array $per
         }
     }
     foreach ([
-        'categories_grouped', 'suppliers_grouped', 'sections_grouped',
+        'categories_grouped', 'suppliers_grouped', 'executors_grouped', 'sections_grouped',
         'days_grouped', 'executors_manifest', 'excursions_vendors',
     ] as $bk) {
         if (isset($payload[$bk]) && is_array($payload[$bk])) {

@@ -393,82 +393,244 @@ function sc_erp_quick_add_hotel(PDO $pdo, array $in, array $actor): array
 /**
  * Canonicalize raw nationality codes/names so historical sheet variants consolidate cleanly for ranked dropdowns & period reports.
  *
- * @return array{code:string,short:string,label_en:string,label_ar:string}
+ * Full CDWS-style World Nationalities Directory sorted A-Z by English demonym
+ * (Afghan, Albanian, Algerian, American, ..., British, ..., Italian, ..., Russian, ...),
+ * preserving all historical ERP canonical codes and sheet short codes.
+ *
+ * @return list<array{code:string,demonym_en:string,country_en:string,short:string,label_en:string,label_ar:string,aliases:list<string>}>
+ */
+function sc_erp_get_world_nationalities_directory(): array
+{
+    static $dir = null;
+    if ($dir !== null) {
+        return $dir;
+    }
+
+    // [code, demonym_en, country_en, short, label_ar, extra_aliases]
+    $raw = [
+        ['AFGHANISTAN', 'Afghan', 'Afghanistan', 'AFG', 'أفغاني', ['AF']],
+        ['ALBANIA', 'Albanian', 'Albania', 'ALB', 'ألباني', ['AL']],
+        ['ALGERIA', 'Algerian', 'Algeria', 'ALG', 'جزائري', ['ALGER', 'DZ', 'DZA']],
+        ['USA', 'American', 'United States', 'USA', 'أمريكي', ['US', 'UNITED STATES', 'UNITED STATES OF AMERICA', 'U.S.A.']],
+        ['ANDORRA', 'Andorran', 'Andorra', 'AND', 'أندوري', ['AD']],
+        ['ANGOLA', 'Angolan', 'Angola', 'AGO', 'أنغولي', ['AO']],
+        ['ARAB_GCC', 'Arab / GCC', 'Arab / GCC Countries', 'ARB', 'عربي / خليجي', ['ARAB', 'GCC']],
+        ['ARGENTINA', 'Argentinian', 'Argentina', 'ARG', 'أرجنتيني', ['ARGENTINE', 'AR']],
+        ['ARMENIA', 'Armenian', 'Armenia', 'ARM', 'أرميني', ['AM']],
+        ['AUSTRALIA', 'Australian', 'Australia', 'AUS', 'أسترالي', ['AU']],
+        ['AUSTRIA', 'Austrian', 'Austria', 'AUT', 'نمساوي', ['AT']],
+        ['AZERBAIJAN', 'Azerbaijani', 'Azerbaijan', 'AZE', 'أذربيجاني', ['AZERI', 'AZ']],
+        ['BAHRAIN', 'Bahraini', 'Bahrain', 'BHR', 'بحريني', ['BH']],
+        ['BANGLADESH', 'Bangladeshi', 'Bangladesh', 'BGD', 'بنغلاديشي', ['BD']],
+        ['BELARUS', 'Belarusian', 'Belarus', 'BLR', 'بيلاروسي', ['BY', 'BELARUS']],
+        ['BELGIUM', 'Belgian', 'Belgium', 'BEL', 'بلجيكي', ['BE']],
+        ['BOLIVIA', 'Bolivian', 'Bolivia', 'BOL', 'بوليفي', ['BO']],
+        ['BOSNIA', 'Bosnian', 'Bosnia and Herzegovina', 'BIH', 'بوسني', ['BA']],
+        ['BRAZIL', 'Brazilian', 'Brazil', 'BRA', 'برازيلي', ['BR']],
+        ['UK', 'British', 'United Kingdom', 'ENG', 'بريطاني', ['ENG', 'ENGLAND', 'ENGLISH', 'UNITED KINGDOM', 'GREAT BRITAIN', 'GBR', 'GB']],
+        ['BULGARIA', 'Bulgarian', 'Bulgaria', 'BOLGH', 'بلغاري', ['BGR', 'BG', 'BOLGH']],
+        ['CAMBODIA', 'Cambodian', 'Cambodia', 'KHM', 'كمبودي', ['KH']],
+        ['CAMEROON', 'Cameroonian', 'Cameroon', 'CMR', 'كاميروني', ['CM']],
+        ['CANADA', 'Canadian', 'Canada', 'CAN', 'كندي', ['CA']],
+        ['CHILE', 'Chilean', 'Chile', 'CHL', 'تشيلي', ['CL']],
+        ['CHINA', 'Chinese', 'China', 'CHN', 'صيني', ['CN']],
+        ['COLOMBIA', 'Colombian', 'Colombia', 'COL', 'كولومبي', ['CO']],
+        ['COSTA_RICA', 'Costa Rican', 'Costa Rica', 'CRI', 'كوستاريكي', ['CR']],
+        ['CROATIA', 'Croatian', 'Croatia', 'HRV', 'كرواتي', ['CRO', 'HR']],
+        ['CUBA', 'Cuban', 'Cuba', 'CUB', 'كوبي', ['CU']],
+        ['CYPRUS', 'Cypriot', 'Cyprus', 'CYP', 'قبرصي', ['CY']],
+        ['CZECH', 'Czech', 'Czechia', 'CZE', 'تشيكي', ['CZECHIA', 'CZECH REPUBLIC', 'CZ']],
+        ['DENMARK', 'Danish', 'Denmark', 'DNK', 'دنماركي', ['DEN', 'DK']],
+        ['DOMINICAN_REPUBLIC', 'Dominican', 'Dominican Republic', 'DOM', 'دومينيكاني', ['DO']],
+        ['NETHERLANDS', 'Dutch', 'Netherlands', 'NED', 'هولندي', ['HOLLAND', 'NLD', 'NL']],
+        ['ECUADOR', 'Ecuadorian', 'Ecuador', 'ECU', 'إكوادوري', ['EC']],
+        ['EGYPT', 'Egyptian', 'Egypt', 'EGY', 'مصري', ['EG']],
+        ['UAE', 'Emirati', 'United Arab Emirates', 'UAE', 'إماراتي', ['EMIRATES', 'UNITED ARAB EMIRATES', 'AE', 'ARE']],
+        ['ESTONIA', 'Estonian', 'Estonia', 'ESTON', 'إستوني', ['EST', 'EE', 'ESTON']],
+        ['ETHIOPIA', 'Ethiopian', 'Ethiopia', 'ETH', 'إثيوبي', ['ET']],
+        ['PHILIPPINES', 'Filipino', 'Philippines', 'PHL', 'فلبيني', ['PHILIPPINE', 'PH']],
+        ['FINLAND', 'Finnish', 'Finland', 'FIN', 'فنلندي', ['FI']],
+        ['FRANCE', 'French', 'France', 'FRA', 'فرنسي', ['FR']],
+        ['GEORGIA', 'Georgian', 'Georgia', 'GEO', 'جورجي', ['GE']],
+        ['GERMANY', 'German', 'Germany', 'GER', 'ألماني', ['DEU', 'DE']],
+        ['GHANA', 'Ghanaian', 'Ghana', 'GHA', 'غاني', ['GH']],
+        ['GREECE', 'Greek', 'Greece', 'GRE', 'يوناني', ['GRC', 'GR']],
+        ['GUATEMALA', 'Guatemalan', 'Guatemala', 'GTM', 'غواتيمالي', ['GT']],
+        ['HUNGARY', 'Hungarian', 'Hungary', 'HUN', 'مجري', ['HU']],
+        ['ICELAND', 'Icelandic', 'Iceland', 'ISL', 'آيسلندي', ['IS']],
+        ['INDIA', 'Indian', 'India', 'IND', 'هندي', ['IN']],
+        ['INDONESIA', 'Indonesian', 'Indonesia', 'IDN', 'إندونيسي', ['ID']],
+        ['IRAN', 'Iranian', 'Iran', 'IRN', 'إيراني', ['IR']],
+        ['IRAQ', 'Iraqi', 'Iraq', 'IRQ', 'عراقي', ['IQ']],
+        ['IRELAND', 'Irish', 'Ireland', 'IRL', 'أيرلندي', ['IE']],
+        ['ITALY', 'Italian', 'Italy', 'ITALY', 'إيطالي', ['ITA', 'ITAL', 'IT']],
+        ['JAMAICA', 'Jamaican', 'Jamaica', 'JAM', 'جامايكي', ['JM']],
+        ['JAPAN', 'Japanese', 'Japan', 'JPN', 'ياباني', ['JP']],
+        ['JORDAN', 'Jordanian', 'Jordan', 'JORDEN', 'أردني', ['JOR', 'JO', 'JORDEN']],
+        ['KAZAKHSTAN', 'Kazakhstani', 'Kazakhstan', 'KAZ', 'كازاخستاني', ['KAZAKH', 'KZ']],
+        ['KENYA', 'Kenyan', 'Kenya', 'KEN', 'كيني', ['KE']],
+        ['KUWAIT', 'Kuwaiti', 'Kuwait', 'KWT', 'كويتي', ['KW']],
+        ['KYRGYZSTAN', 'Kyrgyz', 'Kyrgyzstan', 'KGZ', 'قيرغيزي', ['KG']],
+        ['LATVIA', 'Latvian', 'Latvia', 'LVA', 'لاتفي', ['LV']],
+        ['LEBANON', 'Lebanese', 'Lebanon', 'LBN', 'لبناني', ['LEB', 'LB']],
+        ['LIBYA', 'Libyan', 'Libya', 'LBY', 'ليبي', ['LY']],
+        ['LIECHTENSTEIN', 'Liechtensteiner', 'Liechtenstein', 'LIE', 'ليختنشتايني', ['LI']],
+        ['LITHUANIA', 'Lithuanian', 'Lithuania', 'LTU', 'ليتواني', ['LT']],
+        ['LUXEMBOURG', 'Luxembourgish', 'Luxembourg', 'LUX', 'لوكسمبورغي', ['LU']],
+        ['NORTH_MACEDONIA', 'Macedonian', 'North Macedonia', 'MKD', 'مقدوني', ['MACEDONIA', 'MK']],
+        ['MALAYSIA', 'Malaysian', 'Malaysia', 'MYS', 'ماليزي', ['MAS', 'MY']],
+        ['MALDIVES', 'Maldivian', 'Maldives', 'MDV', 'مالديفي', ['MV']],
+        ['MALTA', 'Maltese', 'Malta', 'MLT', 'مالطي', ['MT']],
+        ['MAURITIUS', 'Mauritian', 'Mauritius', 'MUS', 'موريشيوسي', ['MU']],
+        ['MEXICO', 'Mexican', 'Mexico', 'MEX', 'مكسيكي', ['MX']],
+        ['MOLDOVA', 'Moldovan', 'Moldova', 'MOLD', 'مولدوفي', ['MDA', 'MD', 'MOLD']],
+        ['MONGOLIA', 'Mongolian', 'Mongolia', 'MNG', 'منغولي', ['MN']],
+        ['MONTENEGRO', 'Montenegrin', 'Montenegro', 'MNE', 'مونتينيغري', ['ME']],
+        ['MOROCCO', 'Moroccan', 'Morocco', 'MOROCO', 'مغربي', ['MAR', 'MA', 'MOROCO']],
+        ['NAMIBIA', 'Namibian', 'Namibia', 'NAM', 'ناميبي', ['NA']],
+        ['NEPAL', 'Nepalese', 'Nepal', 'NPL', 'نيبالي', ['NP']],
+        ['NEW_ZEALAND', 'New Zealander', 'New Zealand', 'NZL', 'نيوزيلندي', ['NZ', 'KIWI']],
+        ['NIGERIA', 'Nigerian', 'Nigeria', 'NGA', 'نيجيري', ['NG']],
+        ['NORWAY', 'Norwegian', 'Norway', 'NOR', 'نرويجي', ['NO']],
+        ['OMAN', 'Omani', 'Oman', 'OMN', 'عماني', ['OM']],
+        ['PAKISTAN', 'Pakistani', 'Pakistan', 'PAK', 'باكستاني', ['PK']],
+        ['PALESTINE', 'Palestinian', 'Palestine', 'PSE', 'فلسطيني', ['PS']],
+        ['PANAMA', 'Panamanian', 'Panama', 'PAN', 'بنمي', ['PA']],
+        ['PARAGUAY', 'Paraguayan', 'Paraguay', 'PRY', 'باراغواياني', ['PY']],
+        ['PERU', 'Peruvian', 'Peru', 'PER', 'بيروفي', ['PE']],
+        ['POLAND', 'Polish', 'Poland', 'POL', 'بولندي', ['PL']],
+        ['PORTUGAL', 'Portuguese', 'Portugal', 'POR', 'برتغالي', ['PRT', 'PT']],
+        ['QATAR', 'Qatari', 'Qatar', 'QAT', 'قطري', ['QA']],
+        ['ROMANIA', 'Romanian', 'Romania', 'ROM', 'روماني', ['ROU', 'RO']],
+        ['RUSSIA', 'Russian', 'Russia', 'RUS', 'روسي', ['RU', 'RUSSIAN FEDERATION']],
+        ['SAUDI_ARABIA', 'Saudi', 'Saudi Arabia', 'KSA', 'سعودي', ['SAUDI', 'SAUDI ARABIAN', 'SA', 'SAU']],
+        ['SCOTLAND', 'Scottish', 'Scotland', 'SCO', 'اسكتلندي', []],
+        ['SENEGAL', 'Senegalese', 'Senegal', 'SEN', 'سنغالي', ['SN']],
+        ['SERBIA', 'Serbian', 'Serbia', 'SRB', 'صربي', ['RS']],
+        ['SINGAPORE', 'Singaporean', 'Singapore', 'SGP', 'سنغافوري', ['SG']],
+        ['SLOVAKIA', 'Slovak', 'Slovakia', 'SVK', 'سلوفاكي', ['SK']],
+        ['SLOVENIA', 'Slovenian', 'Slovenia', 'SVN', 'سلوفيني', ['SI']],
+        ['SOMALIA', 'Somali', 'Somalia', 'SOM', 'صومالي', ['SO']],
+        ['SOUTH_AFRICA', 'South African', 'South Africa', 'RSA', 'جنوب أفريقي', ['ZAF', 'ZA']],
+        ['SOUTH_KOREA', 'South Korean', 'South Korea', 'KOR', 'كوري جنوبي', ['KOREA', 'KOREAN', 'KR']],
+        ['SPAIN', 'Spanish', 'Spain', 'SPN', 'إسباني', ['ESP', 'ES']],
+        ['SRI_LANKA', 'Sri Lankan', 'Sri Lanka', 'LKA', 'سريلانكي', ['LK']],
+        ['SUDAN', 'Sudanese', 'Sudan', 'SDN', 'سوداني', ['SD']],
+        ['SWEDEN', 'Swedish', 'Sweden', 'SWED', 'سويدي', ['SWE', 'SE', 'SWED']],
+        ['SWITZERLAND', 'Swiss', 'Switzerland', 'SUI', 'سويسري', ['CHE', 'CH']],
+        ['SYRIA', 'Syrian', 'Syria', 'SYR', 'سوري', ['SY']],
+        ['TAIWAN', 'Taiwanese', 'Taiwan', 'TWN', 'تايواني', ['TW']],
+        ['TAJIKISTAN', 'Tajik', 'Tajikistan', 'TJK', 'طاجيكي', ['TJ']],
+        ['TANZANIA', 'Tanzanian', 'Tanzania', 'TZA', 'تنزاني', ['TZ']],
+        ['THAILAND', 'Thai', 'Thailand', 'THA', 'تايلاندي', ['TH']],
+        ['TUNISIA', 'Tunisian', 'Tunisia', 'TUN', 'تونسي', ['TN']],
+        ['TURKEY', 'Turkish', 'Turkey', 'TUR', 'تركي', ['TURKIYE', 'TR']],
+        ['TURKMENISTAN', 'Turkmen', 'Turkmenistan', 'TKM', 'تركماني', ['TM']],
+        ['UGANDA', 'Ugandan', 'Uganda', 'UGA', 'أوغندي', ['UG']],
+        ['UKRAINE', 'Ukrainian', 'Ukraine', 'UKR', 'أوكراني', ['UA']],
+        ['URUGUAY', 'Uruguayan', 'Uruguay', 'URY', 'أوروغواياني', ['UY']],
+        ['UZBEKISTAN', 'Uzbek', 'Uzbekistan', 'UZB', 'أوزبكي', ['UZ']],
+        ['VENEZUELA', 'Venezuelan', 'Venezuela', 'VEN', 'فنزويلي', ['VE']],
+        ['VIETNAM', 'Vietnamese', 'Vietnam', 'VNM', 'فيتنامي', ['VN']],
+        ['WALES', 'Welsh', 'Wales', 'WAL', 'ويلزي', []],
+        ['YEMEN', 'Yemeni', 'Yemen', 'YEM', 'يمني', ['YE']],
+        ['ZAMBIA', 'Zambian', 'Zambia', 'ZMB', 'زامبي', ['ZM']],
+        ['ZIMBABWE', 'Zimbabwean', 'Zimbabwe', 'ZWE', 'زيمبابوي', ['ZW']],
+    ];
+
+    usort($raw, static fn(array $a, array $b): int => strcasecmp($a[1], $b[1]));
+
+    $dir = [];
+    foreach ($raw as [$code, $dem, $country, $short, $ar, $extra]) {
+        $aliases = array_values(array_unique(array_filter(array_merge(
+            [strtoupper($code), strtoupper($dem), strtoupper($country), strtoupper($short)],
+            array_map('strtoupper', $extra)
+        ))));
+        $dir[] = [
+            'code'       => $code,
+            'demonym_en' => $dem,
+            'country_en' => $country,
+            'short'      => $short,
+            'label_en'   => $dem,
+            'label_ar'   => $ar,
+            'aliases'    => $aliases,
+        ];
+    }
+
+    return $dir;
+}
+
+/**
+ * @return array{code:string,short:string,demonym_en:string,country_en:string,label_en:string,label_ar:string}
  */
 function sc_erp_canonicalize_nationality(string $rawNat): array
 {
+    static $lookup = null;
+    if ($lookup === null) {
+        $lookup = [];
+        foreach (sc_erp_get_world_nationalities_directory() as $entry) {
+            $meta = [
+                'code'       => $entry['code'],
+                'short'      => $entry['short'],
+                'demonym_en' => $entry['demonym_en'],
+                'country_en' => $entry['country_en'],
+                'label_en'   => $entry['demonym_en'],
+                'label_ar'   => $entry['label_ar'],
+            ];
+            foreach ($entry['aliases'] as $al) {
+                if (!isset($lookup[$al])) {
+                    $lookup[$al] = $meta;
+                }
+            }
+            $lookup[strtoupper($entry['code'])] = $meta;
+        }
+        $lookup['OTHER'] = [
+            'code'       => 'OTHER',
+            'short'      => 'OTHER',
+            'demonym_en' => 'Other Nationality',
+            'country_en' => 'Other',
+            'label_en'   => 'Other Nationality',
+            'label_ar'   => 'جنسيات أخرى',
+        ];
+    }
+
     $up = strtoupper(trim($rawNat));
-    $map = [
-        'RUSSIA' => ['RUSSIA', 'RUS', 'Russia', 'روسيا'],
-        'RUS'    => ['RUSSIA', 'RUS', 'Russia', 'روسيا'],
-        'ITALY'  => ['ITALY', 'ITALY', 'Italy', 'إيطاليا'],
-        'ITAL'   => ['ITALY', 'ITALY', 'Italy', 'إيطاليا'],
-        'ITA'    => ['ITALY', 'ITALY', 'Italy', 'إيطاليا'],
-        'UK'     => ['UK', 'ENG', 'United Kingdom (UK)', 'بريطانيا / إنجلترا'],
-        'ENG'    => ['UK', 'ENG', 'United Kingdom (UK)', 'بريطانيا / إنجلترا'],
-        'ENGLAND'=> ['UK', 'ENG', 'United Kingdom (UK)', 'بريطانيا / إنجلترا'],
-        'UNITED KINGDOM' => ['UK', 'ENG', 'United Kingdom (UK)', 'بريطانيا / إنجلترا'],
-        'UKRAINE'=> ['UKRAINE', 'UKR', 'Ukraine', 'أوكرانيا'],
-        'UKR'    => ['UKRAINE', 'UKR', 'Ukraine', 'أوكرانيا'],
-        'POLAND' => ['POLAND', 'POL', 'Poland', 'بولندا'],
-        'POL'    => ['POLAND', 'POL', 'Poland', 'بولندا'],
-        'EGYPT'  => ['EGYPT', 'EGY', 'Egypt', 'مصر'],
-        'EGY'    => ['EGYPT', 'EGY', 'Egypt', 'مصر'],
-        'ALGERIA'=> ['ALGERIA', 'ALG', 'Algeria', 'الجزائر'],
-        'ALGER'  => ['ALGERIA', 'ALG', 'Algeria', 'الجزائر'],
-        'ALG'    => ['ALGERIA', 'ALG', 'Algeria', 'الجزائر'],
-        'ARAB_GCC'=> ['ARAB_GCC', 'ARB', 'Arab / GCC Countries', 'دول عربية / الخليج'],
-        'ARB'    => ['ARAB_GCC', 'ARB', 'Arab / GCC Countries', 'دول عربية / الخليج'],
-        'SAUDI'  => ['SAUDI_ARABIA', 'KSA', 'Saudi Arabia', 'السعودية'],
-        'KSA'    => ['SAUDI_ARABIA', 'KSA', 'Saudi Arabia', 'السعودية'],
-        'JORDAN' => ['JORDAN', 'JORDEN', 'Jordan', 'الأردن'],
-        'JORDEN' => ['JORDAN', 'JORDEN', 'Jordan', 'الأردن'],
-        'TURKEY' => ['TURKEY', 'TUR', 'Turkey', 'تركيا'],
-        'TUR'    => ['TURKEY', 'TUR', 'Turkey', 'تركيا'],
-        'BELARUS'=> ['BELARUS', 'BLR', 'Belarus', 'بيلاروسيا'],
-        'FRANCE' => ['FRANCE', 'FRA', 'France', 'فرنسا'],
-        'FRA'    => ['FRANCE', 'FRA', 'France', 'فرنسا'],
-        'KAZAKHSTAN' => ['KAZAKHSTAN', 'KAZ', 'Kazakhstan', 'كازاخستان'],
-        'KAZ'    => ['KAZAKHSTAN', 'KAZ', 'Kazakhstan', 'كازاخستان'],
-        'BELGIUM'=> ['BELGIUM', 'BEL', 'Belgium', 'بلجيكا'],
-        'BEL'    => ['BELGIUM', 'BEL', 'Belgium', 'بلجيكا'],
-        'ARMENIA'=> ['ARMENIA', 'ARM', 'Armenia', 'أرمينيا'],
-        'ROMANIA'=> ['ROMANIA', 'ROM', 'Romania', 'رومانيا'],
-        'ROM'    => ['ROMANIA', 'ROM', 'Romania', 'رومانيا'],
-        'MOLDOVA'=> ['MOLDOVA', 'MOLD', 'Moldova', 'مولدوفا'],
-        'MOLD'   => ['MOLDOVA', 'MOLD', 'Moldova', 'مولدوفا'],
-        'GERMANY'=> ['GERMANY', 'GER', 'Germany', 'ألمانيا'],
-        'GER'    => ['GERMANY', 'GER', 'Germany', 'ألمانيا'],
-        'SPAIN'  => ['SPAIN', 'SPN', 'Spain', 'إسبانيا'],
-        'SPN'    => ['SPAIN', 'SPN', 'Spain', 'إسبانيا'],
-        'LIBYA'  => ['LIBYA', 'LBY', 'Libya', 'ليبيا'],
-        'MOROCCO'=> ['MOROCCO', 'MOROCO', 'Morocco', 'المغرب'],
-        'MOROCO' => ['MOROCCO', 'MOROCO', 'Morocco', 'المغرب'],
-        'TUNISIA'=> ['TUNISIA', 'TUN', 'Tunisia', 'تونس'],
-        'SWEDEN' => ['SWEDEN', 'SWED', 'Sweden', 'السويد'],
-        'SWED'   => ['SWEDEN', 'SWED', 'Sweden', 'السويد'],
-        'SWITZERLAND' => ['SWITZERLAND', 'SUI', 'Switzerland', 'سويسرا'],
-        'NETHERLANDS' => ['NETHERLANDS', 'NED', 'Netherlands', 'هولندا'],
-        'ESTONIA'=> ['ESTONIA', 'ESTON', 'Estonia', 'إستونيا'],
-        'ESTON'  => ['ESTONIA', 'ESTON', 'Estonia', 'إستونيا'],
-        'BULGARIA'=> ['BULGARIA', 'BOLGH', 'Bulgaria', 'بلغاريا'],
-        'BOLGH'  => ['BULGARIA', 'BOLGH', 'Bulgaria', 'بلغاريا'],
-        'CZECH'  => ['CZECH', 'CZE', 'Czechia', 'التشيك'],
-        'USA'    => ['USA', 'USA', 'United States (USA)', 'أمريكا'],
-        'CHINA'  => ['CHINA', 'CHN', 'China', 'الصين'],
-        'CHN'    => ['CHINA', 'CHN', 'China', 'الصين'],
-        'INDIA'  => ['INDIA', 'IND', 'India', 'الهند'],
-        'OTHER'  => ['OTHER', 'OTHER', 'Other Nationality', 'جنسيات أخرى'],
+    if ($up === '' || $up === '—' || !preg_match('/[A-Z\p{Arabic}]/u', $up)) {
+        return [
+            'code'       => 'OTHER',
+            'short'      => 'OTHER',
+            'demonym_en' => 'Other / Unspecified',
+            'country_en' => 'Other / Unspecified',
+            'label_en'   => 'Other / Unspecified',
+            'label_ar'   => 'غير محدد / أخرى',
+        ];
+    }
+    if (isset($lookup[$up])) {
+        return $lookup[$up];
+    }
+    $stripped = trim((string) preg_replace('/^[0-9.\-\s]+|[0-9.\-\s]+$/', '', $up));
+    if ($stripped !== '' && isset($lookup[$stripped])) {
+        return $lookup[$stripped];
+    }
+    if ($stripped === '' || preg_match('/[0-9]/', $up)) {
+        return [
+            'code'       => 'OTHER',
+            'short'      => 'OTHER',
+            'demonym_en' => 'Other / Unspecified',
+            'country_en' => 'Other / Unspecified',
+            'label_en'   => 'Other / Unspecified',
+            'label_ar'   => 'غير محدد / أخرى',
+        ];
+    }
+    $title = ucwords(strtolower($stripped));
+    return [
+        'code'       => $stripped,
+        'short'      => mb_substr($stripped, 0, 6, 'UTF-8'),
+        'demonym_en' => $title,
+        'country_en' => $title,
+        'label_en'   => $title,
+        'label_ar'   => $title,
     ];
-    if ($up === '' || $up === '—') {
-        return ['code' => 'OTHER', 'short' => 'OTHER', 'label_en' => 'Other / Unspecified', 'label_ar' => 'غير محدد / أخرى'];
-    }
-    if (isset($map[$up])) {
-        [$c, $sh, $en, $ar] = $map[$up];
-        return ['code' => $c, 'short' => $sh, 'label_en' => $en, 'label_ar' => $ar];
-    }
-    $title = ucwords(strtolower($up));
-    return ['code' => $up, 'short' => mb_substr($up, 0, 6, 'UTF-8'), 'label_en' => $title, 'label_ar' => $title];
 }
 
 /**
@@ -498,6 +660,8 @@ function sc_erp_get_ranked_nationalities(PDO $pdo): array
             $agg[$c] = [
                 'code'           => $c,
                 'short'          => $meta['short'],
+                'demonym_en'     => $meta['demonym_en'],
+                'country_en'     => $meta['country_en'],
                 'label_en'       => $meta['label_en'],
                 'label_ar'       => $meta['label_ar'],
                 'vouchers_count' => 0,
@@ -515,6 +679,8 @@ function sc_erp_get_ranked_nationalities(PDO $pdo): array
             $agg[$seedNat] = [
                 'code'           => $m['code'],
                 'short'          => $m['short'],
+                'demonym_en'     => $m['demonym_en'],
+                'country_en'     => $m['country_en'],
                 'label_en'       => $m['label_en'],
                 'label_ar'       => $m['label_ar'],
                 'vouchers_count' => 0,

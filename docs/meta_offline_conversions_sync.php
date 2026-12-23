@@ -452,8 +452,7 @@ if (!empty($opts['execute']) && $eventsToSync !== []) {
         exit(1);
     }
 
-    $endpoint = 'https://graph.facebook.com/' . META_GRAPH_VERSION . '/' . rawurlencode(META_PIXEL_ID)
-        . '/events?access_token=' . rawurlencode($token);
+    $endpoint = 'https://graph.facebook.com/' . META_GRAPH_VERSION . '/' . rawurlencode(META_PIXEL_ID) . '/events';
     $testCode = trim((string) $opts['test_code']);
 
     foreach ($eventsToSync as $item) {
@@ -465,7 +464,7 @@ if (!empty($opts['execute']) && $eventsToSync !== []) {
         curl_setopt_array($ch, [
             CURLOPT_POST           => true,
             CURLOPT_POSTFIELDS     => json_encode($reqBody, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Authorization: Bearer ' . $token],
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => 15,
         ]);

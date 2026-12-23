@@ -62,6 +62,9 @@ function sc_erp_ensure_v320_schema(PDO $pdo): void
         'deposit_currency'     => "TEXT NOT NULL DEFAULT ''",
         'rest_amount'          => 'REAL NOT NULL DEFAULT 0.0',
         'rest_currency'        => "TEXT NOT NULL DEFAULT ''",
+        'sheet_sort_order'     => 'INTEGER NOT NULL DEFAULT 0',
+        'manual_category_key'  => "TEXT NOT NULL DEFAULT ''",
+        'manual_section_key'   => "TEXT NOT NULL DEFAULT ''",
     ]);
 
     $addColumns('voucher_change_audit_log', [
@@ -76,7 +79,8 @@ function sc_erp_ensure_v320_schema(PDO $pdo): void
         $pdo->exec(
             'CREATE INDEX IF NOT EXISTS idx_sup_verif_status ON suppliers_directory(verification_status, is_active);
              CREATE INDEX IF NOT EXISTS idx_vcal_created ON voucher_change_audit_log(created_at DESC, id DESC);
-             CREATE INDEX IF NOT EXISTS idx_res_bchan ON reservations_fact(booking_channel_mode, period_month);'
+             CREATE INDEX IF NOT EXISTS idx_res_bchan ON reservations_fact(booking_channel_mode, period_month);
+             CREATE INDEX IF NOT EXISTS idx_res_sheet_sort ON reservations_fact(trip_date, sheet_sort_order, id);'
         );
     } catch (Throwable $e) {
         // Non-fatal index creation
@@ -97,6 +101,10 @@ function sc_erp_ensure_v320_schema(PDO $pdo): void
                AND COALESCE(seller_username, '') = ''
                AND (UPPER(COALESCE(seller_type, '')) IN ('CENTER_DIRECT', 'DIRECT_CENTER', 'CENTER', 'HOUSE_OPS')
                     OR UPPER(COALESCE(sales_rep, '')) IN ('', 'CENTER'))"
+        );
+        $pdo->exec(
+            "UPDATE executors_directory SET linked_supplier_code = 'AP_SHARMINA' WHERE UPPER(display_name) IN ('HILTON', 'SHARMINA') AND linked_supplier_code IN ('', 'AP_EXTERNAL_BOATS');
+             UPDATE executors_directory SET linked_supplier_code = 'AP_SUBMARINE' WHERE UPPER(display_name) IN ('UNITED', 'SUBMARINE') AND linked_supplier_code IN ('', 'AP_EXTERNAL_BOATS');"
         );
         // Zero out any auto-populated B2B receivable invoice rest_egp_equiv on live bookings where the agent entered 0 rest
         $pdo->exec(
@@ -277,12 +285,22 @@ function sc_erp_get_unified_main_trips_schema(): array
         ],
         'MAIN_SUBMARINE' => [
             'family_code'        => 'MAIN_SUBMARINE',
-            'main_trip_name_en'  => 'Submarine & Glass Boat',
+            'main_trip_name_en'  => 'Submarine',
             'primary_sku'        => 'exc-royal-submarine',
             'category_bucket'    => 'EXCURSIONS',
-            'variant_skus'       => ['exc-royal-submarine', 'exc-glass-bottom-boat'],
+            'variant_skus'       => ['exc-royal-submarine', 'sub-royal-seascope'],
             'attributes'         => [
                 ['code' => 'SUB_WINDOW_VIP',   'label_en' => 'Panoramic Window Seat & Drink',                   'unit_sell_eur' => 0.0,  'unit_cost_egp' => 0.0,   'supplier_code' => 'AP_SUBMARINE', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX'],
+            ],
+        ],
+        'MAIN_GLASS_BOAT' => [
+            'family_code'        => 'MAIN_GLASS_BOAT',
+            'main_trip_name_en'  => 'Glass Boat',
+            'primary_sku'        => 'exc-glass-bottom-boat',
+            'category_bucket'    => 'EXCURSIONS',
+            'variant_skus'       => ['exc-glass-bottom-boat', 'boat-glass-bottom'],
+            'attributes'         => [
+                ['code' => 'GB_REEF_TOUR',     'label_en' => 'Coral Reef Glass-Bottom Tour & Drink',            'unit_sell_eur' => 0.0,  'unit_cost_egp' => 0.0,   'supplier_code' => 'AP_SHARMINA', 'default_qty' => 0, 'max_mode' => 'ACTIVE_PAX'],
             ],
         ],
         'MAIN_DINNER_CRUISE' => [
@@ -459,10 +477,14 @@ function sc_erp_classify_trip_to_main_family(string $tripCode, string $nameEn): 
         $matchFam = 'MAIN_LUXOR';
     } elseif (str_contains($up, 'RAS MOHAMMED') && (str_contains($up, 'BUS') || str_contains($up, 'LAND'))) {
         $matchFam = 'MAIN_RAS_MOHAMMED_BUS';
-    } elseif (str_contains($up, 'DOLPHIN')) {
+    } elseif (str_contains($up, 'DOLPHIN') || str_contains($up, 'DOLPHHIN')) {
         $matchFam = 'MAIN_DOLPHIN';
-    } elseif (str_contains($up, 'SUBMARINE') || str_contains($up, 'GLASS BOTTOM') || str_contains($up, 'SEASCOPE')) {
+    } elseif (str_contains($up, 'GLASS BOAT') || str_contains($up, 'GLASSBOAT') || str_contains($up, 'GLASS BOTTOM') || str_contains($up, 'GLASS-BOTTOM')) {
+        $matchFam = 'MAIN_GLASS_BOAT';
+    } elseif (str_contains($up, 'SUBMARINE') || str_contains($up, 'SUB MARINE') || str_contains($up, 'SEASCOPE')) {
         $matchFam = 'MAIN_SUBMARINE';
+    } elseif (preg_match('/PARAS[A-Z]*L|PARAC[A-Z]*L|PARIS[A-Z]*L|PAEAS[A-Z]*L|PARASI+NG|PRASIL|PARSIL|PARACHUT|BANAN[A]?|TUB[EA]|SOFA/', $up)) {
+        $matchFam = 'MAIN_WATERSPORTS';
     }
 
     if ($matchFam !== '' && isset($schema[$matchFam])) {
@@ -519,7 +541,7 @@ function sc_erp_is_non_marine_trip(string $tripCode, string $tripName = ''): boo
     if (in_array($famCode, [
         'MAIN_CANYON_DAHAB', 'MAIN_SAFARI', 'MAIN_CAIRO', 'MAIN_LUXOR',
         'MAIN_ST_CATHERINE', 'MAIN_HORSE_RIDING', 'MAIN_DOLPHIN',
-        'MAIN_SUBMARINE', 'MAIN_DINNER_CRUISE', 'MAIN_WATERSPORTS',
+        'MAIN_SUBMARINE', 'MAIN_GLASS_BOAT', 'MAIN_DINNER_CRUISE', 'MAIN_WATERSPORTS',
     ], true)) {
         return true;
     }
@@ -529,7 +551,7 @@ function sc_erp_is_non_marine_trip(string $tripCode, string $tripName = ''): boo
     }
 
     $blob = strtoupper(trim($tripCode . ' ' . $tripName));
-    if (preg_match('/\b(CANYON|DAHAB|SAFARI|QUAD|BUGGY|CAIRO|LUXOR|PETRA|CATHERINE|MOSES|HORSE|DOLPHIN|SUBMARINE|SEASCOPE|GLASS[\s_-]*BOAT|DINNER[\s_-]*CRUISE|PARASAIL|BANANA|TUBE)\b|BLUE[\s_-]*HOLE/', $blob)) {
+    if (preg_match('/\b(CANYON|DAHAB|SAFARI|QUAD|BUGGY|CAIRO|LUXOR|PETRA|CATHERINE|MOSES|HORSE|DOLPHIN|SUBMARINE|SEASCOPE|GLASS[\s_-]*BOAT|DINNER[\s_-]*CRUISE|PARASAIL|PARASIL|BANANA|TUBE)\b|SUB\s*MARIN|BLUE[\s_-]*HOLE/', $blob)) {
         return true;
     }
     return (bool) preg_match('/^(exc-safari-|ops-safari-|exc-horse-|saf-|exc-cairo-|cai-|exc-luxor-|ext-luxor-|lux-|petra-|exc-mount-moses-|sinai-st-catherine|exc-dolphin-|dolphin-|exc-dahab-|sup-dahab)/i', $codeLow);
@@ -2319,6 +2341,10 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
             $resId,
         ]);
 
+        if ($tripChanged) {
+            $pdo->prepare("UPDATE reservations_fact SET manual_category_key = '' WHERE id = ?")->execute([$resId]);
+        }
+
         $changeType = ($bookState === 'CANCELLED' && strtoupper((string) $row['booking_state']) !== 'CANCELLED')
             ? 'FULL_EDIT_CANCELLED'
             : 'FULL_RESERVATION_EDIT';
@@ -2992,3 +3018,379 @@ function sc_erp_build_seller_period_ledger(PDO $pdo, array $filters, array $view
         'available_sellers' => $sellersList,
     ];
 }
+
+/**
+ * Return selectable targets for "Move Row to Group" across Trip Category, Supplier, Executor, and Daily Sheet Section.
+ *
+ * @return array{categories:list<array<string,mixed>>, suppliers:list<array<string,mixed>>, executors:list<array<string,mixed>>, sections:list<array<string,mixed>>}
+ */
+function sc_erp_get_reservation_group_targets_catalog(PDO $pdo): array
+{
+    $cats = function_exists('sc_erp_get_trip_categories_catalog')
+        ? array_values(sc_erp_get_trip_categories_catalog())
+        : [];
+
+    $overheadSups = ['AP_HOTEL_RENT', 'AP_SUPERMARKET', 'AP_HIACE_RENT', 'AP_PADI', 'AP_HANY_KHADR', 'AP_EL_ARAYSHI', 'AP_S_C_H_S'];
+    $sups = [];
+    try {
+        $st = $pdo->query("SELECT supplier_code, name_en, name_ar, sheet_tab_name, verification_status FROM suppliers_directory WHERE COALESCE(is_active, 1) = 1 AND UPPER(COALESCE(verification_status, 'VERIFIED')) != 'REJECTED' ORDER BY CASE WHEN supplier_code = 'SEA_COLLEGE' THEN 0 ELSE 1 END, supplier_code ASC");
+        foreach (($st ? $st->fetchAll() : []) as $sr) {
+            $cd = strtoupper(trim((string) ($sr['supplier_code'] ?? '')));
+            if ($cd === '' || in_array($cd, $overheadSups, true)) {
+                continue;
+            }
+            $meta = function_exists('sc_erp_resolve_row_supplier_meta')
+                ? sc_erp_resolve_row_supplier_meta(['ap_supplier_code' => $cd], [
+                    $cd => [
+                        'code'    => $cd,
+                        'name_en' => (string) ($sr['name_en'] ?? $cd),
+                        'name_ar' => (string) ($sr['name_ar'] ?? ($sr['name_en'] ?? $cd)),
+                        'tab'     => trim((string) ($sr['sheet_tab_name'] ?? '')),
+                    ],
+                ])
+                : ['key' => $cd, 'icon' => '🏢', 'label_en' => (string) ($sr['name_en'] ?? $cd), 'label_ar' => (string) ($sr['name_ar'] ?? $cd)];
+            $sups[] = [
+                'key'      => $cd,
+                'icon'     => $meta['icon'],
+                'label_en' => $meta['label_en'],
+                'label_ar' => $meta['label_ar'],
+            ];
+        }
+    } catch (Throwable $e) {}
+
+    $execSeen = [];
+    $execs    = [];
+    $pushExec = static function (string $raw, string $type = '') use (&$execSeen, &$execs): void {
+        $ck = function_exists('sc_erp_canonicalize_executor_key')
+            ? sc_erp_canonicalize_executor_key($raw)
+            : strtoupper(trim($raw));
+        if ($ck === '' || isset($execSeen[$ck])) {
+            return;
+        }
+        $execSeen[$ck] = true;
+        $execs[] = [
+            'key'      => $ck,
+            'icon'     => '🛥️',
+            'label_en' => $ck === 'UNASSIGNED' ? 'Unassigned / Pending Dispatch' : $ck,
+            'label_ar' => $ck === 'UNASSIGNED' ? 'بانتظار التوزيع (بدون منفذ)' : $ck,
+            'type'     => $type,
+        ];
+    };
+    try {
+        $est = $pdo->query('SELECT display_name, executor_type FROM executors_directory WHERE COALESCE(is_active, 1) = 1 ORDER BY id ASC');
+        foreach (($est ? $est->fetchAll() : []) as $er) {
+            $pushExec((string) ($er['display_name'] ?? ''), (string) ($er['executor_type'] ?? ''));
+        }
+        $rst = $pdo->query("SELECT DISTINCT executor FROM reservations_fact WHERE TRIM(COALESCE(executor, '')) != '' ORDER BY executor ASC LIMIT 80");
+        foreach (($rst ? $rst->fetchAll() : []) as $rr) {
+            $pushExec((string) ($rr['executor'] ?? ''), 'HISTORICAL');
+        }
+    } catch (Throwable $e) {}
+    $pushExec('UNASSIGNED', 'UNASSIGNED');
+
+    $secs = function_exists('sc_erp_get_sheet_sections_catalog')
+        ? array_values(sc_erp_get_sheet_sections_catalog())
+        : [];
+
+    return [
+        'categories' => $cats,
+        'suppliers'  => $sups,
+        'executors'  => $execs,
+        'sections'   => $secs,
+    ];
+}
+
+/**
+ * Move a reservation row up/down (reordering `sheet_sort_order`) and/or reassign it into a target
+ * Trip Category, Supplier, Executor, or Daily Sheet Section with full audit logging.
+ *
+ * @param array<string, mixed> $in
+ * @param array<string, mixed> $actorUser
+ * @param list<string>         $actorPerms
+ * @return array<string, mixed>
+ */
+function sc_erp_move_or_reorder_reservation_sheet_row(PDO $pdo, array $in, array $actorUser, array $actorPerms = []): array
+{
+    sc_erp_ensure_v320_schema($pdo);
+
+    $resId = (int) ($in['reservation_id'] ?? $in['id'] ?? 0);
+    if ($resId <= 0) {
+        throw new InvalidArgumentException('Valid reservation_id is required.');
+    }
+
+    [$scopeSql, $scopeParams] = function_exists('sc_erp_reservations_role_scope_sql')
+        ? sc_erp_reservations_role_scope_sql($actorUser, $actorPerms)
+        : ['1=1', []];
+    $st = $pdo->prepare("SELECT * FROM reservations_fact WHERE id = ? AND ({$scopeSql}) LIMIT 1");
+    $st->execute(array_merge([$resId], $scopeParams));
+    $row = $st->fetch();
+    if (!$row) {
+        throw new RuntimeException('Reservation not found or outside your authorized scope.');
+    }
+
+    $groupMode  = strtolower(trim((string) ($in['group_mode'] ?? 'date')));
+    $targetKey  = trim((string) ($in['target_group_key'] ?? ''));
+    $position   = strtolower(trim((string) ($in['position'] ?? 'custom')));
+    $orderedRaw = isset($in['ordered_row_ids']) && is_array($in['ordered_row_ids']) ? $in['ordered_row_ids'] : [];
+    $orderedIds = [];
+    foreach ($orderedRaw as $oid) {
+        $iv = (int) $oid;
+        if ($iv > 0 && !in_array($iv, $orderedIds, true)) {
+            $orderedIds[] = $iv;
+        }
+    }
+
+    $updates    = [];
+    $updParams  = [];
+    $auditDiffs = [];
+    $targetLabelEn = '';
+    $targetLabelAr = '';
+
+    if ($targetKey !== '') {
+        $tkUp = strtoupper($targetKey);
+        if ($groupMode === 'category') {
+            $catCatalog = function_exists('sc_erp_get_trip_categories_catalog') ? sc_erp_get_trip_categories_catalog() : [];
+            if (!isset($catCatalog[$tkUp])) {
+                throw new InvalidArgumentException("Unknown Trip Category: {$tkUp}");
+            }
+            $prevCat = function_exists('sc_erp_classify_trip_category') ? sc_erp_classify_trip_category($row)['key'] : (string) ($row['manual_category_key'] ?? '');
+            if ($prevCat !== $tkUp || strtoupper((string) ($row['manual_category_key'] ?? '')) !== $tkUp) {
+                $updates[]   = 'manual_category_key = ?';
+                $updParams[] = $tkUp;
+                if ($prevCat !== $tkUp) {
+                    $auditDiffs['manual_category_key'] = ['before' => $prevCat, 'after' => $tkUp];
+                }
+            }
+            $targetLabelEn = $catCatalog[$tkUp]['label_en'];
+            $targetLabelAr = $catCatalog[$tkUp]['label_ar'];
+        } elseif ($groupMode === 'supplier') {
+            $supRow = null;
+            if ($tkUp !== 'SEA_COLLEGE') {
+                $sSt = $pdo->prepare('SELECT supplier_code, name_en, name_ar, verification_status FROM suppliers_directory WHERE UPPER(supplier_code) = ? LIMIT 1');
+                $sSt->execute([$tkUp]);
+                $supRow = $sSt->fetch();
+                if ($supRow && strtoupper((string) ($supRow['verification_status'] ?? 'VERIFIED')) === 'REJECTED') {
+                    throw new InvalidArgumentException("Supplier {$tkUp} was rejected by Accounting.");
+                }
+            }
+            $prevSup = (string) ($row['ap_supplier_code'] ?? '');
+            $isPend  = ($supRow && strtoupper((string) ($supRow['verification_status'] ?? 'VERIFIED')) === 'PENDING_ACCOUNTING') ? 1 : 0;
+            if (strtoupper($prevSup) !== $tkUp) {
+                $updates[]   = 'ap_supplier_code = ?';
+                $updParams[] = $tkUp;
+                $updates[]   = 'supplier_is_pending = ?';
+                $updParams[] = $isPend;
+                $auditDiffs['ap_supplier_code'] = ['before' => $prevSup ?: 'SEA_COLLEGE', 'after' => $tkUp];
+
+                // Sync default executor ONLY when moving onto an external non-boat vendor whose executor differs from the old external vendor
+                $supDefaultExecMap = [
+                    'AP_BAKAR'         => 'BAKAR',
+                    'AP_SHARMINA'      => 'SHARMINA',
+                    'AP_A_SAAD'        => 'A.SAAD',
+                    'AP_SUBMARINE'     => 'SUBMARINE',
+                    'AP_DOLPHIN'       => 'DOLPHIN',
+                    'AP_DINNER'        => 'DINNER CRUISE',
+                    'AP_DINNER_CRUISE' => 'DINNER CRUISE',
+                    'AP_INFINITY'      => 'INFINITY',
+                    'AP_HADY_FANAR'    => 'FANAR',
+                    'AP_ONE_TOUR'      => 'ONE TOURS',
+                    'AP_LUXOR_TOURS'   => 'LUXOR TOURS',
+                    'AP_HORSE'         => 'HORSE',
+                ];
+                $curExecCanon = function_exists('sc_erp_canonicalize_executor_key')
+                    ? sc_erp_canonicalize_executor_key((string) ($row['executor'] ?? ''))
+                    : strtoupper(trim((string) ($row['executor'] ?? '')));
+                $validExecsForSup = [
+                    'AP_SHARMINA'  => ['SHARMINA', 'HILTON'],
+                    'AP_SUBMARINE' => ['SUBMARINE', 'UNITED'],
+                    'AP_DOLPHIN'   => ['DOLPHIN', 'DESOKI'],
+                    'AP_BAKAR'     => ['BAKAR', 'HORSE'],
+                ];
+                if (isset($supDefaultExecMap[$tkUp])) {
+                    $allowedList = $validExecsForSup[$tkUp] ?? [$supDefaultExecMap[$tkUp]];
+                    if (!in_array($curExecCanon, $allowedList, true)) {
+                        $newExec = $supDefaultExecMap[$tkUp];
+                        $updates[]   = 'executor = ?';
+                        $updParams[] = $newExec;
+                        $updates[]   = 'vessel_code = ?';
+                        $updParams[] = str_replace(' ', '_', $newExec);
+                        $auditDiffs['executor'] = ['before' => (string) ($row['executor'] ?? ''), 'after' => $newExec];
+                    }
+                } elseif ($tkUp === 'SEA_COLLEGE' && in_array($curExecCanon, array_values($supDefaultExecMap), true)) {
+                    $updates[]   = 'executor = ?';
+                    $updParams[] = 'SEA COLLEGE';
+                    $updates[]   = 'vessel_code = ?';
+                    $updParams[] = 'SEA_COLLEGE';
+                    $auditDiffs['executor'] = ['before' => (string) ($row['executor'] ?? ''), 'after' => 'SEA COLLEGE'];
+                }
+            }
+            $targetLabelEn = $supRow ? (string) ($supRow['name_en'] ?: $tkUp) : ($tkUp === 'SEA_COLLEGE' ? 'Sea College Fleet & Center' : $tkUp);
+            $targetLabelAr = $supRow ? (string) ($supRow['name_ar'] ?: $targetLabelEn) : ($tkUp === 'SEA_COLLEGE' ? 'أسطول ومراكز سي كوليدج' : $tkUp);
+        } elseif ($groupMode === 'executor') {
+            $newExec   = ($tkUp === 'UNASSIGNED') ? '' : $tkUp;
+            $newVessel = $newExec !== '' ? str_replace(' ', '_', $newExec) : '';
+            $prevExec  = trim((string) ($row['executor'] ?? ''));
+            $prevCanon = function_exists('sc_erp_canonicalize_executor_key') ? sc_erp_canonicalize_executor_key($prevExec) : strtoupper($prevExec);
+            if ($prevCanon !== $tkUp || strtoupper($prevExec) !== $newExec) {
+                $updates[]   = 'executor = ?';
+                $updParams[] = $newExec;
+                $updates[]   = 'vessel_code = ?';
+                $updParams[] = $newVessel;
+                if ($prevCanon !== $tkUp) {
+                    $auditDiffs['executor'] = ['before' => $prevExec ?: 'UNASSIGNED', 'after' => $newExec ?: 'UNASSIGNED'];
+                }
+                // Check if target executor is linked to a specific supplier in executors_directory
+                if ($newExec !== '') {
+                    $knownExecSupMap = [
+                        'HILTON'    => 'AP_SHARMINA',
+                        'SHARMINA'  => 'AP_SHARMINA',
+                        'UNITED'    => 'AP_SUBMARINE',
+                        'SUBMARINE' => 'AP_SUBMARINE',
+                        'DESOKI'    => 'AP_DOLPHIN',
+                        'DOLPHIN'   => 'AP_DOLPHIN',
+                        'BAKAR'     => 'AP_BAKAR',
+                        'A.SAAD'    => 'AP_A_SAAD',
+                        'INFINITY'  => 'AP_INFINITY',
+                        'FANAR'     => 'AP_HADY_FANAR',
+                    ];
+                    if (isset($knownExecSupMap[$newExec])) {
+                        $linkedSup = $knownExecSupMap[$newExec];
+                    } else {
+                        $exSt = $pdo->prepare('SELECT linked_supplier_code, executor_type FROM executors_directory WHERE UPPER(display_name) = ? OR UPPER(executor_code) = ? LIMIT 1');
+                        $exSt->execute([$newExec, $newVessel]);
+                        $exMeta = $exSt->fetch();
+                        $linkedSup = strtoupper(trim((string) ($exMeta['linked_supplier_code'] ?? '')));
+                        $exType    = strtoupper(trim((string) ($exMeta['executor_type'] ?? '')));
+                        if (in_array($exType, ['PARTNER_BOAT', 'OWN_BOAT', 'SPEEDBOAT'], true)) {
+                            $linkedSup = 'SEA_COLLEGE';
+                        }
+                    }
+                    if ($linkedSup !== '' && strtoupper((string) ($row['ap_supplier_code'] ?? '')) !== $linkedSup) {
+                        $updates[]   = 'ap_supplier_code = ?';
+                        $updParams[] = $linkedSup;
+                    }
+                }
+            }
+            $targetLabelEn = $newExec !== '' ? $newExec : 'Unassigned Executor';
+            $targetLabelAr = $newExec !== '' ? $newExec : 'بانتظار توزيع المنفذ';
+        } elseif ($groupMode === 'section' || $groupMode === 'date') {
+            $secCat = function_exists('sc_erp_get_sheet_sections_catalog') ? sc_erp_get_sheet_sections_catalog() : [];
+            if (isset($secCat[$tkUp])) {
+                $prevSec = function_exists('sc_erp_resolve_sheet_section_meta') ? sc_erp_resolve_sheet_section_meta($row)['key'] : (string) ($row['section_banner'] ?? '');
+                if ($prevSec !== $tkUp || strtoupper((string) ($row['manual_section_key'] ?? '')) !== $tkUp) {
+                    $updates[]   = 'manual_section_key = ?';
+                    $updParams[] = $tkUp;
+                    $updates[]   = 'section_banner = ?';
+                    $updParams[] = $tkUp;
+                    if ($prevSec !== $tkUp) {
+                        $auditDiffs['manual_section_key'] = ['before' => $prevSec, 'after' => $tkUp];
+                    }
+                }
+                $targetLabelEn = $secCat[$tkUp]['label_en'];
+                $targetLabelAr = $secCat[$tkUp]['label_ar'];
+            }
+        }
+    }
+
+    $actor     = (string) ($actorUser['username'] ?? 'system');
+    $actorRole = (string) ($actorUser['role_code'] ?? 'STAFF');
+
+    $pdo->beginTransaction();
+    try {
+        if (!empty($updates)) {
+            $updParams[] = $resId;
+            $pdo->prepare('UPDATE reservations_fact SET ' . implode(', ', $updates) . ' WHERE id = ?')->execute($updParams);
+        }
+
+        if (!empty($orderedIds)) {
+            $ordSt = $pdo->prepare('UPDATE reservations_fact SET sheet_sort_order = ? WHERE id = ?');
+            $step  = 10;
+            foreach ($orderedIds as $oid) {
+                $ordSt->execute([$step, $oid]);
+                $step += 10;
+            }
+        } elseif ($targetKey !== '') {
+            // Assign sort position at top or bottom when moved via direct "Move to Group" picker
+            $tDateRow = (string) ($row['trip_date'] ?? '');
+            if ($position === 'top') {
+                $minSt = $pdo->prepare('SELECT COALESCE(MIN(CASE WHEN sheet_sort_order > 0 THEN sheet_sort_order ELSE id * 10 END), 20) FROM reservations_fact WHERE trip_date = ? AND id != ?');
+                $minSt->execute([$tDateRow, $resId]);
+                $minOrd = (int) $minSt->fetchColumn();
+                if ($minOrd <= 6) {
+                    $pdo->prepare('UPDATE reservations_fact SET sheet_sort_order = CASE WHEN sheet_sort_order > 0 THEN sheet_sort_order + 10 ELSE (id * 10) + 10 END WHERE trip_date = ?')->execute([$tDateRow]);
+                    $newOrd = 5;
+                } else {
+                    $newOrd = $minOrd - 5;
+                }
+            } else {
+                $maxSt = $pdo->prepare('SELECT COALESCE(MAX(CASE WHEN sheet_sort_order > 0 THEN sheet_sort_order ELSE id * 10 END), 0) FROM reservations_fact WHERE trip_date = ?');
+                $maxSt->execute([$tDateRow]);
+                $maxOrd = (int) $maxSt->fetchColumn();
+                $newOrd = max($maxOrd + 10, ((int) $resId * 10) + 10);
+            }
+            $pdo->prepare('UPDATE reservations_fact SET sheet_sort_order = ? WHERE id = ?')->execute([$newOrd, $resId]);
+        }
+
+        if (!empty($auditDiffs)) {
+            $beforeSnap = [];
+            $afterSnap  = [];
+            foreach ($auditDiffs as $fk => $pair) {
+                $beforeSnap[$fk] = $pair['before'];
+                $afterSnap[$fk]  = $pair['after'];
+            }
+            $pdo->prepare(
+                'INSERT INTO voucher_change_audit_log
+                 (created_at, voucher_no, trip_date, period_month, seller_username, changed_by_username, changed_by_role,
+                  change_type, prev_adults, prev_children, prev_infants, new_adults, new_children, new_infants,
+                  prev_total_egp, new_total_egp, delta_total_egp, extra_collected_egp, prev_comm_egp, new_comm_egp,
+                  reason_notes, reservation_id, changed_fields_csv, before_json, after_json, diff_json)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute([
+                gmdate('Y-m-d\TH:i:s\Z'),
+                (string) ($row['voucher_no'] ?? ''),
+                (string) ($row['trip_date'] ?? ''),
+                (string) ($row['period_month'] ?? substr((string) ($row['trip_date'] ?? ''), 0, 7)),
+                (string) ($row['seller_username'] ?? ''),
+                $actor,
+                $actorRole,
+                'SHEET_ROW_GROUP_MOVE',
+                (int) ($row['adults'] ?? 0),
+                (int) ($row['children'] ?? 0),
+                (int) ($row['infants'] ?? 0),
+                (int) ($row['adults'] ?? 0),
+                (int) ($row['children'] ?? 0),
+                (int) ($row['infants'] ?? 0),
+                round((float) ($row['booked_total_egp'] ?? 0.0), 2),
+                round((float) ($row['booked_total_egp'] ?? 0.0), 2),
+                round((float) ($row['seller_commission_egp'] ?? 0.0), 2),
+                round((float) ($row['seller_commission_egp'] ?? 0.0), 2),
+                "Moved row on Reservation Sheet ({$groupMode}" . ($targetLabelEn !== '' ? " -> {$targetLabelEn}" : '') . ')',
+                $resId,
+                implode(',', array_keys($auditDiffs)),
+                json_encode($beforeSnap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                json_encode($afterSnap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                json_encode($auditDiffs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            ]);
+        }
+
+        $pdo->commit();
+    } catch (Throwable $txErr) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $txErr;
+    }
+
+    return [
+        'ok'              => true,
+        'reservation_id'  => $resId,
+        'voucher_no'      => (string) ($row['voucher_no'] ?? ''),
+        'group_mode'      => $groupMode,
+        'target_key'      => $targetKey !== '' ? strtoupper($targetKey) : '',
+        'target_label_en' => $targetLabelEn,
+        'target_label_ar' => $targetLabelAr,
+        'reordered_count' => count($orderedIds),
+        'group_changed'   => !empty($auditDiffs),
+    ];
+}
+
