@@ -821,7 +821,7 @@ if (!function_exists('ny2027_render_hub')) {
                   <a class="btn btn--wa" href="<?= e(lara_whatsapp_link('VIP 2027 Early Access Inquiry', 'ny2027_vip_wa')) ?>" target="_blank" rel="noopener" data-track="whatsapp_click" data-placement="ny2027_vip_wa">
                     <?php include ROOT_DIR . '/assets/images/icon-whatsapp.svg'; ?><span><?= te('ny2027_vip_wa_btn') ?></span>
                   </a>
-                  <a class="btn btn--ghost" href="<?= e(page_link('/check-in')) ?>">⚡ <?= te('lara_ql_checkin') ?></a>
+                  <a class="btn btn--ghost" href="<?= e(page_link('/check-in')) ?>"><?= te('lara_ql_checkin') ?></a>
                 </div>
               </div>
 
