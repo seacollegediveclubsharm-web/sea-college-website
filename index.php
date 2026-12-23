@@ -38,7 +38,7 @@ require ROOT_DIR . '/includes/header.php';
 <section class="hero hero--media">
   <picture class="hero__pic">
     <source type="image/webp" srcset="<?= e(asset('images/hero-640.webp')) ?> 640w, <?= e(asset('images/hero-768.webp')) ?> 768w, <?= e(asset('images/hero-1024.webp')) ?> 1024w, <?= e(asset('images/hero-1600.webp')) ?> 1600w" sizes="100vw">
-    <img class="hero__bg" src="<?= e(asset('images/hero.jpg')) ?>" alt="<?= e(t('hero_title') . ' — ' . SITE_NAME) ?>" width="1600" height="900" fetchpriority="high" loading="eager" decoding="async">
+    <img class="hero__bg" src="<?= e(asset('images/hero.jpg')) ?>" alt="<?= e(t('hero_title') . ' — ' . SITE_NAME) ?>" width="1600" height="900" fetchpriority="high" loading="eager" decoding="sync">
   </picture>
   <div class="container hero__inner">
     <p class="eyebrow"><?= te('hero_eyebrow') ?></p>

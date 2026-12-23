@@ -145,9 +145,10 @@ $sc_og_meta = sc_og_image_meta($sc_og_img);
 <link rel="preload" as="image" href="<?= e((string) $page['preload_image']) ?>" fetchpriority="high">
 <?php endif; ?>
 <?php if (is_file($sc_css_file)): ?>
-<style><?= file_get_contents($sc_css_file) ?></style>
+<style><?= file_get_contents($sc_css_file) ?>main>.section{content-visibility:auto;contain-intrinsic-size:auto 600px}</style>
 <?php else: ?>
 <link rel="stylesheet" href="<?= e(asset('css/main.min.css')) ?>">
+<style>main>.section{content-visibility:auto;contain-intrinsic-size:auto 600px}</style>
 <?php endif; ?>
 
 <?php require ROOT_DIR . '/includes/tracking_head.php'; ?>
