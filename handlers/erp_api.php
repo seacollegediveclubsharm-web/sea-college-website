@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/csv_safety.php';
 require_once dirname(__DIR__) . '/includes/lead_lib.php';
 require_once dirname(__DIR__) . '/includes/erp_db.php';
 
@@ -1693,24 +1694,32 @@ if ($action === 'seller_performance_bi') {
     )->fetchAll());
 
     $pipelineRows = array_map(static function (array $r): array {
-        $paid = round((float) ($r['deposit_egp_equiv'] ?? 0.0) + (float) ($r['collected_rest_egp'] ?? 0.0), 2);
+        $isUnverDep = strtoupper((string) ($r['deposit_verification_status'] ?? '')) === 'PENDING_ACCOUNTANT'
+            && trim((string) ($r['deposit_receipt_no'] ?? '')) === '';
+        $rawDep = round((float) ($r['deposit_egp_equiv'] ?? 0.0), 2);
+        $paid   = $isUnverDep
+            ? round((float) ($r['collected_rest_egp'] ?? 0.0), 2)
+            : round($rawDep + (float) ($r['collected_rest_egp'] ?? 0.0), 2);
         $rest = round((float) ($r['rest_egp_equiv'] ?? 0.0), 2);
         $tot  = round((float) (($r['estimated_revenue_egp'] ?? 0.0) > 0 ? $r['estimated_revenue_egp'] : ($paid + $rest)), 2);
-        $r['guest_name']        = (string) ($r['divers_names'] ?? '');
-        $r['paid_egp_equiv']    = $paid;
-        $r['actual_total_egp']  = $tot;
-        $r['workflow_status']   = (string) (($r['workflow_stage'] ?? '') !== '' ? $r['workflow_stage'] : ($r['boarding_status'] ?? 'CONFIRMED'));
-        $r['modification_note'] = (string) ($r['modification_summary'] ?? '');
+        $r['guest_name']                  = (string) ($r['divers_names'] ?? '');
+        $r['paid_egp_equiv']              = $paid;
+        $r['unverified_deposit_egp']      = $isUnverDep ? $rawDep : 0.0;
+        $r['deposit_verification_status'] = (string) ($r['deposit_verification_status'] ?? '');
+        $r['actual_total_egp']            = $tot;
+        $r['workflow_status']             = (string) (($r['workflow_stage'] ?? '') !== '' ? $r['workflow_stage'] : ($r['boarding_status'] ?? 'CONFIRMED'));
+        $r['modification_note']           = (string) ($r['modification_summary'] ?? '');
         return $r;
     }, $pdo->query(
         "SELECT id, voucher_no, trip_date, hotel_name, room_no, divers_names, trip_name,
                 adults, children, infants, total_pax, deposit_egp_equiv, collected_rest_egp,
+                actual_paid_total_egp, deposit_verification_status, deposit_receipt_no,
                 rest_egp_equiv, estimated_revenue_egp, list_total_egp, discount_type, discount_value, discount_currency, discount_egp, discount_reason,
                 sales_rep, seller_username,
                 boarding_status, payment_status, booking_state, workflow_stage,
                 has_modification, modification_summary
          FROM reservations_fact
-         WHERE source_file IN ('LIVE_MOBILE_APP', 'LIVE_WEBSITE_FORM', 'SELLER_SHARE_LINK')
+         WHERE source_file IN ('LIVE_MOBILE_APP', 'LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB', 'SELLER_SHARE_LINK')
             OR has_modification = 1
          ORDER BY id DESC LIMIT 60"
     )->fetchAll());
@@ -3113,8 +3122,9 @@ if ($action === 'export_marketing_guests_csv') {
     )->fetchAll();
 
     $csvSafe = static function ($val): string {
-        $s = trim((string) ($val ?? ''));
-        if ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+        $s = str_replace("\0", '', trim((string) ($val ?? '')));
+        $isFormula = sc_is_csv_formula($s);
+        if ($isFormula && !is_numeric($s)) {
             return "'" . $s;
         }
         return $s;
@@ -3129,7 +3139,7 @@ if ($action === 'export_marketing_guests_csv') {
         'Hotel', 'Room', 'Referred Seller', 'Latest Voucher', 'Latest Trip', 'Latest Trip Date',
         'Lifecycle Status', 'Total Bookings', 'Cancelled Bookings',
         'Lifetime Booked EGP', 'Lifetime Paid EGP', 'Login Email Sent', 'Account Active', 'Created At',
-    ]);
+    ], ',', '"', '');
     foreach ($rows as $r) {
         $hasEm = trim((string) ($r['guest_email'] ?? '')) !== '';
         $stUp  = strtoupper((string) ($r['latest_booking_status'] ?? ''));
@@ -3168,7 +3178,7 @@ if ($action === 'export_marketing_guests_csv') {
             ((int) ($r['credentials_email_sent'] ?? 0)) === 1 ? 'YES' : 'NO',
             ((int) ($r['account_is_active'] ?? 1)) === 1 ? 'ACTIVE' : 'INACTIVE',
             $csvSafe($r['created_at']),
-        ]);
+        ], ',', '"', '');
     }
     fclose($outFp);
     exit;
@@ -3342,8 +3352,9 @@ if ($action === 'export_suppliers_costs_csv') {
     )->fetchAll();
 
     $csvSafe = static function ($val): string {
-        $s = trim((string) ($val ?? ''));
-        if ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+        $s = str_replace("\0", '', trim((string) ($val ?? '')));
+        $isFormula = sc_is_csv_formula($s);
+        if ($isFormula && !is_numeric($s)) {
             return "'" . $s;
         }
         return $s;
@@ -3359,7 +3370,7 @@ if ($action === 'export_suppliers_costs_csv') {
         'Cost Currency', 'Adult Cost (Orig)', 'Child Cost (Orig)', 'Infant Cost (Orig)', 'Unit Cost (Orig)',
         'Adult Cost (EGP)', 'Child Cost (EGP)', 'Infant Cost (EGP)', 'Unit Cost (EGP)',
         'Adult Sell (EUR)', 'Child Sell (EUR)', 'Infant Sell (EUR)', 'Sale Mode', 'Sheet Formula Note', 'Updated By', 'Updated At',
-    ]);
+    ], ',', '"', '');
     foreach ($rows as $r) {
         fputcsv($fp, [
             $csvSafe($r['item_code']),
@@ -3387,7 +3398,7 @@ if ($action === 'export_suppliers_costs_csv') {
             $csvSafe($r['sheet_formula_note']),
             $csvSafe($r['updated_by']),
             $csvSafe($r['updated_at']),
-        ]);
+        ], ',', '"', '');
     }
     fclose($fp);
     exit;
@@ -3587,8 +3598,9 @@ if ($action === 'export_entity_statement_csv') {
         exit;
     }
     $csvSafe = static function ($val): string {
-        $s = trim((string) ($val ?? ''));
-        if ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+        $s = str_replace("\0", '', trim((string) ($val ?? '')));
+        $isFormula = sc_is_csv_formula($s);
+        if ($isFormula && !is_numeric($s)) {
             return "'" . $s;
         }
         return $s;
@@ -3598,7 +3610,7 @@ if ($action === 'export_entity_statement_csv') {
     header('Content-Disposition: attachment; filename="statement_' . $slugFile . '_' . gmdate('Ymd') . '.csv"');
     $fp = fopen('php://output', 'wb');
     fwrite($fp, "\xEF\xBB\xBF");
-    fputcsv($fp, ['Account Type', 'Account Code', 'Name (EN)', 'Name (AR)', 'Total Accrued/Billed (EGP)', 'Total Deposits & Installments (EGP)', 'Final Net Balance (EGP)', 'Balance Status']);
+    fputcsv($fp, ['Account Type', 'Account Code', 'Name (EN)', 'Name (AR)', 'Total Accrued/Billed (EGP)', 'Total Deposits & Installments (EGP)', 'Final Net Balance (EGP)', 'Balance Status'], ',', '"', '');
     fputcsv($fp, [
         $csvSafe($dossier['profile']['entity_type']),
         $csvSafe($dossier['profile']['entity_code']),
@@ -3608,9 +3620,9 @@ if ($action === 'export_entity_statement_csv') {
         $dossier['summary']['total_installments_egp'],
         $dossier['summary']['final_balance_egp'],
         $csvSafe($dossier['summary']['balance_label_en'] . ' / ' . $dossier['summary']['balance_label_ar']),
-    ]);
-    fputcsv($fp, []);
-    fputcsv($fp, ['#', 'Date', 'Reference', 'Category', 'Type', 'Description (EN)', 'Description (AR)', 'Method', 'Orig Amount', 'Orig Currency', 'Accrued / Billed (+ EGP)', 'Deposits & Installments (- EGP)', 'Running Balance (EGP)', 'Recorded By']);
+    ], ',', '"', '');
+    fputcsv($fp, [], ',', '"', '');
+    fputcsv($fp, ['#', 'Date', 'Reference', 'Category', 'Type', 'Description (EN)', 'Description (AR)', 'Method', 'Orig Amount', 'Orig Currency', 'Accrued / Billed (+ EGP)', 'Deposits & Installments (- EGP)', 'Running Balance (EGP)', 'Recorded By'], ',', '"', '');
     foreach ($dossier['statement_lines'] as $ln) {
         fputcsv($fp, [
             (int) $ln['line_no'],
@@ -3627,7 +3639,7 @@ if ($action === 'export_entity_statement_csv') {
             $ln['minus_egp'],
             $ln['running_balance_egp'],
             $csvSafe($ln['recorded_by']),
-        ]);
+        ], ',', '"', '');
     }
     fclose($fp);
     exit;
@@ -3670,8 +3682,9 @@ if ($action === 'export_reservations_sheet_csv') {
     $qExport['page']     = 1;
     $payload = sc_erp_build_reservations_sheet_hub($pdo, $ctx['user'], $ctx['perms'], $qExport);
     $csvSafe = static function ($val): string {
-        $s = trim((string) ($val ?? ''));
-        if ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+        $s = str_replace("\0", '', trim((string) ($val ?? '')));
+        $isFormula = sc_is_csv_formula($s);
+        if ($isFormula && !is_numeric($s)) {
             return "'" . $s;
         }
         return $s;
@@ -3688,7 +3701,7 @@ if ($action === 'export_reservations_sheet_csv') {
         'Hotel', 'Trip', 'Room / Guest', 'Nat', 'Pick Up',
         'Snk', '1 Intro', '2 Intro', 'Diver',
         'Rest', 'EXCUTER', 'Sales', 'NOTS', 'Status',
-    ]);
+    ], ',', '"', '');
     foreach (($payload['rows'] ?? []) as $rw) {
         $roomGuest = trim((string) ($rw['room_no'] ?? ''));
         if (!empty($rw['divers_names']) && $rw['divers_names'] !== $roomGuest) {
@@ -3716,7 +3729,7 @@ if ($action === 'export_reservations_sheet_csv') {
             $csvSafe($rw['sales_display'] ?? ''),
             $csvSafe($rw['notes_sheet_display'] ?? ''),
             $csvSafe($rw['booking_state'] ?? 'EXECUTED'),
-        ]);
+        ], ',', '"', '');
     }
     fclose($fp);
     exit;
@@ -3815,30 +3828,31 @@ if ($action === 'nationality_period_report' || $action === 'export_nationality_r
         $deskOnlyNat = function_exists('sc_erp_is_reservation_or_operation_desk_only')
             && sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms']);
         $csvSafe = static function ($v): string {
-            $s = (string) $v;
-            return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
+            $s = str_replace("\0", '', (string) $v);
+            $isFormula = sc_is_csv_formula($s);
+            return ($isFormula && !is_numeric($s)) ? ("'" . $s) : $s;
         };
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="SeaCollege_Nationality_Report_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($rep['month'] ?: 'Period')) . '.csv"');
         $outFp = fopen('php://output', 'wb');
         fwrite($outFp, "\xEF\xBB\xBF");
         if ($deskOnlyNat) {
-            fputcsv($outFp, ['Rank', 'Nationality Code', 'Country (EN)', 'Country (AR)', 'Vouchers', 'Adults', 'Children', 'Infants', 'Total PAX', 'PAX Share %', 'Open Rest (EGP)', 'Top Booked Trip']);
+            fputcsv($outFp, ['Rank', 'Nationality Code', 'Country (EN)', 'Country (AR)', 'Vouchers', 'Adults', 'Children', 'Infants', 'Total PAX', 'PAX Share %', 'Open Rest (EGP)', 'Top Booked Trip'], ',', '"', '');
             foreach ($rep['nationalities'] as $nr) {
                 fputcsv($outFp, [
                     $nr['rank'], $csvSafe($nr['code']), $csvSafe($nr['label_en']), $csvSafe($nr['label_ar']),
                     $nr['vouchers_count'], $nr['adults'], $nr['children'], $nr['infants'], $nr['total_pax'],
                     $nr['pax_share_pct'] . '%', $nr['rest_egp'], $csvSafe($nr['top_trip']),
-                ]);
+                ], ',', '"', '');
             }
         } else {
-            fputcsv($outFp, ['Rank', 'Nationality Code', 'Country (EN)', 'Country (AR)', 'Vouchers', 'Adults', 'Children', 'Infants', 'Total PAX', 'PAX Share %', 'Gross Revenue (EGP)', 'Open Rest (EGP)', 'Top Booked Trip']);
+            fputcsv($outFp, ['Rank', 'Nationality Code', 'Country (EN)', 'Country (AR)', 'Vouchers', 'Adults', 'Children', 'Infants', 'Total PAX', 'PAX Share %', 'Gross Revenue (EGP)', 'Open Rest (EGP)', 'Top Booked Trip'], ',', '"', '');
             foreach ($rep['nationalities'] as $nr) {
                 fputcsv($outFp, [
                     $nr['rank'], $csvSafe($nr['code']), $csvSafe($nr['label_en']), $csvSafe($nr['label_ar']),
                     $nr['vouchers_count'], $nr['adults'], $nr['children'], $nr['infants'], $nr['total_pax'],
                     $nr['pax_share_pct'] . '%', $nr['revenue_egp'], $nr['rest_egp'], $csvSafe($nr['top_trip']),
-                ]);
+                ], ',', '"', '');
             }
         }
         fclose($outFp);
@@ -3859,8 +3873,9 @@ if ($action === 'executor_ledger_report' || $action === 'export_executor_ledger_
     }
     if ($action === 'export_executor_ledger_csv') {
         $csvSafe = static function ($v): string {
-            $s = (string) $v;
-            return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
+            $s = str_replace("\0", '', (string) $v);
+            $isFormula = sc_is_csv_formula($s);
+            return ($isFormula && !is_numeric($s)) ? ("'" . $s) : $s;
         };
         $fnCode = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $rep['executor']['executor_code']);
         $canCsvCosts = !empty($rep['can_view_trip_costs']);
@@ -3876,7 +3891,7 @@ if ($action === 'executor_ledger_report' || $action === 'export_executor_ledger_
         }
         $hdr[] = 'Sales';
         $hdr[] = 'Status';
-        fputcsv($outFp, $hdr);
+        fputcsv($outFp, $hdr, ',', '"', '');
         foreach ($rep['trips'] as $tr) {
             $rowOut = [
                 $csvSafe($tr['trip_date']), $csvSafe($tr['voucher_no']), $csvSafe($tr['hotel_name']),
@@ -3892,7 +3907,7 @@ if ($action === 'executor_ledger_report' || $action === 'export_executor_ledger_
             }
             $rowOut[] = $csvSafe($tr['sales_display']);
             $rowOut[] = $csvSafe($tr['booking_state']);
-            fputcsv($outFp, $rowOut);
+            fputcsv($outFp, $rowOut, ',', '"', '');
         }
         fclose($outFp);
         exit;
@@ -3921,15 +3936,16 @@ if ($action === 'supplier_period_invoice' || $action === 'export_supplier_invoic
     }
     if ($action === 'export_supplier_invoice_csv') {
         $csvSafe = static function ($v): string {
-            $s = (string) $v;
-            return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
+            $s = str_replace("\0", '', (string) $v);
+            $isFormula = sc_is_csv_formula($s);
+            return ($isFormula && !is_numeric($s)) ? ("'" . $s) : $s;
         };
         $fnSup = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $inv['supplier']['supplier_code']);
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="SeaCollege_Supplier_Invoice_' . $fnSup . '.csv"');
         $outFp = fopen('php://output', 'wb');
         fwrite($outFp, "\xEF\xBB\xBF");
-        fputcsv($outFp, ['Date', 'Voucher #', 'Guest', 'Hotel', 'Trip', 'Sub-Items / Safari Add-Ons', 'Adl', 'CH', 'Inf', 'PAX', 'Gross Supplier Cost (EGP)', 'Less: Rest Collected by Supplier (EGP)', 'Net Voucher Payable (EGP)', 'Sales Rep']);
+        fputcsv($outFp, ['Date', 'Voucher #', 'Guest', 'Hotel', 'Trip', 'Sub-Items / Safari Add-Ons', 'Adl', 'CH', 'Inf', 'PAX', 'Gross Supplier Cost (EGP)', 'Less: Rest Collected by Supplier (EGP)', 'Net Voucher Payable (EGP)', 'Sales Rep'], ',', '"', '');
         foreach ($inv['invoice_lines'] as $ln) {
             fputcsv($outFp, [
                 $csvSafe($ln['trip_date']), $csvSafe($ln['voucher_no']), $csvSafe($ln['guest_name']),
@@ -3937,11 +3953,11 @@ if ($action === 'supplier_period_invoice' || $action === 'export_supplier_invoic
                 $ln['adults'], $ln['children'], $ln['infants'], $ln['total_pax'],
                 $ln['supplier_gross_cost_egp'], $ln['rest_cut_from_invoice_egp'],
                 $ln['net_voucher_payable_egp'], $csvSafe($ln['sales_rep']),
-            ]);
+            ], ',', '"', '');
         }
         $sm = $inv['summary'];
-        fputcsv($outFp, []);
-        fputcsv($outFp, ['SUMMARY', 'Invoice #', $csvSafe($inv['invoice_no']), 'Gross Cost EGP', $sm['gross_supplier_cost_egp'], 'Rest Cut EGP', $sm['rest_collected_by_supplier_egp'], 'Installments Paid EGP', $sm['installments_paid_period_egp'], 'NET INVOICE DUE EGP', $sm['net_period_invoice_due_egp']]);
+        fputcsv($outFp, [], ',', '"', '');
+        fputcsv($outFp, ['SUMMARY', 'Invoice #', $csvSafe($inv['invoice_no']), 'Gross Cost EGP', $sm['gross_supplier_cost_egp'], 'Rest Cut EGP', $sm['rest_collected_by_supplier_egp'], 'Installments Paid EGP', $sm['installments_paid_period_egp'], 'NET INVOICE DUE EGP', $sm['net_period_invoice_due_egp']], ',', '"', '');
         fclose($outFp);
         exit;
     }
@@ -3954,22 +3970,23 @@ if ($action === 'salaries_commissions_report' || $action === 'export_salaries_co
     $salRep = sc_erp_build_salaries_and_commissions_report($pdo, $_GET);
     if ($action === 'export_salaries_commissions_csv') {
         $csvSafe = static function ($v): string {
-            $s = (string) $v;
-            return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
+            $s = str_replace("\0", '', (string) $v);
+            $isFormula = sc_is_csv_formula($s);
+            return ($isFormula && !is_numeric($s)) ? ("'" . $s) : $s;
         };
         $fnMo = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $salRep['month']);
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="SeaCollege_Salaries_Commissions_' . $fnMo . '.csv"');
         $outFp = fopen('php://output', 'wb');
         fwrite($outFp, "\xEF\xBB\xBF");
-        fputcsv($outFp, ['Type', 'Code / Username', 'Name (EN/AR)', 'Role / Title', 'Branch', 'Worked Days', 'Trips Sold', 'PAX', 'Base Salary (EGP)', 'Commissions Accrued (EGP)', 'Bonuses & Allowances (EGP)', 'Less: Advances / Installments Paid (EGP)', 'Net Salary & Commission Payable (EGP)']);
+        fputcsv($outFp, ['Type', 'Code / Username', 'Name (EN/AR)', 'Role / Title', 'Branch', 'Worked Days', 'Trips Sold', 'PAX', 'Base Salary (EGP)', 'Commissions Accrued (EGP)', 'Bonuses & Allowances (EGP)', 'Less: Advances / Installments Paid (EGP)', 'Net Salary & Commission Payable (EGP)'], ',', '"', '');
         foreach (array_merge($salRep['sellers_rows'], $salRep['staff_rows']) as $sr) {
             fputcsv($outFp, [
                 $csvSafe($sr['entity_type']), $csvSafe($sr['entity_code']), $csvSafe($sr['name_ar'] ?: $sr['name_en']),
                 $csvSafe($sr['group_label']), $csvSafe($sr['branch_code']), $sr['worked_days'],
                 $sr['trips_count'], $sr['total_pax'], $sr['base_salary_egp'], $sr['commissions_egp'],
                 $sr['bonuses_egp'], $sr['advances_paid_egp'], $sr['net_payable_egp'],
-            ]);
+            ], ',', '"', '');
         }
         fclose($outFp);
         exit;
@@ -4014,15 +4031,16 @@ if ($action === 'b2b_client_period_invoice' || $action === 'export_b2b_client_in
     }
     if ($action === 'export_b2b_client_invoice_csv') {
         $csvSafe = static function ($v): string {
-            $s = (string) $v;
-            return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
+            $s = str_replace("\0", '', (string) $v);
+            $isFormula = sc_is_csv_formula($s);
+            return ($isFormula && !is_numeric($s)) ? ("'" . $s) : $s;
         };
         $fnCli = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) ($b2bInv['client']['client_code'] ?? 'B2B_CLIENT'));
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="SeaCollege_B2B_Receivable_Invoice_' . $fnCli . '.csv"');
         $outFp = fopen('php://output', 'wb');
         fwrite($outFp, "\xEF\xBB\xBF");
-        fputcsv($outFp, ['Date', 'Voucher #', 'Guest', 'Hotel', 'Room', 'Trip Executed by Sea College', 'Adl', 'CH', 'Inf', 'PAX', 'Executor', 'Gross Billed to B2B Client (EGP)', 'Less: Direct Guest Cash Collected (EGP)', 'Net Receivable Owed TO Sea College (EGP)']);
+        fputcsv($outFp, ['Date', 'Voucher #', 'Guest', 'Hotel', 'Room', 'Trip Executed by Sea College', 'Adl', 'CH', 'Inf', 'PAX', 'Executor', 'Gross Billed to B2B Client (EGP)', 'Less: Direct Guest Cash Collected (EGP)', 'Net Receivable Owed TO Sea College (EGP)'], ',', '"', '');
         foreach ($b2bInv['invoice_lines'] as $ln) {
             fputcsv($outFp, [
                 $csvSafe($ln['trip_date']), $csvSafe($ln['voucher_no']), $csvSafe($ln['guest_name']),
@@ -4030,10 +4048,10 @@ if ($action === 'b2b_client_period_invoice' || $action === 'export_b2b_client_in
                 $ln['adults'], $ln['children'], $ln['infants'], $ln['total_pax'],
                 $csvSafe($ln['executor']), $ln['gross_b2b_billed_egp'],
                 $ln['direct_guest_collected_egp'], $ln['net_client_receivable_egp'],
-            ]);
+            ], ',', '"', '');
         }
         $sm = $b2bInv['summary'];
-        fputcsv($outFp, []);
+        fputcsv($outFp, [], ',', '"', '');
         fputcsv($outFp, [
             'RECEIVABLE SUMMARY (WE COLLECT FROM B2B CLIENT)',
             'Invoice #', $csvSafe($b2bInv['invoice_no']),
@@ -4041,7 +4059,7 @@ if ($action === 'b2b_client_period_invoice' || $action === 'export_b2b_client_in
             'Direct Guest Cash EGP', $sm['direct_guest_cash_deducted_egp'],
             'Collections Received from B2B Client EGP', $sm['collections_received_egp'],
             'NET RECEIVABLE DUE TO SEA COLLEGE (EGP)', $sm['net_receivable_due_to_sc_egp'],
-        ]);
+        ], ',', '"', '');
         fclose($outFp);
         exit;
     }
@@ -4079,8 +4097,9 @@ if ($action === 'reservation_change_history' || $action === 'export_reservation_
     $hist = sc_erp_build_reservation_change_history($pdo, $_GET, $ctx['user'], $ctx['perms']);
     if ($action === 'export_reservation_change_history_csv') {
         $csvSafe = static function ($v): string {
-            $s = (string) $v;
-            return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
+            $s = str_replace("\0", '', (string) $v);
+            $isFormula = sc_is_csv_formula($s);
+            return ($isFormula && !is_numeric($s)) ? ("'" . $s) : $s;
         };
         $rows = [];
         foreach ($hist['items'] as $it) {
@@ -4128,8 +4147,9 @@ if ($action === 'seller_period_ledger' || $action === 'export_seller_ledger_csv'
     }
     if ($action === 'export_seller_ledger_csv') {
         $csvSafe = static function ($v): string {
-            $s = (string) $v;
-            return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
+            $s = str_replace("\0", '', (string) $v);
+            $isFormula = sc_is_csv_formula($s);
+            return ($isFormula && !is_numeric($s)) ? ("'" . $s) : $s;
         };
         $selSlug = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) ($sLed['seller']['username'] ?? 'seller'));
         $rows    = [];
@@ -4174,83 +4194,84 @@ if ($action === 'report_schedule_ledger_detail' || $action === 'export_report_sc
     $led = sc_erp_build_report_schedule_ledger_detail($pdo, $_GET);
     if ($action === 'export_report_schedule_ledger_csv') {
         $csvSafe = static function ($v): string {
-            $s = (string) $v;
-            return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
+            $s = str_replace("\0", '', (string) $v);
+            $isFormula = sc_is_csv_formula($s);
+            return ($isFormula && !is_numeric($s)) ? ("'" . $s) : $s;
         };
         $fnSch = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) ($led['schedule'] ?? 'ledger')) . '_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($led['month'] ?? '2026-10'));
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="SeaCollege_Ledger_' . $fnSch . '.csv"');
         $outFp = fopen('php://output', 'wb');
         fwrite($outFp, "\xEF\xBB\xBF");
-        fputcsv($outFp, ['REPORT LEDGER', $csvSafe($led['title_en'] ?? ''), $csvSafe($led['title_ar'] ?? '')]);
-        fputcsv($outFp, []);
+        fputcsv($outFp, ['REPORT LEDGER', $csvSafe($led['title_en'] ?? ''), $csvSafe($led['title_ar'] ?? '')], ',', '"', '');
+        fputcsv($outFp, [], ',', '"', '');
 
         if (!empty($led['primary_rows'])) {
-            fputcsv($outFp, ['Branch', 'Section Type', 'Arabic Line', 'English Line', 'Group', 'Amount (EGP)']);
+            fputcsv($outFp, ['Branch', 'Section Type', 'Arabic Line', 'English Line', 'Group', 'Amount (EGP)'], ',', '"', '');
             foreach ($led['primary_rows'] as $pr) {
-                fputcsv($outFp, [$csvSafe($pr['branch_code']), $csvSafe($pr['section_type']), $csvSafe($pr['line_name_ar']), $csvSafe($pr['line_name_en']), $csvSafe($pr['group_code']), $pr['amount_egp']]);
+                fputcsv($outFp, [$csvSafe($pr['branch_code']), $csvSafe($pr['section_type']), $csvSafe($pr['line_name_ar']), $csvSafe($pr['line_name_en']), $csvSafe($pr['group_code']), $pr['amount_egp']], ',', '"', '');
             }
-            fputcsv($outFp, []);
+            fputcsv($outFp, [], ',', '"', '');
         }
         if (!empty($led['daily_rev_rows'])) {
-            fputcsv($outFp, ['Date', 'Cyrene LE', 'Cyrene USD', 'Cyrene EUR', 'Cyrene GBP', 'Cyrene VISA', 'Cyrene Total EGP', 'Jetty LE', 'Jetty USD', 'Jetty EUR', 'Jetty GBP', 'Jetty VISA', 'Jetty Total EGP', 'Combined Total EGP']);
+            fputcsv($outFp, ['Date', 'Cyrene LE', 'Cyrene USD', 'Cyrene EUR', 'Cyrene GBP', 'Cyrene VISA', 'Cyrene Total EGP', 'Jetty LE', 'Jetty USD', 'Jetty EUR', 'Jetty GBP', 'Jetty VISA', 'Jetty Total EGP', 'Combined Total EGP'], ',', '"', '');
             foreach ($led['daily_rev_rows'] as $dr) {
                 fputcsv($outFp, [
                     $csvSafe($dr['rev_date']), $dr['cyrene_le'], $dr['cyrene_usd'], $dr['cyrene_eur'], $dr['cyrene_gbp'], $dr['cyrene_visa'], $dr['cyrene_total_egp'],
                     $dr['jetty_le'], $dr['jetty_usd'], $dr['jetty_eur'], $dr['jetty_gbp'], $dr['jetty_visa'], $dr['jetty_total_egp'], $dr['combined_total_egp'],
-                ]);
+                ], ',', '"', '');
             }
-            fputcsv($outFp, []);
+            fputcsv($outFp, [], ',', '"', '');
         }
         if (!empty($led['commissions_rows'])) {
-            fputcsv($outFp, ['Date', 'Voucher #', 'Rep', 'Branch', 'Guest', 'Trip', 'PAX', 'Comm Mode', 'Gross Sales (EGP)', 'Supplier Cost (EGP)', 'Commission (EGP)', 'Status']);
+            fputcsv($outFp, ['Date', 'Voucher #', 'Rep', 'Branch', 'Guest', 'Trip', 'PAX', 'Comm Mode', 'Gross Sales (EGP)', 'Supplier Cost (EGP)', 'Commission (EGP)', 'Status'], ',', '"', '');
             foreach ($led['commissions_rows'] as $cr) {
                 fputcsv($outFp, [
                     $csvSafe($cr['tx_date']), $csvSafe($cr['voucher_no']), $csvSafe($cr['rep_scope'] ?: $cr['seller_username']),
                     $csvSafe($cr['branch_code']), $csvSafe($cr['guest_name']), $csvSafe($cr['product_name']),
                     $cr['pax'], $csvSafe($cr['commission_type']), $cr['gross_amount_egp'], $cr['supplier_cost_egp'],
                     $cr['commission_egp'], $csvSafe($cr['status']),
-                ]);
+                ], ',', '"', '');
             }
-            fputcsv($outFp, []);
+            fputcsv($outFp, [], ',', '"', '');
         }
         if (!empty($led['cashbox_rows'])) {
-            fputcsv($outFp, ['Date', 'In LE', 'In USD', 'In EUR', 'In GBP', 'In VISA', 'Out LE', 'Out USD', 'Out EUR', 'Out GBP', 'Closing Bal LE', 'Closing Bal USD', 'Closing Bal EUR', 'Closing Bal GBP']);
+            fputcsv($outFp, ['Date', 'In LE', 'In USD', 'In EUR', 'In GBP', 'In VISA', 'Out LE', 'Out USD', 'Out EUR', 'Out GBP', 'Closing Bal LE', 'Closing Bal USD', 'Closing Bal EUR', 'Closing Bal GBP'], ',', '"', '');
             foreach ($led['cashbox_rows'] as $cb) {
                 fputcsv($outFp, [
                     $csvSafe($cb['tx_date']), $cb['inc_le'], $cb['inc_usd'], $cb['inc_eur'], $cb['inc_gbp'], $cb['inc_visa'],
                     $cb['exp_le'], $cb['exp_usd'], $cb['exp_eur'], $cb['exp_gbp'],
                     $cb['bal_le'], $cb['bal_usd'], $cb['bal_eur'], $cb['bal_gbp'],
-                ]);
+                ], ',', '"', '');
             }
-            fputcsv($outFp, []);
+            fputcsv($outFp, [], ',', '"', '');
         }
         if (!empty($led['bank_rows'])) {
-            fputcsv($outFp, ['Bank', 'Masked Account', 'Bal EGP', 'Bal USD', 'Bal EUR', 'Bal GBP', 'Total EGP Equiv']);
+            fputcsv($outFp, ['Bank', 'Masked Account', 'Bal EGP', 'Bal USD', 'Bal EUR', 'Bal GBP', 'Total EGP Equiv'], ',', '"', '');
             foreach ($led['bank_rows'] as $bk) {
-                fputcsv($outFp, [$csvSafe($bk['bank_name_en'] ?: $bk['bank_code']), $csvSafe($bk['account_masked']), $bk['bal_egp'], $bk['bal_usd'], $bk['bal_eur'], $bk['bal_gbp'], $bk['total_egp_equiv']]);
+                fputcsv($outFp, [$csvSafe($bk['bank_name_en'] ?: $bk['bank_code']), $csvSafe($bk['account_masked']), $bk['bal_egp'], $bk['bal_usd'], $bk['bal_eur'], $bk['bal_gbp'], $bk['total_egp_equiv']], ',', '"', '');
             }
-            fputcsv($outFp, []);
+            fputcsv($outFp, [], ',', '"', '');
         }
         if (!empty($led['vouchers_drilldown'])) {
-            fputcsv($outFp, ['Trip Date', 'Voucher #', 'Hotel', 'Trip', 'Guest', 'PAX', 'Executor', 'Sales / Agency', 'Amount (EGP)', 'Rest (EGP)']);
+            fputcsv($outFp, ['Trip Date', 'Voucher #', 'Hotel', 'Trip', 'Guest', 'PAX', 'Executor', 'Sales / Agency', 'Amount (EGP)', 'Rest (EGP)'], ',', '"', '');
             foreach ($led['vouchers_drilldown'] as $vr) {
                 fputcsv($outFp, [
                     $csvSafe($vr['trip_date']), $csvSafe($vr['voucher_no']), $csvSafe($vr['hotel_name'] ?? ''),
                     $csvSafe($vr['trip_name'] ?? ''), $csvSafe($vr['divers_names'] ?? ''), $vr['total_pax'] ?? 0,
                     $csvSafe($vr['executor'] ?? ''), $csvSafe($vr['sales_rep'] ?? ''),
                     $vr['amount_egp'] ?? 0, $vr['rest_egp_equiv'] ?? 0,
-                ]);
+                ], ',', '"', '');
             }
-            fputcsv($outFp, []);
+            fputcsv($outFp, [], ',', '"', '');
         }
         if (!empty($led['expenses_drilldown'])) {
-            fputcsv($outFp, ['Expense Date', 'Voucher #', 'Description', 'Cost Center', 'LE', 'USD', 'EUR', 'GBP', 'Total EGP']);
+            fputcsv($outFp, ['Expense Date', 'Voucher #', 'Description', 'Cost Center', 'LE', 'USD', 'EUR', 'GBP', 'Total EGP'], ',', '"', '');
             foreach ($led['expenses_drilldown'] as $er) {
                 fputcsv($outFp, [
                     $csvSafe($er['exp_date']), $csvSafe($er['voucher_seq']), $csvSafe($er['description']),
                     $csvSafe($er['cost_center']), $er['amount_le'], $er['amount_usd'], $er['amount_eur'], $er['amount_gbp'], $er['total_egp'],
-                ]);
+                ], ',', '"', '');
             }
         }
         fclose($outFp);
@@ -4288,8 +4309,9 @@ if ($action === 'diver_commissions_ledgers' || $action === 'export_diver_commiss
     $led = sc_erp_build_separated_diver_commissions_ledgers($pdo, $_GET);
     if ($action === 'export_diver_commissions_csv') {
         $csvSafe = static function ($v): string {
-            $s = trim((string) ($v ?? ''));
-            return ($s !== '' && in_array($s[0], ['=', '+', '-', '@', "\t", "\r"], true)) ? ("'" . $s) : $s;
+            $s = str_replace("\0", '', trim((string) ($v ?? '')));
+            $isFormula = sc_is_csv_formula($s);
+            return ($isFormula && !is_numeric($s)) ? ("'" . $s) : $s;
         };
         $tabMode = strtolower(trim((string) ($_GET['tab'] ?? 'all')));
         $moTag   = preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($led['filters']['month'] ?: 'ALL'));
@@ -4303,7 +4325,7 @@ if ($action === 'diver_commissions_ledgers' || $action === 'export_diver_commiss
             'Daily Wage (EGP)', 'Intro Comm (EGP)', 'Cert/Course Comm (EGP)',
             'Extra Dives Count', 'Extra Dives Revenue (EGP)', 'Extra Dives 33% Comm (EGP)',
             'Other Adj (EGP)', 'Line Total Payable (EGP)', 'Paid (EGP)', 'Rest Payable (EGP)', 'Notes',
-        ]);
+        ], ',', '"', '');
         $writeRows = static function (array $rows) use ($outFp, $csvSafe): void {
             foreach ($rows as $r) {
                 fputcsv($outFp, [
@@ -4315,7 +4337,7 @@ if ($action === 'diver_commissions_ledgers' || $action === 'export_diver_commiss
                     $r['extra_dives_count'], $r['extra_dives_rev_egp'], $r['extra_dives_comm_egp'],
                     $r['other_adj_egp'], $r['line_total_egp'], $r['paid_egp'], $r['rest_egp'],
                     $csvSafe($r['notes']),
-                ]);
+                ], ',', '"', '');
             }
         };
         if ($tabMode !== 'freelance') {
@@ -4401,10 +4423,11 @@ if ($action === 'omnichannel_crm_thread') {
         echo json_encode(['ok' => false, 'error' => 'Forbidden: Omnichannel Online CRM threads are restricted from Reservation & Dispatch accounts']);
         exit;
     }
-    $canSeeAll = in_array('crm.manage_leads_ads', $ctx['perms'], true)
+    $canSeeAll = strtoupper((string) ($ctx['user']['role_code'] ?? '')) !== 'ONLINE_SELLER' && (
+        in_array('crm.manage_leads_ads', $ctx['perms'], true)
         || in_array('bi.view_executive', $ctx['perms'], true)
         || in_array('gl.view_all_ledgers', $ctx['perms'], true)
-        || strtoupper((string) ($ctx['user']['role_code'] ?? '')) === 'ONLINE_SELLER';
+    );
     $scope = $canSeeAll ? [] : [
         'seller_username' => (string) ($ctx['user']['username'] ?? ''),
         'sales_rep_code'  => (string) ($ctx['user']['rep_scope'] ?? ''),
@@ -5694,7 +5717,7 @@ if ($method === 'POST') {
         $id     = (int) ($rawIn['id'] ?? 0);
         $vessel = clean_line($rawIn['vessel_code'] ?? 'OCEANO', 32);
         $pickup = clean_line($rawIn['pickup_time'] ?? '07:40', 20);
-        $upd = $pdo->prepare("UPDATE reservations_fact SET vessel_code = ?, executor = ?, pickup_time = ?, boarding_status = 'DISPATCHED', workflow_stage = 'CONFIRMED_OPS' WHERE id = ?");
+        $upd = $pdo->prepare("UPDATE reservations_fact SET vessel_code = ?, executor = ?, pickup_time = ?, boarding_status = 'DISPATCHED', workflow_stage = 'CONFIRMED_OPS' WHERE id = ? AND booking_state != 'CANCELLED'");
         $upd->execute([$vessel, $vessel, $pickup, $id]);
         sc_erp_audit($pdo, (string) $ctx['user']['username'], (string) $ctx['user']['role_code'], 'ASSIGN_BOAT', 'VOUCHER_ID', (string) $id, ['vessel' => $vessel]);
         echo json_encode(['ok' => true]);
@@ -5717,18 +5740,27 @@ if ($method === 'POST') {
             echo json_encode(['ok' => false, 'error' => 'Booking not found']);
             exit;
         }
-        if ($ctx['user']['role_code'] === 'SALES_REP' && strtolower((string) $v['seller_username']) !== strtolower((string) $ctx['user']['username'])) {
+        if (in_array(strtoupper((string) ($ctx['user']['role_code'] ?? '')), ['SALES_REP', 'ONLINE_SELLER'], true) && strtolower((string) $v['seller_username']) !== strtolower((string) $ctx['user']['username'])) {
             http_response_code(403);
             echo json_encode(['ok' => false, 'error' => 'Cannot confirm another seller booking']);
             exit;
         }
+        if (strtoupper(trim((string) ($v['booking_state'] ?? ''))) === 'CANCELLED') {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'Cannot confirm a CANCELLED booking']);
+            exit;
+        }
         $voNo = (string) $v['voucher_no'];
-        $pdo->prepare("UPDATE reservations_fact SET workflow_stage = 'SELLER_CONFIRMED_PENDING_OPS' WHERE id = ?")->execute([(int) $v['id']]);
+        $pdo->prepare("UPDATE reservations_fact SET workflow_stage = 'SELLER_CONFIRMED_PENDING_OPS' WHERE id = ? AND booking_state != 'CANCELLED'")->execute([(int) $v['id']]);
         $pdo->prepare("UPDATE user_notifications SET is_read = 1 WHERE voucher_no = ? AND LOWER(recipient_username) = LOWER(?)")->execute([$voNo, (string) $ctx['user']['username']]);
 
         // Provision Verified Real-Customer Account now that Seller confirmed the booking (even if unpaid / deposit = 0)!
+        $isUnverifiedDep = in_array(strtoupper((string) ($v['deposit_verification_status'] ?? '')), ['PENDING_ACCOUNTANT', 'REJECTED_TO_REST'], true)
+            && trim((string) ($v['deposit_receipt_no'] ?? '')) === '';
         $bookedVal = (float) (($v['booked_total_egp'] ?? 0) > 0 ? $v['booked_total_egp'] : ($v['estimated_revenue_egp'] ?? 0));
-        $paidVal   = (float) (($v['actual_paid_total_egp'] ?? 0) > 0 ? $v['actual_paid_total_egp'] : ($v['deposit_egp_equiv'] ?? 0));
+        $paidVal   = $isUnverifiedDep
+            ? max(0.0, (float) ($v['actual_paid_total_egp'] ?? 0))
+            : (float) (($v['actual_paid_total_egp'] ?? 0) > 0 ? $v['actual_paid_total_egp'] : ($v['deposit_egp_equiv'] ?? 0));
         $guestAcctRes = sc_erp_provision_verified_guest_account($pdo, [
             'voucher_no'      => $voNo,
             'guest_name'      => (string) ($v['divers_names'] ?? ''),
@@ -5744,7 +5776,7 @@ if ($method === 'POST') {
             'paid_egp'        => $paidVal,
             'booking_status'  => str_contains(strtoupper((string) ($v['booking_state'] ?? '')), 'CANCEL')
                 ? 'CANCELLED_RETAINED'
-                : (((float) ($v['rest_egp_equiv'] ?? 0)) > 0.01 ? 'CONFIRMED_UNPAID' : 'CONFIRMED_PAID'),
+                : (($isUnverifiedDep || ((float) ($v['rest_egp_equiv'] ?? 0)) > 0.01) ? 'CONFIRMED_UNPAID' : 'CONFIRMED_PAID'),
         ]);
 
         sc_erp_push_notification(
@@ -5793,9 +5825,17 @@ if ($method === 'POST') {
 
         $guestAcctRes = null;
         $srcFileUp = strtoupper((string) ($v['source_file'] ?? ''));
-        if (in_array($srcFileUp, ['LIVE_MOBILE_APP', 'SELLER_SHARE_LINK', 'LIVE_WEBSITE_FORM'], true) || !empty($v['guest_account_username']) || $optEmail !== '') {
+        $isUnverifiedDep = in_array(strtoupper((string) ($v['deposit_verification_status'] ?? '')), ['PENDING_ACCOUNTANT', 'REJECTED_TO_REST'], true)
+            && trim((string) ($v['deposit_receipt_no'] ?? '')) === '';
+        $paidValNotif = $isUnverifiedDep
+            ? max(0.0, (float) ($v['actual_paid_total_egp'] ?? 0))
+            : (float) (($v['actual_paid_total_egp'] ?? 0) > 0 ? $v['actual_paid_total_egp'] : ($v['deposit_egp_equiv'] ?? 0));
+        $restValNotif = $isUnverifiedDep
+            ? max(0.0, (float) ($v['estimated_revenue_egp'] ?? 0) - $paidValNotif)
+            : (float) ($v['rest_egp_equiv'] ?? 0);
+        if (in_array($srcFileUp, ['LIVE_MOBILE_APP', 'SELLER_SHARE_LINK', 'LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB'], true) || !empty($v['guest_account_username']) || $optEmail !== '') {
             $bookedVal = (float) (($v['booked_total_egp'] ?? 0) > 0 ? $v['booked_total_egp'] : ($v['estimated_revenue_egp'] ?? 0));
-            $paidVal   = (float) (($v['actual_paid_total_egp'] ?? 0) > 0 ? $v['actual_paid_total_egp'] : ($v['deposit_egp_equiv'] ?? 0));
+            $paidVal   = $paidValNotif;
             $guestAcctRes = sc_erp_provision_verified_guest_account($pdo, [
                 'voucher_no'      => $voNo,
                 'guest_name'      => (string) ($v['divers_names'] ?? ''),
@@ -5809,10 +5849,16 @@ if ($method === 'POST') {
                 'trip_date'       => (string) ($v['trip_date'] ?? ''),
                 'booked_egp'      => $bookedVal,
                 'paid_egp'        => $paidVal,
-                'booking_status'  => ((float) ($v['rest_egp_equiv'] ?? 0)) > 0.01 ? 'CONFIRMED_UNPAID' : 'CONFIRMED_PAID',
+                'booking_status'  => ($isUnverifiedDep || ((float) ($v['rest_egp_equiv'] ?? 0)) > 0.01) ? 'CONFIRMED_UNPAID' : 'CONFIRMED_PAID',
             ]);
         }
 
+        $unverSuffixEn = $isUnverifiedDep && (float) ($v['deposit_egp_equiv'] ?? 0) > 0.0
+            ? ' (Unverified claim: ' . number_format((float) $v['deposit_egp_equiv']) . ' EGP pending accountant)'
+            : '';
+        $unverSuffixAr = $isUnverifiedDep && (float) ($v['deposit_egp_equiv'] ?? 0) > 0.0
+            ? ' (مطالبة غير مؤكدة: ' . number_format((float) $v['deposit_egp_equiv']) . ' ج.م بانتظار المحاسب)'
+            : '';
         sc_erp_push_notification(
             $pdo,
             'ROLE:CHIEF_ACCOUNTANT',
@@ -5820,8 +5866,8 @@ if ($method === 'POST') {
             $voNo,
             "📑 Confirmed Reservation Posted to Accounting ({$voNo})",
             "📑 حجز مؤكد من مدير الحجوزات جاهز للمتابعة المالية ({$voNo})",
-            "{$v['divers_names']} · {$v['trip_name']} · Total: " . number_format((float) $v['estimated_revenue_egp']) . " EGP · Paid: " . number_format((float) $v['deposit_egp_equiv']) . " EGP · Rest: " . number_format((float) $v['rest_egp_equiv']) . " EGP.",
-            "العميل {$v['divers_names']} · {$v['trip_name']} · الإجمالي: " . number_format((float) $v['estimated_revenue_egp']) . " ج.م · المدفوع: " . number_format((float) $v['deposit_egp_equiv']) . " ج.م · المتبقي للتحصيل: " . number_format((float) $v['rest_egp_equiv']) . " ج.م."
+            "{$v['divers_names']} · {$v['trip_name']} · Total: " . number_format((float) $v['estimated_revenue_egp']) . " EGP · Paid: " . number_format($paidValNotif) . " EGP{$unverSuffixEn} · Rest: " . number_format($restValNotif) . " EGP.",
+            "العميل {$v['divers_names']} · {$v['trip_name']} · الإجمالي: " . number_format((float) $v['estimated_revenue_egp']) . " ج.م · المدفوع: " . number_format($paidValNotif) . " ج.م{$unverSuffixAr} · المتبقي للتحصيل: " . number_format($restValNotif) . " ج.م."
         );
         echo json_encode([
             'ok'              => true,
@@ -5844,31 +5890,68 @@ if ($method === 'POST') {
             echo json_encode(['ok' => false, 'error' => 'Voucher not found']);
             exit;
         }
+        if (strtoupper((string) ($v['booking_state'] ?? '')) === 'CANCELLED') {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'Cannot collect rest on a CANCELLED voucher']);
+            exit;
+        }
         $voNo = (string) $v['voucher_no'];
-        $alreadyBoarded = strtoupper((string) ($v['boarding_status'] ?? '')) === 'BOARDED';
-        $collectedEgp   = $alreadyBoarded ? 0.0 : max(0.0, (float) $v['rest_egp_equiv']);
-        $totalPaidNow   = round((float) ($v['deposit_egp_equiv'] ?? 0.0) + (float) ($v['collected_rest_egp'] ?? 0.0) + $collectedEgp, 2);
-        if ($totalPaidNow <= 0.0) {
+        $isUnverifiedDep = strtoupper((string) ($v['deposit_verification_status'] ?? '')) === 'PENDING_ACCOUNTANT'
+            && trim((string) ($v['deposit_receipt_no'] ?? '')) === '';
+        $isRejUnreceipted = strtoupper((string) ($v['deposit_verification_status'] ?? '')) === 'REJECTED_TO_REST'
+            && trim((string) ($v['deposit_receipt_no'] ?? '')) === '';
+        $verifiedDeposit = $isUnverifiedDep ? 0.0 : (float) ($v['deposit_egp_equiv'] ?? 0.0);
+        $alreadyBoarded  = strtoupper((string) ($v['boarding_status'] ?? '')) === 'BOARDED';
+        $collectedEgp    = $alreadyBoarded ? 0.0 : max(0.0, (float) $v['rest_egp_equiv']);
+        $totalPaidNow    = round($verifiedDeposit + (float) ($v['collected_rest_egp'] ?? 0.0) + $collectedEgp, 2);
+        if ($isRejUnreceipted && $totalPaidNow <= 0.0 && (float) ($v['estimated_revenue_egp'] ?? 0.0) > 0.5) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'Cannot mark REJECTED_TO_REST voucher PAID with zero collected cash']);
+            exit;
+        }
+        if (!$isUnverifiedDep && !$isRejUnreceipted && $totalPaidNow <= 0.0 && ($collectedEgp > 0.0 || $verifiedDeposit > 0.0 || (float) ($v['collected_rest_egp'] ?? 0.0) > 0.0)) {
             $totalPaidNow = (float) ($v['estimated_revenue_egp'] ?? 0.0);
         }
+        $estRevEgp     = max(0.0, (float) ($v['estimated_revenue_egp'] ?? 0.0));
+        $newRestEquiv  = $isUnverifiedDep ? round(max(0.0, $estRevEgp - $totalPaidNow), 2) : 0.0;
+        $newPayStatus  = $isUnverifiedDep ? 'OPEN_REST' : 'PAID';
+        $newWfStage    = $isUnverifiedDep ? 'EXECUTED_UNPAID_REST' : 'COMPLETED_SETTLED';
+        $hasSellerComm = !empty($v['seller_username']) && ($v['commission_type'] ?? 'NONE') !== 'NONE';
+        $newCommStatus = $hasSellerComm
+            ? ($isUnverifiedDep ? 'PENDING_EXECUTION' : 'EARNED_UNPAID')
+            : (string) ($v['commission_status'] ?? 'NONE');
 
-        $pdo->prepare(
-            "UPDATE reservations_fact
-             SET rest_egp = 0, rest_usd = 0, rest_eur = 0, rest_gbp = 0, rest_egp_equiv = 0,
-                 collected_rest_egp = ROUND(collected_rest_egp + ?, 2),
-                 actual_paid_total_egp = ?,
-                 payment_status = 'PAID',
-                 boarding_status = 'BOARDED',
-                 workflow_stage = 'COMPLETED_SETTLED',
-                 commission_status = CASE WHEN seller_username != '' AND commission_type != 'NONE' THEN 'EARNED_UNPAID' ELSE commission_status END
-             WHERE id = ?"
-        )->execute([$collectedEgp, $totalPaidNow, $id]);
+        if ($isUnverifiedDep) {
+            $pdo->prepare(
+                "UPDATE reservations_fact
+                 SET rest_egp_equiv = ?,
+                     collected_rest_egp = ROUND(collected_rest_egp + ?, 2),
+                     actual_paid_total_egp = ?,
+                     payment_status = 'OPEN_REST',
+                     boarding_status = 'BOARDED',
+                     workflow_stage = 'EXECUTED_UNPAID_REST',
+                     commission_status = CASE WHEN seller_username != '' AND commission_type != 'NONE' THEN 'PENDING_EXECUTION' ELSE commission_status END
+                 WHERE id = ?"
+            )->execute([$newRestEquiv, $collectedEgp, $totalPaidNow, $id]);
+        } else {
+            $pdo->prepare(
+                "UPDATE reservations_fact
+                 SET rest_egp = 0, rest_usd = 0, rest_eur = 0, rest_gbp = 0, rest_egp_equiv = 0,
+                     collected_rest_egp = ROUND(collected_rest_egp + ?, 2),
+                     actual_paid_total_egp = ?,
+                     payment_status = 'PAID',
+                     boarding_status = 'BOARDED',
+                     workflow_stage = 'COMPLETED_SETTLED',
+                     commission_status = CASE WHEN seller_username != '' AND commission_type != 'NONE' THEN 'EARNED_UNPAID' ELSE commission_status END
+                 WHERE id = ?"
+            )->execute([$collectedEgp, $totalPaidNow, $id]);
+        }
 
         if ($collectedEgp > 0.0) {
             $pdo->prepare("UPDATE safes_wallets SET bal_egp = bal_egp + ?, updated_at = ? WHERE code = 'SAFE_JETTY'")->execute([$collectedEgp, gmdate('c')]);
         }
 
-        if ($voNo !== '') {
+        if (!$isUnverifiedDep && $voNo !== '') {
             $pdo->prepare(
                 "UPDATE seller_commissions_ledger
                  SET status = 'EARNED_UNPAID'
@@ -5876,9 +5959,11 @@ if ($method === 'POST') {
             )->execute([$voNo]);
         }
 
-        sc_erp_sync_guest_account_on_voucher_change($pdo, $v, 'CONFIRMED_PAID');
+        $vSync = $v;
+        $vSync['actual_paid_total_egp'] = $totalPaidNow;
+        sc_erp_sync_guest_account_on_voucher_change($pdo, $vSync, $isUnverifiedDep ? 'CONFIRMED_UNPAID' : 'CONFIRMED_PAID');
 
-        if ($voNo !== '' && function_exists('sc_crm_mark_lead_or_voucher_paid')) {
+        if (!$isUnverifiedDep && $voNo !== '' && function_exists('sc_crm_mark_lead_or_voucher_paid')) {
             try {
                 sc_crm_mark_lead_or_voucher_paid(
                     $pdo,
@@ -5891,7 +5976,7 @@ if ($method === 'POST') {
             }
         }
 
-        if (!empty($v['seller_username'])) {
+        if (!$isUnverifiedDep && !empty($v['seller_username'])) {
             sc_erp_push_notification(
                 $pdo,
                 (string) $v['seller_username'],
@@ -5904,18 +5989,32 @@ if ($method === 'POST') {
             );
         }
 
-        sc_erp_audit($pdo, (string) $ctx['user']['username'], (string) $ctx['user']['role_code'], 'JETTY_BOARD_COLLECT_REST', 'VOUCHER', $voNo, ['collected_egp' => $collectedEgp]);
-        echo json_encode(['ok' => true, 'collected_egp' => $collectedEgp, 'actual_paid_total_egp' => $totalPaidNow, 'commission_status' => 'EARNED_UNPAID']);
+        sc_erp_audit($pdo, (string) $ctx['user']['username'], (string) $ctx['user']['role_code'], 'JETTY_BOARD_COLLECT_REST', 'VOUCHER', $voNo, ['collected_egp' => $collectedEgp, 'unverified_deposit_pending' => $isUnverifiedDep]);
+        echo json_encode([
+            'ok'                         => true,
+            'collected_egp'              => $collectedEgp,
+            'actual_paid_total_egp'      => $totalPaidNow,
+            'payment_status'             => $newPayStatus,
+            'commission_status'          => $newCommStatus,
+            'workflow_stage'             => $newWfStage,
+            'unverified_deposit_pending' => $isUnverifiedDep,
+        ]);
         exit;
     }
 
     if ($action === 'modify_voucher_settlement') {
         erp_require_perm($ctx, 'ops.view_manifests', 'ops.assign_boat_driver', 'ops.allocate_divers_extras', 'res.manage_bookings', 'jetty.scan_boarding_collect_rest', 'safe.record_tx', 'gl.view_all_ledgers', 'bi.view_executive');
+        $modRoleUp = strtoupper((string) ($ctx['user']['role_code'] ?? ''));
+        if (in_array($modRoleUp, ['CUSTOMER_CARE', 'ONLINE_SELLER', 'MARKETING_DIRECTOR'], true)) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Forbidden: Customer Care / Online Seller accounts cannot modify or cancel voucher settlements']);
+            exit;
+        }
         $id   = (int) ($rawIn['id'] ?? 0);
         $voIn = trim((string) ($rawIn['voucher_no'] ?? ''));
         $vSt  = $id > 0
             ? $pdo->prepare('SELECT * FROM reservations_fact WHERE id = ?')
-            : $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? ORDER BY id DESC LIMIT 1');
+            : $pdo->prepare('SELECT * FROM reservations_fact WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) ORDER BY id DESC LIMIT 1');
         $vSt->execute([$id > 0 ? $id : $voIn]);
         $v = $vSt->fetch();
         if (!$v) {
@@ -5923,10 +6022,82 @@ if ($method === 'POST') {
             echo json_encode(['ok' => false, 'error' => 'Voucher not found']);
             exit;
         }
+        if (strtoupper(trim((string) ($v['booking_state'] ?? ''))) === 'CANCELLED') {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'Cannot modify or collect settlement on a CANCELLED voucher']);
+            exit;
+        }
 
-        $vid  = (int) $v['id'];
-        $voNo = (string) $v['voucher_no'];
-        $fx   = sc_erp_fx_rates($pdo);
+        $modPaxBounds = [
+            'new_adults'   => 60,
+            'adults'       => 60,
+            'new_children' => 40,
+            'children'     => 40,
+            'new_infants'  => 20,
+            'infants'      => 20,
+            'snork_pax'    => 99,
+            'intro1_pax'   => 99,
+            'intro2_pax'   => 99,
+            'dives_pax'    => 99,
+        ];
+        foreach ($modPaxBounds as $paxK => $maxP) {
+            if (array_key_exists($paxK, $rawIn) && $rawIn[$paxK] !== null && $rawIn[$paxK] !== '') {
+                $paxRaw = $rawIn[$paxK];
+                $paxOk = (is_int($paxRaw) && $paxRaw >= 0 && $paxRaw <= $maxP)
+                    || (is_float($paxRaw) && is_finite($paxRaw) && floor($paxRaw) == $paxRaw && $paxRaw >= 0.0 && $paxRaw <= (float) $maxP)
+                    || (is_string($paxRaw) && preg_match('/\A[0-9]{1,3}\z/', $paxRaw) === 1 && (int) $paxRaw <= $maxP);
+                if (!$paxOk) {
+                    http_response_code(422);
+                    echo json_encode(['ok' => false, 'error' => "Invalid PAX value for {$paxK}: must be an integer between 0 and {$maxP}"]);
+                    exit;
+                }
+            }
+        }
+        $modMoneyBounds = [
+            'collected_amount_egp' => [0.0, 100000000.0],
+            'extra_collected_egp'  => [0.0, 100000000.0],
+            'override_total_egp'   => [0.0, 100000000.0],
+            'discount_value'       => [0.0, 100000000.0],
+            'adult_price_eur'      => [0.0, 1000000.0],
+            'child_price_eur'      => [0.0, 1000000.0],
+            'extra_charge_amount'  => [-100000000.0, 100000000.0],
+        ];
+        foreach ($modMoneyBounds as $mKey => [$mMin, $mMax]) {
+            if (array_key_exists($mKey, $rawIn) && $rawIn[$mKey] !== null && $rawIn[$mKey] !== '') {
+                $mRaw = $rawIn[$mKey];
+                if (is_bool($mRaw) || is_array($mRaw) || is_object($mRaw) || !is_numeric($mRaw) || !is_finite((float) $mRaw) || (float) $mRaw < $mMin || (float) $mRaw > $mMax) {
+                    http_response_code(422);
+                    echo json_encode(['ok' => false, 'error' => "Invalid amount for {$mKey}: must be a finite number between {$mMin} and {$mMax}"]);
+                    exit;
+                }
+            }
+        }
+
+        $modHasFinPerm = in_array('safe.record_tx', $ctx['perms'], true)
+            || in_array('gl.view_all_ledgers', $ctx['perms'], true)
+            || in_array('bi.view_executive', $ctx['perms'], true);
+        $modIsRestrictedCare = in_array($modRoleUp, ['CUSTOMER_CARE', 'ONLINE_SELLER', 'MARKETING_DIRECTOR'], true);
+        $modCurDiscTypeRaw = strtoupper(trim((string) ($v['discount_type'] ?? '')));
+        $modCurDiscType = $modCurDiscTypeRaw !== '' ? $modCurDiscTypeRaw : 'NONE';
+        $modCurDiscVal  = (float) ($v['discount_value'] ?? 0.0);
+        $modCurDiscCurrRaw = strtoupper(trim((string) ($v['discount_currency'] ?? '')));
+        $modCurDiscCurr = $modCurDiscCurrRaw !== '' ? $modCurDiscCurrRaw : 'EUR';
+        $modHasPriceOverride = (array_key_exists('override_total_egp', $rawIn) && $rawIn['override_total_egp'] !== null && $rawIn['override_total_egp'] !== '' && (float) $rawIn['override_total_egp'] > 0)
+            || (array_key_exists('discount_type', $rawIn) && $rawIn['discount_type'] !== null && trim((string) $rawIn['discount_type']) !== '' && strtoupper(trim((string) $rawIn['discount_type'])) !== $modCurDiscType)
+            || (array_key_exists('discount_value', $rawIn) && $rawIn['discount_value'] !== null && $rawIn['discount_value'] !== '' && abs((float) $rawIn['discount_value'] - $modCurDiscVal) > 0.001)
+            || (array_key_exists('discount_currency', $rawIn) && $rawIn['discount_currency'] !== null && trim((string) $rawIn['discount_currency']) !== '' && strtoupper(trim((string) $rawIn['discount_currency'])) !== $modCurDiscCurr)
+            || (array_key_exists('adult_price_eur', $rawIn) && $rawIn['adult_price_eur'] !== null && $rawIn['adult_price_eur'] !== '' && (float) $rawIn['adult_price_eur'] > 0)
+            || (array_key_exists('child_price_eur', $rawIn) && $rawIn['child_price_eur'] !== null && $rawIn['child_price_eur'] !== '')
+            || (array_key_exists('extra_charge_amount', $rawIn) && $rawIn['extra_charge_amount'] !== null && $rawIn['extra_charge_amount'] !== '' && (float) $rawIn['extra_charge_amount'] != 0.0)
+            || (array_key_exists('extra_charge_currency', $rawIn) && $rawIn['extra_charge_currency'] !== null && trim((string) $rawIn['extra_charge_currency']) !== '' && strtoupper(trim((string) $rawIn['extra_charge_currency'])) !== 'EUR');
+        $modCollectRestNow = !empty($rawIn['collect_rest_now']) || !empty($rawIn['collect_all_remaining_rest']);
+        $modExplicitColl = (array_key_exists('collected_amount_egp', $rawIn) && $rawIn['collected_amount_egp'] !== null && $rawIn['collected_amount_egp'] !== '')
+            ? (float) $rawIn['collected_amount_egp']
+            : ((array_key_exists('extra_collected_egp', $rawIn) && $rawIn['extra_collected_egp'] !== null && $rawIn['extra_collected_egp'] !== '')
+                ? (float) $rawIn['extra_collected_egp']
+                : 0.0);
+        $modSafeReq = strtoupper(trim((string) ($rawIn['safe_code'] ?? 'SAFE_JETTY')));
+        $modAllowedSafes = ['SAFE_JETTY', 'SAFE_CYRENE', 'POS_VISA_JAZ', 'CUSTODY_CYRENE', 'CUSTODY_BOATS_HIACE'];
 
         $prevAdl = (int) ($v['adults'] ?? 0);
         $prevChd = (int) ($v['children'] ?? 0);
@@ -5934,9 +6105,15 @@ if ($method === 'POST') {
         $prevTot = round((float) ($v['estimated_revenue_egp'] ?? 0.0), 2);
         $prevCom = round((float) ($v['seller_commission_egp'] ?? 0.0), 2);
 
-        $adlKey = array_key_exists('new_adults', $rawIn) ? 'new_adults' : (array_key_exists('adults', $rawIn) ? 'adults' : null);
-        $chdKey = array_key_exists('new_children', $rawIn) ? 'new_children' : (array_key_exists('children', $rawIn) ? 'children' : null);
-        $infKey = array_key_exists('new_infants', $rawIn) ? 'new_infants' : (array_key_exists('infants', $rawIn) ? 'infants' : null);
+        $adlKey = (array_key_exists('new_adults', $rawIn) && $rawIn['new_adults'] !== null && $rawIn['new_adults'] !== '')
+            ? 'new_adults'
+            : ((array_key_exists('adults', $rawIn) && $rawIn['adults'] !== null && $rawIn['adults'] !== '') ? 'adults' : null);
+        $chdKey = (array_key_exists('new_children', $rawIn) && $rawIn['new_children'] !== null && $rawIn['new_children'] !== '')
+            ? 'new_children'
+            : ((array_key_exists('children', $rawIn) && $rawIn['children'] !== null && $rawIn['children'] !== '') ? 'children' : null);
+        $infKey = (array_key_exists('new_infants', $rawIn) && $rawIn['new_infants'] !== null && $rawIn['new_infants'] !== '')
+            ? 'new_infants'
+            : ((array_key_exists('infants', $rawIn) && $rawIn['infants'] !== null && $rawIn['infants'] !== '') ? 'infants' : null);
 
         $newAdl = $adlKey !== null ? max(0, min(60, (int) $rawIn[$adlKey])) : $prevAdl;
         $newChd = $chdKey !== null ? max(0, min(40, (int) $rawIn[$chdKey])) : $prevChd;
@@ -5947,6 +6124,59 @@ if ($method === 'POST') {
             $newInf = 0;
         }
         $newPax = $newAdl + $newChd + $newInf;
+        $modPaxChanged  = ($newAdl !== $prevAdl || $newChd !== $prevChd || $newInf !== $prevInf);
+        $modCancelReq   = !empty($rawIn['cancel_trip']) || ($newPax === 0);
+        $modMarkDoneReq = !empty($rawIn['mark_trip_done']) || !empty($rawIn['mark_boarded']);
+
+        if (($modCollectRestNow || $modExplicitColl > 0.0) && !in_array($modSafeReq, $modAllowedSafes, true)) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'Invalid safe_code']);
+            exit;
+        }
+        if ($modIsRestrictedCare && ($modHasPriceOverride || $modCollectRestNow || $modExplicitColl > 0.0 || $modCancelReq || $modPaxChanged || $modMarkDoneReq)) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Forbidden: Customer Care / Online Seller accounts cannot perform financial overrides, collections, or trip cancellations']);
+            exit;
+        }
+        if ($modRoleUp === 'JETTY_SUPERVISOR') {
+            $jettyAllowedDirect = ['action', 'csrf_token', 'id', 'voucher_no', 'collected_amount_egp', 'extra_collected_egp', 'safe_code', 'mark_boarded', 'mark_trip_done', 'reason'];
+            $jettyAllowedNoop   = ['new_adults', 'adults', 'new_children', 'children', 'new_infants', 'infants', 'snork_pax', 'intro1_pax', 'intro2_pax', 'dives_pax', 'cancel_trip', 'collect_rest_now', 'collect_all_remaining_rest'];
+            $jettyBadKey = false;
+            foreach ($rawIn as $rk => $rv) {
+                if (in_array((string) $rk, $jettyAllowedDirect, true) || in_array((string) $rk, $jettyAllowedNoop, true)) {
+                    continue;
+                }
+                if ($rv !== null && $rv !== '') {
+                    $jettyBadKey = true;
+                    break;
+                }
+            }
+            $jettyBadSafe = array_key_exists('safe_code', $rawIn)
+                && $rawIn['safe_code'] !== null
+                && trim((string) $rawIn['safe_code']) !== ''
+                && $modSafeReq !== 'SAFE_JETTY';
+            $jettyBadMarine = false;
+            foreach (['snork_pax', 'intro1_pax', 'intro2_pax', 'dives_pax'] as $mk) {
+                if (array_key_exists($mk, $rawIn) && $rawIn[$mk] !== null && $rawIn[$mk] !== '' && (int) $rawIn[$mk] !== max(0, (int) ($v[$mk] ?? 0))) {
+                    $jettyBadMarine = true;
+                    break;
+                }
+            }
+            if ($jettyBadKey || $jettyBadSafe || $jettyBadMarine || $modHasPriceOverride || $modCancelReq || $modPaxChanged || $modCollectRestNow || ($modExplicitColl > 0.0 && $modSafeReq !== 'SAFE_JETTY')) {
+                http_response_code(403);
+                echo json_encode(['ok' => false, 'error' => 'Forbidden: Jetty Supervisor may only record explicit jetty cash collections into SAFE_JETTY']);
+                exit;
+            }
+        }
+        if (($modHasPriceOverride || $modCollectRestNow || $modExplicitColl > 0.0) && !$modHasFinPerm && !($modRoleUp === 'JETTY_SUPERVISOR' && $modExplicitColl > 0.0 && $modSafeReq === 'SAFE_JETTY')) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Forbidden: Finance/Treasury authority required for price overrides, discounts, or settlement collection']);
+            exit;
+        }
+
+        $vid  = (int) $v['id'];
+        $voNo = (string) $v['voucher_no'];
+        $fx   = sc_erp_fx_rates($pdo);
 
         $rawReason = clean_line($rawIn['reason'] ?? '', 240);
         $reason    = $rawReason !== '' ? $rawReason : ($newPax === 0 ? 'Full cancellation (<N>)' : 'PAX / Settlement updated at pickup/Jetty');
@@ -6046,7 +6276,7 @@ if ($method === 'POST') {
 
         $deskOnlySettle = in_array(
             strtoupper((string) ($ctx['user']['role_code'] ?? '')),
-            ['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'TECHNICAL_MANAGER'],
+            ['RESERVATION_AGENT', 'OPERATION_AGENT', 'RESERVATION_OPERATION', 'OPERATIONS_MANAGER', 'TECHNICAL_MANAGER'],
             true
         );
 
@@ -6058,12 +6288,12 @@ if ($method === 'POST') {
             ? round(($prevBookedListEgp / (float) $fx['EUR']) / $prevEffUnits, 2)
             : 0.0;
 
-        $adlEur = (!$deskOnlySettle && ((float) ($rawIn['adult_price_eur'] ?? 0)) > 0)
+        $adlEur = ($modHasFinPerm && array_key_exists('adult_price_eur', $rawIn) && $rawIn['adult_price_eur'] !== null && $rawIn['adult_price_eur'] !== '' && (float) $rawIn['adult_price_eur'] > 0)
             ? (float) $rawIn['adult_price_eur']
             : (((float) ($v['adult_unit_eur'] ?? 0)) > 0
                 ? (float) $v['adult_unit_eur']
                 : ($derivedVoucherAdlEur > 0.0 ? $derivedVoucherAdlEur : ($tripMeta ? (float) $tripMeta['adult_sell_eur'] : 30.0)));
-        $chdEur = (!$deskOnlySettle && array_key_exists('child_price_eur', $rawIn) && (float) $rawIn['child_price_eur'] >= 0)
+        $chdEur = ($modHasFinPerm && array_key_exists('child_price_eur', $rawIn) && $rawIn['child_price_eur'] !== null && $rawIn['child_price_eur'] !== '' && (float) $rawIn['child_price_eur'] >= 0)
             ? (float) $rawIn['child_price_eur']
             : (((float) ($v['child_unit_eur'] ?? 0)) > 0
                 ? (float) $v['child_unit_eur']
@@ -6072,7 +6302,7 @@ if ($method === 'POST') {
 
         $deltaFromPaxEgp = round((($newAdl - $prevAdl) * $adlEur + ($newChd - $prevChd) * $chdEur + ($newInf - $prevInf) * $infEur) * $fx['EUR'], 2);
 
-        $extraAmt  = $deskOnlySettle ? 0.0 : (float) ($rawIn['extra_charge_amount'] ?? 0.0);
+        $extraAmt  = !$modHasFinPerm ? 0.0 : (float) ($rawIn['extra_charge_amount'] ?? 0.0);
         $extraCurr = strtoupper(trim((string) ($rawIn['extra_charge_currency'] ?? 'EUR')));
         $extraExplicitEgp = $extraAmt != 0.0 ? round($extraAmt * ($fx[$extraCurr] ?? $fx['EUR']), 2) : 0.0;
 
@@ -6087,20 +6317,20 @@ if ($method === 'POST') {
         $commType   = (string) ($v['commission_type'] ?? 'INSHEET_10');
         $isOutSide  = (str_contains($commType, 'OUT_SIDE') || str_contains($commType, 'OUTSIDE'));
 
-        $vDiscType = (!$deskOnlySettle && array_key_exists('discount_type', $rawIn))
+        $vDiscType = ($modHasFinPerm && array_key_exists('discount_type', $rawIn) && $rawIn['discount_type'] !== null && trim((string) $rawIn['discount_type']) !== '')
             ? strtoupper(trim((string) $rawIn['discount_type']))
             : strtoupper(trim((string) ($v['discount_type'] ?? 'NONE')));
-        $vDiscVal  = (!$deskOnlySettle && array_key_exists('discount_value', $rawIn))
+        $vDiscVal  = ($modHasFinPerm && array_key_exists('discount_value', $rawIn) && $rawIn['discount_value'] !== null && $rawIn['discount_value'] !== '')
             ? max(0.0, (float) $rawIn['discount_value'])
             : max(0.0, (float) ($v['discount_value'] ?? 0.0));
-        $vDiscCurr = (!$deskOnlySettle && array_key_exists('discount_currency', $rawIn))
+        $vDiscCurr = ($modHasFinPerm && array_key_exists('discount_currency', $rawIn) && $rawIn['discount_currency'] !== null && trim((string) $rawIn['discount_currency']) !== '')
             ? strtoupper(trim((string) $rawIn['discount_currency']))
             : strtoupper(trim((string) ($v['discount_currency'] ?? 'EUR')));
 
         $newListTotalEgp = round(max(0.0, ($newAdl * $adlEur + $newChd * $chdEur + $newInf * $infEur) * $fx['EUR']), 2);
         $newDiscEgp      = 0.0;
 
-        if (!$deskOnlySettle && array_key_exists('override_total_egp', $rawIn) && (float) $rawIn['override_total_egp'] > 0) {
+        if ($modHasFinPerm && array_key_exists('override_total_egp', $rawIn) && $rawIn['override_total_egp'] !== null && $rawIn['override_total_egp'] !== '' && (float) $rawIn['override_total_egp'] > 0) {
             $newTotalEgp = round((float) $rawIn['override_total_egp'], 2);
             $newDiscEgp  = round(max(0.0, $newListTotalEgp - $newTotalEgp), 2);
         } elseif ($vDiscType !== 'NONE' && $vDiscVal > 0.0 && $newListTotalEgp > 0.0 && $extraExplicitEgp == 0.0) {
@@ -6118,7 +6348,7 @@ if ($method === 'POST') {
             $newDiscEgp  = $discAdj['discount_egp'];
             $vDiscType   = $discAdj['discount_type'];
             $vDiscVal    = $discAdj['discount_value'];
-        } elseif (!$deskOnlySettle && array_key_exists('adult_price_eur', $rawIn) && (float) $rawIn['adult_price_eur'] > 0) {
+        } elseif ($modHasFinPerm && array_key_exists('adult_price_eur', $rawIn) && $rawIn['adult_price_eur'] !== null && $rawIn['adult_price_eur'] !== '' && (float) $rawIn['adult_price_eur'] > 0) {
             $newTotalEgp = $newListTotalEgp;
         } else {
             $newTotalEgp = round(max(0.0, $prevTot + ($extraExplicitEgp != 0.0 ? $extraExplicitEgp : $deltaFromPaxEgp)), 2);
@@ -6127,7 +6357,9 @@ if ($method === 'POST') {
 
         $deltaTotalEgp = round($newTotalEgp - $prevTot, 2);
 
-        $depositPaid   = round((float) ($v['deposit_egp_equiv'] ?? 0.0), 2);
+        $isUnverifiedDep = in_array(strtoupper((string) ($v['deposit_verification_status'] ?? '')), ['PENDING_ACCOUNTANT', 'REJECTED_TO_REST'], true)
+            && trim((string) ($v['deposit_receipt_no'] ?? '')) === '';
+        $depositPaid   = $isUnverifiedDep ? 0.0 : round((float) ($v['deposit_egp_equiv'] ?? 0.0), 2);
         $prevCollRest  = round((float) ($v['collected_rest_egp'] ?? 0.0), 2);
         $alreadyPaid   = round($depositPaid + $prevCollRest, 2);
         $remainingBeforeCollect = round(max(0.0, $newTotalEgp - $alreadyPaid), 2);
@@ -6137,7 +6369,11 @@ if ($method === 'POST') {
             ? (bool) $rawIn['mark_trip_done']
             : (array_key_exists('mark_boarded', $rawIn) ? (bool) $rawIn['mark_boarded'] : ($collectRestNow || strtoupper((string) $v['boarding_status']) === 'BOARDED'));
 
-        $explicitColl = (float) ($rawIn['collected_amount_egp'] ?? ($rawIn['extra_collected_egp'] ?? 0.0));
+        $explicitColl = (array_key_exists('collected_amount_egp', $rawIn) && $rawIn['collected_amount_egp'] !== null && $rawIn['collected_amount_egp'] !== '')
+            ? (float) $rawIn['collected_amount_egp']
+            : ((array_key_exists('extra_collected_egp', $rawIn) && $rawIn['extra_collected_egp'] !== null && $rawIn['extra_collected_egp'] !== '')
+                ? (float) $rawIn['extra_collected_egp']
+                : 0.0);
         $newlyCollectedEgp = $collectRestNow ? $remainingBeforeCollect : max(0.0, round($explicitColl, 2));
         $newlyCollectedEgp = min($remainingBeforeCollect, $newlyCollectedEgp);
 
@@ -6161,9 +6397,9 @@ if ($method === 'POST') {
         $cancelledDelta = max(0, ($prevAdl + $prevChd + $prevInf) - $newPax);
         $newCancelledPax = (int) ($v['cancelled_pax'] ?? 0) + $cancelledDelta;
 
-        // Commission becomes EARNED_UNPAID ("Actual Due") ONLY when markTripDone == true AND newRestEquiv <= 0.01!
+        // Commission becomes EARNED_UNPAID ("Actual Due") ONLY when verified, markTripDone == true AND newRestEquiv <= 0.01!
         $sellerUser = (string) ($v['seller_username'] ?? '');
-        $isFullyDoneAndPaid = $markTripDone && ($newRestEquiv <= 0.01);
+        $isFullyDoneAndPaid = !$isUnverifiedDep && $markTripDone && ($newRestEquiv <= 0.01);
         $newCommStatus = ($sellerUser !== '' && $commType !== 'NONE')
             ? ($isFullyDoneAndPaid ? 'EARNED_UNPAID' : 'PENDING_EXECUTION')
             : 'NONE';
@@ -6203,7 +6439,7 @@ if ($method === 'POST') {
         );
 
         $newBoarding = $markTripDone ? 'BOARDED' : (string) $v['boarding_status'];
-        $newPayState = $newRestEquiv <= 0.01 ? 'PAID' : 'OPEN_REST';
+        $newPayState = (!$isUnverifiedDep && $newRestEquiv <= 0.01) ? 'PAID' : 'OPEN_REST';
         $newWfStage  = $isFullyDoneAndPaid ? 'COMPLETED_SETTLED' : ($markTripDone ? 'EXECUTED_UNPAID_REST' : 'OPS_CONFIRMED');
         $newRestEur  = $newRestEquiv > 0 ? round($newRestEquiv / $fx['EUR'], 2) : 0.0;
 
@@ -6235,7 +6471,7 @@ if ($method === 'POST') {
         ]);
 
         if ($newlyCollectedEgp > 0.0) {
-            $safeCode = clean_line($rawIn['safe_code'] ?? 'SAFE_JETTY', 32);
+            $safeCode = in_array($modSafeReq, $modAllowedSafes, true) ? $modSafeReq : 'SAFE_JETTY';
             $pdo->prepare('UPDATE safes_wallets SET bal_egp = bal_egp + ?, updated_at = ? WHERE code = ?')
                 ->execute([$newlyCollectedEgp, gmdate('c'), $safeCode]);
         }
@@ -6291,7 +6527,7 @@ if ($method === 'POST') {
             sc_erp_sync_guest_account_on_voucher_change($pdo, $v, $isFullyDoneAndPaid ? 'CONFIRMED_PAID' : 'CONFIRMED_UNPAID');
         }
 
-        if ($newRestEquiv <= 0.01 && function_exists('sc_crm_mark_lead_or_voucher_paid')) {
+        if (!$isUnverifiedDep && $newRestEquiv <= 0.01 && function_exists('sc_crm_mark_lead_or_voucher_paid')) {
             try {
                 sc_crm_mark_lead_or_voucher_paid(
                     $pdo,
@@ -6307,22 +6543,24 @@ if ($method === 'POST') {
         $canSeeCostMod = sc_erp_can_view_trip_costs($ctx['user'], $ctx['perms']);
         $deskOnlyMod   = sc_erp_is_reservation_or_operation_desk_only($ctx['user'], $ctx['perms']);
         $modOut = [
-            'ok'                    => true,
-            'voucher_no'            => $voNo,
-            'change_type'           => $changeType,
-            'prev_total_egp'        => $prevTot,
-            'new_total_egp'         => $newTotalEgp,
-            'delta_total_egp'       => $deltaTotalEgp,
-            'extra_charge_egp'      => $deltaTotalEgp,
-            'newly_collected_egp'   => $newlyCollectedEgp,
-            'actual_paid_total_egp' => $actualPaidTotal,
-            'remaining_rest_egp'    => $newRestEquiv,
-            'rest_egp_equiv'        => $newRestEquiv,
-            'new_supplier_cost_egp' => $newSupCostEgp,
-            'new_commission_egp'    => $newCommEgp,
-            'commission_status'     => $newCommStatus,
-            'workflow_stage'        => $newWfStage,
-            'workflow_status'       => $newWfStage,
+            'ok'                         => true,
+            'voucher_no'                 => $voNo,
+            'change_type'                => $changeType,
+            'prev_total_egp'             => $prevTot,
+            'new_total_egp'              => $newTotalEgp,
+            'delta_total_egp'            => $deltaTotalEgp,
+            'extra_charge_egp'           => $deltaTotalEgp,
+            'newly_collected_egp'        => $newlyCollectedEgp,
+            'actual_paid_total_egp'      => $actualPaidTotal,
+            'remaining_rest_egp'         => $newRestEquiv,
+            'rest_egp_equiv'             => $newRestEquiv,
+            'payment_status'             => $newPayState,
+            'new_supplier_cost_egp'      => $newSupCostEgp,
+            'new_commission_egp'         => $newCommEgp,
+            'commission_status'          => $newCommStatus,
+            'workflow_stage'             => $newWfStage,
+            'workflow_status'            => $newWfStage,
+            'unverified_deposit_pending' => $isUnverifiedDep,
         ];
         if (!$canSeeCostMod) {
             unset($modOut['new_supplier_cost_egp']);
@@ -6341,7 +6579,7 @@ if ($method === 'POST') {
     if ($action === 'request_commission_advance') {
         erp_require_perm($ctx, 'sales.view_own_sales', 'hr.manage_payroll', 'bi.view_executive');
         $me = $ctx['user'];
-        $targetUser = $me['role_code'] === 'SALES_REP'
+        $targetUser = in_array(strtoupper((string) ($me['role_code'] ?? '')), ['SALES_REP', 'ONLINE_SELLER'], true)
             ? (string) $me['username']
             : clean_line($rawIn['seller_username'] ?? $me['username'], 64);
         $sellerRow = sc_erp_resolve_seller($pdo, $targetUser) ?: $me;
@@ -6485,7 +6723,7 @@ if ($method === 'POST') {
         erp_require_perm($ctx, 'sales.create_voucher', 'sales.view_own_sales', 'bi.view_executive');
         $me = $ctx['user'];
         $isOwner = in_array('bi.view_executive', $ctx['perms'], true);
-        $targetUser = ($me['role_code'] === 'SALES_REP' || empty($rawIn['seller_username']))
+        $targetUser = (in_array(strtoupper((string) ($me['role_code'] ?? '')), ['SALES_REP', 'ONLINE_SELLER'], true) || (strtoupper((string) ($me['role_code'] ?? '')) === 'CUSTOMER_CARE' && !$isOwner) || empty($rawIn['seller_username']))
             ? (string) $me['username']
             : clean_line($rawIn['seller_username'], 64);
         $sellerRow = sc_erp_resolve_seller($pdo, $targetUser) ?: $me;
@@ -6601,7 +6839,7 @@ if ($method === 'POST') {
             $vSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE id = ?');
             $vSt->execute([$id]);
         } else {
-            $vSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? ORDER BY id DESC LIMIT 1');
+            $vSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) ORDER BY id DESC LIMIT 1');
             $vSt->execute([$voIn]);
         }
         $v = $vSt->fetch();
@@ -6632,7 +6870,7 @@ if ($method === 'POST') {
             $pdo->prepare(
                 "UPDATE seller_commissions_ledger
                  SET status = 'REVERSED_CANCELLED', notes = CASE WHEN notes = '' THEN ? ELSE notes || ' | ' || ? END
-                 WHERE voucher_no = ?"
+                 WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?))"
             )->execute([$reason, $reason, $voNo]);
         }
 
@@ -7252,7 +7490,7 @@ if ($method === 'POST') {
             $gRow = $st->fetch() ?: null;
         }
         if ($voNoIn !== '') {
-            $vst = $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? ORDER BY id DESC LIMIT 1');
+            $vst = $pdo->prepare('SELECT * FROM reservations_fact WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) ORDER BY id DESC LIMIT 1');
             $vst->execute([$voNoIn]);
             $vRow = $vst->fetch() ?: null;
             if (!$gRow && $vRow && !empty($vRow['guest_account_username'])) {
@@ -7268,7 +7506,7 @@ if ($method === 'POST') {
         }
 
         // Horizontal RBAC check: Sellers may only email/update guests attributed to them!
-        if ($me['role_code'] === 'SALES_REP') {
+        if (in_array(strtoupper((string) ($me['role_code'] ?? '')), ['SALES_REP', 'ONLINE_SELLER'], true)) {
             $myUser = strtolower((string) $me['username']);
             $ownerSeller = strtolower((string) ($gRow['referred_by_seller'] ?? ($vRow['seller_username'] ?? '')));
             if ($ownerSeller !== $myUser) {
@@ -7291,7 +7529,11 @@ if ($method === 'POST') {
             'trip_name'          => (string) ($gRow['latest_trip_name'] ?? ($vRow['trip_name'] ?? '')),
             'trip_date'          => (string) ($gRow['latest_trip_date'] ?? ($vRow['trip_date'] ?? '')),
             'booked_egp'         => (float) ($vRow['booked_total_egp'] ?? ($vRow['estimated_revenue_egp'] ?? 0.0)),
-            'paid_egp'           => (float) ($vRow['actual_paid_total_egp'] ?? ($vRow['deposit_egp_equiv'] ?? 0.0)),
+            'paid_egp'           => ($vRow && isset($vRow['actual_paid_total_egp']) && $vRow['actual_paid_total_egp'] !== null)
+                ? (float) $vRow['actual_paid_total_egp']
+                : (($vRow && in_array(strtoupper((string) ($vRow['deposit_verification_status'] ?? '')), ['PENDING_ACCOUNTANT', 'REJECTED_TO_REST'], true) && trim((string) ($vRow['deposit_receipt_no'] ?? '')) === '')
+                    ? 0.0
+                    : (float) ($vRow['deposit_egp_equiv'] ?? 0.0)),
             'booking_status'     => (string) ($gRow['latest_booking_status'] ?? 'CONFIRMED_UNPAID'),
             'force_resend_email' => true,
         ]);
@@ -7775,7 +8017,12 @@ if ($method === 'POST') {
             }
 
             $res = sc_erp_register_or_confirm_online_sale($pdo, $rawIn, $me);
-            if (!empty($res['voucher_no']) && strtoupper((string) ($res['payment_status'] ?? '')) === 'PAID' && function_exists('sc_crm_mark_lead_or_voucher_paid')) {
+            if (
+                !empty($res['voucher_no'])
+                && strtoupper((string) ($res['payment_status'] ?? '')) === 'PAID'
+                && !in_array(strtoupper(trim((string) ($res['deposit_verification_status'] ?? ''))), ['PENDING_ACCOUNTANT', 'REJECTED_TO_REST'], true)
+                && function_exists('sc_crm_mark_lead_or_voucher_paid')
+            ) {
                 try {
                     sc_crm_mark_lead_or_voucher_paid(
                         $pdo,
@@ -7975,11 +8222,32 @@ if ($method === 'POST') {
         $me       = $ctx['user'];
         $mePerms  = $ctx['perms'];
         $actor    = (string) ($me['username'] ?? 'staff');
+        $actorLc  = strtolower(trim($actor));
         $roleCode = (string) ($me['role_code'] ?? 'SALES_REP');
-        $isFullCrm = in_array('crm.manage_leads_ads', $mePerms, true)
+        $roleUp   = strtoupper($roleCode);
+        if ($actorLc === 'lara.care') {
+            $crmActorRole = 'lara';
+        } elseif ($actorLc === 'hossam.ads') {
+            $crmActorRole = 'hossam';
+        } elseif ($roleUp === 'CHIEF_ACCOUNTANT') {
+            $crmActorRole = 'nadia';
+        } elseif ($actorLc === 'tarek.cfo' || $roleUp === 'OWNER_ADMIN') {
+            $crmActorRole = 'tarek';
+        } else {
+            $crmActorRole = 'sales_team';
+        }
+        $isFullCrm = $roleUp !== 'ONLINE_SELLER' && (
+            in_array('crm.manage_leads_ads', $mePerms, true)
             || in_array('bi.view_executive', $mePerms, true)
             || in_array('gl.view_all_ledgers', $mePerms, true)
-            || strtoupper($roleCode) === 'ONLINE_SELLER';
+        );
+        $canMarkPaid = (
+            in_array('safe.record_tx', $mePerms, true)
+            || in_array('gl.view_all_ledgers', $mePerms, true)
+            || in_array('bi.view_executive', $mePerms, true)
+        ) && !in_array($crmActorRole, ['lara', 'hossam'], true)
+          && !in_array($roleUp, ['SALES_REP', 'ONLINE_SELLER'], true);
+        $paidAliases = ['PAID', 'PAID_COMPLETED', 'SETTLED', 'COMPLETED_SETTLED', 'CLOSED_WON'];
 
         $assertLeadScope = static function (string $key) use ($pdo, $isFullCrm, $actor): void {
             if ($isFullCrm || $key === '') {
@@ -7995,12 +8263,29 @@ if ($method === 'POST') {
 
         try {
             if ($action === 'crm_ingest_lead') {
+                $rawStageIn = trim((string) ($rawIn['pipeline_stage'] ?? '')) ?: trim((string) ($rawIn['status'] ?? ''));
+                $reqStage   = $rawStageIn !== '' ? sc_crm_normalize_stage($rawStageIn)['stage'] : '';
+                $reqStatus  = strtoupper(trim((string) ($rawIn['status'] ?? '')));
+                $reqPaidEur = (float) ($rawIn['final_paid_eur'] ?? 0.0);
+                if (($reqStage === 'Paid' || in_array($reqStatus, $paidAliases, true) || $reqPaidEur > 0.0) && !$canMarkPaid) {
+                    http_response_code(403);
+                    echo json_encode(['ok' => false, 'error' => 'Insufficient authority to ingest Paid CRM revenue']);
+                    exit;
+                }
                 $payload = $rawIn;
                 if (!$isFullCrm) {
-                    $payload['seller_username'] = $actor;
-                    $payload['owner_agent']     = $actor;
+                    $evKey = trim((string) ($rawIn['event_id'] ?? ''));
+                    if ($evKey !== '') {
+                        $existingIng = sc_crm_find_lead($pdo, $evKey);
+                        if ($existingIng) {
+                            $assertLeadScope($evKey);
+                        }
+                    }
+                    $payload['seller_username']        = $actor;
+                    $payload['owner_agent']            = $actor;
+                    $payload['_scope_seller_username'] = $actor;
                 }
-                $res = sc_crm_ingest_lead_unified($pdo, $payload, $actor, 'sales_team');
+                $res = sc_crm_ingest_lead_unified($pdo, $payload, $actor, $crmActorRole);
                 sc_erp_audit($pdo, $actor, $roleCode, 'CRM_INGEST_LEAD', 'CRM_LEAD', (string) $res['event_id']);
                 echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
@@ -8008,8 +8293,21 @@ if ($method === 'POST') {
 
             if ($action === 'crm_update_stage') {
                 $evKey = trim((string) ($rawIn['event_id'] ?? $rawIn['lead_id'] ?? ''));
+                if ($evKey === '') {
+                    http_response_code(422);
+                    echo json_encode(['ok' => false, 'error' => 'event_id or lead_id is required']);
+                    exit;
+                }
+                $rawStageIn = trim((string) ($rawIn['stage'] ?? '')) ?: trim((string) ($rawIn['pipeline_stage'] ?? ''));
+                $normStage  = sc_crm_normalize_stage($rawStageIn !== '' ? $rawStageIn : 'Contacted')['stage'];
+                $statusUp   = strtoupper(trim((string) ($rawIn['status'] ?? '')));
+                if (($normStage === 'Paid' || in_array($statusUp, $paidAliases, true)) && !$canMarkPaid) {
+                    http_response_code(403);
+                    echo json_encode(['ok' => false, 'error' => 'Insufficient authority to advance CRM lead stage to Paid']);
+                    exit;
+                }
                 $assertLeadScope($evKey);
-                $res = sc_crm_update_lead_stage($pdo, $evKey, (string) ($rawIn['stage'] ?? 'Contacted'), $rawIn, $actor, 'sales_team');
+                $res = sc_crm_update_lead_stage($pdo, $evKey, $normStage, $rawIn, $actor, $crmActorRole);
                 sc_erp_audit($pdo, $actor, $roleCode, 'CRM_UPDATE_STAGE', 'CRM_LEAD', $evKey, ['new_stage' => $res['new_stage'] ?? '']);
                 echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
@@ -8028,7 +8326,7 @@ if ($method === 'POST') {
                     (string) ($rawIn['owner_agent'] ?? 'sales_team'),
                     (string) ($rawIn['seller'] ?? $rawIn['seller_username'] ?? ''),
                     $actor,
-                    'sales_team'
+                    $crmActorRole
                 );
                 sc_erp_audit($pdo, $actor, $roleCode, 'CRM_ASSIGN_LEAD', 'CRM_LEAD', $evKey);
                 echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
@@ -8036,11 +8334,56 @@ if ($method === 'POST') {
             }
 
             if ($action === 'crm_append_message') {
-                $evKey = trim((string) ($rawIn['event_id'] ?? $rawIn['lead_event_id'] ?? ''));
-                if ($evKey !== '') {
-                    $assertLeadScope($evKey);
+                $evKey    = trim((string) ($rawIn['event_id'] ?? $rawIn['lead_event_id'] ?? ''));
+                $threadId = (int) ($rawIn['thread_id'] ?? 0);
+                $msgIn    = $rawIn;
+                if (!$isFullCrm) {
+                    $mySellerLc = strtolower(trim($actor));
+                    if ($evKey !== '') {
+                        $assertLeadScope($evKey);
+                    }
+                    if ($threadId > 0) {
+                        $thSt = $pdo->prepare('SELECT id, seller_username, lead_event_id FROM omnichannel_crm_threads WHERE id = ? LIMIT 1');
+                        $thSt->execute([$threadId]);
+                        $thRow = $thSt->fetch();
+                        if (!$thRow || strtolower(trim((string) ($thRow['seller_username'] ?? ''))) !== $mySellerLc) {
+                            http_response_code(403);
+                            echo json_encode(['ok' => false, 'error' => 'Horizontal isolation: you may only append messages to your own assigned threads']);
+                            exit;
+                        }
+                        if ($evKey !== '' && !empty($thRow['lead_event_id'])) {
+                            $evRowChk = sc_crm_find_lead($pdo, $evKey);
+                            if ($evRowChk && (string) $thRow['lead_event_id'] !== (string) $evRowChk['event_id']) {
+                                http_response_code(403);
+                                echo json_encode(['ok' => false, 'error' => 'Horizontal isolation: thread does not match lead event_id']);
+                                exit;
+                            }
+                        }
+                    } elseif ($evKey === '') {
+                        $pNorm = sc_crm_normalize_phone((string) ($rawIn['phone'] ?? ''));
+                        $eNorm = strtolower(trim((string) ($rawIn['email'] ?? '')));
+                        $xSend = trim((string) ($rawIn['external_sender_id'] ?? ''));
+                        foreach ([
+                            ['phone_norm', $pNorm],
+                            ['LOWER(email)', $eNorm],
+                            ['external_sender_id', $xSend],
+                        ] as [$colExpr, $valChk]) {
+                            if ($valChk === '') {
+                                continue;
+                            }
+                            $cSt = $pdo->prepare("SELECT seller_username FROM omnichannel_crm_threads WHERE {$colExpr} = ? ORDER BY id ASC LIMIT 1");
+                            $cSt->execute([$valChk]);
+                            $cRow = $cSt->fetch();
+                            if ($cRow && strtolower(trim((string) ($cRow['seller_username'] ?? ''))) !== $mySellerLc) {
+                                http_response_code(403);
+                                echo json_encode(['ok' => false, 'error' => 'Horizontal isolation: contact matches another seller thread']);
+                                exit;
+                            }
+                        }
+                    }
+                    $msgIn['_scope_seller_username'] = $actor;
                 }
-                $res = sc_crm_append_message($pdo, $rawIn, $actor, 'sales_team');
+                $res = sc_crm_append_message($pdo, $msgIn, $actor, $crmActorRole);
                 sc_erp_audit($pdo, $actor, $roleCode, 'CRM_APPEND_MESSAGE', 'CRM_THREAD', (string) ($res['thread_id'] ?? 0));
                 echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
@@ -8049,28 +8392,30 @@ if ($method === 'POST') {
             if ($action === 'crm_issue_voucher') {
                 $evKey = trim((string) ($rawIn['event_id'] ?? $rawIn['lead_id'] ?? ''));
                 $assertLeadScope($evKey);
-                $res = sc_crm_issue_voucher_from_lead($pdo, $evKey, $rawIn, $actor, 'sales_team');
+                $res = sc_crm_issue_voucher_from_lead($pdo, $evKey, $rawIn, $actor, $crmActorRole);
                 sc_erp_audit($pdo, $actor, $roleCode, 'CRM_ISSUE_VOUCHER', 'VOUCHER', (string) $res['voucher_no'], ['event_id' => $evKey]);
                 echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
 
             if ($action === 'crm_mark_paid') {
-                if (!$isFullCrm && !in_array('safe.record_tx', $mePerms, true)) {
+                if (!$canMarkPaid) {
                     http_response_code(403);
                     echo json_encode(['ok' => false, 'error' => 'Insufficient authority to mark CRM revenue Paid']);
                     exit;
                 }
-                $res = sc_crm_mark_lead_or_voucher_paid($pdo, $rawIn, $actor, strtolower($roleCode));
+                $res = sc_crm_mark_lead_or_voucher_paid($pdo, $rawIn, $actor, $crmActorRole);
                 sc_erp_audit($pdo, $actor, $roleCode, 'CRM_MARK_PAID', 'CRM_LEAD', (string) ($rawIn['event_id'] ?? $rawIn['voucher_no'] ?? ''), [
                     'final_paid_eur' => $res['final_paid_eur'] ?? 0,
                 ]);
-                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                echo json_encode(array_merge(['ok' => true], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
         } catch (Throwable $crmEx) {
-            http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => $crmEx->getMessage()]);
+            $errMsg = $crmEx->getMessage();
+            $code = str_contains($errMsg, 'not found') ? 404 : ((str_contains($errMsg, 'Forbidden') || str_contains($errMsg, 'FORBIDDEN')) ? 403 : 422);
+            http_response_code($code);
+            echo json_encode(['ok' => false, 'error' => $errMsg], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
             exit;
         }
     }
@@ -8195,7 +8540,7 @@ if ($method === 'POST') {
     // ERP v3.20 — Full Reservation Editor, Pending Supplier Proposal & Accounting Verification
     // =========================================================================
     if ($action === 'update_reservation_full') {
-        erp_require_perm($ctx, 'sales.create_voucher', 'res.manage_bookings', 'ops.view_manifests', 'gl.view_all_ledgers', 'bi.view_executive');
+        erp_require_perm($ctx, 'sales.create_voucher', 'res.manage_bookings', 'gl.view_all_ledgers', 'bi.view_executive');
         try {
             $editRes = sc_erp_update_reservation_full($pdo, $rawIn, $ctx['user'], $ctx['perms']);
             echo json_encode(array_merge(['ok' => true], $editRes), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);

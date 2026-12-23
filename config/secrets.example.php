@@ -32,7 +32,7 @@ return [
     // 5. Hostinger SMTPS (smtp.hostinger.com:465 implicit TLS — falls back to PHP mail() if empty)
     'SMTP_HOST' => 'smtp.hostinger.com',
     'SMTP_PORT' => '465',
-    'SMTP_USER' => 'info@seacollegediveclub.com',
+    'SMTP_USER' => 'info@seacollegediveclub.com', // Active Official Reservations Mailbox (switch to reservation@seacollegediveclub.com later when activated)
     'SMTP_PASS' => '',
     'MAIL_FROM' => 'info@seacollegediveclub.com',
 

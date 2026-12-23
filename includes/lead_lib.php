@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/csv_safety.php';
 
 function is_ajax(): bool
 {
@@ -17,24 +18,24 @@ function is_ajax(): bool
 /** Sanitize redirect targets to same-origin relative paths only (prevents Open Redirect attacks). */
 function safe_redirect_target(string $target, string $default = '/'): string
 {
-    $target = trim(str_replace(["\r", "\n", "\0"], '', $target));
-    if ($target === '') {
+    $target = trim($target, " \t");
+    if ($target === '' || preg_match('/[\x00-\x1f\x7f\\\\@]/', $target)) {
         return $default;
     }
-    if (str_starts_with($target, '/') && !str_starts_with($target, '//') && !str_starts_with($target, '/\\')) {
-        return $target;
+    if ($target[0] === '/') {
+        return (!str_starts_with($target, '//') && !str_starts_with($target, '/\\')) ? $target : $default;
     }
-    $host = strtolower((string) parse_url($target, PHP_URL_HOST));
-    $allowedHosts = array_filter([
-        strtolower((string) parse_url(SITE_URL, PHP_URL_HOST)),
-        'seacollegediveclub.com',
-        'www.seacollegediveclub.com',
-        strtolower((string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? ''))),
-    ]);
-    if ($host !== '' && in_array($host, $allowedHosts, true)) {
-        $path = (string) (parse_url($target, PHP_URL_PATH) ?: '/');
-        $query = (string) (parse_url($target, PHP_URL_QUERY) ?: '');
-        return $path . ($query !== '' ? '?' . $query : '');
+    if (preg_match('#^https?://([^/?\#]+)(/[^?\#]*)?(?:\?([^\#]*))?(?:\#.*)?$#i', $target, $m)) {
+        $host = sc_parse_http_authority_host($m[1]);
+        $allowed = sc_allowed_origin_hosts();
+        if ($host !== null && $allowed !== [] && in_array($host, $allowed, true)) {
+            $path = ($m[2] ?? '') !== '' ? $m[2] : '/';
+            if ($path[0] !== '/' || str_starts_with($path, '//') || str_starts_with($path, '/\\')) {
+                return $default;
+            }
+            $query = $m[3] ?? '';
+            return $path . ($query !== '' ? '?' . $query : '');
+        }
     }
     return $default;
 }
@@ -63,35 +64,68 @@ function respond(bool $ok, array $data = [], string $fallback = '/'): never
 }
 
 /** Per-IP file-backed rate limiter so cookie-less bots cannot flood POST handlers. */
-function sc_ip_rate_limit_exceeded(int $minIntervalSec = RATE_LIMIT_SECONDS, int $maxPerHour = 25, string $bucket = 'lead'): bool
+function sc_ip_rate_limit_exceeded(int $minIntervalSec = RATE_LIMIT_SECONDS, int $maxPerHour = 25, string $bucket = 'lead', bool $consume = true): bool
 {
-    $ip = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['HTTP_X_REAL_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    $ip = '';
+    foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_REAL_IP', 'REMOTE_ADDR'] as $hdr) {
+        $cand = isset($_SERVER[$hdr]) && is_string($_SERVER[$hdr]) ? trim($_SERVER[$hdr]) : '';
+        if ($cand !== '') {
+            $ip = $cand;
+            break;
+        }
+    }
+    if ($ip === '') {
+        $ip = '0.0.0.0';
+    }
     if (in_array($ip, ['127.0.0.1', '::1', '0.0.0.0'], true)) {
         return false;
     }
     $ipHash = substr(hash_hmac('sha256', $bucket . ':' . $ip, sc_app_secret()), 0, 24);
     $file = LEADS_STORAGE_DIR . '/.ratelimit_ip.json';
-    $now = time();
+    $now = microtime(true);
+    $minGap = (float) max(1, min($minIntervalSec, 8));
+    if (!$consume) {
+        if (!is_file($file)) {
+            return false;
+        }
+        $fh = @fopen($file, 'rb');
+        if ($fh === false) {
+            return false;
+        }
+        flock($fh, LOCK_SH);
+        $raw = stream_get_contents($fh);
+        flock($fh, LOCK_UN);
+        fclose($fh);
+        $dec = (is_string($raw) && $raw !== '') ? json_decode($raw, true) : null;
+        $map = is_array($dec) ? $dec : [];
+        $rec = (isset($map[$ipHash]) && is_array($map[$ipHash])) ? $map[$ipHash] : ['last' => 0.0, 'count' => 0, 'window' => $now];
+        if (($now - (float) ($rec['window'] ?? 0)) > 3600.0) {
+            $rec = ['last' => 0.0, 'count' => 0, 'window' => $now];
+        }
+        return (($now - (float) ($rec['last'] ?? 0)) < $minGap) || ((int) ($rec['count'] ?? 0) >= $maxPerHour);
+    }
     $fh = @fopen($file, 'c+');
     if ($fh === false) {
         return false;
     }
     flock($fh, LOCK_EX);
     $raw = stream_get_contents($fh);
-    $map = is_string($raw) && $raw !== '' ? (json_decode($raw, true) ?: []) : [];
+    $dec = (is_string($raw) && $raw !== '') ? json_decode($raw, true) : null;
+    $map = is_array($dec) ? $dec : [];
     foreach ($map as $k => $entry) {
-        if (($now - (int) ($entry['last'] ?? 0)) > 3600) {
+        if (!is_array($entry) || ($now - (float) ($entry['last'] ?? 0)) > 3600.0) {
             unset($map[$k]);
         }
     }
-    $rec = $map[$ipHash] ?? ['last' => 0, 'count' => 0, 'window' => $now];
-    if (($now - (int) $rec['window']) > 3600) {
-        $rec = ['last' => 0, 'count' => 0, 'window' => $now];
+    $rec = (isset($map[$ipHash]) && is_array($map[$ipHash])) ? $map[$ipHash] : ['last' => 0.0, 'count' => 0, 'window' => $now];
+    if (($now - (float) ($rec['window'] ?? 0)) > 3600.0) {
+        $rec = ['last' => 0.0, 'count' => 0, 'window' => $now];
     }
-    $blocked = (($now - (int) $rec['last']) < max(1, min($minIntervalSec, 8))) || ((int) $rec['count'] >= $maxPerHour);
+    $blocked = (($now - (float) ($rec['last'] ?? 0)) < $minGap) || ((int) ($rec['count'] ?? 0) >= $maxPerHour);
     if (!$blocked) {
-        $rec['last'] = $now;
-        $rec['count'] = (int) $rec['count'] + 1;
+        $rec['last'] = round($now, 4);
+        $rec['window'] = round((float) ($rec['window'] ?? $now), 4);
+        $rec['count'] = (int) ($rec['count'] ?? 0) + 1;
         $map[$ipHash] = $rec;
     }
     ftruncate($fh, 0);
@@ -102,6 +136,141 @@ function sc_ip_rate_limit_exceeded(int $minIntervalSec = RATE_LIMIT_SECONDS, int
     return $blocked;
 }
 
+/** Strictly validate an untrimmed HTTP authority (`host[:port]` or `[IPv6][:port]`) and return canonical host (`[ipv6]` or `host`), or null if malformed. */
+function sc_parse_http_authority_host(string $rawAuthority): ?string
+{
+    if ($rawAuthority === '' || preg_match('/[\x00-\x20\x7f]/', $rawAuthority)) {
+        return null;
+    }
+    if (str_contains($rawAuthority, '@')
+        || str_contains($rawAuthority, '\\')
+        || str_contains($rawAuthority, '/')
+        || str_contains($rawAuthority, '?')
+        || str_contains($rawAuthority, '#')
+    ) {
+        return null;
+    }
+    if ($rawAuthority[0] === '[') {
+        if (!preg_match('/^\[([0-9a-fA-F:.]+)\](?::([1-9][0-9]{0,4}))?$/', $rawAuthority, $m)) {
+            return null;
+        }
+        if (isset($m[2]) && $m[2] !== '') {
+            $port = (int) $m[2];
+            if ($port < 1 || $port > 65535) {
+                return null;
+            }
+        }
+        if (filter_var($m[1], FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false) {
+            return null;
+        }
+        $packed = @inet_pton($m[1]);
+        $canonIp6 = is_string($packed) ? (string) inet_ntop($packed) : strtolower($m[1]);
+        return '[' . strtolower($canonIp6) . ']';
+    }
+    if (!preg_match('/^([a-zA-Z0-9.-]+)(?::([1-9][0-9]{0,4}))?$/', $rawAuthority, $m)) {
+        return null;
+    }
+    if (isset($m[2]) && $m[2] !== '') {
+        $port = (int) $m[2];
+        if ($port < 1 || $port > 65535) {
+            return null;
+        }
+    }
+    $host = strtolower($m[1]);
+    if (strlen($host) > 253 || $host[0] === '.' || str_ends_with($host, '.') || str_contains($host, '..')) {
+        return null;
+    }
+    $labels = explode('.', $host);
+    $lastLabel = $labels[count($labels) - 1];
+    if (preg_match('/^\d+$/', $lastLabel)) {
+        return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false ? $host : null;
+    }
+    foreach ($labels as $lbl) {
+        if (!preg_match('/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/', $lbl)) {
+            return null;
+        }
+    }
+    return $host;
+}
+
+/** Return sanitized list of allowed same-origin hostnames (strictly rejects malformed HTTP_HOST headers such as double ports). */
+function sc_allowed_origin_hosts(): array
+{
+    $hasHostHeader = array_key_exists('HTTP_HOST', $_SERVER);
+    $rawReqHost = ($hasHostHeader && is_string($_SERVER['HTTP_HOST'])) ? $_SERVER['HTTP_HOST'] : null;
+    if ($hasHostHeader && ($rawReqHost === null || (PHP_SAPI !== 'cli' && $rawReqHost === '') || ($rawReqHost !== '' && sc_parse_http_authority_host($rawReqHost) === null))) {
+        return [];
+    }
+    $reqHost = ($rawReqHost !== null && $rawReqHost !== '') ? (sc_parse_http_authority_host($rawReqHost) ?? '') : '';
+    $siteHost = preg_match('#^https?://([^/?\#]+)(?:[/?\#]|$)#i', SITE_URL, $sm)
+        ? (sc_parse_http_authority_host($sm[1]) ?? '')
+        : '';
+    return array_values(array_unique(array_filter([
+        $reqHost,
+        'seacollegediveclub.com',
+        'www.seacollegediveclub.com',
+        $siteHost,
+    ])));
+}
+
+/** Validate raw untrimmed HTTP_ORIGIN header against strict http(s) scheme, single-port/clean authority, and allowlisted host. */
+function sc_is_valid_http_origin(string $rawOrigin): bool
+{
+    if ($rawOrigin === '' || preg_match('/[\x00-\x20\x7f]/', $rawOrigin)) {
+        return false;
+    }
+    if (str_contains($rawOrigin, '@') || str_contains($rawOrigin, '\\') || str_contains($rawOrigin, '?') || str_contains($rawOrigin, '#')) {
+        return false;
+    }
+    if (!preg_match('#^(https?)://([^/?\#]+)$#i', $rawOrigin, $origAuth)) {
+        return false;
+    }
+    $host = sc_parse_http_authority_host($origAuth[2]);
+    if ($host === null) {
+        return false;
+    }
+    $allowed = sc_allowed_origin_hosts();
+    return $allowed !== [] && in_array($host, $allowed, true);
+}
+
+/** Validate raw untrimmed HTTP_REFERER header against strict http(s) scheme, single-port/clean authority, and allowlisted host. */
+function sc_is_valid_http_referer(string $rawReferer): bool
+{
+    if ($rawReferer === '' || preg_match('/[\x00-\x20\x7f]/', $rawReferer)) {
+        return false;
+    }
+    if (!preg_match('#^(https?)://([^/?\#]+)(?:[/?\#]|$)#i', $rawReferer, $refAuth)) {
+        return false;
+    }
+    $host = sc_parse_http_authority_host($refAuth[2]);
+    if ($host === null) {
+        return false;
+    }
+    $allowed = sc_allowed_origin_hosts();
+    return $allowed !== [] && in_array($host, $allowed, true);
+}
+
+/** Validate HTTP_HOST authority and same-origin HTTP_ORIGIN / HTTP_REFERER on state-changing POST endpoints. */
+function sc_has_valid_post_origin_and_host(): bool
+{
+    if (sc_allowed_origin_hosts() === []) {
+        return false;
+    }
+    if (array_key_exists('HTTP_ORIGIN', $_SERVER)) {
+        return is_string($_SERVER['HTTP_ORIGIN']) && sc_is_valid_http_origin($_SERVER['HTTP_ORIGIN']);
+    }
+    if (array_key_exists('HTTP_REFERER', $_SERVER)) {
+        if (!is_string($_SERVER['HTTP_REFERER'])) {
+            return false;
+        }
+        if ($_SERVER['HTTP_REFERER'] === '') {
+            return PHP_SAPI === 'cli';
+        }
+        return sc_is_valid_http_referer($_SERVER['HTTP_REFERER']);
+    }
+    return true;
+}
+
 function require_post_and_csrf(string $bucket = 'lead'): void
 {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
@@ -109,16 +278,17 @@ function require_post_and_csrf(string $bucket = 'lead'): void
         header('Allow: POST');
         exit('Method Not Allowed');
     }
-    $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
-    if ($origin !== '') {
-        $oHost = strtolower((string) parse_url($origin, PHP_URL_HOST));
-        $reqHost = strtolower((string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
-        $allowed = array_filter([$reqHost, 'seacollegediveclub.com', 'www.seacollegediveclub.com', strtolower((string) parse_url(SITE_URL, PHP_URL_HOST))]);
-        if ($oHost !== '' && !in_array($oHost, $allowed, true)) {
+    if (!sc_has_valid_post_origin_and_host()) {
+        if (is_ajax()) {
             respond(false, ['message' => t('form_error_csrf'), 'status' => 403], '/');
         }
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=utf-8');
+        header('Cache-Control: no-store');
+        exit(t('form_error_csrf'));
     }
-    if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+    $rawCsrf = $_POST['csrf_token'] ?? null;
+    if (!csrf_verify(is_string($rawCsrf) ? $rawCsrf : null)) {
         respond(false, ['message' => t('form_error_csrf'), 'status' => 419], $_SERVER['HTTP_REFERER'] ?? '/');
     }
     // Honeypot: bots fill hidden "website" field → pretend success, store nothing.
@@ -127,7 +297,7 @@ function require_post_and_csrf(string $bucket = 'lead'): void
     }
     $sessKey = ($bucket === 'lead') ? 'last_submit' : ('last_submit_' . $bucket);
     $last = (int) ($_SESSION[$sessKey] ?? 0);
-    if (($last && (time() - $last) < RATE_LIMIT_SECONDS) || sc_ip_rate_limit_exceeded(RATE_LIMIT_SECONDS, 25, $bucket)) {
+    if (($last && (time() - $last) < RATE_LIMIT_SECONDS) || sc_ip_rate_limit_exceeded(RATE_LIMIT_SECONDS, 25, $bucket, false)) {
         respond(false, ['message' => t('form_error_rate'), 'status' => 429], $_SERVER['HTTP_REFERER'] ?? '/');
     }
 }
@@ -221,13 +391,13 @@ function store_csv(string $file, array $row): bool
     }
     flock($fh, LOCK_EX);
     if ($new) {
-        fputcsv($fh, array_keys($row));
+        fputcsv($fh, array_keys($row), ',', '"', '');
     }
     $safe = array_map(static function ($v): string {
         $v = is_scalar($v) ? (string) $v : (string) json_encode($v, JSON_UNESCAPED_UNICODE);
-        return preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v;
+        return sc_is_csv_formula($v) ? "'" . $v : $v;
     }, $row);
-    fputcsv($fh, $safe);
+    fputcsv($fh, $safe, ',', '"', '');
     flock($fh, LOCK_UN);
     fclose($fh);
     return true;
@@ -251,6 +421,35 @@ function send_mail(string $to, string $subject, string $body, string $replyTo = 
         return smtp_send($to, $subject, $body, $headers);
     }
     return @mail($to, $subject, $body, implode("\r\n", $headers));
+}
+
+/**
+ * Send reservation/lead confirmation emails to Lara (`reservation@seacollegediveclub.com`),
+ * configured `LEAD_NOTIFY_EMAIL`, and (in Stage 1 coexistence) `LEAD_NOTIFY_CC_EMAIL`.
+ */
+function sc_send_reservation_notification(string $subject, string $body, string $replyTo = ''): bool
+{
+    $recipients = [];
+    if (defined('LEAD_NOTIFY_EMAIL') && filter_var(LEAD_NOTIFY_EMAIL, FILTER_VALIDATE_EMAIL)) {
+        $recipients[] = strtolower(trim(LEAD_NOTIFY_EMAIL));
+    }
+    if (defined('LARA_RESERVATION_EMAIL') && filter_var(LARA_RESERVATION_EMAIL, FILTER_VALIDATE_EMAIL)) {
+        $recipients[] = strtolower(trim(LARA_RESERVATION_EMAIL));
+    }
+    if (function_exists('sc_is_dual_stage') && sc_is_dual_stage() && defined('LEAD_NOTIFY_CC_EMAIL') && filter_var(LEAD_NOTIFY_CC_EMAIL, FILTER_VALIDATE_EMAIL)) {
+        $recipients[] = strtolower(trim(LEAD_NOTIFY_CC_EMAIL));
+    }
+    $recipients = array_values(array_unique($recipients));
+    if ($recipients === []) {
+        return false;
+    }
+    $allOk = true;
+    foreach ($recipients as $rcpt) {
+        if (!send_mail($rcpt, $subject, $body, $replyTo)) {
+            $allOk = false;
+        }
+    }
+    return $allOk;
 }
 
 /** Minimal SMTPS (implicit TLS, AUTH LOGIN) client — no external dependencies. */
@@ -295,24 +494,159 @@ function smtp_send(string $to, string $subject, string $body, array $headers): b
     return $ok;
 }
 
-/** POST JSON to an external endpoint (CRM webhook, Meta CAPI). */
-function post_json(string $endpoint, array $payload, int $timeout = 5): bool
+/** Fast SSRF guard for external HTTPS URLs: blocks internal names, non-canonical numeric IPs, private/CGNAT/link-local/IPv4-mapped IPv6 literals. */
+function sc_is_blocked_https_ssrf_host(string $host): bool
 {
-    if ($endpoint === '' || !str_starts_with($endpoint, 'https://')) {
+    if ($host === '' || str_contains($host, '@') || str_contains($host, '\\') || preg_match('/[\x00-\x20\x7f]/', $host)) {
+        return true;
+    }
+    $bare = strtolower(trim($host, '[]'));
+    $bareNoDot = rtrim($bare, '.');
+    if ($bareNoDot === '') {
+        return true;
+    }
+
+    if ($bareNoDot === 'localhost'
+        || str_ends_with($bareNoDot, '.localhost')
+        || str_ends_with($bareNoDot, '.local')
+        || str_ends_with($bareNoDot, '.internal')
+        || str_ends_with($bareNoDot, '.arpa')
+        || str_ends_with($bareNoDot, '.lan')
+        || str_ends_with($bareNoDot, '.home')
+        || (!str_contains($bareNoDot, '.') && !str_contains($bareNoDot, ':'))
+    ) {
+        return true;
+    }
+
+    $isUnsafeIpv4 = static function (string $ip4): bool {
+        if (filter_var($ip4, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            return true;
+        }
+        $packed = @inet_pton($ip4);
+        if ($packed === false || strlen($packed) !== 4) {
+            return true;
+        }
+        $u = unpack('Naddr', $packed);
+        $n = (int) ($u['addr'] ?? 0);
+        return (($n & 0xFF000000) === 0x00000000)   // 0.0.0.0/8
+            || (($n & 0xFF000000) === 0x0A000000)   // 10.0.0.0/8
+            || (($n & 0xFFC00000) === 0x64400000)   // 100.64.0.0/10 (CGNAT)
+            || (($n & 0xFF000000) === 0x7F000000)   // 127.0.0.0/8
+            || (($n & 0xFFFF0000) === 0xA9FE0000)   // 169.254.0.0/16 (link-local / metadata)
+            || (($n & 0xFFF00000) === 0xAC100000)   // 172.16.0.0/12
+            || (($n & 0xFFFFFF00) === 0xC0000000)   // 192.0.0.0/24
+            || (($n & 0xFFFF0000) === 0xC0A80000)   // 192.168.0.0/16
+            || (($n & 0xFFFE0000) === 0xC6120000)   // 198.18.0.0/15
+            || (($n & 0xE0000000) === 0xE0000000);  // 224.0.0.0/3 (multicast + reserved)
+    };
+
+    if (str_contains($bareNoDot, ':')) {
+        if (filter_var($bareNoDot, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false) {
+            return true;
+        }
+        if (filter_var($bareNoDot, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            return true;
+        }
+        $packed6 = @inet_pton($bareNoDot);
+        if ($packed6 === false || strlen($packed6) !== 16) {
+            return true;
+        }
+        if (substr($packed6, 0, 2) === "\x20\x02"                     // 2002::/16 (6to4)
+            || substr($packed6, 0, 6) === "\x00\x64\xff\x9b\x00\x01"  // 64:ff9b:1::/48 (NAT64 local)
+            || substr($packed6, 0, 8) === "\x01\x00\x00\x00\x00\x00\x00\x00" // 100::/64 (RFC 6666 discard-only)
+            || substr($packed6, 0, 4) === "\x20\x01\x00\x00"          // 2001::/32 (RFC 4380 Teredo)
+        ) {
+            return true;
+        }
+        $prefix12 = substr($packed6, 0, 12);
+        if ($prefix12 === "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff"
+            || $prefix12 === "\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\x00\x00"
+            || $prefix12 === "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+            || $prefix12 === "\x00\x64\xff\x9b\x00\x00\x00\x00\x00\x00\x00\x00"
+        ) {
+            $embedded4 = @inet_ntop(substr($packed6, 12, 4));
+            return $embedded4 === false || $isUnsafeIpv4($embedded4);
+        }
+        $b0 = ord($packed6[0]);
+        $b1 = ord($packed6[1]);
+        if (($b0 & 0xfe) === 0xfc || ($b0 === 0xfe && ($b1 & 0x80) === 0x80) || $b0 === 0xff) { // ULA fc00::/7, link/site-local fe80::/10 + fec0::/10, multicast ff00::/8
+            return true;
+        }
         return false;
     }
+
+    if (preg_match('/^(?:0x[0-9a-f]+|0[0-7]+|\d+)(?:\.(?:0x[0-9a-f]+|0[0-7]+|\d+)){0,3}$/i', $bareNoDot)) {
+        if (filter_var($bareNoDot, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+            return true;
+        }
+        return $isUnsafeIpv4($bareNoDot);
+    }
+
+    if (filter_var($bareNoDot, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
+        return $isUnsafeIpv4($bareNoDot);
+    }
+
+    return false;
+}
+
+/** POST JSON to an external HTTPS endpoint or strict local loopback test webhook. */
+function post_json(string $endpoint, array $payload, int $timeout = 5): bool
+{
+    $endpoint = trim($endpoint);
+    if ($endpoint === '' || preg_match('/[\x00-\x20\x7f]/', $endpoint)) {
+        return false;
+    }
+    if (preg_match('#^[a-z][a-z0-9+.\-]*://([^/?\#]*)#i', $endpoint, $epAuth)) {
+        if (str_contains($epAuth[1], '@') || str_contains($epAuth[1], '\\')) {
+            return false;
+        }
+    }
+    $parts = parse_url($endpoint);
+    if (!is_array($parts)) {
+        return false;
+    }
+    $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+    $host   = strtolower((string) ($parts['host'] ?? ''));
+    if ($host === '' || isset($parts['user']) || isset($parts['pass'])) {
+        return false;
+    }
+    $isHttps = ($scheme === 'https');
+    $isStrictLoopbackHttp = ($scheme === 'http')
+        && in_array($host, ['127.0.0.1', 'localhost', '[::1]', '::1'], true)
+        && (bool) preg_match('#^http://(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:/|\?|$)#i', $endpoint);
+    if (!$isHttps && !$isStrictLoopbackHttp) {
+        return false;
+    }
+    if ($isHttps && sc_is_blocked_https_ssrf_host($host)) {
+        return false;
+    }
+
     $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     if (function_exists('curl_init')) {
         $ch = curl_init($endpoint);
-        curl_setopt_array($ch, [
+        $curlOpts = [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $json,
             CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_MAXREDIRS => 3,
+            CURLOPT_FOLLOWLOCATION => $isHttps,
+            CURLOPT_MAXREDIRS => $isHttps ? 3 : 0,
+            CURLOPT_CONNECTTIMEOUT => min(2, max(1, $timeout)),
             CURLOPT_TIMEOUT => $timeout,
-        ]);
+        ];
+        if (defined('CURLOPT_PROTOCOLS_STR')) {
+            $curlOpts[CURLOPT_PROTOCOLS_STR] = $isHttps ? 'https' : 'http';
+        } elseif (defined('CURLOPT_PROTOCOLS')) {
+            $curlOpts[CURLOPT_PROTOCOLS] = $isHttps ? CURLPROTO_HTTPS : CURLPROTO_HTTP;
+        }
+        if ($isHttps) {
+            if (defined('CURLOPT_REDIR_PROTOCOLS_STR')) {
+                $curlOpts[CURLOPT_REDIR_PROTOCOLS_STR] = 'https';
+            } elseif (defined('CURLOPT_REDIR_PROTOCOLS')) {
+                $curlOpts[CURLOPT_REDIR_PROTOCOLS] = CURLPROTO_HTTPS;
+            }
+        }
+        curl_setopt_array($ch, $curlOpts);
         $res = curl_exec($ch);
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
@@ -323,7 +657,12 @@ function post_json(string $endpoint, array $payload, int $timeout = 5): bool
         return true;
     }
     $ctx = stream_context_create(['http' => [
-        'method' => 'POST', 'header' => "Content-Type: application/json\r\n", 'content' => $json, 'timeout' => $timeout,
+        'method' => 'POST',
+        'header' => "Content-Type: application/json\r\n",
+        'content' => $json,
+        'timeout' => $timeout,
+        'follow_location' => $isHttps ? 1 : 0,
+        'max_redirects' => $isHttps ? 3 : 0,
     ]]);
     return @file_get_contents($endpoint, false, $ctx) !== false;
 }

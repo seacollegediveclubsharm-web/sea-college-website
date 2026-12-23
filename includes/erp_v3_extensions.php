@@ -1386,11 +1386,55 @@ function sc_erp_fetch_inbox_for_user(PDO $pdo, array $user, array $perms, string
  */
 function sc_erp_is_company_self_phone(string $phone): bool
 {
-    $digits = (string) preg_replace('/\D+/', '', $phone);
+    static $digitMap = [
+        '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+        '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+        '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+        '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+    ];
+    $phone = strtr($phone, $digitMap);
+    $cleaned = preg_replace('/^(\s*(?:\+|00)\s*\d{1,3}[\s.\-\/\x{2010}-\x{2015}\x{00A0}]*)\(0\)/u', '$1', $phone) ?? $phone;
+    $digits = (string) preg_replace('/\D+/', '', $cleaned);
     if ($digits === '') {
         return false;
     }
-    return str_ends_with($digits, '114567886') || str_ends_with($digits, '1001106266');
+    if (str_starts_with($digits, '00')) {
+        $digits = substr($digits, 2);
+    }
+    if (preg_match('/^200(1[0125]\d{8})$/', $digits, $egm)) {
+        $digits = '20' . $egm[1];
+    }
+    if (
+        str_ends_with($digits, '1033991525')
+        || str_ends_with($digits, '114567886')
+        || str_ends_with($digits, '1001106266')
+    ) {
+        return true;
+    }
+    $normDigits = preg_match('/^0(1[0125]\d{8})$/', $digits, $dm) ? ('20' . $dm[1]) : ltrim($digits, '0');
+    foreach (['WHATSAPP_NUMBER', 'LARA_WHATSAPP_NUMBER', 'SAYED_WHATSAPP_NUMBER'] as $constName) {
+        if (defined($constName)) {
+            $cRaw = strtr((string) constant($constName), $digitMap);
+            $cCleaned = preg_replace('/^(\s*(?:\+|00)\s*\d{1,3}[\s.\-\/\x{2010}-\x{2015}\x{00A0}]*)\(0\)/u', '$1', $cRaw) ?? $cRaw;
+            $cDigits = (string) preg_replace('/\D+/', '', $cCleaned);
+            if (str_starts_with($cDigits, '00')) {
+                $cDigits = substr($cDigits, 2);
+            }
+            if (preg_match('/^200(1[0125]\d{8})$/', $cDigits, $cegm)) {
+                $cDigits = '20' . $cegm[1];
+            }
+            if (strlen($cDigits) >= 9) {
+                $cNorm = preg_match('/^0(1[0125]\d{8})$/', $cDigits, $cm) ? ('20' . $cm[1]) : ltrim($cDigits, '0');
+                if ($normDigits === $cNorm || $digits === $cDigits) {
+                    return true;
+                }
+                if (str_starts_with($cNorm, '20') && strlen($cNorm) >= 11 && str_ends_with($normDigits, substr($cNorm, 2))) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
 }
 
 /**
@@ -1398,9 +1442,23 @@ function sc_erp_is_company_self_phone(string $phone): bool
  */
 function sc_erp_normalize_guest_phone(string $phone): string
 {
-    $digits = (string) preg_replace('/\D+/', '', $phone);
+    static $digitMap = [
+        '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+        '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+        '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+        '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+    ];
+    $phone = strtr($phone, $digitMap);
+    if (sc_erp_is_company_self_phone($phone)) {
+        return '';
+    }
+    $cleaned = preg_replace('/^(\s*(?:\+|00)\s*\d{1,3}[\s.\-\/\x{2010}-\x{2015}\x{00A0}]*)\(0\)/u', '$1', $phone) ?? $phone;
+    $digits = (string) preg_replace('/\D+/', '', $cleaned);
     if (str_starts_with($digits, '00')) {
         $digits = substr($digits, 2);
+    }
+    if (preg_match('/^200(1[0125]\d{8})$/', $digits, $egm)) {
+        $digits = '20' . $egm[1];
     }
     if ($digits === '' || sc_erp_is_company_self_phone($digits)) {
         return '';
@@ -1486,13 +1544,15 @@ function sc_erp_send_guest_credentials_email(
             . ($tripName !== '' ? " — {$tripName}" : '')
             . ($tripDate !== '' ? " ({$tripDate})" : '');
     }
+    $laraEmail = defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com';
     $lines[] = '';
-    $lines[] = 'Need anything on WhatsApp? Message our Concierge anytime: https://wa.me/' . WHATSAPP_NUMBER;
+    $lines[] = 'Need anything on WhatsApp? Message Lara (Diver Concierge) anytime: https://wa.me/' . WHATSAPP_NUMBER . ' (+' . WHATSAPP_NUMBER . ')';
+    $lines[] = 'Reservations Email: ' . $laraEmail;
     $lines[] = 'Warm regards,';
-    $lines[] = 'Sea College Dive Club — Sharm El Sheikh';
+    $lines[] = 'Lara & Sea College Dive Club — Sharm El Sheikh';
 
     $body = implode("\n", $lines);
-    $transportOk = function_exists('send_mail') ? (bool) @send_mail($email, $subject, $body, 'info@seacollegediveclub.com') : false;
+    $transportOk = function_exists('send_mail') ? (bool) @send_mail($email, $subject, $body, $laraEmail) : false;
 
     $now = gmdate('Y-m-d\TH:i:s\Z');
     $pdo->prepare(
@@ -1844,7 +1904,7 @@ function sc_erp_sync_guest_account_on_voucher_change(PDO $pdo, array $voucherRow
 
     // If a live booking (mobile app or seller share link) was cancelled before account link, still create & retain the guest account!
     $srcFile = strtoupper((string) ($voucherRow['source_file'] ?? ''));
-    if (in_array($srcFile, ['LIVE_MOBILE_APP', 'SELLER_SHARE_LINK', 'LIVE_WEBSITE_FORM'], true)) {
+    if (in_array($srcFile, ['LIVE_MOBILE_APP', 'SELLER_SHARE_LINK', 'LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB'], true)) {
         return sc_erp_provision_verified_guest_account($pdo, [
             'voucher_no'      => (string) ($voucherRow['voucher_no'] ?? ''),
             'guest_name'      => (string) ($voucherRow['divers_names'] ?? ''),
@@ -1857,7 +1917,11 @@ function sc_erp_sync_guest_account_on_voucher_change(PDO $pdo, array $voucherRow
             'trip_name'       => (string) ($voucherRow['trip_name'] ?? ''),
             'trip_date'       => (string) ($voucherRow['trip_date'] ?? ''),
             'booked_egp'      => (float) ($voucherRow['booked_total_egp'] ?? ($voucherRow['estimated_revenue_egp'] ?? 0.0)),
-            'paid_egp'        => (float) ($voucherRow['actual_paid_total_egp'] ?? ($voucherRow['deposit_egp_equiv'] ?? 0.0)),
+            'paid_egp'        => (isset($voucherRow['actual_paid_total_egp']) && $voucherRow['actual_paid_total_egp'] !== null)
+                ? (float) $voucherRow['actual_paid_total_egp']
+                : ((in_array(strtoupper((string) ($voucherRow['deposit_verification_status'] ?? '')), ['PENDING_ACCOUNTANT', 'REJECTED_TO_REST'], true) && trim((string) ($voucherRow['deposit_receipt_no'] ?? '')) === '')
+                    ? 0.0
+                    : (float) ($voucherRow['deposit_egp_equiv'] ?? 0.0)),
             'booking_status'  => $newLifecycleStatus,
         ]);
     }
@@ -2889,7 +2953,7 @@ function sc_erp_build_entity_financial_dossier(PDO $pdo, string $entityType, str
                     ROUND(COALESCE(SUM(CASE WHEN supplier_cost_egp > 0 THEN supplier_cost_egp ELSE estimated_cogs_egp END), 0), 2) AS cogs_egp
              FROM reservations_fact
              WHERE LOWER(ap_supplier_code) = LOWER(?) AND period_month = '2026-10' AND booking_state != 'CANCELLED'
-               AND source_file NOT IN ('LIVE_MOBILE_APP', 'SELLER_SHARE_LINK', 'LIVE_WEBSITE_FORM')"
+               AND source_file NOT IN ('LIVE_MOBILE_APP', 'SELLER_SHARE_LINK', 'LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB')"
         );
         $octTripSt->execute([$canonCode]);
         $octTrips = $octTripSt->fetch() ?: ['cnt' => 0, 'pax' => 0, 'cogs_egp' => 0.0];
@@ -4525,6 +4589,12 @@ function sc_erp_ensure_online_seller_v37(PDO $pdo): void
              ('ONLINE_SELLER', 'ops.view_manifests');"
     );
 
+    if (!defined('LARA_STAGE_MODE') && is_file(ROOT_DIR . '/config/site_config.php')) {
+        require_once ROOT_DIR . '/config/site_config.php';
+    }
+    $onlPhone = defined('LARA_PHONE_DISPLAY') ? LARA_PHONE_DISPLAY : '+20 10 3399 1525';
+    $onlEmail = defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com';
+    $isDualOnline = function_exists('sc_is_dual_stage') ? sc_is_dual_stage() : ((defined('LARA_STAGE_MODE') ? LARA_STAGE_MODE : 'lara_only') === 'dual');
     $chk = $pdo->query("SELECT id FROM users WHERE LOWER(username) = 'website.online' LIMIT 1")->fetchColumn();
     if (!$chk) {
         $pwHash = password_hash('WebsiteHub@2026', PASSWORD_DEFAULT);
@@ -4550,10 +4620,10 @@ function sc_erp_ensure_online_seller_v37(PDO $pdo): void
             '2026-01-01T00:00:00Z',
             'AI Online Sales Agents & Unified Digital Hubs',
             'وكلاء الذكاء الاصطناعي للمبيعات الأونلاين والموقع الموحد',
-            '+20 11 14567886',
-            'info@seacollegediveclub.com',
+            $onlPhone,
+            $onlEmail,
             '/assets/images/logo-192.png',
-            'AI-powered Online Sales Hub uniting seacollegediveclub.com (8 languages), WhatsApp (+20 11 14567886), Meta, Google & OTA hubs. Internal human oversight: Eng. Sayed Elsharqawy (private — never published on website).',
+            'AI-powered Online Sales Hub uniting seacollegediveclub.com (8 languages), WhatsApp (' . $onlPhone . '), Meta, Google & OTA hubs.' . ($isDualOnline ? ' Stage 1 internal oversight: Eng. Sayed Elsharqawy (private — never published on website).' : ''),
             '',
             'website',
         ]);
@@ -4562,9 +4632,10 @@ function sc_erp_ensure_online_seller_v37(PDO $pdo): void
             "UPDATE users
              SET job_title_en = 'AI Online Sales Agents & Unified Digital Hubs',
                  job_title_ar = 'وكلاء الذكاء الاصطناعي للمبيعات الأونلاين والموقع الموحد',
-                 phone = '+20 11 14567886'
+                 phone = CASE WHEN phone = '' OR phone IS NULL OR REPLACE(REPLACE(phone, ' ', ''), '-', '') IN ('+201114567886', '201114567886') THEN ? ELSE phone END,
+                 email = CASE WHEN email = '' OR email IS NULL OR LOWER(email) IN ('info@seacollegediveclub.com', 'reservation@seacollegediveclub.com') THEN ? ELSE email END
              WHERE LOWER(username) = 'website.online' AND updated_at = ''"
-        )->execute();
+        )->execute([$onlPhone, $onlEmail]);
     }
 
     $pdo->exec(
@@ -4593,7 +4664,7 @@ function sc_erp_online_hubs_catalog(): array
         'WHATSAPP_ONLINE' => [
             'code'     => 'WHATSAPP_ONLINE',
             'icon'     => '💬',
-            'label_en' => 'WhatsApp Online Concierge (+201114567886)',
+            'label_en' => 'WhatsApp Online Concierge (+201033991525)',
             'label_ar' => 'واتساب خدمة العملاء والأونلاين',
             'short_en' => 'WhatsApp Hub',
             'short_ar' => 'واتساب أونلاين',
@@ -4965,18 +5036,23 @@ function sc_erp_build_online_seller_financial_dossier(PDO $pdo, array $uRow): ar
          LIMIT 50"
     );
 
+    if (!defined('LARA_STAGE_MODE') && is_file(ROOT_DIR . '/config/site_config.php')) {
+        require_once ROOT_DIR . '/config/site_config.php';
+    }
+    $laraDisp = defined('LARA_PHONE_DISPLAY') ? LARA_PHONE_DISPLAY : '+20 10 3399 1525';
+    $isDualDossier = function_exists('sc_is_dual_stage') ? sc_is_dual_stage() : ((defined('LARA_STAGE_MODE') ? LARA_STAGE_MODE : 'lara_only') === 'dual');
     $profile = [
         'entity_type'         => 'SALES_REP',
         'entity_code'         => 'website.online',
         'name_en'             => (string) $uRow['display_name_en'],
         'name_ar'             => (string) ($uRow['display_name_ar'] ?: 'مبيعات الموقع والأونلاين الموحدة'),
-        'subtitle_en'         => 'AI Online Sales Agents: Website (8 Langs) • WhatsApp (+20 11 14567886) • Meta • Google • Tripadvisor • Viator • GetYourGuide (0% Rep Comm)',
-        'subtitle_ar'         => 'وكلاء الذكاء الاصطناعي لمبيعات الأونلاين: الموقع الرسمي • واتساب (+20 11 14567886) • انستجرام وفيسبوك • جوجل • تريب أدفايزور (0% عمولة مندوب)',
+        'subtitle_en'         => "AI Online Sales Agents: Website (8 Langs) • WhatsApp ({$laraDisp}) • Meta • Google • Tripadvisor • Viator • GetYourGuide (0% Rep Comm)",
+        'subtitle_ar'         => "وكلاء الذكاء الاصطناعي لمبيعات الأونلاين: الموقع الرسمي • واتساب ({$laraDisp}) • انستجرام وفيسبوك • جوجل • تريب أدفايزور (0% عمولة مندوب)",
         'branch_code'         => 'WEBSITE',
         'settlement_currency' => 'EUR / EGP',
-        'contact_person'      => 'AI Online Agents • Direct Supervisor: Eng. Sayed Elsharqawy (Internal Only)',
-        'phone'               => '+20 11 14567886',
-        'whatsapp'            => '+20 11 14567886',
+        'contact_person'      => $isDualDossier ? 'Lara (Customer Care Lead) • Stage 1 Supervisor: Eng. Sayed Elsharqawy (Internal Only)' : 'Lara (Head of Customer Care & AI Online Concierge)',
+        'phone'               => $laraDisp,
+        'whatsapp'            => $laraDisp,
         'payment_terms'       => 'Online Deposit / Full Payment + Jetty REST Collection',
         'notes'               => 'Official Website: https://seacollegediveclub.com • Online Brochure: https://seacollegediveclub.com/s/website',
         'avatar_url'          => '/assets/images/logo-192.png',
@@ -5402,16 +5478,21 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
     $voNo = trim((string) ($in['voucher_no'] ?? ($existingLead['linked_voucher_no'] ?? '')));
     $existingResId = 0;
     $existingVerSt = 'NONE';
+    $existingDepReceipt = '';
+    $existingCollectedRest = 0.0;
     $qrTok = '';
 
     if ($voNo !== '') {
-        $chkVo = $pdo->prepare('SELECT id, qr_token, deposit_verification_status FROM reservations_fact WHERE voucher_no = ? LIMIT 1');
+        $chkVo = $pdo->prepare('SELECT id, voucher_no, qr_token, deposit_verification_status, deposit_receipt_no, collected_rest_egp FROM reservations_fact WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) LIMIT 1');
         $chkVo->execute([$voNo]);
         $exVoRow = $chkVo->fetch();
         if ($exVoRow) {
             $existingResId = (int) $exVoRow['id'];
+            $voNo          = (string) ($exVoRow['voucher_no'] ?? $voNo);
             $qrTok         = (string) ($exVoRow['qr_token'] ?? '');
             $existingVerSt = (string) ($exVoRow['deposit_verification_status'] ?? 'NONE');
+            $existingDepReceipt = trim((string) ($exVoRow['deposit_receipt_no'] ?? ''));
+            $existingCollectedRest = max(0.0, (float) ($exVoRow['collected_rest_egp'] ?? 0.0));
         }
     }
 
@@ -5430,6 +5511,8 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
             $voNo          = (string) $dupRow['voucher_no'];
             $qrTok         = (string) ($dupRow['qr_token'] ?? '');
             $existingVerSt = (string) ($dupRow['deposit_verification_status'] ?? 'NONE');
+            $existingDepReceipt = trim((string) ($dupRow['deposit_receipt_no'] ?? ''));
+            $existingCollectedRest = max(0.0, (float) ($dupRow['collected_rest_egp'] ?? 0.0));
         }
     }
 
@@ -5448,9 +5531,26 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
 
     $depPayMethod = strtoupper(trim((string) ($in['payment_method'] ?? ($paidEgp > 0.5 ? 'ONLINE_UNVERIFIED' : ''))));
     $depEvidRef   = trim((string) ($in['deposit_evidence_ref'] ?? $in['evidence_ref'] ?? ''));
-    $nextVerSt    = $existingVerSt === 'VERIFIED_SAFE'
-        ? 'VERIFIED_SAFE'
-        : ($paidEgp > 0.5 ? 'PENDING_ACCOUNTANT' : 'NONE');
+    $preserveRej  = ($existingResId > 0 && strtoupper(trim($existingVerSt)) === 'REJECTED_TO_REST' && $existingDepReceipt === '');
+    if ($preserveRej) {
+        if ($paidEgp > 0.5) {
+            throw new InvalidArgumentException('Cannot record unverified online payment on a REJECTED_TO_REST voucher; verify a Treasury Receipt first.');
+        }
+        $nextVerSt   = 'REJECTED_TO_REST';
+        $paidEgp     = $existingCollectedRest;
+        $paidOrigAmt = 0.0;
+        $restEgp     = round(max(0.0, $grossEgp - $existingCollectedRest), 2);
+        $restOrigAmt = $restEgp <= 0.50 ? 0.0 : round($restEgp / $saleRateOut, 2);
+        $rEgpOnl     = $saleCurrOut === 'EGP' ? $restOrigAmt : 0.0;
+        $rUsdOnl     = $saleCurrOut === 'USD' ? $restOrigAmt : 0.0;
+        $rEurOnl     = $saleCurrOut === 'EUR' ? $restOrigAmt : 0.0;
+        $rGbpOnl     = $saleCurrOut === 'GBP' ? $restOrigAmt : 0.0;
+        $payStatus   = 'OPEN_REST';
+    } else {
+        $nextVerSt = $existingVerSt === 'VERIFIED_SAFE'
+            ? 'VERIFIED_SAFE'
+            : ($paidEgp > 0.5 ? 'PENDING_ACCOUNTANT' : 'NONE');
+    }
 
     $sheetAct = sc_erp_infer_sheet_activity_and_section($unifiedTripCode, $tripName, $hotelName, 'WEBSITE', 'ONLINE_DIRECT', $adults, $children);
 
@@ -5541,8 +5641,8 @@ function sc_erp_register_or_confirm_online_sale(PDO $pdo, array $in, array $acto
             $resId = (int) $pdo->lastInsertId();
         }
 
-        // Sync payment leg if deposit/payment collected
-        if ($paidEgp > 0.0) {
+        // Sync payment leg if deposit/payment collected (never rewrite legs for unreceipted REJECTED_TO_REST)
+        if ($paidEgp > 0.0 && !$preserveRej) {
             $pdo->prepare("DELETE FROM reservation_payment_legs WHERE voucher_no = ? AND leg_source = 'ONLINE_HUB_DEPOSIT'")->execute([$voNo]);
             $pdo->prepare(
                 "INSERT INTO reservation_payment_legs
@@ -5702,11 +5802,12 @@ function sc_erp_ensure_admin_portal_v38(PDO $pdo): void
         )"
     );
 
+    $officialEmail = defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com';
     $defaults = [
         'app_name_en'                => 'Sea College Dive Club — Cloud ERP',
         'app_name_ar'                => 'سي كوليدج دايف كلوب — منظومة الإدارة والتشغيل',
-        'official_whatsapp'          => '+20 11 14567886',
-        'official_email'             => 'info@seacollegediveclub.com',
+        'official_whatsapp'          => '+20 10 3399 1525',
+        'official_email'             => $officialEmail,
         'apk_version'                => '3.8.0',
         'apk_download_url'           => 'https://seacollegediveclub.com/downloads/sea-college-erp.apk',
         'apk_banner_enabled'         => '1',
@@ -5719,6 +5820,16 @@ function sc_erp_ensure_admin_portal_v38(PDO $pdo): void
     foreach ($defaults as $k => $v) {
         $insSet->execute([$k, $v, 'SYSTEM', '2026-11-28T00:00:00Z']);
     }
+    try {
+        $pdo->exec("UPDATE app_system_settings SET setting_val = '+20 10 3399 1525' WHERE setting_key = 'official_whatsapp' AND updated_by = 'SYSTEM' AND REPLACE(REPLACE(setting_val, ' ', ''), '-', '') IN ('+201114567886', '201114567886')");
+        $pdo->prepare("UPDATE app_system_settings SET setting_val = ? WHERE setting_key = 'official_email' AND updated_by = 'SYSTEM' AND LOWER(setting_val) IN ('info@seacollegediveclub.com', 'reservation@seacollegediveclub.com')")->execute([$officialEmail]);
+        $pdo->prepare(
+            "UPDATE users
+             SET phone = CASE WHEN phone = '' OR phone IS NULL OR REPLACE(REPLACE(phone, ' ', ''), '-', '') IN ('+201114567886', '201114567886') THEN '+201033991525' ELSE phone END,
+                 email = CASE WHEN email = '' OR email IS NULL OR LOWER(email) IN ('info@seacollegediveclub.com', 'reservation@seacollegediveclub.com') THEN ? ELSE email END
+             WHERE LOWER(username) = 'lara.care'"
+        )->execute([$officialEmail]);
+    } catch (Throwable $e) {}
 
     $haveMtcCols = array_flip(array_column($pdo->query('PRAGMA table_info(master_trips_catalog)')->fetchAll(), 'name'));
     $mtcAddCols = [
@@ -6666,7 +6777,7 @@ function sc_erp_admin_override_reservation(PDO $pdo, array $in, array $actor): a
     $voNo = trim((string) ($in['voucher_no'] ?? ''));
     $st   = $id > 0
         ? $pdo->prepare('SELECT * FROM reservations_fact WHERE id = ? LIMIT 1')
-        : $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? LIMIT 1');
+        : $pdo->prepare('SELECT * FROM reservations_fact WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) LIMIT 1');
     $st->execute([$id > 0 ? $id : $voNo]);
     $row = $st->fetch();
     if (!$row) {
@@ -6720,6 +6831,10 @@ function sc_erp_admin_override_reservation(PDO $pdo, array $in, array $actor): a
     $boardStat = !empty($in['boarding_status']) ? strtoupper(trim((string) $in['boarding_status'])) : (string) $row['boarding_status'];
     $bookState = !empty($in['booking_state']) ? strtoupper(trim((string) $in['booking_state'])) : (string) $row['booking_state'];
 
+    $actualPaidOv = array_key_exists('actual_paid_total_egp', $in)
+        ? max(0.0, round((float) $in['actual_paid_total_egp'], 2))
+        : (float) ($row['actual_paid_total_egp'] ?? 0.0);
+
     $pdo->prepare(
         'UPDATE reservations_fact
          SET trip_date = ?, period_week = ?, period_month = ?, period_quarter = ?, period_year = ?,
@@ -6738,7 +6853,7 @@ function sc_erp_admin_override_reservation(PDO $pdo, array $in, array $actor): a
         $vessel, $executor, $secBanner,
         $adults, $children, $infants, $totPax,
         $snkPax, $int1Pax, $int2Pax, $divPax,
-        $revEgp, $revEgp, $depEgp, $deskEgp, $restEgp,
+        $revEgp, $actualPaidOv, $depEgp, $deskEgp, $restEgp,
         $costEgp, $costEgp, round($revEgp - $costEgp, 2),
         $payStat, $boardStat, $bookState,
         'Admin Portal Override by ' . (string) ($actor['username'] ?? 'admin'),
@@ -8429,17 +8544,27 @@ function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo, array $opts = []
     $fx       = sc_erp_fx_rates($pdo);
     $eurFx    = max(1.0, (float) ($fx['EUR'] ?? 57.0));
 
-    // 1) Scrub Sea College's own WhatsApp/office numbers (+201114567886 / +201001106266) from guest columns!
+    // 1) Scrub Sea College's own WhatsApp/office numbers (+201033991525 / +201114567886 / +201001106266, including display formatting) from guest columns!
+    $stripPhoneSql = static fn(string $col): string => "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE({$col}, ' ', ''), '-', ''), '(', ''), ')', ''), '.', ''), '/', ''), '–', ''), '—', ''), '\u{00A0}', '')";
+    $rfPhoneExpr   = $stripPhoneSql('guest_phone');
+    $wlPhoneExpr   = $stripPhoneSql('phone');
+    $gaPhoneExpr   = $stripPhoneSql('guest_phone');
+    $gaNormExpr    = $stripPhoneSql('guest_phone_norm');
     $selfPhoneCleaned = 0;
     $selfPhoneCleaned += (int) $pdo->exec(
         "UPDATE reservations_fact
          SET guest_phone = ''
          WHERE source_file IN ('LIVE_WEBSITE_FORM', 'LIVE_ONLINE_HUB', 'LIVE_MOBILE_APP', 'SELLER_SHARE_LINK')
-           AND (guest_phone LIKE '%114567886%' OR guest_phone LIKE '%1001106266%')"
+           AND ({$rfPhoneExpr} LIKE '%1033991525%' OR {$rfPhoneExpr} LIKE '%114567886%' OR {$rfPhoneExpr} LIKE '%1001106266%')"
     );
-    $pdo->exec("UPDATE website_leads_crm SET phone = '' WHERE phone LIKE '%114567886%' OR phone LIKE '%1001106266%'");
+    $pdo->exec("UPDATE website_leads_crm SET phone = '' WHERE {$wlPhoneExpr} LIKE '%1033991525%' OR {$wlPhoneExpr} LIKE '%114567886%' OR {$wlPhoneExpr} LIKE '%1001106266%'");
     try {
-        $pdo->exec("UPDATE guest_customer_accounts SET guest_phone = '', guest_phone_norm = '' WHERE guest_phone_norm LIKE '%114567886%' OR guest_phone_norm LIKE '%1001106266%'");
+        $pdo->exec(
+            "UPDATE guest_customer_accounts
+             SET guest_phone = '', guest_phone_norm = ''
+             WHERE {$gaNormExpr} LIKE '%1033991525%' OR {$gaNormExpr} LIKE '%114567886%' OR {$gaNormExpr} LIKE '%1001106266%'
+                OR {$gaPhoneExpr} LIKE '%1033991525%' OR {$gaPhoneExpr} LIKE '%114567886%' OR {$gaPhoneExpr} LIKE '%1001106266%'"
+        );
     } catch (Throwable $e) {}
 
     // Unlink cross-contaminated `guest_account_username` (e.g. `DJ DJ` pointing to `@guest.maxwell.8380` due to shared self-phone)
@@ -8526,8 +8651,14 @@ function sc_erp_cleanup_duplicate_online_reservations(PDO $pdo, array $opts = []
     foreach (($onlPaidSt ? $onlPaidSt->fetchAll() : []) as $opRow) {
         $evidRef   = trim((string) ($opRow['deposit_evidence_ref'] ?? ''));
         $payMethod = strtoupper(trim((string) ($opRow['deposit_payment_method'] ?? '')));
+        $depVerSt  = strtoupper(trim((string) ($opRow['deposit_verification_status'] ?? '')));
         $tDate     = (string) ($opRow['trip_date'] ?? '');
         $isFuture  = ($tDate !== '' && $tDate > $todayIso);
+
+        // Preserve accountant-pending deposit claims (`PENDING_ACCOUNTANT` / `SELLER_LINK_CLAIM`) unless explicitly forced
+        if (!$forceResetUnpaidOnline && ($depVerSt === 'PENDING_ACCOUNTANT' || $payMethod === 'SELLER_LINK_CLAIM')) {
+            continue;
+        }
 
         // Preserve intentional runtime audit claims (`ONLINE_GATEWAY` / `HELD_BY_SELLER` or rows with explicit evidence_ref) unless forced repair
         $isAutoModalPaidBug = ($evidRef === '' && !in_array($payMethod, ['ONLINE_GATEWAY', 'HELD_BY_SELLER'], true)
@@ -8920,7 +9051,7 @@ function sc_erp_ensure_dedup_and_deposit_verification_v310(PDO $pdo): void
         if ((string) $chkSt->fetchColumn() === '1') {
             return;
         }
-        sc_erp_cleanup_duplicate_online_reservations($pdo, ['reset_unverified_online_paid' => true]);
+        sc_erp_cleanup_duplicate_online_reservations($pdo, ['reset_unverified_online_paid' => false]);
         $pdo->prepare("INSERT OR REPLACE INTO app_system_settings (setting_key, setting_val, updated_by, updated_at) VALUES ('v312c_live_online_audit_done', '1', 'SYSTEM', ?)")
             ->execute([gmdate('Y-m-d\TH:i:s\Z')]);
     } catch (Throwable $e) {
@@ -8941,7 +9072,7 @@ function sc_erp_verify_or_reject_reservation_deposit(PDO $pdo, array $in, array 
     $canVerify = in_array('gl.view_all_ledgers', $perms, true)
         || in_array('safe.record_tx', $perms, true)
         || in_array('bi.view_executive', $perms, true);
-    if (!$canVerify || strtoupper((string) ($actor['role_code'] ?? '')) === 'SALES_REP') {
+    if (!$canVerify || in_array(strtoupper((string) ($actor['role_code'] ?? '')), ['SALES_REP', 'GUEST_CUSTOMER', 'FLEET_PARTNER'], true)) {
         throw new RuntimeException('FORBIDDEN: Only Chief Accountant, Treasury Cashier, or Owners can verify treasury deposit receipts');
     }
 
@@ -8949,7 +9080,7 @@ function sc_erp_verify_or_reject_reservation_deposit(PDO $pdo, array $in, array 
     $voNo = trim((string) ($in['voucher_no'] ?? ''));
     $st   = $id > 0
         ? $pdo->prepare('SELECT * FROM reservations_fact WHERE id = ? LIMIT 1')
-        : $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? LIMIT 1');
+        : $pdo->prepare('SELECT * FROM reservations_fact WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) LIMIT 1');
     $st->execute([$id > 0 ? $id : $voNo]);
     $row = $st->fetch();
     if (!$row) {
@@ -9000,7 +9131,7 @@ function sc_erp_verify_or_reject_reservation_deposit(PDO $pdo, array $in, array 
                  VALUES (?,?,?,'REJECT_TO_REST','NONE','NONE','EGP',0,1,0,'',?,?,?,?,?)"
             )->execute([$rejRef, $resId, $vCode, (string) ($row['sales_rep'] ?? ''), $actorUser, $actorName, $nowIso, $notes]);
 
-            $pdo->prepare("UPDATE website_leads_crm SET paid_deposit_egp = 0, rest_due_egp = ? WHERE linked_voucher_no = ?")
+            $pdo->prepare("UPDATE website_leads_crm SET paid_deposit_egp = 0, rest_due_egp = ? WHERE UPPER(TRIM(linked_voucher_no)) = UPPER(TRIM(?))")
                 ->execute([$grossRevEgp, $vCode]);
 
             sc_erp_audit($pdo, $actorUser, $actorRole, 'REJECT_UNRECEIVED_DEPOSIT', 'reservations_fact', $vCode, [
@@ -9146,7 +9277,7 @@ function sc_erp_verify_or_reject_reservation_deposit(PDO $pdo, array $in, array 
             $resId,
         ]);
 
-        $pdo->prepare("UPDATE website_leads_crm SET paid_deposit_egp = ?, rest_due_egp = ? WHERE linked_voucher_no = ?")
+        $pdo->prepare("UPDATE website_leads_crm SET paid_deposit_egp = ?, rest_due_egp = ? WHERE UPPER(TRIM(linked_voucher_no)) = UPPER(TRIM(?))")
             ->execute([$verifiedEgp, $newRestEgp, $vCode]);
 
         sc_erp_audit($pdo, $actorUser, $actorRole, 'VERIFY_DEPOSIT_RECEIPT', 'reservations_fact', $vCode, [

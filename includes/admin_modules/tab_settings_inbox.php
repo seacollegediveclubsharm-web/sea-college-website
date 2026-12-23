@@ -101,7 +101,7 @@ if (!defined('ROOT_DIR')) {
           <input type="text" id="sinb-site-name" class="adm-input">
         </div>
         <div class="adm-field">
-          <label class="adm-label" for="sinb-wa-number">WhatsApp Number (Digits Only, e.g. <code>201114567886</code>)</label>
+          <label class="adm-label" for="sinb-wa-number">WhatsApp Number (Digits Only, e.g. <code>201033991525</code>)</label>
           <input type="text" id="sinb-wa-number" class="adm-input adm-num" dir="ltr">
         </div>
         <div class="adm-field">
@@ -119,6 +119,17 @@ if (!defined('ROOT_DIR')) {
         <div class="adm-field">
           <label class="adm-label" for="sinb-lead-email">Lead Notification Recipient Email</label>
           <input type="email" id="sinb-lead-email" class="adm-input" dir="ltr">
+        </div>
+        <div class="adm-field">
+          <label class="adm-label" for="sinb-lead-cc-email">Lead Notification CC Email (Stage 1 Backup)</label>
+          <input type="email" id="sinb-lead-cc-email" class="adm-input" dir="ltr" placeholder="info@seacollegediveclub.com (leave blank to disable CC)">
+        </div>
+        <div class="adm-field">
+          <label class="adm-label" for="sinb-lara-stage">Lara Stage Mode (<code>dual</code> = Coexistence / <code>lara_only</code> = Cutover)</label>
+          <select id="sinb-lara-stage" class="adm-input">
+            <option value="dual">Stage 1: Dual Coexistence (Lara + Eng. Sayed)</option>
+            <option value="lara_only">Stage 2: Lara Only (Full Cutover)</option>
+          </select>
         </div>
         <div class="adm-field adm-field--full">
           <label class="adm-label" for="sinb-biz-street">Physical Dive Center Street Address</label>
@@ -161,6 +172,10 @@ if (!defined('ROOT_DIR')) {
         <div class="adm-field">
           <label class="adm-label" for="sinb-soc-tt">TikTok URL</label>
           <input type="url" id="sinb-soc-tt" class="adm-input" dir="ltr">
+        </div>
+        <div class="adm-field">
+          <label class="adm-label" for="sinb-soc-tg">Telegram URL</label>
+          <input type="url" id="sinb-soc-tg" class="adm-input" dir="ltr">
         </div>
         <div class="adm-field">
           <label class="adm-label" for="sinb-soc-ta">Tripadvisor URL</label>

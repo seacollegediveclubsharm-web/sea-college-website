@@ -117,7 +117,9 @@ AddDefaultCharset UTF-8
   RewriteRule ^en/?$ / [R=301,L,QSA]
   RewriteRule ^media-gallery/?$ /creatives [R=301,L,QSA]
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/media-gallery/?$ /$1/creatives [R=301,L,QSA]
-  RewriteRule ^en/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$ /$1 [R=301,L,QSA]
+  RewriteRule ^(?:en/)?ny2027/?$ /new-year-2027 [R=301,L,QSA]
+  RewriteRule ^(ru|it|pl|de|fr|ar|zh)/ny2027/?$ /$1/new-year-2027 [R=301,L,QSA]
+  RewriteRule ^en/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives|new-year-2027)\.php/?$ /$1 [R=301,L,QSA]
   RewriteRule ^en/dive-sites\.php/?$ /dive-sites-sharm-el-sheikh [R=301,L,QSA]
   RewriteRule ^en/(.+?)/?$ /$1 [R=301,L,QSA]
 
@@ -137,11 +139,11 @@ AddDefaultCharset UTF-8
   RewriteRule ^seller-brochure\.php$ /services [R=302,L]
   RewriteCond %{THE_REQUEST} \s/+dive-sites\.php[\s?] [NC]
   RewriteRule ^dive-sites\.php$ /dive-sites-sharm-el-sheikh [R=301,L,QSA]
-  RewriteCond %{THE_REQUEST} \s/+(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php[\s?/] [NC]
-  RewriteRule ^(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php$ /$1 [R=301,L,QSA]
+  RewriteCond %{THE_REQUEST} \s/+(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives|new-year-2027)\.php[\s?/] [NC]
+  RewriteRule ^(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives|new-year-2027)\.php$ /$1 [R=301,L,QSA]
 
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/dive-sites\.php/?$ /$1/dive-sites-sharm-el-sheikh [R=301,L,QSA]
-  RewriteRule ^(ru|it|pl|de|fr|ar|zh)/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$ /$1/$2 [R=301,L,QSA]
+  RewriteRule ^(ru|it|pl|de|fr|ar|zh)/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives|new-year-2027)\.php/?$ /$1/$2 [R=301,L,QSA]
 
   # Enforce trailing slash on localized homepages (/ru -> /ru/) to match sitemap.php & canonical_url()
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)$ /$1/ [R=301,L,QSA]
@@ -170,6 +172,7 @@ AddDefaultCharset UTF-8
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/dive-sites-sharm-el-sheikh$ dive-sites.php?lang=$1 [L,QSA]
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/gallery$ gallery.php?lang=$1 [L,QSA]
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/creatives$ creatives.php?lang=$1 [L,QSA]
+  RewriteRule ^(ru|it|pl|de|fr|ar|zh)/new-year-2027$ new-year-2027.php?lang=$1 [L,QSA]
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/(diving-trips-sharm-el-sheikh|diving-courses-sharm-el-sheikh|padi-course-bundles-sharm-el-sheikh|snorkeling-and-boats-sharm-el-sheikh)$ category.php?lang=$1&hub=$2 [L,QSA]
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/(tours|courses)/([a-z0-9-]+)$ item.php?lang=$1&slug=$3&section=$2 [L,QSA]
   RewriteRule ^(ru|it|pl|de|fr|ar|zh)/(?:product|st_tour)/([a-z0-9-]+)/?$ item.php?lang=$1&legacy=$2 [L,QSA]
@@ -188,6 +191,7 @@ AddDefaultCharset UTF-8
   RewriteRule ^dive-sites-sharm-el-sheikh$ dive-sites.php [L,QSA]
   RewriteRule ^gallery$ gallery.php [L,QSA]
   RewriteRule ^creatives$ creatives.php [L,QSA]
+  RewriteRule ^new-year-2027$ new-year-2027.php [L,QSA]
 
   # Category Hub SEO URLs (default English)
   RewriteRule ^(diving-trips-sharm-el-sheikh|diving-courses-sharm-el-sheikh|padi-course-bundles-sharm-el-sheikh|snorkeling-and-boats-sharm-el-sheikh)$ category.php?hub=$1 [L,QSA]

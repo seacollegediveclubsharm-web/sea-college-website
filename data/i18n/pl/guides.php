@@ -671,7 +671,7 @@ return [
                 'bullets' => [
                     'Wspólne zejście na płytkiej rafie: na jednym z postojów certyfikowany partner może dołączyć do płytkiego intro (6–10 m) drugiej połówki na wspólne zdjęcia pod wodą!',
                     'Prywatna motorówka na Tiran (150 € za łódź dla 2 osób, 2 godz.): zaledwie 15 minut rejsu z naszej bazy w Al Montazah.',
-                    'Przy rezerwacji na stronie lub przez WhatsApp (+201114567886) wpiszcie obie osoby w jednym zgłoszeniu, aby znaleźć się na tej samej liście pokładowej.',
+                    'Przy rezerwacji na stronie lub przez WhatsApp (+201033991525) wpiszcie obie osoby w jednym zgłoszeniu, aby znaleźć się na tej samej liście pokładowej.',
                 ],
             ],
         ],
@@ -747,7 +747,7 @@ return [
             ],
             [
                 'q' => 'Jest nas tylko dwoje — jak zebrać minimum 4 nurków na wyjazd do Dahab?',
-                'a' => 'Napisz do nas na WhatsApp (+201114567886), podając termin swojego pobytu! Co tydzień łączymy pary i pojedynczych nurków AOWD w kameralne grupy wyjazdowe do Dahab.',
+                'a' => 'Napisz do nas na WhatsApp (+201033991525), podając termin swojego pobytu! Co tydzień łączymy pary i pojedynczych nurków AOWD w kameralne grupy wyjazdowe do Dahab.',
             ],
         ],
     ],

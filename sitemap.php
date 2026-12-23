@@ -35,6 +35,7 @@ $pages = [
     ['/prices', '0.9', 'weekly', gmdate('Y-m-d', max($catMod, $fileTs(['prices.php']))), 'images/fleet/sea-college-oceano-yacht-01-exterior-nov2026.jpg', 'Sharm El Sheikh Diving & PADI Course Prices — ' . SITE_NAME],
     ['/gallery', '0.8', 'weekly', gmdate('Y-m-d', $fileTs(['gallery.php', 'data/gallery_team.php'])), 'images/fleet/sea-college-oceano-yacht-01-exterior-nov2026.jpg', 'Underwater Gallery & Yacht Fleet — ' . SITE_NAME],
     ['/creatives', '0.8', 'weekly', gmdate('Y-m-d', $fileTs(['creatives.php', 'data/hadeer_creatives.php'])), 'images/creatives/sea-college-dive-club-sharm-el-sheikh-banner-top-direct-brand-1200x675.jpg', 'Reels, Creatives & Social Media Gallery — ' . SITE_NAME],
+    ['/new-year-2027', '0.9', 'weekly', gmdate('Y-m-d', max($catMod, $fileTs(['new-year-2027.php', 'includes/ny2027_campaign.php']))), 'images/clients/sea-college-real-guests-boat-group-red-sea.jpg', 'New Year 2027 in Sharm El Sheikh — ' . SITE_NAME],
     ['/about', '0.6', 'monthly', gmdate('Y-m-d', $fileTs(['about.php', 'data/gallery_team.php'])), 'images/center/sea-college-dive-club-center-01-entrance-al-montazah-nov2026.jpg', 'About ' . SITE_NAME . ' — Cyrene Sharm, Al Montazah'],
     ['/contact', '0.7', 'monthly', gmdate('Y-m-d', $fileTs(['contact.php', 'data/hotel_zones.php'])), 'images/center/sea-college-dive-club-center-01-entrance-al-montazah-nov2026.jpg', 'Contact & Book — ' . SITE_NAME],
     ['/privacy-policy', '0.2', 'yearly', gmdate('Y-m-d', $fileTs(['privacy-policy.php'])), '', ''],

@@ -20,24 +20,24 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     exit;
 }
 
-/* 1) Same-origin check via HTTP_ORIGIN or HTTP_REFERER */
-$origin  = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
-$referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
-$srcHost = strtolower((string) parse_url($origin !== '' ? $origin : $referer, PHP_URL_HOST));
-$reqHost = strtolower((string) preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')));
-$allowedHosts = array_filter([
-    $reqHost,
-    'seacollegediveclub.com',
-    'www.seacollegediveclub.com',
-    strtolower((string) parse_url(SITE_URL, PHP_URL_HOST)),
-]);
-if ($srcHost === '' || !in_array($srcHost, $allowedHosts, true)) {
+/* 1) Same-origin check via strict untrimmed HTTP_ORIGIN or HTTP_REFERER */
+$rawReferer = is_string($_SERVER['HTTP_REFERER'] ?? null) ? $_SERVER['HTTP_REFERER'] : '';
+$originAllowed = false;
+if (sc_allowed_origin_hosts() !== []) {
+    if (array_key_exists('HTTP_ORIGIN', $_SERVER)) {
+        $originAllowed = is_string($_SERVER['HTTP_ORIGIN']) && sc_is_valid_http_origin($_SERVER['HTTP_ORIGIN']);
+    } elseif (array_key_exists('HTTP_REFERER', $_SERVER)) {
+        $originAllowed = is_string($_SERVER['HTTP_REFERER']) && sc_is_valid_http_referer($_SERVER['HTTP_REFERER']);
+    }
+}
+if (!$originAllowed) {
     http_response_code(403);
     exit;
 }
+$referer = trim($rawReferer);
 
-/* 2) Stateless per-IP rate limit (1s min interval, 90/hr max) */
-if (sc_ip_rate_limit_exceeded(1, 90)) {
+/* 2) Stateless per-IP rate limit (1s min interval, 90/hr max, isolated 'wa_beacon' bucket) */
+if (sc_ip_rate_limit_exceeded(1, 90, 'wa_beacon')) {
     http_response_code(204);
     exit;
 }
@@ -56,7 +56,7 @@ if (!$data && !empty($_POST)) {
 }
 
 $kind = clean_line($data['kind'] ?? 'whatsapp_click', 24);
-if (!in_array($kind, ['whatsapp_click', 'phone_click'], true)) {
+if (!in_array($kind, ['whatsapp_click', 'phone_click', 'telegram_click'], true)) {
     $kind = 'whatsapp_click';
 }
 
@@ -164,7 +164,14 @@ meta_capi_event('Contact', $eventId, [
 $keyPlacements = [
     'item_quickbook', 'item_sticky_bar', 'item_sidebar', 'item_top_banner_wa',
     'booking_form', 'contact_form', 'form_wa',
-    'dive_calculator', 'checkin_wa', 'guide_sidebar', 'thank_you',
+    'dive_calculator', 'checkin_wa', 'checkin_portal', 'thankyou_checkin', 'checkin_confirm_sayed',
+    'guide_sidebar', 'thank_you',
+    'contact', 'contact_nap', 'contact_telegram', 'contact_sayed',
+    'footer_sayed', 'footer_telegram',
+    'lara_drawer_wa', 'lara_drawer_call', 'lara_drawer_sayed', 'lara_drawer_sayed_call', 'lara_drawer_tg',
+    'ny2027_hero_wa', 'topbar_lara', 'topbar_sayed',
+    'ny2027_campaign_wa', 'ny2027_vip_wa', 'ny2027_vip_sayed', 'ny2027_kit_wa', 'ny2027_challenge_wa',
+    'mobile_item_lara',
 ];
 $shouldSyncCrm = CRM_WEBHOOK_URL !== '' && (
     $attr['gclid'] !== ''

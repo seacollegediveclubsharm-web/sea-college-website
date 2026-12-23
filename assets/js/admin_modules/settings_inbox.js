@@ -210,6 +210,8 @@
       setVal('sinb-biz-phone-disp', biz.phone_display);
       setVal('sinb-biz-email', biz.email);
       setVal('sinb-lead-email', s.LEAD_NOTIFY_EMAIL);
+      setVal('sinb-lead-cc-email', s.LEAD_NOTIFY_CC_EMAIL !== undefined ? s.LEAD_NOTIFY_CC_EMAIL : '');
+      setVal('sinb-lara-stage', s.LARA_STAGE_MODE || 'lara_only');
       setVal('sinb-biz-street', biz.street);
       setVal('sinb-biz-city', biz.city);
       setVal('sinb-biz-hours-disp', biz.hours_display);
@@ -220,6 +222,7 @@
       setVal('sinb-soc-fb', soc.facebook);
       setVal('sinb-soc-yt', soc.youtube);
       setVal('sinb-soc-tt', soc.tiktok);
+      setVal('sinb-soc-tg', soc.telegram);
       setVal('sinb-soc-ta', soc.tripadvisor);
 
       setVal('sinb-cur-eur', 1.0);
@@ -327,6 +330,8 @@
           SITE_NAME: val('sinb-site-name'),
           WHATSAPP_NUMBER: val('sinb-wa-number'),
           LEAD_NOTIFY_EMAIL: val('sinb-lead-email'),
+          LEAD_NOTIFY_CC_EMAIL: val('sinb-lead-cc-email'),
+          LARA_STAGE_MODE: val('sinb-lara-stage') || 'lara_only',
           MAPS_URL: val('sinb-maps-url'),
           GOOGLE_PLACE_ID: val('sinb-place-id'),
           BUSINESS: {
@@ -342,6 +347,7 @@
             facebook: val('sinb-soc-fb'),
             youtube: val('sinb-soc-yt'),
             tiktok: val('sinb-soc-tt'),
+            telegram: val('sinb-soc-tg'),
             tripadvisor: val('sinb-soc-ta')
           },
           CURRENCY_RATES: {

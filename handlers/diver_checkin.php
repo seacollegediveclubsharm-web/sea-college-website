@@ -16,26 +16,33 @@ require_once dirname(__DIR__) . '/includes/lead_lib.php';
 require_post_and_csrf('checkin');
 
 /**
- * Validate & store an uploaded Passport or Diving License image/PDF in tokenized vault.
+ * Read-only validation of an uploaded Passport or Diving License image/PDF.
+ * Performs ZERO directory creation and ZERO disk writes.
  *
  * @param array<string,mixed>|null $file
  * @param array<string,string>     $errors
+ * @return array{tmp_name: string, size: int, mime: string, ext: string}|null
  */
-function sc_store_checkin_document(?array $file, string $kind, string $checkinId, string $guestName, array &$errors): string
+function sc_validate_checkin_document(?array $file, string $kind, array &$errors): ?array
 {
     if (!is_array($file) || !isset($file['error']) || (int) $file['error'] === UPLOAD_ERR_NO_FILE) {
-        return '';
+        return null;
     }
     $errCode = (int) $file['error'];
     if ($errCode !== UPLOAD_ERR_OK) {
         $errors[$kind . '_file'] = t('form_error_validation');
-        return '';
+        return null;
     }
     $tmpName = (string) ($file['tmp_name'] ?? '');
     $size    = (int) ($file['size'] ?? 0);
-    if ($tmpName === '' || !is_file($tmpName) || $size <= 0 || $size > 8 * 1024 * 1024) {
+    if ($tmpName === '' || !(is_uploaded_file($tmpName) || is_file($tmpName)) || $size <= 0 || $size > 8 * 1024 * 1024) {
         $errors[$kind . '_file'] = t('form_error_validation');
-        return '';
+        return null;
+    }
+    $realSize = @filesize($tmpName);
+    if ($realSize === false || $realSize <= 0 || $realSize > 8 * 1024 * 1024) {
+        $errors[$kind . '_file'] = t('form_error_validation');
+        return null;
     }
 
     $mime = '';
@@ -65,10 +72,37 @@ function sc_store_checkin_document(?array $file, string $kind, string $checkinId
     ];
     if (!isset($allowed[$mime])) {
         $errors[$kind . '_file'] = t('form_error_validation');
-        return '';
+        return null;
     }
     $ext = $allowed[$mime];
     $canonicalMime = ($mime === 'image/jpg') ? 'image/jpeg' : $mime;
+
+    return [
+        'tmp_name' => $tmpName,
+        'size'     => (int) $realSize,
+        'mime'     => $canonicalMime,
+        'ext'      => $ext,
+    ];
+}
+
+/**
+ * Validate & store an uploaded Passport or Diving License image/PDF in tokenized vault.
+ *
+ * @param array<string,mixed>|null                                              $file
+ * @param array<string,string>                                                  $errors
+ * @param array{tmp_name: string, size: int, mime: string, ext: string}|null    $validated
+ * @param list<string>|null                                                     $storedPaths
+ */
+function sc_store_checkin_document(?array $file, string $kind, string $checkinId, string $guestName, array &$errors, ?array $validated = null, ?array &$storedPaths = null): string
+{
+    $doc = $validated ?? sc_validate_checkin_document($file, $kind, $errors);
+    if ($doc === null) {
+        return '';
+    }
+    $tmpName       = $doc['tmp_name'];
+    $size          = $doc['size'];
+    $canonicalMime = $doc['mime'];
+    $ext           = $doc['ext'];
 
     $docsDir = LEADS_STORAGE_DIR . '/checkin_docs';
     if (!is_dir($docsDir)) {
@@ -96,7 +130,16 @@ function sc_store_checkin_document(?array $file, string $kind, string $checkinId
         'created_at' => gmdate('c'),
         'expires_at' => time() + (90 * 86400),
     ];
-    @file_put_contents($docsDir . '/' . $token . '.meta.json', json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    $metaPath = $docsDir . '/' . $token . '.meta.json';
+    if (@file_put_contents($metaPath, json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)) === false) {
+        @unlink($binPath);
+        $errors[$kind . '_file'] = t('form_error_generic');
+        return '';
+    }
+    if ($storedPaths !== null) {
+        $storedPaths[] = $binPath;
+        $storedPaths[] = $metaPath;
+    }
 
     return rtrim(SITE_URL, '/') . '/v/' . $token;
 }
@@ -128,7 +171,7 @@ function sc_resolve_hotel_pickup_window(string $hotelName): string
 }
 
 /**
- * Optional non-blocking Meta WhatsApp Cloud API push to Eng. Sayed (`WHATSAPP_NUMBER`) when token is active.
+ * Optional non-blocking Meta WhatsApp Cloud API push to Lara (`WHATSAPP_NUMBER`) and Stage 1 Eng. Sayed (`SAYED_WHATSAPP_NUMBER`).
  */
 function sc_push_whatsapp_cloud_to_sayed(string $summaryText, string $passportUrl, string $licenseUrl): bool
 {
@@ -157,26 +200,37 @@ function sc_push_whatsapp_cloud_to_sayed(string $summaryText, string $passportUr
         return ($res !== false && $code >= 200 && $code < 300);
     };
 
-    $ok = $sendGraph([
-        'messaging_product' => 'whatsapp',
-        'to'                => WHATSAPP_NUMBER,
-        'type'              => 'text',
-        'text'              => ['preview_url' => true, 'body' => $summaryText],
-    ]);
+    $recipients = [preg_replace('/\D+/', '', WHATSAPP_NUMBER)];
+    if (function_exists('sc_is_dual_stage') && sc_is_dual_stage() && defined('SAYED_WHATSAPP_NUMBER')) {
+        $recipients[] = preg_replace('/\D+/', '', SAYED_WHATSAPP_NUMBER);
+    }
+    $recipients = array_values(array_unique(array_filter($recipients)));
 
-    if ($ok && SITE_ENV === 'production') {
-        foreach (['Passport' => $passportUrl, 'Diving License' => $licenseUrl] as $caption => $docUrl) {
-            if ($docUrl !== '' && str_starts_with($docUrl, 'https://')) {
-                $sendGraph([
-                    'messaging_product' => 'whatsapp',
-                    'to'                => WHATSAPP_NUMBER,
-                    'type'              => 'document',
-                    'document'          => ['link' => $docUrl, 'caption' => $caption],
-                ]);
+    $anyOk = false;
+    foreach ($recipients as $rcpt) {
+        $ok = $sendGraph([
+            'messaging_product' => 'whatsapp',
+            'to'                => $rcpt,
+            'type'              => 'text',
+            'text'              => ['preview_url' => true, 'body' => $summaryText],
+        ]);
+        if ($ok) {
+            $anyOk = true;
+            if (SITE_ENV === 'production') {
+                foreach (['Passport' => $passportUrl, 'Diving License' => $licenseUrl] as $caption => $docUrl) {
+                    if ($docUrl !== '' && str_starts_with($docUrl, 'https://')) {
+                        $sendGraph([
+                            'messaging_product' => 'whatsapp',
+                            'to'                => $rcpt,
+                            'type'              => 'document',
+                            'document'          => ['link' => $docUrl, 'caption' => $caption],
+                        ]);
+                    }
+                }
             }
         }
     }
-    return $ok;
+    return $anyOk;
 }
 
 $leadEventId    = clean_line($_POST['lead_event_id'] ?? '', 40);
@@ -235,13 +289,13 @@ if (!$waiverAck) {
     $errors['medical_waiver'] = t('form_required');
 }
 
-$checkinId   = 'ci_' . bin2hex(random_bytes(6));
-$passportUrl = '';
-$licenseUrl  = '';
+$checkinId    = 'ci_' . bin2hex(random_bytes(6));
+$passportMeta = null;
+$licenseMeta  = null;
 if (!$errors) {
-    $passportUrl = sc_store_checkin_document($_FILES['passport_file'] ?? null, 'passport', $checkinId, $name, $errors);
+    $passportMeta = sc_validate_checkin_document($_FILES['passport_file'] ?? null, 'passport', $errors);
     if (!$isBeginner) {
-        $licenseUrl = sc_store_checkin_document($_FILES['license_file'] ?? null, 'license', $checkinId, $name, $errors);
+        $licenseMeta = sc_validate_checkin_document($_FILES['license_file'] ?? null, 'license', $errors);
     }
 }
 
@@ -250,7 +304,26 @@ if ($errors) {
     respond(false, ['message' => t('form_error_validation'), 'errors' => $errors], $fallbackUrl);
 }
 
+if (sc_ip_rate_limit_exceeded(RATE_LIMIT_SECONDS, 25, 'checkin', true)) {
+    respond(false, ['message' => t('form_error_rate'), 'status' => 429], $fallbackUrl);
+}
 $_SESSION['last_submit_checkin'] = time();
+
+$passportUrl = '';
+$licenseUrl  = '';
+$storedFiles = [];
+if ($passportMeta !== null) {
+    $passportUrl = sc_store_checkin_document($_FILES['passport_file'] ?? null, 'passport', $checkinId, $name, $errors, $passportMeta, $storedFiles);
+}
+if (!$errors && !$isBeginner && $licenseMeta !== null) {
+    $licenseUrl = sc_store_checkin_document($_FILES['license_file'] ?? null, 'license', $checkinId, $name, $errors, $licenseMeta, $storedFiles);
+}
+if ($errors) {
+    foreach ($storedFiles as $storedPath) {
+        @unlink($storedPath);
+    }
+    respond(false, ['message' => t('form_error_generic'), 'errors' => $errors], $fallbackUrl);
+}
 unset($_SESSION['checkin_prefill']);
 
 $attr = collect_attribution_from_post();
@@ -328,8 +401,14 @@ $sellerCode = (string) ($attr['seller'] ?? '');
 $waLines[] = '';
 $waLines[] = '[ref: checkin_confirm / ' . $checkinId . ' / ' . LANG . ($sellerCode !== '' ? ' | seller: ' . $sellerCode : '') . ']';
 
-$waSummaryText  = implode("\n", $waLines);
-$engSayedWaUrl  = 'https://wa.me/' . WHATSAPP_NUMBER . '?text=' . rawurlencode($waSummaryText);
+$waSummaryText     = implode("\n", $waLines);
+$laraWaDigits      = preg_replace('/\D+/', '', WHATSAPP_NUMBER) ?: '201033991525';
+$sayedWaDigits     = defined('SAYED_WHATSAPP_NUMBER') ? SAYED_WHATSAPP_NUMBER : '201114567886';
+$laraWaUrl         = 'https://wa.me/' . $laraWaDigits . '?text=' . rawurlencode($waSummaryText);
+$sayedBackupWaUrl  = (function_exists('sc_is_dual_stage') && sc_is_dual_stage())
+    ? ('https://wa.me/' . $sayedWaDigits . '?text=' . rawurlencode($waSummaryText))
+    : '';
+$engSayedWaUrl     = $laraWaUrl;
 
 $row = [
     'submitted_at'     => gmdate('c'),
@@ -364,12 +443,31 @@ $row = [
     'passport_url'     => $passportUrl,
     'license_url'      => $licenseUrl,
     'own_gear'         => $ownGear ? 'yes' : 'no',
-    'eng_sayed_wa_url' => $engSayedWaUrl,
+    'eng_sayed_wa_url' => $laraWaUrl,
 ];
 
 store_csv('diver_checkins.csv', $row);
 require_once dirname(__DIR__) . '/includes/erp_db.php';
 sc_erp_ingest_diver_checkin($row, $attr);
+if (function_exists('sc_erp_pdo') && function_exists('sc_erp_push_notification')) {
+    try {
+        $erpPdo = sc_erp_pdo();
+        if ($erpPdo) {
+            sc_erp_push_notification(
+                $erpPdo,
+                'lara.care',
+                'DIVER_CHECKIN',
+                $checkinId,
+                '🤿 Confirmed Diver Check-In: ' . $name,
+                '🤿 تأكيد بيانات غواص جديد: ' . $name,
+                "{$name} ({$phone}) — " . ($bookingSummary ?: 'Diving') . ($arrivalDate !== '' ? " on {$arrivalDate}" : '') . " ({$diversCount} PAX, {$hotel} {$roomNo}).",
+                "تأكيد بيانات {$name} ({$phone}) — " . ($bookingSummary ?: 'غوص') . ($arrivalDate !== '' ? " بتاريخ {$arrivalDate}" : '') . " ({$diversCount} غواص، {$hotel} غرفة {$roomNo})."
+            );
+        }
+    } catch (\Throwable $e) {
+        // Non-fatal
+    }
+}
 
 $lines = [];
 foreach ($row as $k => $v) {
@@ -377,8 +475,7 @@ foreach ($row as $k => $v) {
         $lines[] = str_pad($k, 18) . ': ' . $v;
     }
 }
-send_mail(
-    LEAD_NOTIFY_EMAIL,
+sc_send_reservation_notification(
     'Confirmed Diver Check-In — ' . $name . ($arrivalDate !== '' ? ' (' . $arrivalDate . ')' : ''),
     implode("\n", $lines)
 );
@@ -387,15 +484,18 @@ if (CRM_WEBHOOK_URL !== '') {
     post_json(CRM_WEBHOOK_URL, ['type' => 'checkin', 'event_id' => $checkinId, 'estimated_eur' => 0.0] + $row + $attr);
 }
 
-// Non-blocking Cloud API push to Eng. Sayed when META_ACCESS_TOKEN is configured
+// Non-blocking Cloud API push to Lara & Stage 1 Eng. Sayed when META_ACCESS_TOKEN is configured
 sc_push_whatsapp_cloud_to_sayed($waSummaryText, $passportUrl, $licenseUrl);
 
 respond(true, [
-    'message'          => t('checkin_ok'),
-    'event_id'         => $checkinId,
-    'eng_sayed_wa_url' => $engSayedWaUrl,
-    'passport_url'     => $passportUrl,
-    'license_url'      => $licenseUrl,
-    'pickup_window'    => $pickupWindow,
-    'summary_text'     => $waSummaryText,
+    'message'             => t('checkin_ok'),
+    'event_id'            => $checkinId,
+    'lara_wa_url'         => $laraWaUrl,
+    'eng_sayed_wa_url'    => $engSayedWaUrl,
+    'sayed_backup_wa_url' => $sayedBackupWaUrl,
+    'reservation_email'   => defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com',
+    'passport_url'        => $passportUrl,
+    'license_url'         => $licenseUrl,
+    'pickup_window'       => $pickupWindow,
+    'summary_text'        => $waSummaryText,
 ], $fallbackUrl);

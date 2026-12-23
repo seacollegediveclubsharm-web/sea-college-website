@@ -33,8 +33,13 @@ function doPost(e) {
     const firstCh = String(data.first_channel || chSource);
     const journey = String(data.journey_path || chSource);
 
+    const sellerTag = String(data.sales_rep || data.seller_username || data.seller || '').trim();
+    const formId = String(data.form_id || data.form || data.action || type).trim();
+    const ny2027Goal = String(data.ny2027_goal || data.goal_id || '').trim();
+    const sellerBranch = String(data.seller_branch || '').trim();
+
     if (type === 'newsletter') {
-      const sh = ss.getSheetByName('Newsletter');
+      const sh = ss.getSheetByName('Newsletter') || ss.insertSheet('Newsletter');
       sh.appendRow([
         data.subscribed_at || new Date().toISOString(),
         data.event_id || '',
@@ -42,7 +47,9 @@ function doPost(e) {
         data.lang || 'en',
         data.utm_source || '',
         data.utm_campaign || '',
-        data.consent_state || ''
+        data.consent_state || '',
+        data.seller || '',
+        data.source || ''
       ]);
     } else if (type === 'checkin') {
       const sh = ss.getSheetByName('Checkins') || ss.insertSheet('Checkins');
@@ -72,7 +79,9 @@ function doPost(e) {
         data.gclid || data.gbraid || data.wbraid || '',
         data.fbclid || '',
         data.ttclid || '',
-        data.msclkid || ''
+        data.msclkid || '',
+        sellerTag,
+        sellerBranch
       ]);
     } else if (type === 'whatsapp_click') {
       const waSheet = ss.getSheetByName('WhatsApp_Clicks');
@@ -99,7 +108,9 @@ function doPost(e) {
           data.utm_campaign || '',
           data.page_url || '',
           chSource,
-          journey
+          journey,
+          sellerTag,
+          sellerBranch
         ]);
       }
       // Preserves exact columns A..Y (1..25) and appends Channel_Source, First_Touch_Channel, Journey_Path in Z..AB (26..28)
@@ -133,7 +144,11 @@ function doPost(e) {
           data.fbp || data._fbp || '',
           chSource,
           firstCh,
-          journey
+          journey,
+          sellerTag,
+          formId,
+          ny2027Goal,
+          sellerBranch
         ]);
       }
     } else if (type === 'paid_update' || type === 'paid' || type === 'status_update') {
@@ -239,7 +254,11 @@ function doPost(e) {
           fbpV,
           chSource,
           firstCh,
-          journey
+          journey,
+          sellerTag,
+          formId,
+          ny2027Goal,
+          sellerBranch
         ]);
       }
     } else {
@@ -272,14 +291,18 @@ function doPost(e) {
         data.fbp || data._fbp || '',
         chSource,
         firstCh,
-        journey
+        journey,
+        sellerTag,
+        formId,
+        ny2027Goal,
+        sellerBranch
       ]);
     }
 
     // Automatically log every server-captured gclid lead (WhatsApp Click or Reservation Form) to Google_Ads_OCT_Export
     // so Google Ads Data Manager recovers 100% of conversions even when EU/UK mobile visitors skip the cookie banner!
     const liveGclid = String(data.gclid || '').trim();
-    if (liveGclid && (type === 'whatsapp_click' || type === 'lead')) {
+    if (liveGclid && (type === 'whatsapp_click' || type === 'lead' || type.indexOf('ny2027_') === 0)) {
       const oct = ss.getSheetByName('Google_Ads_OCT_Export');
       if (oct) {
         const convName = type === 'whatsapp_click' ? 'WhatsApp Lead' : 'Reservation Form Submitted';

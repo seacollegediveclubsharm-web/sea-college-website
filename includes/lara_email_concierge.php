@@ -1,6 +1,7 @@
 <?php
 /**
- * Lara — Direct Email Inbox Concierge & Executive Quotation Engine (`info@seacollegediveclub.com`).
+ * Lara — Direct Email Inbox Concierge & Executive Quotation Engine
+ * (`reservation@seacollegediveclub.com` · Stage 1 operations coexistence `info@seacollegediveclub.com`).
  *
  * Connects directly via pure-PHP TLS sockets to:
  *   - Inbound IMAPS (`ssl://imap.hostinger.com:993`)
@@ -17,6 +18,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/config/site_config.php';
 require_once __DIR__ . '/live_prices.php';
+require_once __DIR__ . '/omnichannel_crm.php';
 
 /**
  * Decode RFC 2047 MIME encoded header words (`=?UTF-8?B?...?=` / `=?UTF-8?Q?...?=`).
@@ -455,8 +457,8 @@ function lara_render_branded_email_html(string $markdownText, string $lang = 'en
     $revRating = number_format((float) ($gbpData['rating'] ?? (defined('BUSINESS') ? (BUSINESS['rating'] ?? 4.9) : 4.9)), 1, '.', '');
     $revCountFmt = number_format($revCount, 0, '.', ',');
     $siteNameEsc = htmlspecialchars(defined('SITE_NAME') ? SITE_NAME : 'Sea College Dive Club', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $waNumEsc = htmlspecialchars(defined('WHATSAPP_NUMBER') ? WHATSAPP_NUMBER : '201114567886', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $phoneDispEsc = htmlspecialchars(defined('BUSINESS') ? (string) (BUSINESS['phone_display'] ?? '+20 111 456 7886') : '+20 111 456 7886', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $waNumEsc = htmlspecialchars(defined('WHATSAPP_NUMBER') ? WHATSAPP_NUMBER : '201033991525', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $phoneDispEsc = htmlspecialchars(defined('BUSINESS') ? (string) (BUSINESS['phone_display'] ?? '+20 10 3399 1525') : '+20 10 3399 1525', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $emailEsc = htmlspecialchars(defined('BUSINESS') ? (string) (BUSINESS['email'] ?? 'info@seacollegediveclub.com') : 'info@seacollegediveclub.com', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
     return <<<HTML
@@ -497,11 +499,16 @@ function lara_email_compose_ai_reply(array $msg): ?array
     $gbpSys = function_exists('gbp_reviews_data') ? gbp_reviews_data(false, 'en') : [];
     $sysRevFmt = number_format(max(3270, (int) ($gbpSys['review_count'] ?? (defined('BUSINESS') ? (BUSINESS['review_count'] ?? 3270) : 3270))), 0, '.', ',');
 
+    $isDualAi = function_exists('sc_is_dual_stage') ? sc_is_dual_stage() : ((defined('LARA_STAGE_MODE') ? LARA_STAGE_MODE : 'lara_only') === 'dual');
+    $resMailAi = defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com';
+    $stage1EmailNote = ($isDualAi && defined('SAYED_OFFICIAL_EMAIL') && strtolower(SAYED_OFFICIAL_EMAIL) !== strtolower($resMailAi)) ? (' (Stage 1 Operations CC: ' . SAYED_OFFICIAL_EMAIL . ')') : '';
+    $stage1WaNote    = ($isDualAi && defined('SAYED_PHONE')) ? (' | Stage 1 Operations Desk (Eng. Sayed): ' . SAYED_PHONE) : '';
+
     $sysPrompt = <<<'SYS'
 You are Lara, Head of Customer Care & Private Charter / Diving Concierge at Sea College Dive Club (Official PADI 5-Star Dive Resort & CDWS Accredited Dive Center in Al Montazah, Sharm El Sheikh, Egypt; rated 4.9★ across {{REV_COUNT}}+ Google reviews).
 Official Website: https://seacollegediveclub.com
-Official Email: info@seacollegediveclub.com
-Direct WhatsApp / Phone: +201114567886 (https://wa.me/201114567886)
+Official Reservations Email: {{RES_EMAIL}}{{STAGE1_EMAIL_NOTE}}
+Direct WhatsApp / Phone / Telegram (Lara): +201033991525 (https://wa.me/201033991525 · https://t.me/+201033991525){{STAGE1_WA_NOTE}}
 
 STEP 1 — STRICT EMAIL QUALIFICATION (`is_genuine_guest_inquiry`):
 Set `is_genuine_guest_inquiry` to FALSE immediately if the email is ANY of:
@@ -558,10 +565,18 @@ B) DAILY TRIPS, SNORKELING, CERTIFIED PACKAGES & PADI COURSES:
    - Accommodation & Solo Travellers:
      * Sea College Dive Club is physically located right on the beach inside **Ivy Cyrene Island Aqua Park Resort / Cyrene Sharm Hotel** in Al Montazah (Sharks Bay), facing Tiran Island. While we do not bundle hotel room billing directly (guests book their preferred single/double room & All-Inclusive / Full-Board plan directly with Ivy Cyrene Island Resort, Cyrene Sharm Hotel, or nearby Sharks Bay/SOHO resorts like Jaz Belvedere, Coral Sea Sensatori, or DoubleTree Hilton Sharks Bay for the best seasonal room rates), staying at Ivy Cyrene / Cyrene Sharm puts our dive center literally steps from your room, and we provide **free daily air-conditioned return transfers from every hotel in Sharm El Sheikh**!
 
-C) TEAM, PICKUP ZONES, AVAILABILITY & TERMS:
+C) TEAM, PICKUP ZONES, SEASONAL CONDITIONS, SAFETY & NEW YEAR 2027:
    - Instructors: Certified PADI Open Water Scuba Instructors & EFR (First Aid/CPR/Emergency Oxygen) — Russian-speaking instructors Jimmy (Джими) & Alex; English/Italian/German/French/Polish/Arabic instructors Mo, Sam, Moussab & Wesam. Emergency O2 & first-aid kit onboard every yacht.
    - Pickup Zones (complimentary A/C hotel transfers across Sharm, outside main hotel security gate): Nabq Bay (incl. Steigenberger Alcazar, Rixos) 07:35–07:50 AM; Al Montazah/Sharks Bay 07:55–08:10; SOHO 07:50–08:05; Coral Bay 07:40–07:55; Naama Bay 07:30–07:45; Hadaba/Old Market 07:20–07:35.
-   - Dates: December 2026, January 2027, February 2027 & March 2027 dates are all open and available.
+   - Red Sea Seasonal Conditions & Diver Travel Tips:
+     * Winter (Dec–Mar): sea temp 22–24°C — we stock warm 5mm full wetsuits (XS–XXL) & dry wind-sheltered yacht salons; Summer (Jun–Oct): 28–30°C (3mm). Underwater visibility averages 20–40m year-round across Straits of Tiran (15 min from our Al Montazah beach) & Ras Mohammed.
+     * PADI Flying-After-Diving Rule: remind guests to leave 12 hours after a single dive (or 18 hours after multi-dive/multi-day boat packages) before their flight home.
+     * Visa Tip: The free 15-day "Sinai Only" airport stamp covers all Sharm El Sheikh, Tiran Island, and Ras Mohammed trips; the full $25 Egypt visa is only needed if visiting SS Thistlegorm wreck or travelling to Cairo/Luxor.
+     * Evening Diver Lifestyle: Al Montazah is 5 minutes from SOHO Square dining/promenade, and a short taxi from Naama Bay and Old Market / El Sahaba Mosque.
+   - New Year 2027 Celebration Campaign (https://seacollegediveclub.com/new-year-2027):
+     * December 2026, January 2027, February 2027 & March 2027 dates are all open and available. Whenever guests mention New Year 2027, winter holidays, or 2027 dive goals in Egypt, welcome them warmly on behalf of our international diving community in Sharm El Sheikh!
+     * Core Themes: Fresh Starts & Resolutions (low-pressure House Reef €30 / online /check-in), 2026 Gratitude (4.9★ across {{REV_COUNT}}+ reviews, Adopt the Blue conservation, 8-language PADI team), Smart Spending (0% fake discounts, €0 online deposit, House Reef €0 boat/park fee, 11th+ dive €30/dive).
+     * 4 "Start the Year Right" Kits & VIP Perks: First Breath Kit, 0-to-30m PADI Goal Kit, Tiran & Wreck Explorer Kit, Family & Couples Yacht Kit; returning divers logged <6 months skip Check Dive and unlock Q1 priority spots; interactive #SeaCollege2027 resolution poll & UGC challenge.
    - Payment, Cancellation & Weather Guarantee:
      * Official prices in EUR; payable in EUR, USD, GBP, or EGP (cash or card) at our dive center or on charter morning at the official bank exchange rate (no advance online payment required!).
      * To confirm later, guests simply reply with their chosen dates and submit passport copies & wetsuit/fin EU sizes for the mandatory Egyptian Coast Guard boat permit via our online Check-In Portal: https://seacollegediveclub.com/check-in (never say `/check-in` collects deposits — it collects passport & equipment details only!).
@@ -571,7 +586,11 @@ C) TEAM, PICKUP ZONES, AVAILABILITY & TERMS:
 
 OUTPUT FORMAT — Return ONLY valid JSON matching schema.
 SYS;
-    $sysPrompt = str_replace('{{REV_COUNT}}', $sysRevFmt, $sysPrompt);
+    $sysPrompt = str_replace(
+        ['{{REV_COUNT}}', '{{RES_EMAIL}}', '{{STAGE1_EMAIL_NOTE}}', '{{STAGE1_WA_NOTE}}'],
+        [$sysRevFmt, $resMailAi, $stage1EmailNote, $stage1WaNote],
+        $sysPrompt
+    );
 
     $userPrompt = "From: {$msg['from_name']} <{$msg['from_email']}>\nSubject: {$msg['subject']}\n\nEmail Body:\n" . mb_substr($msg['body'], 0, 6000, 'UTF-8');
 
@@ -645,7 +664,18 @@ SYS;
     $plain = preg_replace('/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/u', '$1 ($2)', $md) ?? $md;
     $plain = preg_replace('/^#{1,3}\s+/m', '', $plain) ?? $plain;
     $plain = str_replace('**', '', $plain);
-    $plain .= "\n\n--\nLara — Diver & Private Charter Concierge\nSea College Dive Club · Official PADI 5-Star Dive Resort, Sharm El Sheikh\nWhatsApp / Phone: +20 111 456 7886 (https://wa.me/201114567886)\nEmail: info@seacollegediveclub.com | Web: https://seacollegediveclub.com";
+    $resMail = defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com';
+    $waPlainDisp = defined('LARA_PHONE_DISPLAY') ? LARA_PHONE_DISPLAY : '+20 10 3399 1525';
+    $waPlainUrl = 'https://wa.me/' . (defined('LARA_WHATSAPP_NUMBER') ? LARA_WHATSAPP_NUMBER : '201033991525');
+    $tgPlainUrl = defined('LARA_TELEGRAM_URL') ? LARA_TELEGRAM_URL : 'https://t.me/+201033991525';
+    $isDualMail = function_exists('sc_is_dual_stage') ? sc_is_dual_stage() : (defined('LARA_STAGE_MODE') && LARA_STAGE_MODE === 'dual');
+    $dualSayedMailPart = (defined('SAYED_OFFICIAL_EMAIL') && strtolower(SAYED_OFFICIAL_EMAIL) !== strtolower($resMail))
+        ? (' · ' . SAYED_OFFICIAL_EMAIL)
+        : '';
+    $dualPlainLine = ($isDualMail && defined('SAYED_PHONE_DISPLAY'))
+        ? "\nOperations Desk (Stage 1): " . SAYED_PHONE_DISPLAY . $dualSayedMailPart
+        : '';
+    $plain .= "\n\n--\nLara — Head of Customer Care & Diver Concierge\nSea College Dive Club · Official PADI 5-Star Dive Resort, Sharm El Sheikh\nWhatsApp / Phone: {$waPlainDisp} ({$waPlainUrl}) · Telegram: {$tgPlainUrl}\nReservations Email: {$resMail} | Web: https://seacollegediveclub.com{$dualPlainLine}";
 
     $html = $should ? lara_render_branded_email_html($md, $lang) : '';
 
@@ -681,28 +711,121 @@ function lara_extract_email_lead_fields(array $parsed, float $aiEur = 0.0, strin
         $name = explode('@', (string) ($parsed['from_email'] ?? 'Guest'))[0];
     }
 
-    // 2. Phone (digits only; strip quoted Lara reply blocks & exclude Sea College's own numbers!)
+    // 2. Phone (digits only; strip quoted Lara reply blocks, calendar dates & exclude Sea College's own numbers!)
     $unquotedBody = preg_replace('/^>.*$/m', '', $body) ?? $body;
-    $unquotedBody = preg_split('/(?:\r?\nOn\s+.+wrote:|\r?\n--\s*\r?\nLara\s+[—\-]|Lara\s+[—\-]\s*Diver)/iu', $unquotedBody)[0] ?? $unquotedBody;
-    $isOwnCompanyPhone = static function (string $d): bool {
-        if ($d === '') {
+    $quoteSplitRe = '/(?:\r?\n|\A)\h*(?:'
+        . 'On\s+(?=[^\r\n]{1,180}(?:\d{4}|\d{1,2}:\d{2}|<[^>\r\n]+@|@|\b(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*,))(?![^\r\n]{0,200}\b(?:I|we|(?:my|our|his|her|their)\h+\p{L}+)\h+wrote\h*:)(?:[^\r\n]{1,180}\h+\bwrote:(?=\h*(?:\r?\n|\z))|(?=(?:[^\r\n]{0,180}\r?\n){0,2}[^\r\n]{0,180}(?:<[^>\r\n]+@|[\w.+-]+@[\w.-]+|\d{1,2}:\d{2}))(?![^\r\n]{0,180}[.!?]\h*\r?\n)[^\r\n]{1,180}(?:(?:\r?\n(?![^\r\n]{0,120}\b(?:I|we|(?:my|our|his|her|their)\h+\p{L}+)\h+wrote\h*:)(?![^\r\n]{0,120}[.!?]\h*\r?\n)(?!(?![^\r\n]{0,120}(?:\r?\n[^\r\n]{0,120})?(?:<[^>\r\n]+@|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}))[^\r\n]{0,120}\+\d{1,3}[\h.\-]+\d)[^\r\n]{1,120}){0,2}\r?\n\h*\bwrote:(?=\h*(?:\r?\n|\z))|(?:\r?\n(?![^\r\n]{0,120}\b(?:I|we|(?:my|our|his|her|their)\h+\p{L}+)\h+wrote\h*:)(?![^\r\n]{0,120}[.!?]\h*\r?\n)(?!(?![^\r\n]{0,120}(?:\r?\n[^\r\n]{0,120})?(?:<[^>\r\n]+@|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}))[^\r\n]{0,120}\+\d{1,3}[\h.\-]+\d)[^\r\n]{1,120}){1,2}\h+\bwrote:(?=\h*(?:\r?\n|\z))))'
+        . '|Am\s+(?:\d{1,2}\.|[^\r\n]{0,160}\d{4}|[^\r\n]{0,160}(?:<[^>]+@|\(?[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\)?))[^\r\n]{0,160}(?:\r?\n\h*[^\r\n]{0,120})?(?:\r?\n\h*)?\bschrieb\b(?:\r?\n\h*)?(?:(?=[^\r\n:]{0,160}(?:\r?\n\h*)?(?:<[^>\r\n]+@[^>\r\n]+>|\(?[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\)?))|(?![^\r\n:]{0,160}\b(?:ich|wir|mein|meine|unser|unsere|ein|eine|der|die|das)\b))[^:\r\n]{0,160}(?:\r?\n\h*(?:<[^>\r\n]+@[^>\r\n]+>|\(?[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\)?))?\h*:(?=\h*(?:\r?\n|\z))'
+        . '|Il\s+giorno\s+(?![^\r\n]{0,200}\b(?:mio|mia|miei|mie|nostro|nostra)\h+\p{L}+\h+ha\s+scritto\h*:)(?:[^\r\n]{1,180}\h+ha\s+scritto\h*:(?=\h*(?:\r?\n|\z))|(?=(?:[^\r\n]{0,180}\r?\n){0,2}[^\r\n]{0,180}(?:<[^>\r\n]+@|[\w.+-]+@[\w.-]+|\d{1,2}:\d{2}))(?![^\r\n]{0,180}[.!?]\h*\r?\n)[^\r\n]{1,180}(?:(?:\r?\n(?![^\r\n]{0,120}\b(?:mio|mia|miei|mie|nostro|nostra)\h+\p{L}+\h+ha\s+scritto\h*:)(?![^\r\n]{0,120}[.!?]\h*\r?\n)(?!(?![^\r\n]{0,120}(?:\r?\n[^\r\n]{0,120})?(?:<[^>\r\n]+@|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}))[^\r\n]{0,120}\+\d{1,3}[\h.\-]+\d)[^\r\n]{1,120}){0,2}\r?\n\h*ha\s+scritto\h*:(?=\h*(?:\r?\n|\z))|(?:\r?\n(?![^\r\n]{0,120}\b(?:mio|mia|miei|mie|nostro|nostra)\h+\p{L}+\h+ha\s+scritto\h*:)(?![^\r\n]{0,120}[.!?]\h*\r?\n)(?!(?![^\r\n]{0,120}(?:\r?\n[^\r\n]{0,120})?(?:<[^>\r\n]+@|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}))[^\r\n]{0,120}\+\d{1,3}[\h.\-]+\d)[^\r\n]{1,120}){1,2}\h+ha\s+scritto\h*:(?=\h*(?:\r?\n|\z))))'
+        . '|Le\s+(?=[^\r\n]{1,180}(?:\d{4}|\d{1,2}:\d{2}|<[^>\r\n]+@|\b\d{1,2}[\/\.]\d{1,2}))(?![^\r\n]{0,200}\b(?:mon|ma|mes|notre|nos)\h+\p{L}+\h+a\s+écrit\h*:)(?:[^\r\n]{1,180}\h+a\s+écrit\h*:(?=\h*(?:\r?\n|\z))|(?=(?:[^\r\n]{0,180}\r?\n){0,2}[^\r\n]{0,180}(?:<[^>\r\n]+@|[\w.+-]+@[\w.-]+|\d{1,2}:\d{2}))(?![^\r\n]{0,180}[.!?]\h*\r?\n)[^\r\n]{1,180}(?:(?:\r?\n(?![^\r\n]{0,120}\b(?:mon|ma|mes|notre|nos)\h+\p{L}+\h+a\s+écrit\h*:)(?![^\r\n]{0,120}[.!?]\h*\r?\n)(?!(?![^\r\n]{0,120}(?:\r?\n[^\r\n]{0,120})?(?:<[^>\r\n]+@|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}))[^\r\n]{0,120}\+\d{1,3}[\h.\-]+\d)[^\r\n]{1,120}){0,2}\r?\n\h*a\s+écrit\h*:(?=\h*(?:\r?\n|\z))|(?:\r?\n(?![^\r\n]{0,120}\b(?:mon|ma|mes|notre|nos)\h+\p{L}+\h+a\s+écrit\h*:)(?![^\r\n]{0,120}[.!?]\h*\r?\n)(?!(?![^\r\n]{0,120}(?:\r?\n[^\r\n]{0,120})?(?:<[^>\r\n]+@|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}))[^\r\n]{0,120}\+\d{1,3}[\h.\-]+\d)[^\r\n]{1,120}){1,2}\h+a\s+écrit\h*:(?=\h*(?:\r?\n|\z))))'
+        . '|[^\r\n]{0,100}(?:\d{4}|\d{1,2}:\d{2}|\d{1,2}[.\/]\d{1,2}|<[^>\r\n]+@)[^\r\n]{0,160}(?:\r?\n\h*<[^>\r\n]+@[^>\r\n]+>)?(?:\r?\n\h*|\h+)написал(?:\(а\)|а)?\h*:(?=\h*(?:\r?\n|\z))'
+        . '|[^\r\n]{0,100}(?:\d{4}|\d{1,2}:\d{2}|\d{1,2}[.\/]\d{1,2}|<[^>\r\n]+@)[^\r\n]{0,160}(?:\r?\n\h*<[^>\r\n]+@[^>\r\n]+>)?(?:\r?\n\h*|\h+)napisał(?:\(а\)|\(a\)|a)?\h*:(?=\h*(?:\r?\n|\z))'
+        . '|-{3,}\s*(?:Original Message|Ursprüngliche Nachricht)\s*-{3,}'
+        . '|--\s*\r?\n\h*Lara\s*[—–\-]'
+        . '|Lara\s*[—–\-]\s*(?:(?:Diver|Head of Customer|Reservations|Concierge|Sea College)(?:[^\r\n,!?.]|\.(?=[\p{L}\p{N}]|\h*\|)){0,96}(?:\b(?:Dept|Co|Inc|Ltd|Tel)\.)?|\(?[\w.+-]+@seacollegediveclub\.com(?:\.(?=[\p{L}\p{N}]|\h*\|)|[^\r\n,!?.]){0,96}\)?\.?)\h*(?=\r?\n|\z)'
+        . ')/iu';
+    $unquotedBody = preg_split($quoteSplitRe, $unquotedBody)[0] ?? $unquotedBody;
+    $phoneScanBody = preg_replace(
+        [
+            '/(?<![+\d.])\b20\d{2}[-\/.\x{2010}-\x{2015}](?:0?[1-9]|1[0-2])[-\/.\x{2010}-\x{2015}](?:0?[1-9]|[12]\d|3[01])\b(?![.\d])/u',
+            '/(?<![+\d.])\b(?:0?[1-9]|[12]\d|3[01])[-\/.\x{2010}-\x{2015}](?:0?[1-9]|1[0-2])[-\/.\x{2010}-\x{2015}]20\d{2}\b(?![.\d])/u',
+        ],
+        ' | ',
+        $unquotedBody
+    ) ?? $unquotedBody;
+    $digitMap = [
+        '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+        '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+        '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+        '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+    ];
+    if (function_exists('sc_crm_strip_self_phones_from_text')) {
+        $phoneScanBody = sc_crm_strip_self_phones_from_text($phoneScanBody);
+    } else {
+        $phoneScanBody = preg_replace('/[\x{200B}-\x{200F}\x{202A}-\x{202E}\x{FEFF}]/u', '', $phoneScanBody) ?? $phoneScanBody;
+        $phoneScanBody = strtr($phoneScanBody, $digitMap);
+        $selfSep = '[ \t.\-\/\x{2010}-\x{2015}\x{00A0}()]*';
+        foreach (['1033991525', '1114567886', '1001106266'] as $selfCore) {
+            $selfPat = '/(?<!\d)(?:(?:\+|00)' . $selfSep . '2' . $selfSep . '0' . $selfSep . '(?:\(0\)' . $selfSep . '|0' . $selfSep . ')?|0' . $selfSep . ')?' . implode($selfSep, str_split($selfCore)) . '(?!\d)/u';
+            $phoneScanBody = preg_replace($selfPat, ' | ', $phoneScanBody) ?? $phoneScanBody;
+        }
+    }
+    $phoneScanBody = preg_replace('/(?<!\d)(\+?[\d.\-\x{2010}-\x{2015}()\h]{9,22})\h*\/\h*(\+?[\d.\-\x{2010}-\x{2015}()\h]{9,22})(?!\d)/u', '$1 | $2', $phoneScanBody) ?? $phoneScanBody;
+    $isOwnCompanyPhone = static function (string $rawOrDigits): bool {
+        if (trim($rawOrDigits) === '') {
             return true;
         }
-        $waOwn = defined('WHATSAPP_NUMBER') ? (preg_replace('/\D/', '', (string) WHATSAPP_NUMBER) ?? '') : '201114567886';
-        return $d === $waOwn
-            || str_ends_with($d, '114567886')
-            || str_ends_with($d, '1001106266');
+        if (function_exists('sc_crm_is_company_self_phone') && sc_crm_is_company_self_phone($rawOrDigits)) {
+            return true;
+        }
+        if (function_exists('sc_erp_is_company_self_phone') && sc_erp_is_company_self_phone($rawOrDigits)) {
+            return true;
+        }
+        return false;
+    };
+    $normalizeEmailPhoneCandidate = static function (string $rawCand, int $minLen) use ($isOwnCompanyPhone, $digitMap): string {
+        $rawCand = strtr($rawCand, $digitMap);
+        $parts = (str_contains($rawCand, '/') && strlen((string) preg_replace('/\D+/', '', $rawCand)) > 15)
+            ? explode('/', $rawCand)
+            : [$rawCand];
+        foreach ($parts as $part) {
+            if ($isOwnCompanyPhone($part)) {
+                continue;
+            }
+            $cleaned = preg_replace('/^(\s*(?:\+|00)\s*\d{1,3}[\s.\-\/\x{2010}-\x{2015}\x{00A0}]*)\(0\)/u', '$1', $part) ?? $part;
+            $cand = preg_replace('/\D+/', '', $cleaned) ?? '';
+            if (str_starts_with($cand, '00')) {
+                $cand = substr($cand, 2);
+            }
+            if (preg_match('/^200(1[0125]\d{8})$/', $cand, $egm)) {
+                $cand = '20' . $egm[1];
+            } elseif (preg_match('/^0(1[0125]\d{8})$/', $cand, $egm)) {
+                $cand = '20' . $egm[1];
+            }
+            if ($cand !== '' && !$isOwnCompanyPhone($cand) && strlen($cand) >= $minLen && strlen($cand) <= 15) {
+                return $cand;
+            }
+        }
+        return '';
+    };
+    $trailingUnitRe = '/^\h*(?:(?:adults?|divers?|guests?|people|persons?|pax|pers\.?|kids?|children|nights?|days?|dives?|rooms?|boats?|tanks?|trips?|adulti|sub|subacquei|ospiti|persone|persona|bambini|notti|giorni|immersioni|camere|camera|erwachsene[n]?|taucher[n]?|gäste[n]?|gaeste[n]?|personen|person|kinder[n]?|nächte[n]?|naechte[n]?|tage[n]?|tauchgänge[n]?|tauchgaenge[n]?|zimmer[n]?|adultes?|plongeurs?|invités?|invites?|personnes?|enfants?|nuits?|jours?|plongées?|plongees?|chambres?|dorosłych|doroslych|nurków|nurkow|nurek|gości|gosci|osób|osob|osoby|osoba|dzieci|nocy|noce|dni|nurkowań|nurkowan|pokoi|pokoje|pokój|pokoj|взросл\p{L}*|чел\p{L}*|дайвер\p{L}*|гост\p{L}*|дет\p{L}*|ноч\p{L}*|дн\p{L}*|погруж\p{L}*|номер\p{L}*|комнат\p{L}*|بالغ\p{L}*|غواص\p{L}*|أشخاص|اشخاص|شخص|ضيوف|أطفال|اطفال|ليال\p{L}*|أيام|ايام|غطس\p{L}*|غرف\p{L}*|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre|janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre|januar|jänner|jaenner|februar|märz|maerz|april|juni|juli|august|september|oktober|november|dezember|stycz\p{L}*|lut\p{L}*|marc\p{L}*|marz\p{L}*|kwietn\p{L}*|kwiecie\p{L}*|maj\p{L}*|czerwc\p{L}*|czerwiec|lipc\p{L}*|lipiec|sierpn\p{L}*|sierpie\p{L}*|wrze\p{L}*|paździer\p{L}*|pazdzier\p{L}*|listopad\p{L}*|grudn\p{L}*|grudzie\p{L}*|январ\p{L}*|феврал\p{L}*|март\p{L}*|апрел\p{L}*|ма[йя]|июн\p{L}*|июл\p{L}*|август\p{L}*|сентябр\p{L}*|октябр\p{L}*|ноябр\p{L}*|декабр\p{L}*|يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)(?=$|[^\p{L}])|(?:人|位|名|个|间|晚|天|潜|月|成人|大人|儿童|潜水员)(?=$|[^a-zA-Z0-9]))/iu';
+    $trimTrailingCount = static function (string $rawCand, int $matchEnd, int $minLen) use ($phoneScanBody, $trailingUnitRe): string {
+        $afterMatch = mb_strcut($phoneScanBody, $matchEnd, 64, 'UTF-8');
+        if (preg_match('/^(.*\S)\h+(202\d(?:[\/.\-](?:0?[1-9]|1[0-2]))?)$/u', $rawCand, $ym) && preg_match('/^(?:$|\s|[.,;!?:\)\/\-年])/u', $afterMatch)) {
+            if (strlen((string) preg_replace('/\D+/', '', $ym[1])) >= max(9, $minLen)) {
+                return $ym[1];
+            }
+        }
+        if (preg_match($trailingUnitRe, $afterMatch) && preg_match('/^(.*\S)\h+\d{1,2}$/u', $rawCand, $tm)) {
+            if (strlen((string) preg_replace('/\D+/', '', $tm[1])) >= $minLen) {
+                return $tm[1];
+            }
+        }
+        return $rawCand;
     };
     $phone = '';
-    if (preg_match('/(?:cell|tel|phone|mobile|whatsapp|واتساب|هاتف)\s*[:.]?\s*(\+?[0-9][0-9 ()\-]{7,22})/iu', $unquotedBody, $pm)) {
-        $cand = preg_replace('/\D/', '', $pm[1]) ?? '';
-        if (!$isOwnCompanyPhone($cand) && strlen($cand) >= 8 && strlen($cand) <= 15) {
-            $phone = $cand;
+    $labeledPhoneRe = '/(?<![\p{L}\d])(?:cell|tel|telephone|phone|mobile|whatsapp|واتساب|هاتف)(?:\h+(?:is|no\.?|nr\.?|number))?\h*[:.\-]?\h*(?<!\d)(\+?[0-9][0-9\h.\-\/\x{2010}-\x{2015}()]{6,24}\d)(?!(?:\d|[.\-\/\x{2010}-\x{2015}]\h*\d))/iu';
+    if (preg_match_all($labeledPhoneRe, $phoneScanBody, $pms, PREG_OFFSET_CAPTURE)) {
+        foreach ($pms[1] as $matchPair) {
+            $rawCand = $trimTrailingCount((string) $matchPair[0], (int) $matchPair[1] + strlen((string) $matchPair[0]), 8);
+            $norm = $normalizeEmailPhoneCandidate($rawCand, 8);
+            if ($norm !== '') {
+                $phone = $norm;
+                break;
+            }
         }
-    } elseif (preg_match('/(\+[1-9][0-9 ()\-]{8,20})/', $unquotedBody, $pm)) {
-        $cand = preg_replace('/\D/', '', $pm[1]) ?? '';
-        if (!$isOwnCompanyPhone($cand) && strlen($cand) >= 9 && strlen($cand) <= 15) {
-            $phone = $cand;
+    }
+    if ($phone === '') {
+        $intlPhoneRe = '/(?<!\d)(\+[1-9][0-9\h.\-\/\x{2010}-\x{2015}()]{7,24}\d|00[1-9][0-9\h.\-\/\x{2010}-\x{2015}()]{7,24}\d|01[0125][0-9\h.\-\/\x{2010}-\x{2015}()]{6,16}\d)(?!(?:\d|[.\-\/\x{2010}-\x{2015}]\h*\d))/u';
+        if (preg_match_all($intlPhoneRe, $phoneScanBody, $pms, PREG_OFFSET_CAPTURE)) {
+            foreach ($pms[1] as $matchPair) {
+                $rawCand = $trimTrailingCount((string) $matchPair[0], (int) $matchPair[1] + strlen((string) $matchPair[0]), 9);
+                $norm = $normalizeEmailPhoneCandidate($rawCand, 9);
+                if ($norm !== '') {
+                    $phone = $norm;
+                    break;
+                }
+            }
         }
     }
 
@@ -845,7 +968,7 @@ function lara_email_sync_lead_to_crm(int $uid, array $parsed, array $plan = [], 
         'estimated_eur'       => $extracted['estimated_eur'],
         'utm_source'          => 'email',
         'utm_medium'          => 'direct_email',
-        'utm_campaign'        => 'info_seacollegediveclub',
+        'utm_campaign'        => 'reservation_seacollegediveclub',
         'channel_source'      => 'Direct Email',
         'first_channel'       => 'Direct Email',
         'journey_path'        => 'Direct Email -> ' . $laraStatus,
@@ -1045,8 +1168,8 @@ function lara_email_with_state(callable $mutator): array
 }
 
 /**
- * Poll `info@seacollegediveclub.com` INBOX for new UIDs (`> last_uid`), qualify via pre-check + Gemini AI,
- * and automatically send bespoke quotations to genuine guest inquiries.
+ * Poll `reservation@seacollegediveclub.com` (Stage 1: `info@seacollegediveclub.com`) INBOX for new UIDs (`> last_uid`),
+ * qualify via pre-check + Gemini AI, and automatically send bespoke quotations to genuine guest inquiries.
  *
  * @return array{ok:bool,checked:int,replied:int,skipped:int,details:array<int,array<string,mixed>>}
  */

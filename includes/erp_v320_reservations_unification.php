@@ -1073,14 +1073,14 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         $st = $pdo->prepare('SELECT * FROM reservations_fact WHERE id = ? LIMIT 1');
         $st->execute([$resId]);
     } elseif ($lookupVo !== '') {
-        $st = $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? ORDER BY id DESC LIMIT 1');
+        $st = $pdo->prepare('SELECT * FROM reservations_fact WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) ORDER BY id DESC LIMIT 1');
         $st->execute([$lookupVo]);
     } else {
         $voFallback = trim((string) ($in['voucher_no'] ?? ''));
         if ($voFallback === '') {
             throw new InvalidArgumentException('reservation_id or voucher_no is required.');
         }
-        $st = $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? ORDER BY id DESC LIMIT 1');
+        $st = $pdo->prepare('SELECT * FROM reservations_fact WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) ORDER BY id DESC LIMIT 1');
         $st->execute([$voFallback]);
     }
 
@@ -1096,6 +1096,19 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     $deskOnly     = sc_erp_is_reservation_or_operation_desk_only($actorUser, $actorPerms);
     $canSeeOnline = sc_erp_can_view_online_seller_revenues($actorUser, $actorPerms);
 
+    if (in_array($actorRole, ['CUSTOMER_CARE', 'JETTY_SUPERVISOR', 'JETTY_DISPATCH', 'MARKETING_DIRECTOR', 'DIVE_INSTRUCTOR', 'BOAT_CAPTAIN_CREW', 'FLEET_PARTNER', 'GUEST_CUSTOMER'], true)) {
+        throw new RuntimeException('FORBIDDEN: This role cannot edit reservations via update_reservation_full.');
+    }
+    $canEditFinance = in_array('safe.record_tx', $actorPerms, true)
+        || in_array('gl.view_all_ledgers', $actorPerms, true)
+        || in_array('bi.view_executive', $actorPerms, true);
+
+    if (in_array($actorRole, ['SALES_REP', 'ONLINE_SELLER'], true)
+        && strtolower(trim((string) ($row['seller_username'] ?? ''))) !== strtolower(trim($actor))
+    ) {
+        throw new RuntimeException('FORBIDDEN: You may only edit your own assigned reservations.');
+    }
+
     if (!$canSeeOnline && (
         strtolower((string) ($row['seller_username'] ?? '')) === 'website.online'
         || strtoupper((string) ($row['seller_type'] ?? '')) === 'ONLINE_SELLER'
@@ -1103,6 +1116,31 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     )) {
         throw new RuntimeException('FORBIDDEN: Online bookings cannot be edited by this account.');
     }
+
+    $oldBookState = strtoupper(trim((string) ($row['booking_state'] ?: 'EXECUTED')));
+    if ($oldBookState === 'CANCELLED' && !$canEditFinance) {
+        throw new RuntimeException('FORBIDDEN: Only Finance/Executive roles may modify or reactivate a CANCELLED reservation.');
+    }
+
+    $strictInt = static function ($raw, string $field, int $min, int $max): int {
+        $ok = (is_int($raw) && $raw >= $min && $raw <= $max)
+            || (is_float($raw) && is_finite($raw) && floor($raw) == $raw && $raw >= (float) $min && $raw <= (float) $max)
+            || (is_string($raw) && preg_match('/\A[0-9]{1,3}\z/', $raw) === 1 && (int) $raw >= $min && (int) $raw <= $max);
+        if (!$ok) {
+            throw new InvalidArgumentException("Invalid integer value for {$field}: must be between {$min} and {$max}.");
+        }
+        return (int) $raw;
+    };
+    $strictMoney = static function ($raw, string $field, float $max = 100000000.0): float {
+        if (is_bool($raw) || is_array($raw) || is_object($raw) || !is_numeric($raw)) {
+            throw new InvalidArgumentException("Invalid numeric value for {$field}.");
+        }
+        $fv = (float) $raw;
+        if (!is_finite($fv) || $fv < 0.0 || $fv > $max) {
+            throw new InvalidArgumentException("Invalid amount for {$field}: must be a finite number between 0 and {$max}.");
+        }
+        return $fv;
+    };
 
     $fx      = sc_erp_fx_rates($pdo);
     $eurRate = (float) ($fx['EUR'] ?? 57.0);
@@ -1112,10 +1150,22 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     // 1. Core Identity & Schedule fields
     $voInCand = trim((string) ($in['voucher_no'] ?? $in['offline_voucher_no'] ?? ''));
     $newVo    = $voInCand !== '' ? $voInCand : $oldVo;
+    if ($newVo !== $oldVo && !in_array($actorRole, ['OWNER_ADMIN', 'CHIEF_ACCOUNTANT'], true)) {
+        throw new RuntimeException('FORBIDDEN: Only Owner or Chief Accountant can rename a voucher number.');
+    }
 
-    $tripDate = array_key_exists('trip_date', $in) && preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string) $in['trip_date']))
-        ? trim((string) $in['trip_date'])
-        : (string) $row['trip_date'];
+    if (array_key_exists('trip_date', $in) && $in['trip_date'] !== null && (is_array($in['trip_date']) || is_bool($in['trip_date']) || trim((string) $in['trip_date']) !== '')) {
+        if (!is_string($in['trip_date'])) {
+            throw new InvalidArgumentException('Invalid trip_date: expected YYYY-MM-DD string.');
+        }
+        $tdRaw = trim($in['trip_date']);
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $tdRaw, $tdm) || !checkdate((int) $tdm[2], (int) $tdm[3], (int) $tdm[1])) {
+            throw new InvalidArgumentException("Invalid trip_date: {$tdRaw}. Expected valid YYYY-MM-DD calendar date.");
+        }
+        $tripDate = $tdRaw;
+    } else {
+        $tripDate = (string) $row['trip_date'];
+    }
     [$pWeek, $pMonth, $pQuarter, $pYear] = sc_erp_period_parts($tripDate);
 
     // Hotel autocorrect (preserve exact existing hotel & pickup zone if hotel_name did not change)
@@ -1146,6 +1196,40 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     // Guest & Nationality (preserve exact blank or legacy nationality if unchanged)
     $guestName  = array_key_exists('guest_name', $in) ? trim((string) $in['guest_name']) : (string) $row['divers_names'];
     $guestPhone = array_key_exists('guest_phone', $in) ? trim((string) $in['guest_phone']) : (string) ($row['guest_phone'] ?? '');
+    if (
+        !$canEditFinance
+        && trim((string) ($row['guest_account_username'] ?? '')) === ''
+        && function_exists('sc_erp_split_guest_name_phone')
+        && function_exists('sc_erp_normalize_guest_phone')
+    ) {
+        $newParsedG     = sc_erp_split_guest_name_phone($guestName, $guestPhone);
+        $newNameParsedG = sc_erp_split_guest_name_phone($guestName, '');
+        $oldParsedG     = sc_erp_split_guest_name_phone((string) ($row['divers_names'] ?? ''), (string) ($row['guest_phone'] ?? ''));
+        $oldNameParsedG = sc_erp_split_guest_name_phone((string) ($row['divers_names'] ?? ''), '');
+        $oldPhSetG      = array_filter(array_unique([
+            sc_erp_normalize_guest_phone((string) ($oldParsedG['phone'] ?? '')),
+            sc_erp_normalize_guest_phone((string) ($oldNameParsedG['phone'] ?? '')),
+            sc_erp_normalize_guest_phone((string) ($row['guest_phone'] ?? '')),
+        ]));
+        $newPhSetG      = array_filter(array_unique([
+            sc_erp_normalize_guest_phone((string) ($newParsedG['phone'] ?? '')),
+            sc_erp_normalize_guest_phone((string) ($newNameParsedG['phone'] ?? '')),
+            sc_erp_normalize_guest_phone($guestPhone),
+        ]));
+        $candPhNormsG   = array_diff($newPhSetG, $oldPhSetG);
+        if (!empty($candPhNormsG)) {
+            $gcaChkSt = $pdo->prepare("SELECT referred_by_seller FROM guest_customer_accounts WHERE guest_phone_norm = ? AND TRIM(COALESCE(referred_by_seller, '')) != ''");
+            foreach ($candPhNormsG as $chkPhNormG) {
+                $gcaChkSt->execute([$chkPhNormG]);
+                foreach ($gcaChkSt->fetchAll() as $gcaChkRow) {
+                    $gcaOwner = trim((string) ($gcaChkRow['referred_by_seller'] ?? ''));
+                    if ($gcaOwner !== '' && strtolower($gcaOwner) !== strtolower(trim((string) ($row['seller_username'] ?? '')))) {
+                        throw new RuntimeException("FORBIDDEN: Guest phone belongs to another seller's verified guest account.");
+                    }
+                }
+            }
+        }
+    }
     $natCode    = (string) $row['nationality'];
     if (array_key_exists('nationality', $in)) {
         $rawNatIn = trim((string) $in['nationality']);
@@ -1160,12 +1244,26 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     }
 
     // 2. PAX counts
-    $adults    = array_key_exists('adults', $in)   ? max(0, min(80, (int) $in['adults']))   : (int) $row['adults'];
-    $children  = array_key_exists('children', $in) ? max(0, min(50, (int) $in['children'])) : (int) $row['children'];
-    $infants   = array_key_exists('infants', $in)  ? max(0, min(30, (int) $in['infants']))  : (int) $row['infants'];
-    $bookState = array_key_exists('booking_state', $in) && trim((string) $in['booking_state']) !== ''
+    $adults   = (array_key_exists('adults', $in) && $in['adults'] !== null && $in['adults'] !== '')
+        ? $strictInt($in['adults'], 'adults', 0, 80)
+        : (int) $row['adults'];
+    $children = (array_key_exists('children', $in) && $in['children'] !== null && $in['children'] !== '')
+        ? $strictInt($in['children'], 'children', 0, 50)
+        : (int) $row['children'];
+    $infants  = (array_key_exists('infants', $in) && $in['infants'] !== null && $in['infants'] !== '')
+        ? $strictInt($in['infants'], 'infants', 0, 30)
+        : (int) $row['infants'];
+    $bookState = array_key_exists('booking_state', $in) && $in['booking_state'] !== null && trim((string) $in['booking_state']) !== ''
         ? strtoupper(trim((string) $in['booking_state']))
-        : strtoupper((string) ($row['booking_state'] ?: 'EXECUTED'));
+        : $oldBookState;
+    if ($bookState !== $oldBookState) {
+        if (!$canEditFinance) {
+            throw new RuntimeException('FORBIDDEN: Finance/Executive authority required to change booking status.');
+        }
+        if (!in_array($bookState, ['EXECUTED', 'CANCELLED'], true)) {
+            throw new InvalidArgumentException("Invalid booking_state: {$bookState}. Allowed: EXECUTED, CANCELLED.");
+        }
+    }
     if ($adults + $children <= 0 && $bookState !== 'CANCELLED') {
         throw new InvalidArgumentException('At least 1 Adult or Child PAX is required unless booking is CANCELLED.');
     }
@@ -1203,7 +1301,13 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         $prodCat = ($tripChanged && $uniTrip) ? (string) ($uniTrip['category_code'] ?: $row['product_category']) : (string) $row['product_category'];
     }
 
-    // Marine activity counts (auto-cleared only when an active trip SKU/switch is non-marine)
+    // Marine activity counts (validate strictly first; auto-cleared only when an active trip SKU/switch is non-marine)
+    $parsedMarine = [];
+    foreach (['snork_pax', 'intro1_pax', 'intro2_pax', 'dives_pax'] as $mk) {
+        $parsedMarine[$mk] = (array_key_exists($mk, $in) && $in[$mk] !== null && $in[$mk] !== '')
+            ? $strictInt($in[$mk], $mk, 0, 99)
+            : (int) $row[$mk];
+    }
     $hasExplicitMarine = array_key_exists('snork_pax', $in) || array_key_exists('intro1_pax', $in)
         || array_key_exists('intro2_pax', $in) || array_key_exists('dives_pax', $in);
     if (!$keepCurrentTrip && sc_erp_is_non_marine_trip($prodCode, $tripName)) {
@@ -1213,10 +1317,10 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         $divesPax          = 0;
         $hasExplicitMarine = false;
     } elseif ($hasExplicitMarine) {
-        $snorkPax  = max(0, (int) ($in['snork_pax']  ?? $row['snork_pax']));
-        $intro1Pax = max(0, (int) ($in['intro1_pax'] ?? $row['intro1_pax']));
-        $intro2Pax = max(0, (int) ($in['intro2_pax'] ?? $row['intro2_pax']));
-        $divesPax  = max(0, (int) ($in['dives_pax']  ?? $row['dives_pax']));
+        $snorkPax  = $parsedMarine['snork_pax'];
+        $intro1Pax = $parsedMarine['intro1_pax'];
+        $intro2Pax = $parsedMarine['intro2_pax'];
+        $divesPax  = $parsedMarine['dives_pax'];
     } else {
         $snorkPax  = (int) $row['snork_pax'];
         $intro1Pax = (int) $row['intro1_pax'];
@@ -1332,6 +1436,18 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     $marineActuallyChanged = ($snorkPax !== (int) $row['snork_pax']) || ($intro1Pax !== (int) $row['intro1_pax'])
         || ($intro2Pax !== (int) $row['intro2_pax']) || ($divesPax !== (int) $row['dives_pax']);
 
+    if (!$canEditFinance) {
+        if ($tripChanged || $paxActuallyChanged || $safariActuallyChanged || $attrsActuallyChanged) {
+            throw new RuntimeException('FORBIDDEN: Finance/Executive authority required to change PAX, trip, or pricing attributes.');
+        }
+        if (array_key_exists('trip_name', $in) && $in['trip_name'] !== null && trim((string) $in['trip_name']) !== '' && trim((string) $in['trip_name']) !== trim((string) $row['trip_name'])) {
+            throw new RuntimeException('FORBIDDEN: Finance/Executive authority required to change trip name.');
+        }
+        if (in_array($actorRole, ['SALES_REP', 'ONLINE_SELLER'], true) && $marineActuallyChanged) {
+            throw new RuntimeException('FORBIDDEN: Sellers cannot alter marine activity counts.');
+        }
+    }
+
     if (
         $bookState !== 'CANCELLED'
         && ($tripChanged || $paxActuallyChanged || $marineActuallyChanged || $safariActuallyChanged || $attrsActuallyChanged)
@@ -1365,6 +1481,9 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         ? $rawChIn
         : $oldChannelMode;
     $channelChanged = ($channelMode !== $oldChannelMode);
+    if (!$canEditFinance && $channelChanged) {
+        throw new RuntimeException('FORBIDDEN: Finance/Executive authority required to change booking channel mode.');
+    }
 
     $sellerUsername = (string) ($row['seller_username'] ?? '');
     $salesRepLabel  = (string) ($row['sales_rep'] ?? '');
@@ -1372,9 +1491,26 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     $channelCol     = (string) ($row['channel'] ?? 'HOTEL_DESK');
     $arClientCode   = (string) ($row['ar_client_code'] ?? '');
     $clientAgency   = (string) ($row['client_agency'] ?? '');
-    $branchCode     = array_key_exists('branch_code', $in) && trim((string) $in['branch_code']) !== ''
+    $oldBranchCode  = (string) ($row['branch_code'] ?: 'CYRENE');
+    $branchCode     = array_key_exists('branch_code', $in) && $in['branch_code'] !== null && trim((string) $in['branch_code']) !== ''
         ? strtoupper(trim((string) $in['branch_code']))
-        : (string) ($row['branch_code'] ?: 'CYRENE');
+        : $oldBranchCode;
+    if (!$canEditFinance && strtoupper($branchCode) !== strtoupper($oldBranchCode)) {
+        throw new RuntimeException('FORBIDDEN: Finance/Executive authority required to change branch code.');
+    }
+
+    $oldSellerNorm = strtolower(trim($sellerUsername));
+    if (!$canEditFinance && array_key_exists('seller_username', $in)) {
+        $rawSelCheck = is_scalar($in['seller_username']) ? trim((string) $in['seller_username']) : '__INVALID__';
+        $selCheckAllowed = str_starts_with($rawSelCheck, '__KEEP_REP__:')
+            || ($rawSelCheck !== '' && strtolower($rawSelCheck) === $oldSellerNorm)
+            || ($rawSelCheck === '' && $oldSellerNorm === '')
+            || ($rawSelCheck === '' && $oldChannelMode === 'ONLINE_DIRECT')
+            || (strtoupper($rawSelCheck) === 'CENTER' && $oldChannelMode === 'DIRECT_CENTER');
+        if (!$selCheckAllowed) {
+            throw new RuntimeException('FORBIDDEN: Finance/Executive authority required to reassign seller ownership.');
+        }
+    }
 
     if ($channelMode === 'B2B_CLIENT') {
         $b2bTok = trim((string) ($in['b2b_client_code'] ?? $in['ar_client_code'] ?? ''));
@@ -1385,6 +1521,9 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         ) {
             // Preserve exact legacy/current B2B client mapping unchanged
         } else {
+            if (!$canEditFinance) {
+                throw new RuntimeException('FORBIDDEN: Finance/Executive authority required to change or create a B2B client.');
+            }
             $b2bLookup = $b2bTok !== '' ? $b2bTok : ($arClientCode ?: $salesRepLabel);
             $b2bRow    = $b2bLookup !== '' ? sc_erp_resolve_b2b_client($pdo, $b2bLookup) : null;
             if (!$b2bRow && $b2bLookup !== '') {
@@ -1413,6 +1552,9 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
             || ($selInRaw === '' && $sellerUsername === '')
         );
         if (!$keepSameSeller) {
+            if (!$canEditFinance) {
+                throw new RuntimeException('FORBIDDEN: Finance/Executive authority required to reassign seller ownership.');
+            }
             $selTok = $selInRaw !== '' ? $selInRaw : $sellerUsername;
             $selObj = sc_erp_resolve_seller($pdo, $selTok);
             if (!$selObj) {
@@ -1435,6 +1577,15 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
             $clientAgency   = 'DIRECT';
         }
     }
+    if (!$canEditFinance && (
+        strtolower(trim($sellerUsername)) !== $oldSellerNorm
+        || $arClientCode !== (string) ($row['ar_client_code'] ?? '')
+        || $salesRepLabel !== (string) ($row['sales_rep'] ?? '')
+        || $sellerType !== (string) ($row['seller_type'] ?? 'HOTEL_SELLER')
+        || $channelCol !== (string) ($row['channel'] ?? 'HOTEL_DESK')
+    )) {
+        throw new RuntimeException('FORBIDDEN: Finance/Executive authority required to modify booking attribution or ownership.');
+    }
 
     // 5. Supplier & Boat/Executor (preserve exact values unless trip or field explicitly changed)
     $tripUpCheck  = strtoupper($tripName . ' ' . $prodCode);
@@ -1454,6 +1605,9 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     if ($tripChanged && $isCanyonTrip && ($apSupCode === '' || $apSupCode === 'SEA_COLLEGE' || $apSupCode === 'AP_BAKAR')) {
         $apSupCode = 'AP_A_SAAD';
     }
+    if (!$canEditFinance && $apSupCode !== $oldSupCode) {
+        throw new RuntimeException('FORBIDDEN: Finance/Executive authority required to change supplier.');
+    }
 
     $supPendingFlag = ($apSupCode === '' ? 0 : (int) ($row['supplier_is_pending'] ?? 0));
     if ($apSupCode !== '') {
@@ -1471,6 +1625,9 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     $oldExec    = (string) ($row['executor'] ?? '');
     $oldVessel  = (string) ($row['vessel_code'] ?? '');
     $inExecRaw  = array_key_exists('executor', $in) ? trim((string) $in['executor']) : $oldExec;
+    if (in_array($actorRole, ['SALES_REP', 'ONLINE_SELLER'], true) && strtoupper($inExecRaw) !== strtoupper(trim($oldExec))) {
+        throw new RuntimeException('FORBIDDEN: Sellers cannot reassign boat/executor dispatch.');
+    }
     if (strtoupper($inExecRaw) === strtoupper(trim($oldExec))) {
         $executor   = $oldExec;
         $vesselCode = $oldVessel;
@@ -1514,56 +1671,63 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         $restGbp = round((float) $row['rest_gbp'], 2);
         $restAmountOut = $oldRestAmt;
         $restCurrOut   = $oldRestCurr;
-    } elseif (
-        array_key_exists('rest_amount', $in)
-        && !array_key_exists('rest_egp', $in)
-        && !array_key_exists('rest_usd', $in)
-        && !array_key_exists('rest_eur', $in)
-        && !array_key_exists('rest_gbp', $in)
-    ) {
-        $rAmt  = max(0.0, round((float) $in['rest_amount'], 2));
-        $rCurr = strtoupper(trim((string) ($in['rest_currency'] ?? ($oldRestCurr !== '' ? $oldRestCurr : 'EUR'))));
-        if (!in_array($rCurr, ['EGP', 'USD', 'EUR', 'GBP'], true)) {
-            $rCurr = 'EUR';
-        }
-        $restEgp = $rCurr === 'EGP' ? $rAmt : 0.0;
-        $restUsd = $rCurr === 'USD' ? $rAmt : 0.0;
-        $restEur = $rCurr === 'EUR' ? $rAmt : 0.0;
-        $restGbp = $rCurr === 'GBP' ? $rAmt : 0.0;
-        $restAmountOut = $rAmt;
-        $restCurrOut   = $rCurr;
     } else {
-        $restEgp = array_key_exists('rest_egp', $in) ? max(0.0, round((float) $in['rest_egp'], 2)) : round((float) $row['rest_egp'], 2);
-        $restUsd = array_key_exists('rest_usd', $in) ? max(0.0, round((float) $in['rest_usd'], 2)) : round((float) $row['rest_usd'], 2);
-        $restEur = array_key_exists('rest_eur', $in) ? max(0.0, round((float) $in['rest_eur'], 2)) : round((float) $row['rest_eur'], 2);
-        $restGbp = array_key_exists('rest_gbp', $in) ? max(0.0, round((float) $in['rest_gbp'], 2)) : round((float) $row['rest_gbp'], 2);
-        if (array_key_exists('rest_currency', $in) && trim((string) $in['rest_currency']) !== '') {
-            $rCurrRaw    = strtoupper(trim((string) $in['rest_currency']));
-            $restCurrOut = in_array($rCurrRaw, ['EGP', 'USD', 'EUR', 'GBP'], true) ? $rCurrRaw : ($oldRestCurr !== '' ? $oldRestCurr : 'EGP');
-            $restAmountOut = array_key_exists('rest_amount', $in)
-                ? max(0.0, round((float) $in['rest_amount'], 2))
-                : ($restCurrOut === 'EUR' ? $restEur : ($restCurrOut === 'USD' ? $restUsd : ($restCurrOut === 'GBP' ? $restGbp : $restEgp)));
-        } elseif ($restEur > 0.01) {
-            $restAmountOut = $restEur;
-            $restCurrOut   = 'EUR';
-        } elseif ($restUsd > 0.01) {
-            $restAmountOut = $restUsd;
-            $restCurrOut   = 'USD';
-        } elseif ($restGbp > 0.01) {
-            $restAmountOut = $restGbp;
-            $restCurrOut   = 'GBP';
-        } elseif ($restEgp > 0.01) {
-            $restAmountOut = $restEgp;
-            $restCurrOut   = 'EGP';
-        } elseif (array_key_exists('rest_amount', $in)) {
-            $restAmountOut = max(0.0, round((float) $in['rest_amount'], 2));
-            $restCurrOut   = $oldRestCurr;
-        } elseif (array_key_exists('rest_egp', $in) || array_key_exists('rest_usd', $in) || array_key_exists('rest_eur', $in) || array_key_exists('rest_gbp', $in)) {
-            $restAmountOut = 0.0;
-            $restCurrOut   = $oldRestCurr;
+        foreach (['rest_amount', 'rest_egp', 'rest_usd', 'rest_eur', 'rest_gbp'] as $rkChk) {
+            if (array_key_exists($rkChk, $in) && $in[$rkChk] !== null && $in[$rkChk] !== '') {
+                $strictMoney($in[$rkChk], $rkChk);
+            }
+        }
+        if (
+            array_key_exists('rest_amount', $in)
+            && !array_key_exists('rest_egp', $in)
+            && !array_key_exists('rest_usd', $in)
+            && !array_key_exists('rest_eur', $in)
+            && !array_key_exists('rest_gbp', $in)
+        ) {
+            $rAmt  = max(0.0, round((float) $in['rest_amount'], 2));
+            $rCurr = strtoupper(trim((string) ($in['rest_currency'] ?? ($oldRestCurr !== '' ? $oldRestCurr : 'EUR'))));
+            if (!in_array($rCurr, ['EGP', 'USD', 'EUR', 'GBP'], true)) {
+                $rCurr = 'EUR';
+            }
+            $restEgp = $rCurr === 'EGP' ? $rAmt : 0.0;
+            $restUsd = $rCurr === 'USD' ? $rAmt : 0.0;
+            $restEur = $rCurr === 'EUR' ? $rAmt : 0.0;
+            $restGbp = $rCurr === 'GBP' ? $rAmt : 0.0;
+            $restAmountOut = $rAmt;
+            $restCurrOut   = $rCurr;
         } else {
-            $restAmountOut = $oldRestAmt;
-            $restCurrOut   = $oldRestCurr;
+            $restEgp = array_key_exists('rest_egp', $in) ? max(0.0, round((float) $in['rest_egp'], 2)) : round((float) $row['rest_egp'], 2);
+            $restUsd = array_key_exists('rest_usd', $in) ? max(0.0, round((float) $in['rest_usd'], 2)) : round((float) $row['rest_usd'], 2);
+            $restEur = array_key_exists('rest_eur', $in) ? max(0.0, round((float) $in['rest_eur'], 2)) : round((float) $row['rest_eur'], 2);
+            $restGbp = array_key_exists('rest_gbp', $in) ? max(0.0, round((float) $in['rest_gbp'], 2)) : round((float) $row['rest_gbp'], 2);
+            if (array_key_exists('rest_currency', $in) && trim((string) $in['rest_currency']) !== '') {
+                $rCurrRaw    = strtoupper(trim((string) $in['rest_currency']));
+                $restCurrOut = in_array($rCurrRaw, ['EGP', 'USD', 'EUR', 'GBP'], true) ? $rCurrRaw : ($oldRestCurr !== '' ? $oldRestCurr : 'EGP');
+                $restAmountOut = array_key_exists('rest_amount', $in)
+                    ? max(0.0, round((float) $in['rest_amount'], 2))
+                    : ($restCurrOut === 'EUR' ? $restEur : ($restCurrOut === 'USD' ? $restUsd : ($restCurrOut === 'GBP' ? $restGbp : $restEgp)));
+            } elseif ($restEur > 0.01) {
+                $restAmountOut = $restEur;
+                $restCurrOut   = 'EUR';
+            } elseif ($restUsd > 0.01) {
+                $restAmountOut = $restUsd;
+                $restCurrOut   = 'USD';
+            } elseif ($restGbp > 0.01) {
+                $restAmountOut = $restGbp;
+                $restCurrOut   = 'GBP';
+            } elseif ($restEgp > 0.01) {
+                $restAmountOut = $restEgp;
+                $restCurrOut   = 'EGP';
+            } elseif (array_key_exists('rest_amount', $in)) {
+                $restAmountOut = max(0.0, round((float) $in['rest_amount'], 2));
+                $restCurrOut   = $oldRestCurr;
+            } elseif (array_key_exists('rest_egp', $in) || array_key_exists('rest_usd', $in) || array_key_exists('rest_eur', $in) || array_key_exists('rest_gbp', $in)) {
+                $restAmountOut = 0.0;
+                $restCurrOut   = $oldRestCurr;
+            } else {
+                $restAmountOut = $oldRestAmt;
+                $restCurrOut   = $oldRestCurr;
+            }
         }
     }
     $restAmountsMatchRow = (
@@ -1571,10 +1735,25 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         && abs($restUsd - (float) $row['rest_usd']) < 0.01
         && abs($restEur - (float) $row['rest_eur']) < 0.01
         && abs($restGbp - (float) $row['rest_gbp']) < 0.01
+        && abs($restAmountOut - $oldRestAmt) < 0.01
+        && $restCurrOut === $oldRestCurr
     );
     $restEquivEgp = $restAmountsMatchRow
         ? round((float) $row['rest_egp_equiv'], 2)
         : round($restEgp + ($restUsd * $usdRate) + ($restEur * $eurRate) + ($restGbp * $gbpRate), 2);
+    if (!$canEditFinance && empty($in['keep_current_rest'])) {
+        if (
+            abs($restEquivEgp - round((float) $row['rest_egp_equiv'], 2)) >= 0.01
+            || abs($restEgp - round((float) $row['rest_egp'], 2)) >= 0.01
+            || abs($restUsd - round((float) $row['rest_usd'], 2)) >= 0.01
+            || abs($restEur - round((float) $row['rest_eur'], 2)) >= 0.01
+            || abs($restGbp - round((float) $row['rest_gbp'], 2)) >= 0.01
+            || abs($restAmountOut - $oldRestAmt) >= 0.01
+            || $restCurrOut !== $oldRestCurr
+        ) {
+            throw new RuntimeException('FORBIDDEN: Finance/Treasury authority required to modify rest, deposit, or booked total amounts.');
+        }
+    }
 
     $rowDepCurrRaw = strtoupper(trim((string) ($row['deposit_currency'] ?? '')));
     $oldDepCurr    = in_array($rowDepCurrRaw, ['EGP', 'USD', 'EUR', 'GBP'], true) ? $rowDepCurrRaw : '';
@@ -1590,7 +1769,50 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     $depositEgp = round((float) ($row['deposit_egp_equiv'] ?? 0.0), 2);
     $depMethod  = (string) ($row['deposit_payment_method'] ?? '');
     $depEvidRef = (string) ($row['deposit_evidence_ref'] ?? '');
-    if (!$deskOnly && empty($in['keep_current_deposit'])) {
+    if (empty($in['keep_current_deposit'])) {
+        foreach (['deposit_amount', 'deposit_egp_equiv'] as $dkChk) {
+            if (array_key_exists($dkChk, $in) && $in[$dkChk] !== null && $in[$dkChk] !== '') {
+                $strictMoney($in[$dkChk], $dkChk);
+            }
+        }
+    }
+    if (!$canEditFinance && empty($in['keep_current_deposit'])) {
+        $candDepAmt  = $oldDepAmt;
+        $candDepCurr = $oldDepCurr;
+        $candDepEgp  = $depositEgp;
+        $candDepMeth = $depMethod;
+        $candDepRef  = $depEvidRef;
+        if (array_key_exists('deposit_amount', $in)) {
+            $candDepAmt  = max(0.0, round((float) $in['deposit_amount'], 2));
+            $dcRaw       = array_key_exists('deposit_currency', $in) ? strtoupper(trim((string) $in['deposit_currency'])) : $oldDepCurr;
+            $candDepCurr = in_array($dcRaw, ['EGP', 'USD', 'EUR', 'GBP'], true) ? $dcRaw : ($candDepAmt > 0.0 ? 'EGP' : '');
+            $dcRate      = $candDepCurr === 'EUR' ? $eurRate : ($candDepCurr === 'USD' ? $usdRate : ($candDepCurr === 'GBP' ? $gbpRate : 1.0));
+            $candDepEgp  = array_key_exists('deposit_egp_equiv', $in)
+                ? max(0.0, round((float) $in['deposit_egp_equiv'], 2))
+                : round($candDepAmt * $dcRate, 2);
+        } elseif (array_key_exists('deposit_egp_equiv', $in)) {
+            $candDepEgp  = max(0.0, round((float) $in['deposit_egp_equiv'], 2));
+            $candDepAmt  = $candDepEgp;
+            $candDepCurr = $candDepEgp > 0.0 ? 'EGP' : ($oldDepCurr !== '' ? $oldDepCurr : '');
+        }
+        if (array_key_exists('deposit_payment_method', $in)) {
+            $inDm = strtoupper(trim((string) $in['deposit_payment_method']));
+            $candDepMeth = ($inDm === strtoupper(trim($depMethod))) ? $depMethod : $inDm;
+        }
+        if (array_key_exists('deposit_evidence_ref', $in)) {
+            $candDepRef = trim((string) $in['deposit_evidence_ref']);
+        }
+        if (
+            abs($candDepEgp - $depositEgp) >= 0.01
+            || abs($candDepAmt - $oldDepAmt) >= 0.01
+            || $candDepCurr !== $oldDepCurr
+            || $candDepMeth !== $depMethod
+            || $candDepRef !== $depEvidRef
+        ) {
+            throw new RuntimeException('FORBIDDEN: Finance/Treasury authority required to modify rest, deposit, or booked total amounts.');
+        }
+    }
+    if ($canEditFinance && !$deskOnly && empty($in['keep_current_deposit'])) {
         if (array_key_exists('deposit_amount', $in)) {
             $dAmt     = max(0.0, round((float) $in['deposit_amount'], 2));
             $dCurrRaw = array_key_exists('deposit_currency', $in) ? strtoupper(trim((string) $in['deposit_currency'])) : $oldDepCurr;
@@ -1615,38 +1837,53 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         }
     }
 
+    foreach (['booked_total_egp', 'supplier_cost_egp'] as $tkChk) {
+        if (array_key_exists($tkChk, $in) && $in[$tkChk] !== null && $in[$tkChk] !== '') {
+            $strictMoney($in[$tkChk], $tkChk);
+        }
+    }
     $safariActive      = !empty($normNewSaf);
     $prevTotalEgp      = (float) ($row['booked_total_egp'] > 0 ? $row['booked_total_egp'] : $row['estimated_revenue_egp']);
     $prevCostEgp       = (float) ($row['supplier_cost_egp'] > 0 ? $row['supplier_cost_egp'] : $row['estimated_cogs_egp']);
+    if (!$canEditFinance) {
+        if (array_key_exists('booked_total_egp', $in) && $in['booked_total_egp'] !== null && $in['booked_total_egp'] !== '' && abs(round((float) $in['booked_total_egp'], 2) - round($prevTotalEgp, 2)) >= 0.01) {
+            throw new RuntimeException('FORBIDDEN: Finance/Treasury authority required to modify rest, deposit, or booked total amounts.');
+        }
+        if (array_key_exists('supplier_cost_egp', $in) && $in['supplier_cost_egp'] !== null && $in['supplier_cost_egp'] !== '' && abs(round((float) $in['supplier_cost_egp'], 2) - round($prevCostEgp, 2)) >= 0.01) {
+            throw new RuntimeException('FORBIDDEN: Finance/Treasury authority required to modify rest, deposit, or booked total amounts.');
+        }
+    }
     $newTotalEgp       = $prevTotalEgp;
     $newCostEgp        = $prevCostEgp;
     $safariJson        = (string) ($row['safari_breakdown_json'] ?? '');
     $paxOrTripModified = $tripChanged || $paxActuallyChanged || $attrsActuallyChanged || $safariActuallyChanged;
 
-    if (array_key_exists('booked_total_egp', $in) && !$deskOnly && (float) $in['booked_total_egp'] >= 0) {
-        $newTotalEgp = round((float) $in['booked_total_egp'], 2);
-    } elseif ($safariActive && $paxOrTripModified) {
-        $safCalc    = sc_erp_compute_safari_breakdown_financials($pdo, $safariSpec, $adults, $children, $infants, $fx);
-        $baseFinSaf = ($isCanyonPre && $uniTrip) ? sc_erp_compute_trip_financials($uniTrip, $adults, $children, $infants, $fx) : null;
-        $newTotalEgp = round((float) ($baseFinSaf['gross_total_egp'] ?? 0.0) + (float) ($safCalc['suggested_sell_egp'] ?? 0.0) + $attrRes['extra_sell_egp'], 2);
-        $newCostEgp  = round((float) ($baseFinSaf['supplier_cost_egp'] ?? 0.0) + (float) ($safCalc['total_cost_egp'] ?? 0.0) + $attrRes['extra_cost_egp'], 2);
-        $safariJson  = json_encode($safCalc, JSON_UNESCAPED_UNICODE) ?: '';
-        if ($isCanyonPre && $uniTrip && !array_key_exists('trip_name', $in)) {
-            $tripName = sc_erp_normalize_english_trip_title($prodCode, (string) $uniTrip['unified_name_en']);
-        } elseif (!empty($safCalc['sheet_activity_code']) && !array_key_exists('trip_name', $in)) {
-            $tripName = 'Safari (' . $safCalc['sheet_activity_code'] . ')';
+    if ($canEditFinance) {
+        if (array_key_exists('booked_total_egp', $in) && $in['booked_total_egp'] !== null && $in['booked_total_egp'] !== '' && !$deskOnly && (float) $in['booked_total_egp'] >= 0) {
+            $newTotalEgp = round((float) $in['booked_total_egp'], 2);
+        } elseif ($safariActive && $paxOrTripModified) {
+            $safCalc    = sc_erp_compute_safari_breakdown_financials($pdo, $safariSpec, $adults, $children, $infants, $fx);
+            $baseFinSaf = ($isCanyonPre && $uniTrip) ? sc_erp_compute_trip_financials($uniTrip, $adults, $children, $infants, $fx) : null;
+            $newTotalEgp = round((float) ($baseFinSaf['gross_total_egp'] ?? 0.0) + (float) ($safCalc['suggested_sell_egp'] ?? 0.0) + $attrRes['extra_sell_egp'], 2);
+            $newCostEgp  = round((float) ($baseFinSaf['supplier_cost_egp'] ?? 0.0) + (float) ($safCalc['total_cost_egp'] ?? 0.0) + $attrRes['extra_cost_egp'], 2);
+            $safariJson  = json_encode($safCalc, JSON_UNESCAPED_UNICODE) ?: '';
+            if ($isCanyonPre && $uniTrip && !array_key_exists('trip_name', $in)) {
+                $tripName = sc_erp_normalize_english_trip_title($prodCode, (string) $uniTrip['unified_name_en']);
+            } elseif (!empty($safCalc['sheet_activity_code']) && !array_key_exists('trip_name', $in)) {
+                $tripName = 'Safari (' . $safCalc['sheet_activity_code'] . ')';
+            }
+        } elseif ($paxOrTripModified && $uniTrip) {
+            $fin         = sc_erp_compute_trip_financials($uniTrip, $adults, $children, $infants, $fx);
+            $newTotalEgp = round((float) ($fin['gross_total_egp'] ?? $prevTotalEgp) + $attrRes['extra_sell_egp'], 2);
+            $newCostEgp  = round((float) ($fin['supplier_cost_egp'] ?? $prevCostEgp) + $attrRes['extra_cost_egp'], 2);
+            if (!array_key_exists('safari_spec', $in) && $tripChanged) {
+                $safariJson = '';
+            }
         }
-    } elseif ($paxOrTripModified && $uniTrip) {
-        $fin         = sc_erp_compute_trip_financials($uniTrip, $adults, $children, $infants, $fx);
-        $newTotalEgp = round((float) ($fin['gross_total_egp'] ?? $prevTotalEgp) + $attrRes['extra_sell_egp'], 2);
-        $newCostEgp  = round((float) ($fin['supplier_cost_egp'] ?? $prevCostEgp) + $attrRes['extra_cost_egp'], 2);
-        if (!array_key_exists('safari_spec', $in) && $tripChanged) {
-            $safariJson = '';
-        }
-    }
 
-    if (array_key_exists('supplier_cost_egp', $in) && $canSeeCost && (float) $in['supplier_cost_egp'] >= 0) {
-        $newCostEgp = round((float) $in['supplier_cost_egp'], 2);
+        if (array_key_exists('supplier_cost_egp', $in) && $in['supplier_cost_egp'] !== null && $in['supplier_cost_egp'] !== '' && $canSeeCost && (float) $in['supplier_cost_egp'] >= 0) {
+            $newCostEgp = round((float) $in['supplier_cost_egp'], 2);
+        }
     }
 
     $newProfitEgp = ($bookState === 'CANCELLED')
@@ -1657,10 +1894,13 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
 
     $oldRestCollector = (string) ($row['rest_collector_method'] ?? '');
     if (array_key_exists('rest_collector_method', $in)) {
-        $rcIn          = strtoupper(trim((string) $in['rest_collector_method']));
+        $rcIn          = is_scalar($in['rest_collector_method']) ? strtoupper(trim((string) $in['rest_collector_method'])) : '__INVALID__';
         $restCollector = ($rcIn === strtoupper(trim($oldRestCollector))) ? $oldRestCollector : $rcIn;
     } else {
         $restCollector = $oldRestCollector;
+    }
+    if (!$canEditFinance && strtoupper(trim($restCollector)) !== strtoupper(trim($oldRestCollector))) {
+        throw new RuntimeException('FORBIDDEN: Finance/Executive authority required to change rest collector method.');
     }
     $restBySupCode = (string) ($row['rest_collected_by_supplier_code'] ?? '');
     $restCutSupEgp = (float) ($row['rest_cut_from_supplier_egp'] ?? 0.0);
@@ -1677,9 +1917,44 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         $restCutSupEgp = $restEquivEgp;
     }
 
-    $payStatus = (abs($restEquivEgp - (float) $row['rest_egp_equiv']) < 0.01 && trim((string) ($row['payment_status'] ?? '')) !== '')
-        ? (string) $row['payment_status']
-        : ($restEquivEgp > 0.5 ? 'OPEN_REST' : 'PAID');
+    $isUncancelling = ($oldBookState === 'CANCELLED' && $bookState === 'EXECUTED');
+    if ($bookState === 'CANCELLED') {
+        $restEgp = 0.0;
+        $restUsd = 0.0;
+        $restEur = 0.0;
+        $restGbp = 0.0;
+        $restEquivEgp = 0.0;
+        $restAmountOut = 0.0;
+        $restCutSupEgp = 0.0;
+    }
+
+    $depVerStFull   = strtoupper(trim((string) ($row['deposit_verification_status'] ?? '')));
+    $depReceiptFull = trim((string) ($row['deposit_receipt_no'] ?? ''));
+    $isUnverDepFull = in_array($depVerStFull, ['PENDING_ACCOUNTANT', 'REJECTED_TO_REST'], true) && $depReceiptFull === '';
+    $verifiedCashFull = (($depReceiptFull !== '' || $depVerStFull === 'VERIFIED_SAFE') ? $depositEgp : 0.0)
+        + (float) ($row['collected_rest_egp'] ?? 0.0);
+    $backedPaidFull = $isUnverDepFull
+        ? (float) ($row['collected_rest_egp'] ?? 0.0)
+        : max((float) ($row['actual_paid_total_egp'] ?? 0.0), $verifiedCashFull);
+    $canBePaidFull = !$isUnverDepFull
+        && $restEquivEgp <= 0.5
+        && $newTotalEgp > 0.0
+        && $backedPaidFull >= ($newTotalEgp - 0.5);
+
+    if ($bookState === 'CANCELLED') {
+        $payStatus = 'CANCELLED';
+    } elseif ($isUnverDepFull) {
+        $payStatus = 'OPEN_REST';
+    } elseif (
+        !$isUncancelling
+        && strtoupper(trim((string) ($row['payment_status'] ?? ''))) !== 'CANCELLED'
+        && abs($restEquivEgp - (float) $row['rest_egp_equiv']) < 0.01
+        && trim((string) ($row['payment_status'] ?? '')) !== ''
+    ) {
+        $payStatus = (string) $row['payment_status'];
+    } else {
+        $payStatus = $canBePaidFull ? 'PAID' : 'OPEN_REST';
+    }
 
     $cleanExistingNote = function_exists('sc_erp_extract_clean_human_reservation_note')
         ? sc_erp_extract_clean_human_reservation_note($row)
@@ -1700,9 +1975,9 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
     }
 
     $prevCommEgp = (float) ($row['seller_commission_egp'] ?? 0.0);
-    $newCommEgp  = $prevCommEgp;
-    $commType    = (string) ($row['commission_type'] ?? 'NONE');
-    $commStatus  = (string) ($row['commission_status'] ?? 'NONE');
+    $newCommEgp  = ($bookState === 'CANCELLED') ? 0.0 : $prevCommEgp;
+    $commType    = ($bookState === 'CANCELLED') ? 'NONE' : (string) ($row['commission_type'] ?? 'NONE');
+    $commStatus  = ($bookState === 'CANCELLED') ? 'REVERSED_CANCELLED' : (string) ($row['commission_status'] ?? 'NONE');
 
     $beforeSnap = [
         'voucher_no'             => $oldVo,
@@ -1825,9 +2100,9 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
 
     $needsCommRecalc = $paxOrTripModified
         || $channelChanged
-        || ($sellerUsername !== (string) ($row['seller_username'] ?? ''))
+        || (strtolower(trim($sellerUsername)) !== strtolower(trim((string) ($row['seller_username'] ?? ''))))
         || ($oldVo !== $newVo)
-        || ($bookState !== strtoupper((string) ($row['booking_state'] ?: 'EXECUTED')))
+        || ($bookState !== $oldBookState)
         || (abs($newTotalEgp - $prevTotalEgp) > 0.01)
         || (abs($newCostEgp - $prevCostEgp) > 0.01);
 
@@ -1836,35 +2111,53 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
         if ($needsCommRecalc) {
             $newCommEgp = 0.0;
             $commType   = 'NONE';
-            $commStatus = 'NONE';
+            $commStatus = ($bookState === 'CANCELLED') ? 'REVERSED_CANCELLED' : 'NONE';
             if ($channelMode === 'INTERNAL_SELLER' && $sellerUsername !== '' && $bookState !== 'CANCELLED') {
                 $saleMode = ($uniTrip && strtoupper((string) ($uniTrip['sale_mode'] ?? 'INSHEET')) === 'OUT_SIDE') ? 'OUT_SIDE' : 'INSHEET';
+                $scChSt = $pdo->prepare('SELECT source_channel FROM seller_commissions_ledger WHERE UPPER(TRIM(voucher_no)) IN (UPPER(TRIM(?)), UPPER(TRIM(?))) AND LOWER(TRIM(seller_username)) = LOWER(TRIM(?)) ORDER BY id DESC LIMIT 1');
+                $scChSt->execute([$newVo, $oldVo, $sellerUsername]);
+                $existingCommChan = (string) ($scChSt->fetchColumn() ?: '');
+                if ($existingCommChan === '') {
+                    $existingCommChan = (string) ($row['source_file'] ?: 'LIVE_MOBILE_APP');
+                }
                 $commRes = sc_erp_record_seller_commission($pdo, [
                     'voucher_no'        => $newVo,
                     'tx_date'           => $tripDate,
                     'seller_username'   => $sellerUsername,
                     'branch_code'       => $branchCode,
                     'sale_mode'         => $saleMode,
-                    'source_channel'    => (string) ($row['source_file'] ?: 'LIVE_MOBILE_APP'),
+                    'source_channel'    => $existingCommChan,
                     'guest_name'        => $guestName !== '' ? $guestName : 'Guest',
                     'product_name'      => $tripName,
                     'pax'               => $adults + $children,
                     'gross_amount_egp'  => $newTotalEgp,
                     'supplier_cost_egp' => $newCostEgp,
-                    'status'            => $bookState === 'EXECUTED' ? 'EARNED' : 'PENDING_EXECUTION',
+                    'status'            => (!$canBePaidFull || $bookState !== 'EXECUTED') ? 'PENDING_EXECUTION' : 'EARNED_UNPAID',
                     'notes'             => 'Updated via Full Reservation Editor by ' . $actor,
                 ]);
                 $newCommEgp = (float) ($commRes['commission_egp'] ?? 0.0);
                 $commType   = (string) ($commRes['commission_type'] ?? 'INSHEET_10');
                 $commStatus = (string) ($commRes['commission_status'] ?? 'PENDING_EXECUTION');
-                if ($oldVo !== $newVo) {
-                    $pdo->prepare('DELETE FROM seller_commissions_ledger WHERE voucher_no = ? AND voucher_no != ?')
-                        ->execute([$oldVo, $newVo]);
-                }
+                $pdo->prepare(
+                    'UPDATE seller_commissions_ledger
+                     SET status = ?
+                     WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) AND LOWER(TRIM(seller_username)) = LOWER(TRIM(?))'
+                )->execute([$commStatus, $newVo, $sellerUsername]);
+                $pdo->prepare(
+                    'DELETE FROM seller_commissions_ledger
+                     WHERE (UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) OR UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)))
+                       AND NOT (UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) AND LOWER(TRIM(seller_username)) = LOWER(TRIM(?)))'
+                )->execute([$oldVo, $newVo, $newVo, $sellerUsername]);
             } else {
-                $pdo->prepare("UPDATE seller_commissions_ledger SET commission_egp = 0, status = 'VOIDED_CHANNEL_CHANGE' WHERE voucher_no IN (?, ?)")
-                    ->execute([$oldVo, $newVo]);
+                $voidStatus = ($bookState === 'CANCELLED') ? 'REVERSED_CANCELLED' : 'VOIDED_CHANNEL_CHANGE';
+                $pdo->prepare('UPDATE seller_commissions_ledger SET commission_egp = 0, status = ? WHERE UPPER(TRIM(voucher_no)) IN (UPPER(TRIM(?)), UPPER(TRIM(?)))')
+                    ->execute([$voidStatus, $oldVo, $newVo]);
             }
+        }
+        if ($oldVo !== $newVo) {
+            $pdo->prepare('UPDATE website_leads_crm SET linked_voucher_no = ? WHERE UPPER(TRIM(linked_voucher_no)) = UPPER(TRIM(?))')->execute([$newVo, $oldVo]);
+            $pdo->prepare('UPDATE omnichannel_crm_threads SET linked_voucher_no = ? WHERE UPPER(TRIM(linked_voucher_no)) = UPPER(TRIM(?))')->execute([$newVo, $oldVo]);
+            $pdo->prepare('UPDATE reservation_deposit_receipts SET voucher_no = ? WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?))')->execute([$newVo, $oldVo]);
         }
 
         $changedCsv = implode(',', array_keys($diffs));
@@ -1942,6 +2235,9 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
                  reservation_notes = ?,
                  section_banner = ?,
                  booking_state = ?,
+                 boarding_status = CASE WHEN ? = \'CANCELLED\' THEN \'CANCELLED\' WHEN UPPER(TRIM(COALESCE(boarding_status, \'\'))) = \'CANCELLED\' THEN \'CONFIRMED\' ELSE boarding_status END,
+                 workflow_stage = CASE WHEN ? = \'CANCELLED\' THEN \'CANCELLED\' WHEN UPPER(TRIM(COALESCE(workflow_stage, \'\'))) = \'CANCELLED\' THEN ? ELSE workflow_stage END,
+                 cancelled_pax = CASE WHEN ? = \'CANCELLED\' THEN (CASE WHEN cancelled_pax > 0 THEN cancelled_pax ELSE ? END) WHEN ? = \'1\' THEN 0 ELSE cancelled_pax END,
                  payment_status = ?,
                  has_modification = ?,
                  modification_summary = ?
@@ -2011,6 +2307,12 @@ function sc_erp_update_reservation_full(PDO $pdo, array $in, array $actorUser, a
             $notes,
             $sectionBanner,
             $bookState,
+            $bookState,
+            $bookState,
+            $canBePaidFull ? 'COMPLETED_SETTLED' : 'OPS_CONFIRMED',
+            $bookState,
+            (int) ($row['total_pax'] ?? 0),
+            $isUncancelling ? '1' : '0',
             $payStatus,
             1,
             $modSummary,

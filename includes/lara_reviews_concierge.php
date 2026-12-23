@@ -44,11 +44,14 @@ RULES:
 2. Keep it **2 to 3 warm, natural, human sentences** (40–85 words) — NEVER robotic, NEVER copy-paste identical openings across reviews!
 3. Address the reviewer by first name if known (omit name naturally if unknown / "Tripadvisor Traveler").
 4. Reference the **specific highlight** they mentioned (e.g., crew kindness, Ras Mohammed / White Island yacht day, snorkeling, PADI course, organization) and weave in **one** natural Local SEO phrase (*Sea College Dive Club*, *PADI 5-Star Dive Resort in Sharm El Sheikh*, *Ras Mohammed*, *White Island*, or *Red Sea*) without keyword stuffing.
-5. **Constructive / 1–3★ Reviews** (or reviews mentioning "room for improvement" / short dive time / issue): Be genuinely appreciative and never defensive! Thank them for their honest feedback, note that we review every comment with our PADI instructor team to uphold unhurried, top-tier dives, and warmly invite them to message Operations Management directly at info@seacollegediveclub.com or WhatsApp +201114567886 before their next visit so we can personally look after them.
+5. **Constructive / 1–3★ Reviews** (or reviews mentioning "room for improvement" / short dive time / issue): Be genuinely appreciative and never defensive! Thank them for their honest feedback, note that we review every comment with our PADI instructor team to uphold unhurried, top-tier dives, and warmly invite them to message Customer Care directly at {{REV_EMAIL}} or WhatsApp {{REV_WA}} before their next visit so we can personally look after them.
 6. Sign off warmly (e.g., `Warm regards, Lara & the Sea College Dive Club Team` translated naturally into the reply language). No Markdown asterisks (`**`).
 
 Return ONLY JSON matching schema.
 SYS;
+        $revEmailPrompt = defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com';
+        $revWaPrompt    = defined('LARA_PHONE_DISPLAY') ? LARA_PHONE_DISPLAY : '+20 10 3399 1525';
+        $sysPrompt = str_replace(['{{REV_EMAIL}}', '{{REV_WA}}'], [$revEmailPrompt, $revWaPrompt], $sysPrompt);
 
         $userPrompt = "Platform: {$platform}\nReviewer Name: " . ($firstName ?: 'Guest') . "\nStar Rating: {$rating}/5\nReview Text:\n{$effectiveText}";
 
@@ -112,10 +115,12 @@ SYS;
     // Deterministic fallback if AI is temporarily unreachable
     $hi = $firstName !== '' ? "Thank you so much, {$firstName}!" : "Thank you so much for your review!";
     if ($rating <= 3 || preg_match('/room for improvement|disappointed|short|problem/i', $reviewText)) {
+        $revEmail = defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com';
+        $revWa    = defined('LARA_PHONE_DISPLAY') ? LARA_PHONE_DISPLAY : '+20 10 3399 1525';
         return [
             'lang'      => 'en',
             'sentiment' => 'constructive',
-            'reply'     => "Thank you for sharing your honest feedback" . ($firstName !== '' ? ", {$firstName}" : "") . ". At Sea College Dive Club in Sharm El Sheikh, we take every guest comment seriously and have shared your note with our PADI operations team to ensure every dive is unhurried and memorable. Please feel free to reach us directly at info@seacollegediveclub.com or WhatsApp +201114567886 so we can personally welcome you back on the Red Sea. — Lara & the Sea College Team",
+            'reply'     => "Thank you for sharing your honest feedback" . ($firstName !== '' ? ", {$firstName}" : "") . ". At Sea College Dive Club in Sharm El Sheikh, we take every guest comment seriously and have shared your note with our PADI operations team to ensure every dive is unhurried and memorable. Please feel free to reach us directly at {$revEmail} or WhatsApp {$revWa} so we can personally welcome you back on the Red Sea. — Lara & the Sea College Team",
         ];
     }
     return [

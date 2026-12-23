@@ -6,14 +6,19 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/lead_lib.php';
 
-require_post_and_csrf();
+require_post_and_csrf('newsletter');
 
-$email = clean_line($_POST['email'] ?? '', 160);
+$email  = clean_line($_POST['email'] ?? '', 160);
+$source = clean_line($_POST['source'] ?? ($_POST['form_id'] ?? 'newsletter'), 48);
+$name   = clean_line($_POST['name'] ?? '', 100);
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     respond(false, ['message' => t('newsletter_err'), 'errors' => ['email' => t('newsletter_err')]], $_SERVER['HTTP_REFERER'] ?? '/');
 }
 
-$_SESSION['last_submit'] = time();
+if (sc_ip_rate_limit_exceeded(RATE_LIMIT_SECONDS, 25, 'newsletter', true)) {
+    respond(false, ['message' => t('form_error_rate'), 'status' => 429], $_SERVER['HTTP_REFERER'] ?? '/');
+}
+$_SESSION['last_submit_newsletter'] = time();
 $eventId = 'nl_' . bin2hex(random_bytes(8));
 $attr = collect_attribution_from_post();
 $attrBase = $attr;
@@ -34,8 +39,57 @@ $row = [
 
 store_csv('newsletter.csv', $row);
 
+try {
+    require_once dirname(__DIR__) . '/includes/erp_db.php';
+    $srcLow = strtolower($source);
+    $nlForm = (str_contains($srcLow, 'ny2027') || str_contains($srcLow, 'vip')) ? 'ny2027_newsletter' : 'newsletter';
+    $nlLead = [
+        'received_at' => $row['subscribed_at'],
+        'event_id'    => $eventId,
+        'form'        => $nlForm,
+        'lang'        => LANG,
+        'name'        => $name !== '' ? $name : explode('@', $email)[0],
+        'phone'       => '',
+        'email'       => $email,
+        'interest'    => $source !== '' ? ('Newsletter (' . $source . ')') : 'Newsletter Opt-In',
+        'people'      => 1,
+        'date'        => '',
+        'hotel'       => '',
+        'level'       => '',
+        'message'     => 'Newsletter subscription (' . $source . ')',
+        'cart'        => [],
+        'estimated_total_eur' => 0.0,
+    ] + $attr;
+    sc_erp_ingest_website_lead($nlLead);
+    if (function_exists('sc_erp_pdo') && function_exists('sc_erp_push_notification')) {
+        $erpPdo = sc_erp_pdo();
+        if ($erpPdo) {
+            sc_erp_push_notification(
+                $erpPdo,
+                'lara.care',
+                'NEWSLETTER_SIGNUP',
+                $eventId,
+                '✉️ New Newsletter Signup: ' . $email,
+                '✉️ اشتراك نشرة بريدية جديد: ' . $email,
+                "{$email} subscribed via {$source} (" . strtoupper(LANG) . ').',
+                "اشترك {$email} في النشرة البريدية عبر {$source} (" . strtoupper(LANG) . ').'
+            );
+        }
+    }
+} catch (\Throwable $e) {
+    // Non-fatal
+}
+
+if (str_contains(strtolower($source), 'vip') || str_contains(strtolower($source), 'ny2027')) {
+    sc_send_reservation_notification(
+        'New ' . $source . ' newsletter signup — ' . $email,
+        "Email: {$email}\nSource: {$source}\nLang: " . LANG . "\nEvent ID: {$eventId}",
+        $email
+    );
+}
+
 if (CRM_WEBHOOK_URL !== '') {
-    post_json(CRM_WEBHOOK_URL, ['type' => 'newsletter', 'estimated_eur' => 0.0] + $row);
+    post_json(CRM_WEBHOOK_URL, ['type' => 'newsletter', 'source' => $source, 'estimated_eur' => 0.0] + $row);
 }
 meta_capi_event('CompleteRegistration', $eventId, [
     'email' => $email,

@@ -242,11 +242,7 @@ def test_f2_t1_05(h: E2EHarness) -> None:
     assert cli_script.is_file(), "Expected CLI password script docs/admin_passwd.php to exist"
 
     cli_pw = "CliProvisioned#Pass2026!"
-    env = {
-        **dict(subprocess.os.environ),
-        "SC_SECRETS_FILE": str(h.secrets_file),
-        "SC_CMS_STORAGE_DIR": str(h.cms_dir),
-    }
+    env = h.clean_php_env()
     # Support both positional arg and --password=<pw> / stdin conventions cleanly
     proc = subprocess.run(
         ["php", str(cli_script), "--set", cli_pw],

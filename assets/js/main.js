@@ -425,9 +425,21 @@
       inp.value = JSON.stringify(cart.map(function (l) { return { id: l.id, qty: l.qty }; }));
     });
     $$('[data-add-to-cart]').forEach(function (b) {
-      var inCart = cart.some(function (l) { return l.id === b.getAttribute('data-id'); });
+      var bId = b.getAttribute('data-id');
+      var inCart = !!bId && cart.some(function (l) { return l.id === bId; });
       b.classList.toggle('is-added', inCart);
       b.textContent = (inCart ? '✓ ' + (T.added || 'Added') : '+ ' + (T.add || 'Add'));
+    });
+    $$('[data-add-kit]').forEach(function (kb) {
+      var kItems = [];
+      try { kItems = JSON.parse(kb.getAttribute('data-kit-items') || '[]'); } catch (err) { kItems = []; }
+      var allIn = Array.isArray(kItems) && kItems.length > 0 && kItems.every(function (ki) {
+        return ki && ki.id && cart.some(function (l) { return l.id === ki.id; });
+      });
+      kb.classList.toggle('is-added', allIn);
+      kb.textContent = allIn
+        ? (kb.getAttribute('data-added-label') || ('✓ ' + (T.added || 'Added')))
+        : (kb.getAttribute('data-default-label') || '+ Add Kit');
     });
     var mini = $('[data-minicart]');
     if (mini) {
@@ -436,7 +448,7 @@
       var mc = $('[data-minicart-count]', mini);
       var mt = $('[data-minicart-total]', mini);
       if (mc) { mc.textContent = (T.minicartItems || '{n} selected').replace('{n}', String(totalQty)); }
-      if (mt) { mt.textContent = fmt(cartTotal()); }
+      if (mt) { (mt.querySelector('bdi') || mt).textContent = fmt(cartTotal()); }
     }
     if (!box) { return; }
     var list = $('[data-cart-items]', box);
@@ -493,6 +505,39 @@
       }
       if (granted() && window.ttq) { window.ttq.track('AddToCart', { content_id: id, value: itemPrice, currency: 'EUR' }); }
       if (granted() && SC.uetId && window.uetq) { window.uetq.push('event', 'add_to_cart', { event_category: 'ecommerce', revenue_value: itemPrice, currency: 'EUR' }); }
+      return;
+    }
+    var kitBtn = e.target.closest('[data-add-kit]');
+    if (kitBtn) {
+      var kitItems = [];
+      try { kitItems = JSON.parse(kitBtn.getAttribute('data-kit-items') || '[]'); } catch (err) { kitItems = []; }
+      if (!Array.isArray(kitItems) || !kitItems.length) { return; }
+      var kitEur = 0;
+      var ecItems = [];
+      var catIds = [];
+      kitItems.forEach(function (ki) {
+        if (!ki || !ki.id) { return; }
+        var q = Math.max(1, parseInt(ki.qty, 10) || 1);
+        var kp = parseFloat(ki.price);
+        var pNum = isNaN(kp) ? null : kp;
+        var ex = cart.filter(function (l) { return l.id === ki.id; })[0];
+        if (ex) { ex.qty = Math.min(60, ex.qty + q); }
+        else { cart.push({ id: ki.id, name: ki.name || ki.id, price: pNum, qty: q }); }
+        kitEur += (pNum || 0) * q;
+        ecItems.push({ item_id: ki.id, item_name: ki.name || ki.id, price: pNum || 0, quantity: q });
+        if (isCatId(ki.id)) { catIds.push(ki.id); }
+      });
+      saveCart();
+      track('add_to_cart', { ecommerce: { currency: 'EUR', items: ecItems } });
+      if (granted() && window.fbq && kitEur > 0) {
+        if (catIds.length) {
+          window.fbq('track', 'AddToCart', { content_ids: catIds, content_name: kitBtn.getAttribute('data-add-kit') || 'ny2027_kit', content_type: 'product', value: kitEur, currency: 'EUR' });
+        } else {
+          window.fbq('track', 'AddToCart', { content_name: kitBtn.getAttribute('data-add-kit') || 'ny2027_kit', content_category: 'kit', value: kitEur, currency: 'EUR' });
+        }
+      }
+      if (granted() && window.ttq && kitEur > 0) { window.ttq.track('AddToCart', { content_id: catIds[0] || kitBtn.getAttribute('data-add-kit'), value: kitEur, currency: 'EUR' }); }
+      if (granted() && SC.uetId && window.uetq && kitEur > 0) { window.uetq.push('event', 'add_to_cart', { event_category: 'ecommerce', revenue_value: kitEur, currency: 'EUR' }); }
       return;
     }
     var ctrl = e.target.closest('.cart__item-ctrl');
@@ -613,7 +658,8 @@
         if (form._scDocFiles.passport) { fd.set('passport_file', form._scDocFiles.passport, form._scDocFiles.passport.name || 'passport.jpg'); }
         if (form._scDocFiles.license) { fd.set('license_file', form._scDocFiles.license, form._scDocFiles.license.name || 'license.jpg'); }
       }
-      fetch(form.action, {
+      var formAction = form.getAttribute('action') || (typeof form.action === 'string' ? form.action : '') || location.pathname;
+      fetch(formAction, {
         method: 'POST',
         body: fd,
         credentials: 'same-origin',
@@ -806,7 +852,7 @@
     track(kind, params);
     if (kind === 'cta_click' || kind === 'outbound_link') { return; }
     // whatsapp / phone / email = contact intent
-    if (kind === 'whatsapp_click' || kind === 'phone_click') {
+    if (kind === 'whatsapp_click' || kind === 'phone_click' || kind === 'telegram_click') {
       sendClickBeacon({
         kind: kind,
         placement: params.placement || 'general',
@@ -837,6 +883,671 @@
     if (granted() && window.fbq) { window.fbq('track', 'Contact', pxContact, { eventID: window._scLastWaEventId }); }
     if (granted() && window.ttq) { window.ttq.track('Contact', itCtx.eur > 0 ? { content_name: kind, value: itCtx.eur, currency: 'EUR' } : { content_name: kind }); }
     if (granted() && SC.uetId && window.uetq) { window.uetq.push('event', kind, itCtx.eur > 0 ? { event_category: 'contact', revenue_value: itCtx.eur, currency: 'EUR' } : { event_category: 'contact' }); }
+  });
+
+  /* ---------------- Talk with Lara Concierge Drawer ---------------- */
+  (function () {
+    var drawer = $('#lara-drawer');
+    if (!drawer) { return; }
+    var toggles = $$('[data-lara-toggle]');
+    function setLaraOpen(open) {
+      drawer.hidden = !open;
+      toggles.forEach(function (btn) { btn.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+      if (open) {
+        track('lara_drawer_open', { page: SC.page || 'general' });
+        var closeBtn = $('[data-lara-close]', drawer);
+        if (closeBtn) { try { closeBtn.focus(); } catch (e) { /* ignore */ } }
+      }
+    }
+    document.addEventListener('click', function (ev) {
+      if (ev.target.closest('[data-lara-toggle]')) {
+        ev.preventDefault();
+        setLaraOpen(drawer.hidden);
+        return;
+      }
+      if (ev.target.closest('[data-lara-close]')) {
+        setLaraOpen(false);
+        return;
+      }
+      if (!drawer.hidden && !ev.target.closest('[data-lara-widget]')) {
+        setLaraOpen(false);
+      }
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !drawer.hidden) { setLaraOpen(false); }
+    });
+  })();
+
+  /* ---------------- New Year 2027 Cairo Countdown ---------------- */
+  (function () {
+    var cdNodes = $$('[data-ny2027-countdown]');
+    if (!cdNodes.length) { return; }
+    var targetMs = Date.parse('2027-01-01T00:00:00+02:00');
+    if (isNaN(targetMs)) { targetMs = 1798754400000; }
+    function pad2(n) {
+      var num = Math.max(0, Math.floor(Number(n) || 0));
+      return num < 10 ? ('0' + String(num)) : String(num);
+    }
+    function tickCountdown() {
+      var diffSec = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+      var live = diffSec <= 0;
+      var d = Math.floor(diffSec / 86400);
+      var h = Math.floor((diffSec % 86400) / 3600);
+      var m = Math.floor((diffSec % 3600) / 60);
+      var s = diffSec % 60;
+      cdNodes.forEach(function (box) {
+        var gridEl = $('[data-cd-grid]', box);
+        var liveEl = $('[data-cd-live]', box);
+        if (gridEl) { gridEl.hidden = live; }
+        if (liveEl) { liveEl.hidden = !live; }
+        var dEl = $('[data-cd-d]', box);
+        var hEl = $('[data-cd-h]', box);
+        var mEl = $('[data-cd-m]', box);
+        var sEl = $('[data-cd-s]', box);
+        if (dEl) { (dEl.querySelector('bdi') || dEl).textContent = pad2(d); }
+        if (hEl) { (hEl.querySelector('bdi') || hEl).textContent = pad2(h); }
+        if (mEl) { (mEl.querySelector('bdi') || mEl).textContent = pad2(m); }
+        if (sEl) { (sEl.querySelector('bdi') || sEl).textContent = pad2(s); }
+      });
+    }
+    tickCountdown();
+    setInterval(tickCountdown, 1000);
+  })();
+
+  /* ---------------- 1-Click Copy Caption / Hashtags (Copy-Guard Safe) ---------------- */
+  function scCopyPlainText(text, onDone) {
+    if (!text) { return; }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(function () {
+        if (onDone) { onDone(); }
+      }).catch(function () {
+        fallbackCopy(text, onDone);
+      });
+      return;
+    }
+    fallbackCopy(text, onDone);
+    function fallbackCopy(val, cb) {
+      var ta = document.createElement('textarea');
+      ta.className = 'allow-select';
+      ta.value = val;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+      document.body.removeChild(ta);
+      if (cb) { cb(); }
+    }
+  }
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-copy-target], [data-copy-text]');
+    if (!btn) { return; }
+    var txt = btn.getAttribute('data-copy-text') || '';
+    if (!txt) {
+      var tid = btn.getAttribute('data-copy-target');
+      var tgt = tid ? document.getElementById(tid) : null;
+      txt = tgt ? (tgt.textContent || '').trim() : '';
+    }
+    if (!txt) { return; }
+    if (!btn.getAttribute('data-orig-label')) {
+      btn.setAttribute('data-orig-label', (btn.textContent || '').trim());
+    }
+    var orig = btn.getAttribute('data-orig-label') || 'Copy';
+    var doneLbl = btn.getAttribute('data-copied-label') || '✓ Copied';
+    scCopyPlainText(txt, function () {
+      btn.textContent = doneLbl;
+      btn.classList.add('is-added');
+      track('ny2027_copy_asset', { target: btn.getAttribute('data-copy-target') || 'tags' });
+      setTimeout(function () {
+        btn.textContent = orig;
+        btn.classList.remove('is-added');
+      }, 2200);
+    });
+  });
+
+  /* ---------------- NY2027 Interactive Challenge, Poll & Goal Share ---------------- */
+  $$('[data-ny2027-challenge]').forEach(function (root) {
+    var cfg = {};
+    try { cfg = JSON.parse(root.getAttribute('data-ny2027-challenge') || '{}'); } catch (e) { return; }
+    var endpoint = cfg.endpoint || '/handlers/ny2027_engage.php';
+    var goals = cfg.goals || {};
+    var L = cfg.i18n || {};
+    var baseCounts = Object.assign({}, cfg.baselineCounts || {});
+    var counts = {};
+    var activePick = store.get('ny2027_challenge_pick', '') || '';
+
+    var optBtns = $$('[data-ny2027-goal]', root);
+    var recBox = $('[data-ny2027-rec]', root);
+    var recTitle = $('[data-ny2027-rec-title]', root);
+    var recWhy = $('[data-ny2027-rec-why]', root);
+    var recPrice = $('[data-ny2027-rec-price]', root);
+    var recSave = $('[data-ny2027-rec-save]', root);
+    var recLink = $('[data-ny2027-rec-link]', root);
+    var recAdd = $('[data-ny2027-rec-add]', root);
+    var recWa = $('[data-ny2027-rec-wa]', root);
+    var goalInput = $('[data-ny2027-goal-input]', root);
+    var form = $('[data-ny2027-challenge-form]', root);
+    var formStatus = form ? $('.form-status', form) : null;
+    var totalEl = $('[data-ny2027-total]', root);
+    var pollStatusEl = $('[data-ny2027-poll-status]', root);
+
+    function renderBars(serverCounts) {
+      var merged = {};
+      var tot = 0;
+      Object.keys(goals).forEach(function (gid) {
+        var sv = serverCounts && typeof serverCounts[gid] === 'number' ? serverCounts[gid] : 0;
+        merged[gid] = (baseCounts[gid] || 0) + sv;
+        tot += merged[gid];
+      });
+      if (tot < 1) { tot = 1; }
+      if (totalEl) { totalEl.textContent = String(tot); }
+      Object.keys(goals).forEach(function (gid) {
+        var c = merged[gid] || 0;
+        var pct = Math.round((c / tot) * 100);
+        var pctEl = $('[data-ny2027-pct="' + gid + '"]', root);
+        var fillEl = $('[data-ny2027-fill="' + gid + '"]', root);
+        var cntEl = $('[data-ny2027-count="' + gid + '"]', root);
+        if (pctEl) { (pctEl.querySelector('bdi') || pctEl).textContent = String(pct) + '%'; }
+        if (fillEl) { fillEl.style.setProperty('--ny-pct', String(pct) + '%'); }
+        if (cntEl) { cntEl.textContent = String(c); }
+      });
+    }
+
+    function applyGoalSelection(gid) {
+      if (!gid || !goals[gid]) { return; }
+      activePick = gid;
+      store.set('ny2027_challenge_pick', gid);
+      optBtns.forEach(function (b) {
+        var sel = b.getAttribute('data-ny2027-goal') === gid;
+        b.classList.toggle('is-selected', sel);
+        b.setAttribute('aria-pressed', sel ? 'true' : 'false');
+      });
+      if (goalInput) { goalInput.value = gid; }
+      var cardTheme = $('[data-ny2027-card-theme]');
+      if (cardTheme && cardTheme.value !== gid) {
+        cardTheme.value = gid;
+        cardTheme.dispatchEvent(new Event('change'));
+      }
+      var g = goals[gid];
+      if (recBox) {
+        recBox.hidden = false;
+        if (recTitle) { recTitle.textContent = g.itemName || g.title; }
+        if (recWhy) { recWhy.textContent = g.why || ''; }
+        if (recPrice) {
+          recPrice.setAttribute('data-eur', String(g.price || 0));
+          (recPrice.querySelector('bdi') || recPrice).textContent = fmt(g.price || 0);
+        }
+        if (recSave) {
+          var saveVal = $('[data-ny2027-rec-save-val]', recSave);
+          if (g.save && g.save > 0) {
+            recSave.hidden = false;
+            if (saveVal) {
+              saveVal.setAttribute('data-eur', String(g.save));
+              saveVal.textContent = fmt(g.save);
+            } else {
+              recSave.textContent = (L.save || 'Save') + ' ' + fmt(g.save);
+            }
+          } else {
+            recSave.hidden = true;
+            if (saveVal) {
+              saveVal.removeAttribute('data-eur');
+              saveVal.textContent = '';
+            }
+          }
+        }
+        if (recLink) { recLink.href = g.url || '#'; }
+        if (recAdd) {
+          recAdd.setAttribute('data-id', g.sku || '');
+          recAdd.setAttribute('data-name', g.itemName || g.title || '');
+          recAdd.setAttribute('data-price', String(g.price || ''));
+          renderCart();
+        }
+        if (recWa && cfg.waBase) {
+          var sep = cfg.waBase.indexOf('?') === -1 ? '?' : '&';
+          var topicTxt = encodeURIComponent('2027 Dive Goal: ' + (g.title || gid) + ' (' + (g.itemName || '') + ')');
+          recWa.href = cfg.waBase.replace(/([?&]text=)[^&]*/i, function (m, p1) {
+            return p1 + topicTxt + encodeURIComponent('\n\n[ref: website / ny2027_challenge_wa / ' + (cfg.lang || 'en') + ']');
+          });
+          if (recWa.href.indexOf('text=') === -1) {
+            recWa.href = cfg.waBase + sep + 'text=' + topicTxt;
+          }
+        }
+      }
+    }
+
+    renderBars(counts);
+    if (activePick && goals[activePick]) {
+      applyGoalSelection(activePick);
+    }
+
+    fetch(endpoint + '?action=poll_stats', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json().catch(function () { return null; }) : null; })
+      .then(function (res) {
+        if (res && res.ok && res.counts) {
+          counts = res.counts;
+          renderBars(counts);
+        }
+      }).catch(function () { /* offline/pre-backend fallback safely keeps baseline */ });
+
+    optBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var gid = btn.getAttribute('data-ny2027-goal') || '';
+        if (!gid || !goals[gid]) { return; }
+        applyGoalSelection(gid);
+        track('ny2027_challenge_pick', { goal_id: gid });
+        var csrfEl = form ? form.querySelector('input[name="csrf_token"]') : null;
+        var csrfTok = (csrfEl && csrfEl.value) || cfg.csrf || '';
+        fetch(endpoint, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-Token': csrfTok
+          },
+          body: JSON.stringify({
+            action: 'poll_vote',
+            goal_id: gid,
+            lang: cfg.lang || SC.lang || 'en',
+            csrf_token: csrfTok
+          })
+        }).then(function (r) {
+          return r.json().catch(function () { return null; }).then(function (data) {
+            return { ok: r.ok && !!(data && data.ok), status: r.status, data: data };
+          });
+        }).then(function (out) {
+          if (out && out.ok && out.data && out.data.counts) {
+            counts = out.data.counts;
+            renderBars(counts);
+            if (pollStatusEl) {
+              pollStatusEl.classList.remove('is-error');
+              if (L.voteOk) { pollStatusEl.textContent = L.voteOk; }
+            }
+          } else {
+            renderBars(counts);
+            if (pollStatusEl) {
+              pollStatusEl.classList.add('is-error');
+              var rejMsg = (out && out.data && out.data.message) ? String(out.data.message) : '';
+              pollStatusEl.textContent = rejMsg || L.errGeneric || '';
+            }
+          }
+        }).catch(function () {
+          renderBars(counts);
+          if (pollStatusEl) {
+            pollStatusEl.classList.add('is-error');
+            pollStatusEl.textContent = L.errGeneric || '';
+          }
+        });
+      });
+    });
+
+    if (form) {
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        if (!activePick) {
+          applyGoalSelection('first_breath');
+        }
+        if (formStatus) {
+          formStatus.className = 'form-status';
+          formStatus.textContent = '';
+        }
+        syncAttributionInputs(form);
+        form.classList.add('is-loading');
+        var fd = new FormData(form);
+        var csrfTok = String(fd.get('csrf_token') || cfg.csrf || '');
+        var formAction = form.getAttribute('action') || endpoint;
+        fetch(formAction, {
+          method: 'POST',
+          body: fd,
+          credentials: 'same-origin',
+          headers: { 'Accept': 'application/json', 'X-CSRF-Token': csrfTok }
+        }).then(function (r) {
+          return r.json().catch(function () { return null; }).then(function (d) {
+            return (r.ok && d && d.ok) ? d : Object.assign({}, d || {}, { ok: false });
+          });
+        }).then(function (res) {
+          form.classList.remove('is-loading');
+          if (res && res.ok) {
+            if (res.counts) { counts = res.counts; renderBars(counts); }
+            if (formStatus) {
+              formStatus.className = 'form-status is-ok';
+              formStatus.textContent = res.message || L.savedOk || 'Saved!';
+            }
+            track('ny2027_challenge_submit', { goal_id: activePick });
+          } else {
+            if (formStatus) {
+              formStatus.className = 'form-status is-error';
+              formStatus.textContent = (res && res.message) || L.errGeneric || '';
+            }
+          }
+        }).catch(function () {
+          form.classList.remove('is-loading');
+          if (formStatus) {
+            formStatus.className = 'form-status is-error';
+            formStatus.textContent = L.errGeneric || '';
+          }
+        });
+      });
+    }
+  });
+
+  /* ---------------- NY2027 VIP & Post-Holiday Follow-Up Form ---------------- */
+  $$('[data-ny2027-vip-form]').forEach(function (form) {
+    var statusEl = $('.form-status', form);
+    var doneBox = $('[data-ny2027-vip-done]', form);
+    var doneMsg = $('[data-ny2027-vip-msg]', form);
+    var laraBtn = $('[data-ny2027-vip-lara]', form);
+    var sayedBtn = $('[data-ny2027-vip-sayed]', form);
+
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      $$('.field', form).forEach(function (f) { f.classList.remove('has-error'); });
+      if (doneBox) { doneBox.hidden = true; }
+      if (statusEl) {
+        statusEl.className = 'form-status';
+        statusEl.textContent = '';
+      }
+      var emailEl = form.elements['email'];
+      var waEl = form.elements['whatsapp'];
+      var hasContact = !!((emailEl && emailEl.value.trim()) || (waEl && waEl.value.trim()));
+      if (!form.checkValidity() || !hasContact) {
+        if (!hasContact) {
+          if (emailEl && emailEl.closest('.field')) { emailEl.closest('.field').classList.add('has-error'); }
+          if (waEl && waEl.closest('.field')) { waEl.closest('.field').classList.add('has-error'); }
+          if (statusEl) {
+            statusEl.className = 'form-status is-error';
+            statusEl.textContent = form.getAttribute('data-err-contact') || 'Please enter an email or WhatsApp.';
+          }
+          if (emailEl) { emailEl.focus(); }
+        } else {
+          $$(':invalid', form).forEach(function (el) {
+            var fld = el.closest('.field');
+            if (fld) { fld.classList.add('has-error'); }
+          });
+          var firstInv = $(':invalid', form);
+          if (firstInv) { firstInv.focus(); }
+          if (statusEl) {
+            statusEl.className = 'form-status is-error';
+            statusEl.textContent = form.getAttribute('data-invalid-msg') || (firstInv && firstInv.validationMessage) || form.getAttribute('data-err-contact') || '';
+          }
+          form.reportValidity();
+        }
+        return;
+      }
+      syncAttributionInputs(form);
+      form.classList.add('is-loading');
+      var fd = new FormData(form);
+      var csrfTok = String(fd.get('csrf_token') || '');
+      var vipAction = form.getAttribute('action') || '/handlers/ny2027_engage.php';
+      fetch(vipAction, {
+        method: 'POST',
+        body: fd,
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json', 'X-CSRF-Token': csrfTok }
+      }).then(function (r) {
+        return r.json().catch(function () { return null; }).then(function (d) {
+          return (r.ok && d && d.ok) ? d : Object.assign({}, d || {}, { ok: false });
+        });
+      }).then(function (res) {
+        form.classList.remove('is-loading');
+        if (res && res.ok) {
+          track('generate_lead', { form_id: 'ny2027_vip_followup' });
+          track('ny2027_vip_submit', { goal_id: String(fd.get('goal_id') || '') });
+          if (statusEl) {
+            statusEl.className = 'form-status is-ok';
+            statusEl.textContent = res.message || '';
+          }
+          if (doneBox) {
+            doneBox.hidden = false;
+            if (doneMsg) { doneMsg.textContent = res.message || ''; }
+            if (laraBtn && res.lara_wa_url) { laraBtn.href = res.lara_wa_url; }
+            if (sayedBtn) {
+              if (res.sayed_backup_wa_url) {
+                sayedBtn.hidden = false;
+                sayedBtn.href = res.sayed_backup_wa_url;
+              } else {
+                sayedBtn.hidden = true;
+              }
+            }
+          }
+        } else {
+          if (doneBox) { doneBox.hidden = true; }
+          if (statusEl) {
+            statusEl.className = 'form-status is-error';
+            statusEl.textContent = (res && res.message) || form.getAttribute('data-err-network') || form.getAttribute('data-invalid-msg') || form.getAttribute('data-err-contact') || '';
+          }
+        }
+      }).catch(function () {
+        form.classList.remove('is-loading');
+        if (doneBox) { doneBox.hidden = true; }
+        if (statusEl) {
+          statusEl.className = 'form-status is-error';
+          statusEl.textContent = form.getAttribute('data-err-network') || form.getAttribute('data-err-contact') || '';
+        }
+      });
+    });
+  });
+
+  /* ---------------- NY2027 CSP-Safe Canvas Share Card Generator (1080x1350) ---------------- */
+  $$('[data-ny2027-card-gen]').forEach(function (box) {
+    var cfg = {};
+    try { cfg = JSON.parse(box.getAttribute('data-ny2027-card-gen') || '{}'); } catch (e) { return; }
+    var canvas = $('[data-ny2027-canvas]', box);
+    var themeSel = $('[data-ny2027-card-theme]', box);
+    var nameInp = $('[data-ny2027-card-name]', box);
+    var dlBtn = $('[data-ny2027-card-dl]', box);
+    var shareBtn = $('[data-ny2027-card-share]', box);
+    var statusEl = $('[data-ny2027-card-status]', box);
+    if (!canvas || !canvas.getContext) { return; }
+    var ctx = canvas.getContext('2d');
+    if (!ctx) { return; }
+
+    var themes = cfg.themes || {};
+    var L = cfg.labels || {};
+    var logoImg = new Image();
+    var logoReady = false;
+    logoImg.onload = function () { logoReady = true; renderCard(); };
+    logoImg.onerror = function () { logoReady = false; };
+    if (cfg.logoSrc) { logoImg.src = cfg.logoSrc; }
+
+    function wrapLines(text, maxW, font) {
+      ctx.font = font;
+      var words = String(text || '').split(/\s+/);
+      var lines = [];
+      var cur = '';
+      words.forEach(function (w) {
+        var test = cur ? (cur + ' ' + w) : w;
+        if (ctx.measureText(test).width > maxW && cur) {
+          lines.push(cur);
+          cur = w;
+        } else {
+          cur = test;
+        }
+      });
+      if (cur) { lines.push(cur); }
+      return lines.slice(0, 4);
+    }
+
+    function roundRectPath(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    function renderCard() {
+      var W = canvas.width || 1080;
+      var H = canvas.height || 1350;
+      var tKey = (themeSel && themeSel.value) || 'first_breath';
+      var th = themes[tKey] || themes.first_breath || { title: 'Red Sea 2027', sub: 'Sea College Dive Club', badge: 'PADI 5★' };
+      var guest = nameInp ? nameInp.value.trim() : '';
+
+      // Background gradient
+      var grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#071928');
+      grad.addColorStop(0.55, '#0b4768');
+      grad.addColorStop(1, '#082438');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle festive gold & ocean glow circles
+      var g1 = ctx.createRadialGradient(W * 0.84, H * 0.14, 20, W * 0.84, H * 0.14, 340);
+      g1.addColorStop(0, 'rgba(251, 191, 36, 0.30)');
+      g1.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, W, H);
+
+      var g2 = ctx.createRadialGradient(W * 0.16, H * 0.82, 20, W * 0.16, H * 0.82, 360);
+      g2.addColorStop(0, 'rgba(37, 211, 102, 0.18)');
+      g2.addColorStop(1, 'rgba(37, 211, 102, 0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, W, H);
+
+      // Outer gold frame
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+      ctx.lineWidth = 5;
+      roundRectPath(ctx, 46, 46, W - 92, H - 92, 36);
+      ctx.stroke();
+
+      // Top Logo / Crest
+      ctx.save();
+      if (logoReady && logoImg.naturalWidth > 0) {
+        roundRectPath(ctx, W / 2 - 74, 96, 148, 148, 30);
+        ctx.clip();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(W / 2 - 74, 96, 148, 148);
+        ctx.drawImage(logoImg, W / 2 - 70, 100, 140, 140);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.14)';
+        roundRectPath(ctx, W / 2 - 74, 96, 148, 148, 30);
+        ctx.fill();
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '800 56px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('SC', W / 2, 190);
+      }
+      ctx.restore();
+
+      ctx.textAlign = 'center';
+      ctx.direction = cfg.isRtl ? 'rtl' : 'ltr';
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '800 26px "Cairo", Inter, system-ui, sans-serif';
+      ctx.fillText(L.kicker || 'SEA COLLEGE DIVE CLUB · SHARM EL SHEIKH', W / 2, 294, W - 140);
+
+      // Big 2027 Display
+      ctx.direction = 'ltr';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 184px Inter, system-ui, sans-serif';
+      ctx.fillText(L.year || '2027', W / 2, 476, W - 140);
+
+      // Badge Pill
+      var badgeTxt = th.badge || 'PADI 5★ · Red Sea';
+      ctx.direction = cfg.isRtl ? 'rtl' : 'ltr';
+      ctx.font = '800 28px "Cairo", Inter, system-ui, sans-serif';
+      var bw = Math.min(860, Math.max(360, ctx.measureText(badgeTxt).width + 84));
+      ctx.fillStyle = '#fbbf24';
+      roundRectPath(ctx, (W - bw) / 2, 514, bw, 58, 29);
+      ctx.fill();
+      ctx.fillStyle = '#0b1d2c';
+      ctx.fillText(badgeTxt, W / 2, 553, bw - 44);
+
+      // Main Goal Title (localized + RTL aware)
+      ctx.direction = cfg.isRtl ? 'rtl' : 'ltr';
+      ctx.fillStyle = '#ffffff';
+      var tFont = '800 54px "Cairo", Inter, system-ui, sans-serif';
+      var tLines = wrapLines(th.title || '', 880, tFont);
+      ctx.font = tFont;
+      var ty = 670;
+      tLines.forEach(function (ln) {
+        ctx.fillText(ln, W / 2, ty, W - 140);
+        ty += 68;
+      });
+
+      // Subhead
+      ctx.fillStyle = '#bae6fd';
+      var sFont = '600 34px "Cairo", Inter, system-ui, sans-serif';
+      var sLines = wrapLines(th.sub || '', 840, sFont);
+      ctx.font = sFont;
+      var sy = ty + 24;
+      sLines.forEach(function (ln) {
+        ctx.fillText(ln, W / 2, sy, W - 140);
+        sy += 46;
+      });
+
+      // Personalized Guest Banner
+      if (guest) {
+        var gBoxY = Math.max(sy + 28, 930);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        roundRectPath(ctx, 130, gBoxY, W - 260, 94, 22);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = '800 36px "Cairo", Inter, system-ui, sans-serif';
+        ctx.fillText((L.diverPre || '2027 Goal · ') + guest, W / 2, gBoxY + 59, W - 300);
+      }
+
+      // Bottom verified bar
+      ctx.fillStyle = 'rgba(7, 25, 40, 0.72)';
+      roundRectPath(ctx, 84, 1118, W - 168, 140, 24);
+      ctx.fill();
+      ctx.direction = cfg.isRtl ? 'rtl' : 'ltr';
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = '700 28px "Cairo", Inter, system-ui, sans-serif';
+      ctx.fillText(L.stats || '4.9★ (3,270+) · PADI 5★ · 22–24°C · €0 Deposit', W / 2, 1176, W - 210);
+      ctx.direction = 'ltr';
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '700 25px Inter, system-ui, sans-serif';
+      ctx.fillText(L.handle || '@seacollege.diveclub · #SeaCollege2027', W / 2, 1226, W - 210);
+
+      if (dlBtn) {
+        try {
+          var dataUrl = canvas.toDataURL('image/png');
+          if (dataUrl && dataUrl.indexOf('data:image/png') === 0) {
+            dlBtn.href = dataUrl;
+          }
+        } catch (err) { /* ignore */ }
+      }
+      if (statusEl && L.ready) { statusEl.textContent = L.ready; }
+    }
+
+    if (themeSel) { themeSel.addEventListener('change', renderCard); }
+    if (nameInp) { nameInp.addEventListener('input', renderCard); }
+    if (shareBtn) {
+      shareBtn.addEventListener('click', function () {
+        var tKey = (themeSel && themeSel.value) || 'first_breath';
+        var th = themes[tKey] || {};
+        var shareText = (th.title || 'New Year 2027') + ' — Sea College Dive Club Sharm El Sheikh #SeaCollege2027 #Sharm2027';
+        if (navigator.share) {
+          if (canvas.toBlob) {
+            canvas.toBlob(function (blob) {
+              var files = (blob && typeof File === 'function') ? [new File([blob], 'sea-college-sharm-2027.png', { type: 'image/png' })] : [];
+              var payload = { title: 'Sea College 2027', text: shareText, url: location.href };
+              if (files.length && navigator.canShare && navigator.canShare({ files: files })) {
+                payload.files = files;
+              }
+              navigator.share(payload).catch(function () {});
+            }, 'image/png');
+          } else {
+            navigator.share({ title: 'Sea College 2027', text: shareText, url: location.href }).catch(function () {});
+          }
+        } else {
+          scCopyPlainText(shareText + ' ' + location.href, function () {
+            if (statusEl) { statusEl.textContent = L.copied || '✓ Copied!'; }
+          });
+        }
+      });
+    }
+    renderCard();
   });
 
   /* ---------------- Interactive Sharm Hotel Pickup Zone & Transfer Time Checker ---------------- */
@@ -2342,15 +3053,25 @@
       });
     }
 
-    /* ---- Post-Submit Confirmation Card & Automatic Eng. Sayed WhatsApp Dispatch ---- */
+    /* ---- Post-Submit Confirmation Card & Automatic Lara / Stage 1 WhatsApp Dispatch ---- */
     form._scOnConfirmed = function (res) {
       var box = $('[data-ci-confirmed-box]', form);
       var sumEl = $('[data-ci-confirmed-summary]', form);
       var waLink = $('[data-ci-sayed-link]', form);
-      var waUrl = res.eng_sayed_wa_url || '';
+      var backupLink = $('[data-ci-sayed-backup-link]', form);
+      var waUrl = res.lara_wa_url || res.eng_sayed_wa_url || '';
+      var backupUrl = res.sayed_backup_wa_url || '';
       if (box && waUrl) {
         if (sumEl) { sumEl.textContent = res.summary_text || ''; }
         if (waLink) { waLink.href = waUrl; }
+        if (backupLink) {
+          if (backupUrl && backupUrl !== waUrl) {
+            backupLink.href = backupUrl;
+            backupLink.hidden = false;
+          } else {
+            backupLink.hidden = true;
+          }
+        }
         box.hidden = false;
         box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
@@ -2561,8 +3282,36 @@
   }
 
   /* ---------------- Content & Copyright Protection Guard ---------------- */
+  function normalizeGuardEl(node) {
+    if (!node) { return null; }
+    return node.nodeType === 1 ? node : (node.parentElement || (node.parentNode && node.parentNode.nodeType === 1 ? node.parentNode : null));
+  }
   function isEditableTarget(el) {
-    return !!(el && el.closest && el.closest('input, textarea, select, [contenteditable="true"], .allow-select'));
+    var node = normalizeGuardEl(el);
+    return !!(node && node.closest && node.closest('input, textarea, select, [contenteditable="true"], .allow-select'));
+  }
+  function isFormFieldTarget(el) {
+    var node = normalizeGuardEl(el);
+    return !!(node && node.closest && node.closest('input, textarea, select, [contenteditable="true"]'));
+  }
+  function hasActiveSelection() {
+    var sel = window.getSelection ? window.getSelection() : null;
+    return !!(sel && !sel.isCollapsed && sel.rangeCount > 0);
+  }
+  function isSelectionInsideAllowSelect() {
+    var sel = window.getSelection ? window.getSelection() : null;
+    if (!sel || sel.isCollapsed || sel.rangeCount < 1) { return false; }
+    var selOk = 'input, textarea, [contenteditable="true"], .allow-select';
+    var aEl = normalizeGuardEl(sel.anchorNode);
+    var fEl = normalizeGuardEl(sel.focusNode);
+    if (!(aEl && aEl.closest && aEl.closest(selOk) && fEl && fEl.closest && fEl.closest(selOk))) {
+      return false;
+    }
+    for (var i = 0; i < sel.rangeCount; i++) {
+      var cEl = normalizeGuardEl(sel.getRangeAt(i).commonAncestorContainer);
+      if (!(cEl && cEl.closest && cEl.closest(selOk))) { return false; }
+    }
+    return true;
   }
   var cgToast = null;
   var cgTimer = 0;
@@ -2597,7 +3346,8 @@
   });
   ['copy', 'cut'].forEach(function (evName) {
     document.addEventListener(evName, function (e) {
-      if (isEditableTarget(e.target)) { return; }
+      if (isFormFieldTarget(e.target) || isSelectionInsideAllowSelect()) { return; }
+      if (evName === 'copy' && !hasActiveSelection() && isEditableTarget(e.target)) { return; }
       e.preventDefault();
       if (e.clipboardData) {
         e.clipboardData.setData('text/plain', '© ' + new Date().getFullYear() + ' Sea College Dive Club (Sharm El Sheikh) — All rights reserved. ' + location.href);
@@ -2606,9 +3356,10 @@
     });
   });
   document.addEventListener('keydown', function (e) {
-    if (isEditableTarget(e.target)) { return; }
+    if (isFormFieldTarget(e.target)) { return; }
     var k = String(e.key || '').toLowerCase();
     var cmd = e.ctrlKey || e.metaKey;
+    if (cmd && !e.shiftKey && (k === 'c' || k === 'x') && isSelectionInsideAllowSelect()) { return; }
     if (cmd && (k === 'c' || k === 'x' || k === 'u' || k === 's' || k === 'a')) {
       e.preventDefault();
       showCopyGuardToast();

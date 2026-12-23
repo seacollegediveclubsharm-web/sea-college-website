@@ -466,16 +466,76 @@ if ($lockFp !== false) {
     @fclose($lockFp);
 }
 
-// Flush queued Meta DMs into Unified Omnichannel CRM AFTER releasing the file lock
+// Flush queued Meta DMs into Unified Omnichannel CRM & Google Lead Sheet AFTER releasing the file lock
 if ($crmDmQueue !== []) {
     try {
         require_once dirname(__DIR__) . '/includes/erp_db.php';
         $crmPdo = sc_erp_pdo();
         if ($crmPdo) {
             sc_crm_ingest_meta_dm_batch($crmPdo, $crmDmQueue);
+            foreach ($crmDmQueue as $dmEv) {
+                if (($dmEv['kind'] ?? '') === 'inbound' && function_exists('sc_erp_push_notification')) {
+                    $gName = trim((string) ($dmEv['guest_name'] ?? '')) ?: ('Meta Guest ' . substr((string) ($dmEv['external_sender_id'] ?? ''), -4));
+                    $chLbl = strtoupper((string) ($dmEv['channel'] ?? 'META_DM'));
+                    sc_erp_push_notification(
+                        $crmPdo,
+                        'lara.care',
+                        'NEW_META_DM',
+                        'DM-' . substr(sha1((string) ($dmEv['mid'] ?? $dmEv['ts'] ?? '')), 0, 8),
+                        "💬 New {$chLbl} Message: {$gName}",
+                        "💬 رسالة {$chLbl} جديدة من {$gName}",
+                        mb_substr((string) ($dmEv['text'] ?? ''), 0, 180, 'UTF-8'),
+                        mb_substr((string) ($dmEv['text'] ?? ''), 0, 180, 'UTF-8')
+                    );
+                }
+            }
         }
     } catch (\Throwable $crmErr) {
         error_log('Lara Meta CRM sync warning: ' . $crmErr->getMessage());
+    }
+
+    if (defined('CRM_WEBHOOK_URL') && CRM_WEBHOOK_URL !== '' && function_exists('curl_init')) {
+        foreach ($crmDmQueue as $dmEv) {
+            if (($dmEv['kind'] ?? '') !== 'inbound') {
+                continue;
+            }
+            $chName = (string) ($dmEv['channel'] ?? 'meta_dm');
+            $extId  = (string) ($dmEv['external_sender_id'] ?? '');
+            $midKey = (string) ($dmEv['mid'] ?? '');
+            $evId   = 'dm_' . substr(sha1($chName . '|' . ($midKey !== '' ? $midKey : ($extId . '|' . ($dmEv['ts'] ?? '')))), 0, 12);
+            $gName  = trim((string) ($dmEv['guest_name'] ?? '')) ?: ('Meta Guest ' . substr($extId, -4));
+            $dmBody = json_encode([
+                'type'                => 'lead',
+                'received_at'         => (string) ($dmEv['ts'] ?? gmdate('c')),
+                'event_id'            => $evId,
+                'form'                => $chName,
+                'lang'                => (string) ($dmEv['lang'] ?? 'en'),
+                'name'                => $gName,
+                'phone'               => ($chName === 'whatsapp_cloud' ? $extId : ''),
+                'email'               => '',
+                'interest'            => mb_substr((string) ($dmEv['text'] ?? ''), 0, 140, 'UTF-8'),
+                'people'              => 1,
+                'estimated_total_eur' => 0,
+                'utm_source'          => $chName,
+                'utm_medium'          => 'dm_inbox',
+                'utm_campaign'        => 'lara_omnichannel',
+                'channel_source'      => strtoupper($chName),
+                'first_channel'       => strtoupper($chName),
+                'journey_path'        => strtoupper($chName) . ' -> Lara Inbox',
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $whCh = curl_init(CRM_WEBHOOK_URL);
+            curl_setopt_array($whCh, [
+                CURLOPT_POST           => true,
+                CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+                CURLOPT_POSTFIELDS     => $dmBody,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS      => 3,
+                CURLOPT_TIMEOUT        => 3,
+            ]);
+            @curl_exec($whCh);
+            curl_close($whCh);
+        }
     }
 }
 

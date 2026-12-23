@@ -408,7 +408,13 @@ if (preg_match('#^/(?:en/)?media-gallery/?$#', $path)) {
 if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/media-gallery/?$#', $path, $m)) {
     $redirect301('/' . $m[1] . '/creatives', $rawQuery);
 }
-if (preg_match('#^/en/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$#', $path, $m)) {
+if (preg_match('#^/(?:en/)?ny2027/?$#', $path)) {
+    $redirect301('/new-year-2027', $rawQuery);
+}
+if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/ny2027/?$#', $path, $m)) {
+    $redirect301('/' . $m[1] . '/new-year-2027', $rawQuery);
+}
+if (preg_match('#^/en/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives|new-year-2027)\.php/?$#', $path, $m)) {
     $redirect301('/' . $m[1], $rawQuery);
 }
 if (preg_match('#^/en/dive-sites\.php/?$#', $path)) {
@@ -443,13 +449,13 @@ if (strcasecmp($path, '/seller-brochure.php') === 0) {
 if (preg_match('#^/dive-sites\.php/?$#i', $path)) {
     $redirect301('/dive-sites-sharm-el-sheikh', $rawQuery);
 }
-if (preg_match('#^/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$#i', $path, $m)) {
+if (preg_match('#^/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives|new-year-2027)\.php/?$#i', $path, $m)) {
     $redirect301('/' . strtolower($m[1]), $rawQuery);
 }
 if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/dive-sites\.php/?$#i', $path, $m)) {
     $redirect301('/' . strtolower($m[1]) . '/dive-sites-sharm-el-sheikh', $rawQuery);
 }
-if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$#i', $path, $m)) {
+if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives|new-year-2027)\.php/?$#i', $path, $m)) {
     $redirect301('/' . strtolower($m[1]) . '/' . strtolower($m[2]), $rawQuery);
 }
 
@@ -517,6 +523,9 @@ if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/gallery$#', $path, $m)) {
 if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/creatives$#', $path, $m)) {
     return $dispatchPhp('creatives.php', ['lang' => $m[1]]);
 }
+if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/new-year-2027$#', $path, $m)) {
+    return $dispatchPhp('new-year-2027.php', ['lang' => $m[1]]);
+}
 if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/(diving-trips-sharm-el-sheikh|diving-courses-sharm-el-sheikh|padi-course-bundles-sharm-el-sheikh|snorkeling-and-boats-sharm-el-sheikh)$#', $path, $m)) {
     return $dispatchPhp('category.php', ['lang' => $m[1], 'hub' => $m[2]]);
 }
@@ -571,6 +580,9 @@ if ($path === '/gallery') {
 }
 if ($path === '/creatives') {
     return $dispatchPhp('creatives.php');
+}
+if ($path === '/new-year-2027') {
+    return $dispatchPhp('new-year-2027.php');
 }
 if (preg_match('#^/(diving-trips-sharm-el-sheikh|diving-courses-sharm-el-sheikh|padi-course-bundles-sharm-el-sheikh|snorkeling-and-boats-sharm-el-sheikh)$#', $path, $m)) {
     return $dispatchPhp('category.php', ['hub' => $m[1]]);

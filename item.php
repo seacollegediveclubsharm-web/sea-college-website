@@ -463,19 +463,22 @@ if ($scMatchedGuides): ?>
 <?php endif; ?>
 <?= render_studio_banner_section('bottom', 'express_checkin_skip_checkdive', 'item_bottom_banner') ?>
 <div class="mobile-item-bar no-print" role="region" aria-label="<?= e(item_name($it)) ?>">
-  <div class="mobile-item-bar__price">
+  <span class="mobile-item-bar__price">
     <?php if ($it['price'] !== null): ?>
       <small class="mobile-item-bar__lbl" data-qb-bar-qty><?= te('from') ?></small>
       <span class="price" data-qb-bar-total data-eur="<?= e((string) $it['price']) ?>"><bdi dir="ltr"><?= e(money($it['price'])) ?></bdi></span>
     <?php else: ?>
       <?= price_html($it['price'], $it['unit'] ?? '') ?>
     <?php endif; ?>
-  </div>
-  <div class="mobile-item-bar__btns">
-    <a class="btn btn--wa btn--sm" href="<?= e(whatsapp_link(item_name($it), 'item_sticky_bar')) ?>" target="_blank" rel="noopener" data-qb-wa data-placement="item_sticky_bar">
+  </span>
+  <span class="mobile-item-bar__btns">
+    <button type="button" class="mobile-item-bar__lara" data-lara-toggle aria-controls="lara-drawer" aria-expanded="false" data-placement="mobile_item_lara" aria-label="<?= te('lara_card_title') ?>">
+      <?= brand_icon('lara', 20) ?>
+    </button>
+    <a class="btn btn--wa btn--sm" href="<?= e(lara_whatsapp_link(item_name($it), 'item_sticky_bar')) ?>" target="_blank" rel="noopener" data-qb-wa data-placement="item_sticky_bar">
       <?php include ROOT_DIR . '/assets/images/icon-whatsapp.svg'; ?><span><?= te('qb_wa_cta') ?></span>
     </a>
     <a class="btn btn--primary btn--sm" href="#booking" data-qb-reserve data-track="cta_click" data-placement="item_sticky_reserve"><?= te('qb_reserve_cta') ?></a>
-  </div>
+  </span>
 </div>
 <?php require ROOT_DIR . '/includes/footer.php';

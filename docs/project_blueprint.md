@@ -15,12 +15,12 @@
 | Main base | Cyrene Sharm Hotel / Ivy Cyrene Island Aqua Park Resort, Al Montazah, Sharm El Sheikh, South Sinai, Egypt | PADI + GBP + ivy-resorts.com ✅ |
 | Other branches | Jaz Dreams & Jaz Fayrouz (Naama Bay) | ⚠️ Unverified — **not published** until owner confirms |
 | Rating | 4.9 / 5 from 3,270 Google reviews | GBP ✅ (update number periodically in `site_config.php`) |
-| Phone / WhatsApp | +201114567886 (PADI + GBP) | ✅ used as primary WhatsApp. Single unified phone & WhatsApp across entire website |
-| Email | info@seacollegediveclub.com | Website + CDWS ✅ |
+| Phone / WhatsApp | +201033991525 (Lara · WhatsApp & Telegram t.me/+201033991525) | ✅ LARA_STAGE_MODE='lara_only' active (optional 'dual' override) |
+| Email | info@seacollegediveclub.com (active official email; reservation@seacollegediveclub.com reserved for future switch) | Website + Hostinger + CDWS ✅ |
 | Hours | Mon–Sun 08:00–18:00 (PADI) vs “Open 24h” (GBP) | ⚠️ Website shows 08:00–18:00; owner to align GBP |
 | Languages spoken | English, Arabic, Russian, German, Italian, French | PADI ✅ |
 | Facilities | Training pool, house reef, dive boat, onsite classroom, Nitrox/Trimix, CCR rental, equipment service, A/C, Wi‑Fi | PADI ✅ |
-| Social | facebook.com/seacollegediveclub · instagram.com/seacollege.diveclub | ✅ |
+| Social | facebook.com/seacollegediveclub · instagram.com/seacollege.diveclub · youtube.com/@seacollege.diveclub · tiktok.com/@seacollegediveclub · t.me/+201033991525 | ✅ |
 
 ### 1.2 Design system (“Red Sea Editorial Field Guide”)
 - Palette: Ink Navy `#0B1D2C` · Sea College Teal `#0A84A8` · Salt Sand `#F6F4EF` · White `#FFFFFF` · Coral CTA `#E05A36` · Coral Gold accent `#F28C28`.
@@ -114,9 +114,9 @@ All of these live **only** in `/config/site_config.php` (or environment variable
 | 6 | Meta CAPI access token (+ test code) | `META_CAPI_TOKEN`, `META_CAPI_TEST_CODE` | ❌ Missing — set as env var, never commit |
 | 7 | TikTok Pixel ID | `TIKTOK_PIXEL_ID` | ❌ Missing |
 | 8 | LinkedIn Insight partner ID | `LINKEDIN_PARTNER_ID` | ❌ Missing (optional — low B2C fit) |
-| 9 | Lead notification email + SMTP | `LEAD_NOTIFY_EMAIL`, `SMTP_*` | ⚠️ Defaults to info@…; Hostinger mailbox to confirm |
+| 9 | Lead notification email + SMTP | `LEAD_NOTIFY_EMAIL`, `LEAD_NOTIFY_CC_EMAIL`, `SMTP_*` | ✅ Defaults to `info@seacollegediveclub.com` (empty CC in `lara_only`; `reservation@seacollegediveclub.com` reserved for future switch); set `SMTP_USER`/`SMTP_PASS` in `config/secrets.php` |
 | 10 | CRM / Sheets / Zapier webhook | `CRM_WEBHOOK_URL` | ✅ Live (Google Sheets CRM & OCT Hub) |
-| 11 | Confirmed WhatsApp Business number | `WHATSAPP_NUMBER` | ⚠️ Using +201114567886 (PADI/GBP) — confirm |
+| 11 | Confirmed WhatsApp Business number | `WHATSAPP_NUMBER`, `LARA_STAGE_MODE` | ✅ Defaults to Lara `201033991525` (`lara_only` active; optional `dual` override) |
 | 12 | Branch addresses (Jaz Dreams / Fayrouz) | `LOCATIONS` | ⚠️ Not published until confirmed |
 | 13 | Season price validity (sheet says 01-01-2026 → 30-06-2026) | `PRICE_VALIDITY_NOTE` | ⚠️ Expired — owner must confirm current prices |
 | 14 | Diving insurance prices (blank in sheet) | catalog | ❌ Shown as “on request” |

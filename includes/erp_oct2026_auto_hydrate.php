@@ -97,7 +97,7 @@ function sc_erp_auto_hydrate_oct2026_if_needed(PDO $pdo): void
         $pdo->exec("DELETE FROM reservation_accounting_audit WHERE period_month='2026-10'");
         $insertSpec($pdo, 'reservation_accounting_audit', $data['reservation_accounting_audit'] ?? []);
 
-        $pdo->exec("DELETE FROM seller_commissions_ledger WHERE source_channel NOT IN ('LIVE_MOBILE_APP','WEBSITE_QR','LIVE_WEBSITE_FORM') AND voucher_no NOT LIKE 'TRIAL-%'");
+        $pdo->exec("DELETE FROM seller_commissions_ledger WHERE source_channel NOT IN ('LIVE_MOBILE_APP','WEBSITE_QR','LIVE_WEBSITE_FORM','LIVE_ONLINE_HUB','SELLER_SHARE_LINK') AND voucher_no NOT LIKE 'TRIAL-%'");
         $insertSpec($pdo, 'seller_commissions_ledger', $data['seller_commissions_ledger'] ?? [], true);
 
         $pdo->exec("DELETE FROM journal_lines WHERE journal_id IN (SELECT id FROM journal_entries WHERE entry_date LIKE '2026-10%' AND source_module NOT IN ('LIVE_MOBILE_APP','LIVE_SAFE_TX'))");
@@ -123,7 +123,7 @@ function sc_erp_auto_hydrate_oct2026_if_needed(PDO $pdo): void
             }
         }
 
-        $pdo->exec("DELETE FROM reservations_fact WHERE period_month='2026-10' AND source_file NOT IN ('LIVE_MOBILE_APP','LIVE_WEBSITE_FORM') AND voucher_no NOT LIKE 'TRIAL-%'");
+        $pdo->exec("DELETE FROM reservations_fact WHERE period_month='2026-10' AND source_file NOT IN ('LIVE_MOBILE_APP','LIVE_WEBSITE_FORM','LIVE_ONLINE_HUB','SELLER_SHARE_LINK') AND voucher_no NOT LIKE 'TRIAL-%'");
         $insertSpec($pdo, 'reservations_fact', $data['reservations_oct'] ?? []);
 
         $pdo->exec("DELETE FROM reservation_payment_legs WHERE period_month='2026-10' AND voucher_no NOT LIKE 'TRIAL-%' AND voucher_no NOT LIKE 'WEB-%'");

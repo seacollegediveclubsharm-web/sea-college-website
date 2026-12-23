@@ -650,13 +650,7 @@ def test_f10_t2_05(h: E2EHarness) -> None:
     assert "3,345+" in pub.get("/llms.txt").text
 
     # Verify lara_email_concierge.php dynamically reads review count instead of hardcoded 3,270
-    env = {
-        **dict(os.environ),
-        "SC_CMS_STORAGE_DIR": str(h.cms_dir),
-        "SC_SECRETS_FILE": str(h.secrets_file),
-        "LEADS_STORAGE_DIR": str(h.storage_dir),
-        "GOOGLE_REVIEWS_CACHE_FILE": str(h.gbp_cache_file),
-    }
+    env = h.clean_php_env()
     php_code = (
         f"require {json.dumps(str(h.repo_root / 'includes' / 'bootstrap.php'))}; "
         f"require_once {json.dumps(str(h.repo_root / 'includes' / 'lara_email_concierge.php'))}; "
@@ -672,6 +666,10 @@ def test_f10_t2_05(h: E2EHarness) -> None:
 def test_f11_t2_01(h: E2EHarness) -> None:
     routes = (
         "/",
+        "/ar/",
+        "/new-year-2027",
+        "/ar/new-year-2027",
+        "/creatives",
         "/services",
         "/prices",
         "/faq",
@@ -688,9 +686,16 @@ def test_f11_t2_01(h: E2EHarness) -> None:
         for route in routes:
             resp = page.goto(f"{h.base_url}{route}", wait_until="domcontentloaded")
             assert resp is not None and resp.status == 200, f"Playwright GET {route} returned {resp.status if resp else None}"
+            if route in ("/new-year-2027", "/ar/new-year-2027"):
+                csp_hdr = resp.headers.get("content-security-policy", "")
+                assert csp_hdr.strip() != "", f"Missing Content-Security-Policy header on {route}"
+                assert "'unsafe-eval'" not in csp_hdr.lower(), (
+                    f"Content-Security-Policy on {route} MUST NOT allow 'unsafe-eval': {csp_hdr}"
+                )
         assert not diag.page_errors, f"Uncaught browser JS exceptions: {diag.page_errors}"
         assert not diag.csp_violations, f"Browser CSP violations: {diag.csp_violations}"
         assert not diag.failed_assets, f"Broken /assets/* network responses: {diag.failed_assets}"
+        assert not diag.console_errors, f"Browser console errors: {diag.console_errors}"
 
 
 def test_f11_t2_02(h: E2EHarness) -> None:
@@ -778,7 +783,7 @@ TIER2_F6_F11_TESTS: list[TestSpec] = [
     TestSpec("F10-T2-03", 2, "F10", "Add-on item eq-full emits FAQPage + #upgrades while omitting Product JSON-LD", test_f10_t2_03),
     TestSpec("F10-T2-04", 2, "F10", "CMS per-trip faqs and related IDs take top priority in #faq, FAQPage schema, and #upgrades", test_f10_t2_04),
     TestSpec("F10-T2-05", 2, "F10", "CMS review_count (3345) syncs into locale separators and lara_render_branded_email_html()", test_f10_t2_05),
-    TestSpec("F11-T2-01", 2, "F11", "Zero JS console errors, zero CSP violations, and zero broken /assets/* across 12 routes", test_f11_t2_01),
+    TestSpec("F11-T2-01", 2, "F11", "Zero JS console errors, zero CSP violations, and zero broken /assets/* across 16 routes", test_f11_t2_01),
     TestSpec("F11-T2-02", 2, "F11", "HTTP method blocks (403), WAF query blocks (403), and legacy WP Gone (410) enforced", test_f11_t2_02),
     TestSpec("F11-T2-03", 2, "F11", "Direct HTTP access to .sqlite3/.csv/.json blocked (403) while manifest.json & DSA feed return 200", test_f11_t2_03),
     TestSpec("F11-T2-04", 2, "F11", "Security headers enforced on / while /admin and /app enforce noindex + Cache-Control no-store", test_f11_t2_04),

@@ -14,7 +14,7 @@
 - **Your 3 Owner Clicks Before Unpausing:**
   1. **Add Payment Method:** In Meta Business Suite → **Billing & Payments** for Ad Account `act_1810425550247894`, attach your EGP/USD card and set an optional monthly account spend cap.
   2. **Switch App Mode to Live (for API AdCreatives & Lara Inbox):** In [Meta for Developers](https://developers.facebook.com/apps/1547970967215250/settings/basic/), toggle `Sea College Marketing` (`1547970967215250`) from **Development** to **Live**, then run `php docs/meta_ads_campaigns.php stage` (or attach the already-uploaded media in Ads Manager UI). Enable **Messenger** (`pages_messaging`) & **Instagram** (`instagram_manage_messages`) use cases if you want Lara (`docs/lara_meta_inbox.php`) to reply directly via API.
-  3. **WhatsApp Sales Desk Routing:** Always route Click-to-WhatsApp / website CTAs to your primary verified WhatsApp desk **`+201114567886`** (`https://wa.me/201114567886`) — never route ads to unverified backup numbers.
+  3. **WhatsApp & Lara-Only Routing:** `LARA_STAGE_MODE = 'lara_only'` is active — route all website & Click-to-WhatsApp CTAs to Lara's verified WhatsApp desk **`+201033991525`** (`https://wa.me/201033991525`, Telegram `https://t.me/+201033991525`, active email `info@seacollegediveclub.com`; `reservation@seacollegediveclub.com` is reserved for future activation). Confirm `+201033991525` is linked in Meta Business Suite before unpausing M2 (`'dual'` coexistence with `+201114567886` remains available via explicit override if ever needed).
 
 ---
 

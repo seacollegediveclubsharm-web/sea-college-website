@@ -218,3 +218,284 @@
 - **🇷🇺 RU:** Спасибо за дайвинг с **Sea College Dive Club**! Будем рады вашему честному отзыву (можно упомянуть инструктора **[Instructor]**): Google → https://search.google.com/local/writereview?placeid=ChIJ75cBQp5LUxQRMjrNYQx93g0 | Tripadvisor → https://www.tripadvisor.com/UserReview-g297555-d26104236-Sea_college_dive_club-Sharm_El_Sheikh_South_Sinai_Red_Sea_and_Sinai.html
 - **🇪🇬 AR:** شكراً لغوصك مع **Sea College Dive Club**! يسعدنا مشاركة رأيك الصادق عن تجربتك (ويمكنك ذكر اسم الكابتن **[Instructor]**): Google → https://search.google.com/local/writereview?placeid=ChIJ75cBQp5LUxQRMjrNYQx93g0 | Tripadvisor → https://www.tripadvisor.com.eg/UserReview-g297555-d26104236-Sea_college_dive_club-Sharm_El_Sheikh_South_Sinai_Red_Sea_and_Sinai.html
 - **🇨🇳 ZH:** 感谢您与 **Sea College Dive Club** 一起在红海潜水！欢迎分享您的真实体验（可提及您的教练 **[Instructor]**）：Google → https://search.google.com/local/writereview?placeid=ChIJ75cBQp5LUxQRMjrNYQx93g0 | Tripadvisor → https://www.tripadvisor.com/UserReview-g297555-d26104236-Sea_college_dive_club-Sharm_El_Sheikh_South_Sinai_Red_Sea_and_Sinai.html
+
+---
+
+## Template 9 — Official Contact Card & Direct Confirmation Dispatch
+
+### 9A. Share Lara's Official Contact Details (`lara_only` Active; Optional `dual` Backup)
+> Here are our official **Sea College Dive Club** customer care & reservations channels (with 24/7 booking desk coordination):
+> • 📲 **Lara — WhatsApp / Call:** `+20 10 3399 1525` → https://wa.me/201033991525
+> • ✈️ **Lara — Telegram:** https://t.me/+201033991525
+> • 📧 **Official Reservations Email:** `info@seacollegediveclub.com` *(reserved for future switch: `reservation@seacollegediveclub.com`)*
+> • 🔄 **Optional Operations Backup (Eng. Sayed — `dual` mode only):** `+20 11 1456 7886` (`https://wa.me/201114567886`) *(omitted while `LARA_STAGE_MODE = 'lara_only'`)*
+
+---
+
+## Template 10 — New Year 2027 Global Sharm El Sheikh Celebration Hospitality (All 8 Site Languages)
+
+### 10A. English — Warm New Year 2027 Welcome & Curated Starter Kits
+> ✨ **Happy New Year 2027 from Sea College Dive Club, Sharm El Sheikh!** 🥂🤿
+> Welcome to Egypt! Whether you’re celebrating on our yachts overlooking Tiran Island or making your first Red Sea bubbles alongside divers from across the world, we’re thrilled to celebrate 2027 underwater with you!
+>
+> 🌡️ **Winter Red Sea Conditions:** Crystal `20–40m` visibility & `22–24°C` water — full `5mm` wetsuits (`XS–XXL`) + warm indoor boat salons included, **Max 4 divers per PADI guide**, and **`€0` upfront online deposit**.
+>
+> 🎁 **2027 "Start the Year Right" Starter Kits (`0%` Fake Discounts — Transparent EUR):**
+> • **First Breath Kit (House Reef Intro, `1` dive):** `€30` (`dsd-quick-reef`) · **Full Boat Day (`2` intro dives):** `€100` (`dsd-2-boat`)
+> • **Certified Explorer (`6` Dives / `3` days):** `€210` (`€35/dive`, `dive-6`)
+> • **Zero-to-30m Resolution (`Mega Bundle`: OWD + AOWD):** `€600` *(Save `€90`, `bundle-mega`)*
+> • **Family White Island & Ras Mohammed Yacht:** `€55` adult / `€30` child (`snork-ras-adult`)
+>
+> 👉 **Explore New Year 2027 Hub, Poll & Kits:** https://seacollegediveclub.com/new-year-2027
+> 👉 **60-Second Coastguard & Gear Check-In:** https://seacollegediveclub.com/check-in
+>
+> 📲 **Lara (Reservations & Care):** `+20 10 3399 1525` (`https://wa.me/201033991525`) · ✈️ `https://t.me/+201033991525` · 📧 `info@seacollegediveclub.com`
+> *(Optional `dual` override only: Operations backup Eng. Sayed `+20 11 1456 7886` — omitted while `LARA_STAGE_MODE = 'lara_only'`)*
+
+### 10B. Arabic (العربية) — تهنئة العام الجديد 2027 في شرم الشيخ
+> ✨ **عام سعيد <bdi dir="ltr">2027</bdi> من <bdi dir="ltr">Sea College Dive Club</bdi> بشرم الشيخ!** 🥂🤿
+> أهلاً بكم في مصر بين غواصي العالم في أروع أجواء البحر الأحمر — جزيرة تيران، رأس محمد، واللؤلؤة البيضاء!
+>
+> 🌡️ **أجواء البحر الأحمر الشتوية:** رؤية واضحة <bdi dir="ltr">20–40m</bdi> ودرجة حرارة مياه دافئة <bdi dir="ltr">22–24°C</bdi> مع بدلات غوص كاملة <bdi dir="ltr">5mm</bdi>، ومجموعات صغيرة بحد أقصى <bdi dir="ltr">4:1</bdi> لكل مرشد <bdi dir="ltr">الـPADI</bdi>، وحجز أونلاين بـ <bdi dir="ltr">€0</bdi> مقدم!
+>
+> 🎁 **باقات بداية العام <bdi dir="ltr">2027</bdi> (شفافية كاملة <bdi dir="ltr">0%</bdi> خصومات وهمية):**
+> • **أول نفس تحت الماء (الشعاب المنزلية):** <bdi dir="ltr">€30</bdi> (`dsd-quick-reef`) · **يوم كامل بالقارب (غطستان):** <bdi dir="ltr">€100</bdi> (`dsd-2-boat`)
+> • **باقة الغواص المعتمد (<bdi dir="ltr">6</bdi> غطسات):** <bdi dir="ltr">€210</bdi> (<bdi dir="ltr">€35</bdi>/غطسة، `dive-6`)
+> • **باقة <bdi dir="ltr">Mega</bdi> (من مبتدئ إلى <bdi dir="ltr">30m</bdi>):** <bdi dir="ltr">€600</bdi> *(توفير حقيقي <bdi dir="ltr">€90</bdi>، `bundle-mega`)*
+> • **رحلة الجزيرة البيضاء ورأس محمد باليخت:** <bdi dir="ltr">€55</bdi> للبالغ / <bdi dir="ltr">€30</bdi> للطفل (`snork-ras-adult`)
+>
+> 👉 **مركز احتفال <bdi dir="ltr">2027</bdi> والباقات:** <bdi dir="ltr">https://seacollegediveclub.com/ar/new-year-2027</bdi>
+> 👉 **التسجيل السريع وتجهيز المعدات:** <bdi dir="ltr">https://seacollegediveclub.com/ar/check-in</bdi>
+> • التواصل المباشر مع **لارا (خدمة العملاء والحجوزات):** <bdi dir="ltr">+20 10 3399 1525</bdi> · <bdi dir="ltr">https://wa.me/201033991525</bdi> · تليجرام <bdi dir="ltr">https://t.me/+201033991525</bdi> · البريد الرسمي: <bdi dir="ltr">info@seacollegediveclub.com</bdi>
+> • مساندة التشغيل (الوضع الاختياري `dual` فقط): <bdi dir="ltr">+20 11 1456 7886</bdi> *(تُحذف في الوضع النشط `lara_only`)*
+
+### 10C. Russian (Русский) — Новогоднее приветствие 2027 в Шарм-эль-Шейхе
+> ✨ **С Новым 2027 Годом от Sea College Dive Club, Шарм-эль-Шейх!** 🥂🤿
+> Добро пожаловать в Египет! Встречайте 2027 год в тёплом Красном море вместе с дайверами со всего мира на наших яхтах у острова Тиран и в Рас-Мохаммеде!
+>
+> 🌡️ **Зимние условия в Красном море:** видимость `20–40 м`, вода **`22–24°C`**, полные гидрокостюмы `5 мм` (`XS–XXL`) и тёплые кают-компании на яхтах. **Макс. 4 дайвера на гида PADI** и **`€0` предоплаты онлайн** (иностранная банковская карта не требуется — оплата на месте!).
+>
+> 🎁 **Стартовые наборы «Начни 2027 правильно» (честные цены в EUR):**
+> • **Первый вдох (домашний риф, `1` погружение):** `€30` (`dsd-quick-reef`) · **Полный день на яхте (`2` интро-погружения):** `€100` (`dsd-2-boat`)
+> • **Пакет для сертифицированных (`6` погружений / `3` дня):** `€210` (`€35/дайв`, `dive-6`)
+> • **С нуля до `30 м` (`Mega Bundle`: OWD + AOWD):** `€600` *(экономия `€90`, `bundle-mega`)*
+> • **Семейная яхта на Белый остров и Рас-Мохаммед:** `€55` взр. / `€30` реб. (`snork-ras-adult`)
+>
+> 👉 **Новогодний хаб 2027, опрос и пакеты:** https://seacollegediveclub.com/ru/new-year-2027
+> 👉 **Быстрый Check-In и размеры снаряжения:** https://seacollegediveclub.com/ru/check-in
+> 📲 **Лара (Бронирование и забота):** `+20 10 3399 1525` (`https://wa.me/201033991525`) · ✈️ Telegram: `https://t.me/+201033991525` · 📧 `info@seacollegediveclub.com`
+
+### 10D. Italian (Italiano) — Benvenuto 2027 a Sharm El Sheikh
+> ✨ **Buon Anno 2027 dal Sea College Dive Club, Sharm El Sheikh!** 🥂🤿
+> Benvenuti in Egitto! Festeggia il 2027 sul Mar Rosso insieme a subacquei da tutto il mondo tra le barriere di Tiran e Ras Mohammed.
+>
+> 🌡️ **Condizioni Invernali:** acqua a **`22–24°C`**, visibilità `20–40m`, mute complete `5mm` incluse, **max 4 sub per guida PADI** (riconosciamo brevetti FIPSAS/CMAS/SSI/PADI) e **`€0` di acconto online**.
+>
+> 🎁 **Starter Kit 2027 (prezzi trasparenti in EUR, zero costi nascosti):**
+> • **Prima Esperienza (House Reef, `1` immersione):** `€30` (`dsd-quick-reef`) · **Giornata Intera in Barca (`2` intro):** `€100` (`dsd-2-boat`)
+> • **Pacchetto Sub Certificati (`6` immersioni):** `€210` (`€35/immersione`, `dive-6`)
+> • **Da Zero a `30m` (`Mega Bundle`: OWD + AOWD):** `€600` *(Risparmi `€90`, `bundle-mega`)*
+> • **Isola Bianca e Ras Mohammed in Yacht:** `€55` adulto / `€30` bambino (`snork-ras-adult`)
+>
+> 👉 **Speciale Capodanno 2027 e Kit:** https://seacollegediveclub.com/it/new-year-2027
+> 👉 **Check-In rapido e taglie attrezzatura:** https://seacollegediveclub.com/it/check-in
+> 📲 **Lara (Concierge e Prenotazioni):** `+20 10 3399 1525` (`https://wa.me/201033991525`) · ✈️ `https://t.me/+201033991525` · 📧 `info@seacollegediveclub.com`
+
+### 10E. Polish (Polski) — Powitanie Nowego Roku 2027 w Sharm El Sheikh
+> ✨ **Szczęśliwego Nowego Roku 2027 od Sea College Dive Club, Sharm El Sheikh!** 🥂🤿
+> Witamy w Egipcie! Świętuj 2027 pod wodą Morza Czerwonego z nurkami z całego świata — od Wyspy Tiran po Ras Mohammed!
+>
+> 🌡️ **Zimowe warunki w Morzu Czerwonym:** woda **`22–24°C`**, widoczność `20–40m`, długie pianki `5mm` w cenie, **maks. 4 nurków na przewodnika PADI** i **`€0` zaliczki online**.
+>
+> 🎁 **Pakiety startowe 2027 (uczciwe ceny EUR bez ukrytych opłat):**
+> • **Pierwszy oddech (House Reef, `1` nurkowanie):** `€30` (`dsd-quick-reef`) · **Cały dzień z łodzi (`2` intro):** `€100` (`dsd-2-boat`)
+> • **Pakiet dla certyfikowanych (`6` nurkowań / `3` dni):** `€210` (`€35/nurk.`, `dive-6`)
+> • **Od zera do `30m` (`Mega Bundle`: OWD + AOWD):** `€600` *(Oszczędzasz `€90`, `bundle-mega`)*
+> • **Rodzinny rejs na Białą Wyspę i Ras Mohammed:** `€55` dorosły / `€30` dziecko (`snork-ras-adult`)
+>
+> 👉 **Strona Nowy Rok 2027 i wyzwanie:** https://seacollegediveclub.com/pl/new-year-2027
+> 👉 **Szybki Check-In i rozmiary sprzętu:** https://seacollegediveclub.com/pl/check-in
+> 📲 **Lara (Obsługa i Rezerwacje):** `+20 10 3399 1525` (`https://wa.me/201033991525`) · ✈️ `https://t.me/+201033991525` · 📧 `info@seacollegediveclub.com`
+
+### 10F. German (Deutsch) — Neujahrsgrüße 2027 aus Sharm El Sheikh
+> ✨ **Frohes Neues Jahr 2027 vom Sea College Dive Club in Sharm El Sheikh!** 🥂🤿
+> Willkommen in Ägypten! Feiern Sie 2027 gemeinsam mit Tauchern aus aller Welt an den Riffen von Tiran und Ras Mohammed.
+>
+> 🌡️ **Winterbedingungen im Roten Meer:** **`22–24°C`** Wassertemperatur, `20–40m` Sichtweite, `5mm`-Langarm-Neoprenanzüge inklusive, **max. 4 Taucher pro PADI-Guide** und **`€0` Online-Anzahlung**.
+>
+> 🎁 **2027 Starter-Kits (transparente EUR-Preise ohne versteckte Hafengebühren):**
+> • **Erster Atemzug (Hausriff, `1` Tauchgang):** `€30` (`dsd-quick-reef`) · **Ganztages-Boot (`2` Intro-Tauchgänge):** `€100` (`dsd-2-boat`)
+> • **Zertifizierte Taucher (`6` Tauchgänge):** `€210` (`€35/Tauchgang`, `dive-6`)
+> • **Von Null auf `30m` (`Mega Bundle`: OWD + AOWD):** `€600` *(Sie sparen `€90`, `bundle-mega`)*
+> • **White Island & Ras Mohammed Yacht-Schnorcheln:** `€55` Erw. / `€30` Kind (`snork-ras-adult`)
+>
+> 👉 **Neujahr 2027 Hub & Starter-Kits:** https://seacollegediveclub.com/de/new-year-2027
+> 👉 **60-Sekunden Check-In & Ausrüstungsgrößen:** https://seacollegediveclub.com/de/check-in
+> 📲 **Lara (Gästeservice & Buchung):** `+20 10 3399 1525` (`https://wa.me/201033991525`) · ✈️ `https://t.me/+201033991525` · 📧 `info@seacollegediveclub.com`
+
+### 10G. French (Français) — Vœux du Nouvel An 2027 à Charm el-Cheikh
+> ✨ **Bonne Année 2027 de la part de Sea College Dive Club, Charm el-Cheikh !** 🥂🤿
+> Bienvenue en Égypte ! Célébrez 2027 en mer Rouge aux côtés de plongeurs venus du monde entier, face à l’île de Tiran et à Ras Mohammed.
+>
+> 🌡️ **Conditions d’hiver :** eau à **`22–24°C`**, visibilité `20–40m`, combinaisons intégrales `5mm` fournies, **max 4 plongeurs par guide PADI** (équivalence FFESSM/CMAS bienvenue) et **`€0` d’acompte en ligne**.
+>
+> 🎁 **Kits de Démarrage 2027 (tarifs EUR transparents sans frais cachés) :**
+> • **Premier Souffle (House Reef, `1` plongée) :** `€30` (`dsd-quick-reef`) · **Journée Bateau (`2` baptêmes) :** `€100` (`dsd-2-boat`)
+> • **Pack Plongeur Certifié (`6` plongées) :** `€210` (`€35/plongée`, `dive-6`)
+> • **De Zéro à `30m` (`Mega Bundle` : OWD + AOWD) :** `€600` *(Économisez `€90`, `bundle-mega`)*
+> • **Yacht Île Blanche & Ras Mohammed (Snorkeling) :** `€55` adulte / `€30` enfant (`snork-ras-adult`)
+>
+> 👉 **Espace Nouvel An 2027 & Kits :** https://seacollegediveclub.com/fr/new-year-2027
+> 👉 **Check-In rapide & tailles d’équipement :** https://seacollegediveclub.com/fr/check-in
+> 📲 **Lara (Conciergerie & Réservations) :** `+20 10 3399 1525` (`https://wa.me/201033991525`) · ✈️ `https://t.me/+201033991525` · 📧 `info@seacollegediveclub.com`
+
+### 10H. Chinese (中文) — 2027 沙姆沙伊赫新年红海之约
+> ✨ **Sea College Dive Club 祝全球潜友 2027 新年快乐！** 🥂🤿
+> 欢迎来到埃及沙姆沙伊赫！在面朝蒂朗岛与拉斯穆罕默德的湛蓝红海上，与来自世界各地的潜水爱好者共同开启 2027 水下新年！
+>
+> 🌡️ **红海冬季海况：** 能见度 `20–40米`，水温 **`22–24°C`**，免费配备 `5mm` 长款湿衣及保暖游艇沙龙。**每名 PADI 导潜最多带 `4` 位持证潜水员 (`Max 4:1`)**，全程 **线上 `€0` 定金预订**（到店支持现金/刷卡）！
+>
+> 🎁 **2027「新年启航」精选套装（纯正欧元明码标价，绝无虚构折扣）：**
+> • **初试水下呼吸（中心门口珊瑚礁体验潜）：** `€30` (`dsd-quick-reef`) · **全日游艇双潜体验：** `€100` (`dsd-2-boat`)
+> • **持证潜友畅潜卡（`6` 潜 / `3` 天）：** `€210` (`€35`/潜，`dive-6`)
+> • **新年考证一步到位（`Mega` 套餐：OWD + AOWD 直达 `30米`）：** `€600` *(真实立省 `€90`，`bundle-mega`)*
+> • **白岛与拉斯穆罕默德全家游艇浮潜：** `€55` 成人 / `€30` 儿童 (`snork-ras-adult`)
+>
+> 👉 **查看 2027 新年专题页与活动：** https://seacollegediveclub.com/zh/new-year-2027
+> 👉 **60 秒行前装备与海事登记：** https://seacollegediveclub.com/zh/check-in
+> 📲 **客服 Lara（预订与中文协助）：** `+20 10 3399 1525` (`https://wa.me/201033991525`) · ✈️ Telegram：`https://t.me/+201033991525` · 📧 `info@seacollegediveclub.com`
+
+---
+
+## Template 11 — VIP & Post-Holiday Loyalty Follow-Up (All 8 Site Languages)
+
+> **Strict Opt-In & Honest Value Compliance:** Send Template 11 **ONLY** to returning divers or leads who explicitly opted in (`consent_marketing = 1` via `/new-year-2027#vip`, `/check-in`, or `newsletter.php`), and for WhatsApp Broadcast Lists ONLY if the guest has saved **`+20 10 3399 1525`** in their phone contacts. Never invent fake discounts (`0%` promo inflation) and never attach review incentives.
+
+### 11A. English (EN) — 2026 Gratitude & 2027 Returning Diver / VIP Perks
+> Dear [Name], thank you for making **2026** unforgettable with **Sea College Dive Club** (`4.9★ · 3,270+` fellow divers around the world)! 🙏🌊 Before sharing our Q1 plans, we simply wanted to say thank you for trusting our guides in Sharm El Sheikh.
+>
+> Whenever 2027 brings you back to Egypt, here are our genuine smart-spending **Returning Diver & VIP Perks** (`0%` fake markups):
+> • ⚡ **Logged a dive within `<6` months?** Skip the `€25` Check Dive automatically by uploading your dive log at `/check-in`.
+> • 🤿 **Certified Value:** `3–10` dive packs at **`€35/dive`**, and every **`11th+` dive drops to `€30`** (+ `€0` marine park fees on House Reef).
+> • 🎓 **Next-Step Course Saver Bundles** *(full scuba gear & dive insurance included)*: **Stars** (`€500`, Save `€50`) · **Super** (`€400`, Save `€75`) · **Mega** (`€600`, Save `€90`) · **Heros** (`€750`, Save `€120`).
+> • 🛥️ **Q1 Priority Boat & Yacht Access** at **`€0` online deposit**.
+>
+> 👉 **Tell Lara your 2027 travel window for a tailored recommendation:** https://seacollegediveclub.com/new-year-2027#vip
+> *(Sent only because you opted into Sea College updates — reply STOP anytime to opt out.)*
+
+### 11B. Arabic (العربية) — رسالة امتنان <bdi dir="ltr">2026</bdi> ومزايا كبار الشخصيات والغواصين العائدين
+> أهلاً [الاسم]، شكراً من القلب لمشاركتك معنا في صناعة عام <bdi dir="ltr">2026</bdi> مميز في **<bdi dir="ltr">Sea College Dive Club</bdi>** (<bdi dir="ltr">4.9★ · 3,270+</bdi> تقييم من غواصي العالم)! 🙏🌊
+>
+> عندما تخطط للعودة إلى شرم الشيخ في <bdi dir="ltr">2027</bdi>، هذه مزايا **الولاء والعودة الحقيقية** بدون أي خصومات وهمية (<bdi dir="ltr">0%</bdi>):
+> • ⚡ **غصت خلال آخر <bdi dir="ltr">&lt;6</bdi> أشهر؟** يتم إعفاؤك تلقائياً من رسوم غطسة المراجعة (<bdi dir="ltr">€25</bdi>) عند رفع سجل الغوص في <bdi dir="ltr">https://seacollegediveclub.com/ar/check-in</bdi>.
+> • 🤿 **باقات المعتمدين والولاء:** باقات <bdi dir="ltr">3–10</bdi> غطسات بسعر <bdi dir="ltr">€35</bdi>/غطسة، ومن **الغطسة الـ <bdi dir="ltr">11+</bdi> ينخفض السعر إلى <bdi dir="ltr">€30</bdi>** (مع <bdi dir="ltr">€0</bdi> رسوم محمية على الشعاب المنزلية).
+> • 🎓 **باقات توفير الدورات** *(تشمل المعدات وتأمين الغوص)*: <bdi dir="ltr">Stars €500</bdi> (توفير <bdi dir="ltr">€50</bdi>) · <bdi dir="ltr">Super €400</bdi> (توفير <bdi dir="ltr">€75</bdi>) · <bdi dir="ltr">Mega €600</bdi> (توفير <bdi dir="ltr">€90</bdi>) · <bdi dir="ltr">Heros €750</bdi> (توفير <bdi dir="ltr">€120</bdi>).
+> • 🛥️ **أولوية حجز مراكب الربع الأول (<bdi dir="ltr">Q1</bdi>) واليخوت الخاصة بمقدم <bdi dir="ltr">€0</bdi>.**
+>
+> 👉 **أخبر لارا بموعد رحلتك القادم لتجهيز خطتك الخاصة:** <bdi dir="ltr">https://seacollegediveclub.com/ar/new-year-2027#vip</bdi>
+> *(تصل هذه الرسالة فقط لمن وافق على متابعة أخبار سي كوليدج — يمكنك الرد بكلمة إيقاف في أي وقت.)*
+
+### 11C. Russian (Русский) — Благодарность за 2026 год и привилегии VIP / повторных гостей
+> Здравствуйте, [Имя]! Огромное спасибо за то, что разделили с **Sea College Dive Club** замечательный 2026 год (`4.9★ · 3 270+` отзывов дайверов со всего мира)! 🙏🌊
+>
+> Для вашего возвращения в Шарм-эль-Шейх в 2027 году действуют наши честные **VIP-условия и выгода для постоянных гостей** (`0%` фиктивных скидок):
+> • ⚡ **Последнее погружение `<6` месяцев назад?** Чек-дайв `€25` отменяется автоматически при загрузке логбука на `/ru/check-in`.
+> • 🤿 **Пакеты для сертифицированных:** `3–10` погружений по **`€35/дайв`**, а каждое **`11-е+` погружение — всего `€30`** (`€0` паркового сбора на домашнем рифе).
+> • 🎓 **Пакеты курсов (снаряжение и страховка включены):** **Stars `€500`** (выгода `€50`) · **Super `€400`** (выгода `€75`) · **Mega `€600`** (выгода `€90`) · **Heros `€750`** (выгода `€120`).
+> • 🛥️ **Приоритетная бронь яхт на 1-й квартал с `€0` предоплаты онлайн.**
+>
+> 👉 **Оставить пожелания на 2027 год для Лары:** https://seacollegediveclub.com/ru/new-year-2027#vip
+> *(Отправлено только при вашем согласии на новости — ответьте STOP для отписки.)*
+
+### 11D. Italian (Italiano) — Grazie per il 2026 e Vantaggi VIP Ritorno 2027
+> Ciao [Nome], grazie di cuore per aver reso speciale il **2026** con **Sea College Dive Club** (`4.9★ · 3.270+` recensioni dal mondo)! 🙏🌊
+>
+> Per il tuo ritorno a Sharm nel 2027, ecco i nostri **vantaggi reali per subacquei VIP e di ritorno** (`0%` finti sconti):
+> • ⚡ **Ultima immersione `<6` mesi fa?** Salti il Check Dive da `€25` caricando il logbook su `/it/check-in`.
+> • 🤿 **Tariffe Smart:** pacchetti `3–10` immersioni a **`€35/immersione`** e dalla **`11ª+` solo `€30`** (`€0` tassa parco sull'House Reef).
+> • 🎓 **Bundle Corsi Risparmio** *(attrezzatura e assicurazione incluse)*: **Stars `€500`** (Risparmi `€50`) · **Super `€400`** (Risparmi `€75`) · **Mega `€600`** (Risparmi `€90`) · **Heros `€750`** (Risparmi `€120`).
+> • 🛥️ **Accesso prioritario Q1 su barche e yacht privati con `€0` anticipo online.**
+>
+> 👉 **Richiedi il tuo piano su misura 2027 a Lara:** https://seacollegediveclub.com/it/new-year-2027#vip
+> *(Messaggio inviato solo agli iscritti con consenso — rispondi STOP per disattivare.)*
+
+### 11E. Polish (Polski) — Podziękowanie za 2026 i Przywileje VIP dla Powracających Nurków
+> Cześć [Imię], serdecznie dziękujemy za wspólny rok **2026** z **Sea College Dive Club** (`4.9★ · 3 270+` opinii z całego świata)! 🙏🌊
+>
+> Planując powrót do Sharm El Sheikh w 2027 roku, skorzystaj z naszych **uczciwych korzyści VIP** (`0%` sztucznych rabatów):
+> • ⚡ **Ostatnie nurkowanie `<6` mies. temu?** Omijasz Check Dive (`€25`) po przesłaniu logbooka na `/pl/check-in`.
+> • 🤿 **Pakiety nurkowe:** `3–10` nurkowań po **`€35/nurk.`**, a każde **`11.+` nurkowanie kosztuje `€30`** (`€0` opłaty parkowej na House Reef).
+> • 🎓 **Pakiety Kursów (sprzęt i ubezpieczenie w cenie):** **Stars `€500`** (Oszczędzasz `€50`) · **Super `€400`** (`€75`) · **Mega `€600`** (`€90`) · **Heros `€750`** (`€120`).
+> • 🛥️ **Priorytetowa rezerwacja miejsc na Q1 i jachty prywatne z `€0` zaliczki.**
+>
+> 👉 **Wpisz swoje plany na 2027 rok dla Lary:** https://seacollegediveclub.com/pl/new-year-2027#vip
+> *(Wiadomość wyłącznie dla subskrybentów za zgodą marketingową — odpisz STOP, aby zrezygnować.)*
+
+### 11F. German (Deutsch) — Danke für 2026 & VIP-Vorteile für Stammgäste 2027
+> Hallo [Name], herzlichen Dank für ein großartiges Tauchjahr **2026** mit dem **Sea College Dive Club** (`4.9★ · 3.270+` Bewertungen weltweit)! 🙏🌊
+>
+> Für Ihre Rückkehr ans Rote Meer in 2027 gelten unsere transparenten **Stammgast- & VIP-Vorteile** (`0%` Scheinrabatte):
+> • ⚡ **Letzter Tauchgang vor `<6` Monaten?** Der `€25`-Check-Dive entfällt automatisch nach Upload Ihres Logbuchs auf `/de/check-in`.
+> • 🤿 **Klare Paketpreise:** `3–10` Tauchgänge für **`€35/TG`**, ab dem **`11.+` Tauchgang nur `€30`** (`€0` Parkgebühr am Hausriff).
+> • 🎓 **PADI Kurs-Sparpakete** *(inkl. Ausrüstung & Tauchversicherung)*: **Stars `€500`** (`€50` gespart) · **Super `€400`** (`€75`) · **Mega `€600`** (`€90`) · **Heros `€750`** (`€120`).
+> • 🛥️ **Q1-Prioritätsbuchung für Boote & Privatyachten mit `€0` Online-Anzahlung.**
+>
+> 👉 **Individuelle 2027-Empfehlung von Lara anfordern:** https://seacollegediveclub.com/de/new-year-2027#vip
+> *(Versand nur bei erteilter Einwilligung — zum Abmelden einfach STOP antworten.)*
+
+### 11G. French (Français) — Merci pour 2026 & Avantages VIP Fidélité 2027
+> Bonjour [Nom], un grand merci d’avoir partagé une année **2026** mémorable avec **Sea College Dive Club** (`4.9★ · 3 270+` avis dans le monde) ! 🙏🌊
+>
+> Pour votre prochain séjour à Charm el-Cheikh en 2027, profitez de nos **avantages VIP transparents** (`0%` fausses remises) :
+> • ⚡ **Dernière plongée `<6` mois ?** Plongée de réadaptation (`€25`) offerte automatiquement via `/fr/check-in`.
+> • 🤿 **Tarifs Certifiés :** forfaits `3–10` plongées à **`€35/plongée`**, puis **`€30` dès la `11e+`** (`€0` de taxe parc sur le House Reef).
+> • 🎓 **Packs Cours Économiques** *(équipement complet & assurance inclus)* : **Stars `€500`** (`€50` d’économie) · **Super `€400`** (`€75`) · **Mega `€600`** (`€90`) · **Heros `€750`** (`€120`).
+> • 🛥️ **Accès prioritaire bateaux T1 & yachts privés avec `€0` d’acompte en ligne.**
+>
+> 👉 **Demandez votre programme 2027 sur mesure à Lara :** https://seacollegediveclub.com/fr/new-year-2027#vip
+> *(Envoyé uniquement avec votre accord marketing — répondez STOP à tout moment.)*
+
+### 11H. Chinese (中文) — 感恩 2026 相伴 & 2027 回头客 VIP 专属礼遇
+> 您好 [姓名]，衷心感谢您在 **2026 年**选择信任 **Sea College Dive Club**（全球潜友共同见证 `4.9★ · 3,270+` 条好评）！🙏🌊
+>
+> 期待 2027 年再次在沙姆沙伊赫与您相聚！我们为老朋友准备了实实在在、**绝无虚构加价 (`0%` 假折扣)** 的专属礼遇：
+> • ⚡ **半年内 (`<6` 个月) 有潜水记录？** 在 `/zh/check-in` 上传潜水日志照片，自动免除 `€25` 适应潜 (`Check Dive`)！
+> • 🤿 **持证超值续潜：** `3–10` 潜套餐仅 **`€35`/潜**，**第 `11` 潜起低至 `€30`/潜**（门前珊瑚礁免海事公园费）。
+> • 🎓 **考证省钱组合（含全套装备及潜水保险）：** **Stars `€500`**（省 `€50`）· **Super `€400`**（省 `€75`）· **Mega `€600`**（省 `€90`）· **Heros `€750`**（省 `€120`）。
+> • 🛥️ **2027 第一季度优先船位与私人游艇预约，`€0` 线上定金。**
+>
+> 👉 **向 Lara 预约您的 2027 专属潜水建议：** https://seacollegediveclub.com/zh/new-year-2027#vip
+> *（仅发送给已勾选订阅通知的潜友，回复 STOP 即可随时退订。）*
+
+---
+
+## Template 12 — NY2027 Challenge / Poll & `#SeaCollege2027` UGC Repost Reply
+
+> **Strict Social & Review Compliance:** Always ask explicit repost permission before sharing a guest's photo/reel on Instagram/Facebook/TikTok, credit their handle clearly, and **never** trade discounts, upgrades, or perks for Google/Tripadvisor reviews.
+
+### 12A. English — Reply to 2027 Resolution / Poll Submission or `#SeaCollege2027` Mention
+> Amazing 2027 goal, [Name]! 🌊✨ Thank you for sharing your Red Sea journey with **Sea College Dive Club** (`#SeaCollege2027`)!
+>
+> Based on your goal (**[First Breath / Zero-to-30m / Tiran & Wrecks / Family Yacht]**), your best match is ready right here (`€0` online deposit):
+> 👉 **Your 2027 Starter Kit:** https://seacollegediveclub.com/new-year-2027#kits
+> 👉 **Lock dates & gear sizes in 60s:** https://seacollegediveclub.com/check-in
+>
+> 📸 *Quick question if you shared photos/reels with `@seacollege.diveclub` / `@seacollegediveclub`:* May we repost your dive memory on our official Instagram Stories/Reels and credit your handle? 🙏
+>
+> 📲 **Lara (`+20 10 3399 1525`)** · `info@seacollegediveclub.com` *(Always 100% honest service — never any paid or incentivized reviews.)*
+
+### 12B. Arabic (العربية) — الرد على تحدي/استطلاع <bdi dir="ltr">2027</bdi> ومنشورات <bdi dir="ltr">#SeaCollege2027</bdi>
+> هدف رائع لعام <bdi dir="ltr">2027</bdi> يا [الاسم]! 🌊✨ شكراً لمشاركتك شغفك بالبحر الأحمر معنا عبر <bdi dir="ltr">#SeaCollege2027</bdi>.
+>
+> بناءً على اختيارك، جهزنا لك الباقة الأنسب بدون مقدم (<bdi dir="ltr">€0</bdi>):
+> 👉 **باقات بداية العام <bdi dir="ltr">2027</bdi>:** <bdi dir="ltr">https://seacollegediveclub.com/ar/new-year-2027#kits</bdi>
+> 👉 **تثبيت الموعد ومقاسات المعدات في 60 ثانية:** <bdi dir="ltr">https://seacollegediveclub.com/ar/check-in</bdi>
+>
+> 📸 *استئذان لطيف:* هل تسمح لنا بإعادة نشر صورتك أو الفيديو الخاص بك على حسابنا الرسمي <bdi dir="ltr">@seacollege.diveclub</bdi> مع الإشارة إلى حسابك؟ 🙏
+>
+> 📲 **لارا (<bdi dir="ltr">+20 10 3399 1525</bdi>)** · <bdi dir="ltr">info@seacollegediveclub.com</bdi>
+
+### 12C. Multilingual Hook Note (`ru`, `it`, `pl`, `de`, `fr`, `zh`)
+- When replying to `ru`, `it`, `pl`, `de`, `fr`, or `zh` guests from `/<lang>/new-year-2027#challenge` or IG/TikTok mentions (`@seacollege.diveclub` / `@seacollegediveclub`), reuse the native greeting from `10C–10H`, insert `https://seacollegediveclub.com/<lang>/new-year-2027#kits` + `/<lang>/check-in`, ask permission before reposting UGC (`"May we repost and tag you?"` translated natively), and never attach incentives to review links (`Template 8C`).
+
+

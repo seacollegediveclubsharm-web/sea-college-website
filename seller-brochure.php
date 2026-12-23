@@ -338,6 +338,10 @@ if ($activePromoToken !== '') {
     const PROMO = <?= json_encode($verifiedPromo) ?>;
     const PROMO_TOKEN = <?= json_encode($activePromoToken) ?>;
     const IS_RTL = <?= $isRtl ? 'true' : 'false' ?>;
+    const DUAL_STAGE = <?= ($scDualBrochure = (function_exists('sc_is_dual_stage') && sc_is_dual_stage() && !(defined('SC_HAS_CMS_WA_OVERRIDE') && SC_HAS_CMS_WA_OVERRIDE))) ? 'true' : 'false' ?>;
+    const SAYED_WA_DIGITS = <?= json_encode($scDualBrochure ? (defined('SAYED_WHATSAPP_NUMBER') ? SAYED_WHATSAPP_NUMBER : '201114567886') : '') ?>;
+    const SAYED_WA_DISP = <?= json_encode($scDualBrochure ? (defined('SAYED_PHONE_DISPLAY') ? SAYED_PHONE_DISPLAY : '+20 11 1456 7886') : '') ?>;
+    const LARA_WA_DISP = <?= json_encode(defined('BUSINESS') && !empty(BUSINESS['phone_display']) ? BUSINESS['phone_display'] : (defined('LARA_PHONE_DISPLAY') ? LARA_PHONE_DISPLAY : '+20 10 3399 1525')) ?>;
 
     let activeCat = 'ALL';
     let cur = 'EUR';
@@ -493,7 +497,14 @@ if ($activePromoToken !== '') {
         const box = document.getElementById('mSuccess');
         const waMsg = encodeURIComponent(`Hello Sea College! Confirmed booking ${j.voucher_no}: ${j.trip_name} on ${j.trip_date} (${j.adults} Adl, ${j.children} Ch, ${j.infants} Inf — Total €${j.total_eur}) — Ref: ${SELLER_SLUG}`);
         const emailBadge = j.guest_email ? `<br><span style="color:#7dd3fc">📧 ${IS_RTL ? 'سيتم إرسال بيانات دخول تطبيق VIP لبريدك الإلكتروني فور تأكيد المستشار!' : 'Your VIP Club App Login will be sent to ' + esc(j.guest_email) + ' once your concierge confirms!'}</span>` : '';
-        box.innerHTML = `✅ <strong>${IS_RTL ? 'تم تسجيل حجزك بنجاح!' : 'Booking Confirmed!'}</strong><br>Ref: <strong>${esc(j.voucher_no)}</strong> · Total: <strong>€${esc(j.total_eur)}</strong>${j.promo_applied ? ` <span style="color:#fcd34d">(Saved €${esc(j.discount_eur)})</span>` : ''} · Pickup: ~${esc(j.pickup_time)}${emailBadge}<br><a class="btn btn-wa" style="margin-top:8px;width:100%" target="_blank" rel="noopener" href="https://wa.me/${esc(j.whatsapp_phone)}?text=${waMsg}">💬 ${IS_RTL ? 'إرسال التأكيد عبر واتساب' : 'Send Confirmation on WhatsApp'}</a>`;
+        <?php if ($scDualBrochure): ?>
+        const sayedExtra = (DUAL_STAGE && SAYED_WA_DIGITS && String(j.whatsapp_phone || '') !== SAYED_WA_DIGITS)
+          ? `<a class="btn" style="margin-top:6px;width:100%;background:#0c4a6e;color:#e0f2fe;border:1px solid rgba(125,211,252,.35)" target="_blank" rel="noopener" href="https://wa.me/${esc(SAYED_WA_DIGITS)}?text=${waMsg}">💬 ${IS_RTL ? `نسخة للمهندس سيد (${esc(SAYED_WA_DISP)})` : `Copy to Eng. Sayed (${esc(SAYED_WA_DISP)})`}</a>`
+          : '';
+        <?php else: ?>
+        const sayedExtra = '';
+        <?php endif; ?>
+        box.innerHTML = `✅ <strong>${IS_RTL ? 'تم تسجيل حجزك بنجاح!' : 'Booking Confirmed!'}</strong><br>Ref: <strong>${esc(j.voucher_no)}</strong> · Total: <strong>€${esc(j.total_eur)}</strong>${j.promo_applied ? ` <span style="color:#fcd34d">(Saved €${esc(j.discount_eur)})</span>` : ''} · Pickup: ~${esc(j.pickup_time)}${emailBadge}<br><a class="btn btn-wa" style="margin-top:8px;width:100%" target="_blank" rel="noopener" href="https://wa.me/${esc(j.whatsapp_phone)}?text=${waMsg}">💬 ${IS_RTL ? `إرسال التأكيد إلى لارا عبر واتساب (${esc(LARA_WA_DISP)})` : `Send Confirmation to Lara on WhatsApp (${esc(LARA_WA_DISP)})`}</a>${sayedExtra}`;
         box.style.display = 'block';
         btn.style.display = 'none';
       } catch (err) {

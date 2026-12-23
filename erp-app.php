@@ -12,6 +12,8 @@ sc_ensure_session();
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store, must-revalidate');
 $csrf = csrf_token();
+$scDualErp = function_exists('sc_is_dual_stage') ? sc_is_dual_stage() : ((defined('LARA_STAGE_MODE') ? LARA_STAGE_MODE : 'lara_only') === 'dual');
+sc_erp_pdo();
 ?>
 <!DOCTYPE html>
 <html lang="en" dir="ltr" id="htmlRoot">
@@ -2111,7 +2113,7 @@ $csrf = csrf_token();
         <label>🌐 Originating Online Hub / المنصة الأونلاين *</label>
         <select id="osmHub">
           <option value="WEBSITE_DIRECT">🌐 Official Website Direct (seacollegediveclub.com)</option>
-          <option value="WHATSAPP_ONLINE">💬 WhatsApp Online Concierge (+201114567886)</option>
+          <option value="WHATSAPP_ONLINE">💬 WhatsApp Online Concierge (Lara <?= htmlspecialchars(defined('LARA_PHONE') ? LARA_PHONE : '+201033991525', ENT_QUOTES, 'UTF-8') ?><?= $scDualErp ? (' / Stage 1 ' . htmlspecialchars(defined('SAYED_PHONE') ? SAYED_PHONE : '+201114567886', ENT_QUOTES, 'UTF-8')) : '' ?>)</option>
           <option value="META_INSTAGRAM_FB">📱 Instagram &amp; Facebook Inbox / Meta Ads</option>
           <option value="GOOGLE_ADS">🔍 Google Search, Ads &amp; Google Maps</option>
           <option value="TRIPADVISOR">🦉 Tripadvisor</option>
@@ -2286,6 +2288,14 @@ $csrf = csrf_token();
 
 <script src="/assets/erp/qrcode.js"></script>
 <script>
+const SC_DUAL_STAGE = <?= $scDualErp ? 'true' : 'false' ?>;
+const SC_LARA_PHONE_RAW = <?= json_encode(defined('LARA_PHONE') ? LARA_PHONE : '+201033991525') ?>;
+const SC_LARA_PHONE_DISP = <?= json_encode(defined('LARA_PHONE_DISPLAY') ? LARA_PHONE_DISPLAY : '+20 10 3399 1525') ?>;
+const SC_LARA_WA_DIGITS = <?= json_encode(defined('LARA_WHATSAPP_NUMBER') ? LARA_WHATSAPP_NUMBER : '201033991525') ?>;
+const SC_RES_EMAIL = <?= json_encode(defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com') ?>;
+const SC_SAYED_PHONE_RAW = <?= json_encode($scDualErp ? (defined('SAYED_PHONE') ? SAYED_PHONE : '+201114567886') : '') ?>;
+const SC_SAYED_PHONE_DISP = <?= json_encode($scDualErp ? (defined('SAYED_PHONE_DISPLAY') ? SAYED_PHONE_DISPLAY : '+20 11 1456 7886') : '') ?>;
+const SC_SAYED_WA_DIGITS = <?= json_encode($scDualErp ? (defined('SAYED_WHATSAPP_NUMBER') ? SAYED_WHATSAPP_NUMBER : '201114567886') : '') ?>;
 let STATE = {
   lang: 'en',
   csrf: <?= json_encode($csrf) ?>,
@@ -3988,7 +3998,7 @@ function renderApp() {
 
   if (guestMode) {
     const gp = (STATE.guestPortal && STATE.guestPortal.guest_account) || {};
-    const waNum = (STATE.guestPortal && STATE.guestPortal.whatsapp_phone) || '201001106266';
+    const waNum = (STATE.guestPortal && STATE.guestPortal.whatsapp_phone) || '201033991525';
     const conc = ar ? (gp.concierge_name_ar || 'مستشار رحلات سي كوليدج') : (gp.concierge_name_en || 'Sea College VIP Concierge');
     document.getElementById('welcomeScope').textContent = ar
       ? `🌟 عميل سي كوليدج المعتمد • مستشارك: ${conc}`
@@ -13494,8 +13504,8 @@ function renderOmnichannelCrmHub(ar) {
           </h3>
           <p style="font-size:12px;color:var(--muted);margin:0;">
             ${ar
-              ? 'تجمع تلقائياً: حجوزات الموقع • واتساب (+201114567886) • رسائل إنستجرام وفيسبوك • الإيميل • باركود المناديب • Check-In • وربط الخزينة Paid بإعلانات جوجل وميتا.'
-              : 'Real-time hub unifying Website Forms • WhatsApp (+201114567886) • Instagram & Messenger DMs • Email • Seller QR Links • /check-in • Closed-Loop Cashier Paid → Google OCT & Meta CAPI.'}
+              ? `تجمع تلقائياً: حجوزات الموقع • واتساب لارا (${esc(SC_LARA_PHONE_RAW)})<?php if ($scDualErp): ?>${SC_DUAL_STAGE && SC_SAYED_PHONE_RAW ? ` وم. سيد (${esc(SC_SAYED_PHONE_RAW)})` : ''}<?php endif; ?> • ${esc(SC_RES_EMAIL)} • رسائل إنستجرام وفيسبوك • باركود المناديب • Check-In.`
+              : `Real-time hub unifying Website Forms • WhatsApp Lara (${esc(SC_LARA_PHONE_RAW)})<?php if ($scDualErp): ?>${SC_DUAL_STAGE && SC_SAYED_PHONE_RAW ? ` & Stage 1 Eng. Sayed (${esc(SC_SAYED_PHONE_RAW)})` : ''}<?php endif; ?> • ${esc(SC_RES_EMAIL)} • IG & Messenger • Seller QR • /check-in.`}
           </p>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -13624,6 +13634,10 @@ function renderOmnichannelCrmHub(ar) {
                     <td>
                       <div style="display:flex;gap:4px;flex-wrap:wrap;">
                         ${wa.quote_url ? `<a href="${esc(wa.quote_url)}" target="_blank" rel="noopener" class="btn btn-emerald" style="font-size:10.5px;padding:4px 7px;" title="8-Lang WhatsApp Quote">💬 WA</a>` : ''}
+                        ${wa.lara_confirm_url ? `<a href="${esc(wa.lara_confirm_url)}" target="_blank" rel="noopener" class="btn" style="font-size:10.5px;padding:4px 7px;" title="Send Booking Card to Lara (+20 10 3399 1525)">📲 Lara</a>` : ''}
+                        <?php if ($scDualErp): ?>
+                        ${wa.sayed_confirm_url ? `<a href="${esc(wa.sayed_confirm_url)}" target="_blank" rel="noopener" class="btn" style="font-size:10.5px;padding:4px 7px;" title="${SC_SAYED_PHONE_DISP ? ('Stage 1 Copy to Eng. Sayed (' + esc(SC_SAYED_PHONE_DISP) + ')') : ''}">📲 Sayed</a>` : ''}
+                        <?php endif; ?>
                         ${wa.checkin_url ? `<a href="${esc(wa.checkin_url)}" target="_blank" rel="noopener" class="btn" style="font-size:10.5px;padding:4px 7px;" title="Send /check-in Link">📋 CI</a>` : ''}
                         <button type="button" class="btn" style="font-size:10.5px;padding:4px 7px;" onclick="openOmniThreadModal(${Number(l.thread_id || 0)}, '${esc(l.event_id)}')">🧵 ${ar ? 'محادثة' : 'Thread'}</button>
                         ${l.pipeline_stage !== 'Paid' ? `<button type="button" class="btn btn-amber" style="font-size:10.5px;padding:4px 7px;" onclick="markOmniLeadPaid('${esc(l.event_id)}', '${esc(l.estimated_eur || 100)}')">💶 Paid</button>` : ''}
@@ -16076,11 +16090,20 @@ async function submitGuestFutureBooking(e) {
     }
     const sBox = document.getElementById('gbkSuccessBox');
     const waMsg = encodeURIComponent(`Hello Sea College! Confirmed VIP App booking ${res.voucher_no}: ${res.trip_name} on ${res.trip_date} (€${res.total_eur})`);
+    const guestPrimaryWa = String(res.whatsapp_phone || SC_LARA_WA_DIGITS || '201033991525');
+    <?php if ($scDualErp): ?>
+    const guestSayedBackup = (SC_DUAL_STAGE && SC_SAYED_WA_DIGITS && guestPrimaryWa !== SC_SAYED_WA_DIGITS)
+      ? `<a class="btn" style="margin-top:6px;justify-content:center;width:100%;background:#0c4a6e;color:#e0f2fe;border:1px solid rgba(125,211,252,.35);" target="_blank" rel="noopener" href="https://wa.me/${esc(SC_SAYED_WA_DIGITS)}?text=${waMsg}">💬 Stage 1 Operations Desk (Eng. Sayed ${esc(SC_SAYED_PHONE_DISP)})</a>`
+      : '';
+    <?php else: ?>
+    const guestSayedBackup = '';
+    <?php endif; ?>
     sBox.style.display = 'block';
     sBox.innerHTML = `
       <div style="font-size:15px;font-weight:900;color:#34d399;">✅ Trip Confirmed — Ref ${esc(res.voucher_no)}!</div>
       <div style="font-size:12px;margin-top:4px;">Pickup: <b>~${esc(res.pickup_time)}</b> • Total at Pickup: <b>€${fmt(res.total_eur, 0)}</b></div>
-      <a class="btn btn-emerald" style="margin-top:8px;justify-content:center;width:100%;" target="_blank" rel="noopener" href="https://wa.me/${esc(res.whatsapp_phone || '201001106266')}?text=${waMsg}">💬 Message Concierge on WhatsApp</a>
+      <a class="btn btn-emerald" style="margin-top:8px;justify-content:center;width:100%;" target="_blank" rel="noopener" href="https://wa.me/${esc(guestPrimaryWa)}?text=${waMsg}">💬 Message Lara on WhatsApp (${esc(SC_LARA_PHONE_DISP)})</a>
+      ${guestSayedBackup}
     `;
     btn.style.display = 'none';
     showToast(`🎉 Future Trip ${res.voucher_no} Confirmed!`);
@@ -16094,7 +16117,7 @@ async function submitGuestFutureBooking(e) {
 function renderGuestMyTripsTab(ar) {
   const gp = STATE.guestPortal || {};
   const list = gp.bookings || [];
-  const waNum = gp.whatsapp_phone || '201001106266';
+  const waNum = gp.whatsapp_phone || '201033991525';
   if (!list.length) {
     return `
       <div class="card" style="text-align:center;padding:28px;">

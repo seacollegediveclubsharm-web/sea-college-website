@@ -166,7 +166,8 @@ function sc_meta_funnel_blueprint(): array
             'secondary_image'  => SC_VIDEO_EXPORT_DIR . '/ad_images/sea-college-dive-club-sharm-el-sheikh-beginner-intro-dive-reef-30eur-boat-100eur-4x5.jpg',
             'landing_url'      => SITE_URL . '/tours/discover-scuba-diving-2-dives-boat-sharm?utm_source=meta&utm_medium=paid_social&utm_campaign=sc_meta_m2_insharm_couples',
             'url_tags'         => 'utm_source=meta&utm_medium=paid_social&utm_campaign=sc_meta_m2_insharm_couples&utm_content={{ad.name}}',
-            'primary_text'     => "In Sharm El Sheikh right now? Try first-time Scuba from €30 (House Reef) or €100 Full Yacht Day (2 Guided Intro Dives)! Diver + non-diver partner? Ride the exact same big yacht (Oceano, Nizar, Omar 4) together — Partner Intro Dive +€45, free hotel transfer & zero hidden fees! WhatsApp +201114567886",
+            // lara_only note: confirm WHATSAPP_NUMBER (+201033991525) is linked in Meta Business Suite before unpausing M2.
+            'primary_text'     => "In Sharm El Sheikh right now? Try first-time Scuba from €30 (House Reef) or €100 Full Yacht Day (2 Guided Intro Dives)! Diver + non-diver partner? Ride the exact same big yacht (Oceano, Nizar, Omar 4) together — Partner Intro Dive +€45, free hotel transfer & zero hidden fees! WhatsApp +" . WHATSAPP_NUMBER,
             'headline'         => 'First-Time Scuba €30 · Couples Same Yacht (+€45)',
             'description'      => 'Free Sharm Hotel Pickup · PADI 1-on-1 Instructor',
             'cta'              => 'BOOK_TRAVEL',

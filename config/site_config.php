@@ -16,19 +16,8 @@ if (!defined('ROOT_DIR')) {
 require_once ROOT_DIR . '/includes/cms_bridge.php';
 
 /* Optional, git-ignored: config/secrets.php returning ['META_CAPI_TOKEN' => '...', ...].
- * Respects SC_SECRETS_FILE in CLI / cli-server for hermetic E2E testing. */
-$GLOBALS['SC_SECRETS'] = [];
-$sc_secrets_path = sc_cms_secrets_path();
-if (is_file($sc_secrets_path)) {
-    try {
-        $loadedSecrets = require $sc_secrets_path;
-        if (is_array($loadedSecrets)) {
-            $GLOBALS['SC_SECRETS'] = $loadedSecrets;
-        }
-    } catch (\Throwable $e) {
-        error_log('Sea College secrets.php error: ' . $e->getMessage());
-    }
-}
+ * Respects SC_SECRETS_FILE in CLI / cli-server and invalidates Zend OPcache via sc_cms_load_secrets(). */
+$GLOBALS['SC_SECRETS'] = sc_cms_load_secrets();
 
 if (!function_exists('sc_env')) {
     function sc_env(string $key, string $default = ''): string
@@ -154,6 +143,30 @@ define('CURRENCY_SYMBOLS', ['EUR' => '€', 'USD' => '$', 'GBP' => '£', 'PLN' =
 define('PRICE_VALIDITY_NOTE', 'Prices in EUR per person unless stated. Final price confirmed at booking.');
 
 /* ---------------------------------------------------------------
+ * Customer Care Contacts & Stage Mode (Lara Only active; Stage 1 dual optional)
+ * Stage 2 (`lara_only`, default): Lara (+201033991525) is sole public phone/WhatsApp/Telegram;
+ *   `LARA_RESERVATION_EMAIL` currently kept on `info@seacollegediveclub.com` until `reservation@` mailbox is activated.
+ * Stage 1 (`dual`): Set LARA_STAGE_MODE='dual' to re-enable Eng. Sayed (+201114567886) coexistence.
+ * ------------------------------------------------------------- */
+$sc_cli_stage = (PHP_SAPI === 'cli' || PHP_SAPI === 'cli-server') ? getenv('LARA_STAGE_MODE') : false;
+$sc_stage_raw = (is_string($sc_cli_stage) && trim($sc_cli_stage) !== '')
+    ? strtolower(trim($sc_cli_stage))
+    : strtolower($sc_cfg_nonempty('LARA_STAGE_MODE', sc_env('LARA_STAGE_MODE', 'lara_only')));
+define('LARA_STAGE_MODE', in_array($sc_stage_raw, ['dual', 'lara_only'], true) ? $sc_stage_raw : 'lara_only');
+define('LARA_PHONE', sc_env('LARA_PHONE', '+201033991525'));
+define('LARA_PHONE_DISPLAY', sc_env('LARA_PHONE_DISPLAY', '+20 10 3399 1525'));
+$sc_lara_wa_digits = preg_replace('/\D+/', '', sc_env('LARA_WHATSAPP_NUMBER', '201033991525'));
+define('LARA_WHATSAPP_NUMBER', ($sc_lara_wa_digits !== null && $sc_lara_wa_digits !== '') ? $sc_lara_wa_digits : '201033991525');
+define('LARA_RESERVATION_EMAIL', sc_env('LARA_RESERVATION_EMAIL', 'info@seacollegediveclub.com'));
+define('LARA_TELEGRAM_URL', sc_env('LARA_TELEGRAM_URL', 'https://t.me/+201033991525'));
+
+define('SAYED_PHONE', sc_env('SAYED_PHONE', '+201114567886'));
+define('SAYED_PHONE_DISPLAY', sc_env('SAYED_PHONE_DISPLAY', '+20 11 1456 7886'));
+$sc_sayed_wa_digits = preg_replace('/\D+/', '', sc_env('SAYED_WHATSAPP_NUMBER', '201114567886'));
+define('SAYED_WHATSAPP_NUMBER', ($sc_sayed_wa_digits !== null && $sc_sayed_wa_digits !== '') ? $sc_sayed_wa_digits : '201114567886');
+define('SAYED_OFFICIAL_EMAIL', sc_env('SAYED_OFFICIAL_EMAIL', 'info@seacollegediveclub.com'));
+
+/* ---------------------------------------------------------------
  * Business / NAP (Name-Address-Phone) — keep identical to Google Business Profile
  * ------------------------------------------------------------- */
 $sc_business_defaults = [
@@ -165,10 +178,11 @@ $sc_business_defaults = [
     'country'       => 'EG',
     'lat'           => 27.9805263, // Verified GBP pin latitude
     'lng'           => 34.4239091, // Verified GBP pin longitude
-    'phone'         => '+201114567886',
-    'phone_display' => '+201114567886',
-    'phone_alt'     => [],
-    'email'         => 'info@seacollegediveclub.com',
+    'phone'         => LARA_PHONE,
+    'phone_display' => LARA_PHONE_DISPLAY,
+    'phone_alt'     => (LARA_STAGE_MODE === 'dual' ? [SAYED_PHONE] : []),
+    'email'         => LARA_RESERVATION_EMAIL,
+    'email_alt'     => (LARA_STAGE_MODE === 'dual' && strtolower(SAYED_OFFICIAL_EMAIL) !== strtolower(LARA_RESERVATION_EMAIL) ? SAYED_OFFICIAL_EMAIL : ''),
     'hours'         => 'Mo-Su 08:00-18:00',
     'hours_display' => 'Mon–Sun · 08:00–18:00',
     'rating'        => 4.9,
@@ -243,6 +257,7 @@ $sc_social_defaults = [
     'instagram'   => 'https://www.instagram.com/seacollege.diveclub/',
     'facebook'    => 'https://www.facebook.com/seacollegediveclub',
     'tiktok'      => sc_env('SOCIAL_TIKTOK', 'https://www.tiktok.com/@seacollegediveclub'),
+    'telegram'    => sc_env('SOCIAL_TELEGRAM', LARA_TELEGRAM_URL),
     'tripadvisor' => sc_env('SOCIAL_TRIPADVISOR', TRIPADVISOR_URL),
 ];
 if (isset($sc_cms_cfg['SOCIAL']) && is_array($sc_cms_cfg['SOCIAL'])) {
@@ -257,8 +272,13 @@ define('SOCIAL', $sc_social_defaults);
 /* ---------------------------------------------------------------
  * WhatsApp click-to-chat
  * ------------------------------------------------------------- */
-$sc_wa_digits = preg_replace('/\D+/', '', $sc_cfg_nonempty('WHATSAPP_NUMBER', '201114567886'));
-define('WHATSAPP_NUMBER', ($sc_wa_digits !== null && $sc_wa_digits !== '') ? $sc_wa_digits : '201114567886'); // digits only, intl format (+201114567886)
+$sc_cms_wa_raw = (isset($sc_cms_cfg['WHATSAPP_NUMBER']) && is_scalar($sc_cms_cfg['WHATSAPP_NUMBER']) && !is_bool($sc_cms_cfg['WHATSAPP_NUMBER']))
+    ? trim((string) $sc_cms_cfg['WHATSAPP_NUMBER'])
+    : '';
+$sc_cms_wa_digits = $sc_cms_wa_raw !== '' ? (preg_replace('/\D+/', '', $sc_cms_wa_raw) ?? '') : '';
+define('SC_HAS_CMS_WA_OVERRIDE', $sc_cms_wa_digits !== '' && $sc_cms_wa_digits !== LARA_WHATSAPP_NUMBER);
+$sc_wa_digits = preg_replace('/\D+/', '', $sc_cfg_nonempty('WHATSAPP_NUMBER', LARA_WHATSAPP_NUMBER));
+define('WHATSAPP_NUMBER', ($sc_wa_digits !== null && $sc_wa_digits !== '') ? $sc_wa_digits : LARA_WHATSAPP_NUMBER); // digits only, intl format (+201033991525)
 
 /* ---------------------------------------------------------------
  * Google ecosystem
@@ -316,7 +336,15 @@ define('CONSENT_COOKIE_DAYS', 180);
 /* ---------------------------------------------------------------
  * Leads: email, SMTP, CRM webhook, storage
  * ------------------------------------------------------------- */
-define('LEAD_NOTIFY_EMAIL', $sc_cfg_nonempty('LEAD_NOTIFY_EMAIL', sc_env('LEAD_NOTIFY_EMAIL', 'info@seacollegediveclub.com')));
+define('LEAD_NOTIFY_EMAIL', $sc_cfg_nonempty('LEAD_NOTIFY_EMAIL', sc_env('LEAD_NOTIFY_EMAIL', LARA_RESERVATION_EMAIL)));
+$sc_cc_default = (LARA_STAGE_MODE === 'dual' && strtolower(SAYED_OFFICIAL_EMAIL) !== strtolower(LEAD_NOTIFY_EMAIL))
+    ? SAYED_OFFICIAL_EMAIL
+    : '';
+$sc_cc_raw = $sc_cfg_opt('LEAD_NOTIFY_CC_EMAIL', sc_env('LEAD_NOTIFY_CC_EMAIL', $sc_cc_default));
+if (LARA_STAGE_MODE !== 'dual' && strtolower($sc_cc_raw) === strtolower(SAYED_OFFICIAL_EMAIL)) {
+    $sc_cc_raw = '';
+}
+define('LEAD_NOTIFY_CC_EMAIL', $sc_cc_raw);
 define('SMTP_HOST', sc_env('SMTP_HOST', 'smtp.hostinger.com'));
 define('SMTP_PORT', (int) sc_env('SMTP_PORT', '465'));
 define('SMTP_USER', sc_env('SMTP_USER', ''));

@@ -987,8 +987,8 @@ return [
             'google_reviews_display'  => '3,270+',
             'google_place_id'         => defined('GOOGLE_PLACE_ID') ? GOOGLE_PLACE_ID : 'ChIJ75cBQp5LUxQRMjrNYQx93g0',
             'tripadvisor_location_id' => defined('TRIPADVISOR_LOCATION_ID') ? TRIPADVISOR_LOCATION_ID : '26104236',
-            'whatsapp_number'         => defined('WHATSAPP_NUMBER') ? WHATSAPP_NUMBER : '201114567886',
-            'whatsapp_url'            => 'https://wa.me/201114567886',
+            'whatsapp_number'         => defined('WHATSAPP_NUMBER') ? WHATSAPP_NUMBER : '201033991525',
+            'whatsapp_url'            => 'https://wa.me/' . preg_replace('/\D/', '', defined('WHATSAPP_NUMBER') ? WHATSAPP_NUMBER : '201033991525'),
         ],
     ],
 
@@ -1064,12 +1064,12 @@ return [
                     'font_spec'  => 'Cairo Bold #0B1D2C on #F6F4EF Salt-Sand bar with #E05A36 accent',
                 ],
                 'cta_pill'             => [
-                    'exact_text' => 'احجز رحلتك الخاصة الآن · seacollegediveclub.com · +20 111 456 7886',
+                    'exact_text' => 'احجز رحلتك الخاصة الآن · seacollegediveclub.com · +20 10 3399 1525',
                     'font_spec'  => 'Cairo ExtraBold #FFFFFF on #E05A36 Coral Orange pill',
                 ],
             ],
             'positive_quality_constraints' => [
-                'Connected cursive Cairo Arabic shaping with zero letter-spacing and <bdi dir="ltr"> isolation on €150, €550, 4.9★ · 3,270+, and +20 111 456 7886',
+                'Connected cursive Cairo Arabic shaping with zero letter-spacing and <bdi dir="ltr"> isolation on €150, €550, 4.9★ · 3,270+, and +20 10 3399 1525',
                 '100% accurate official EUR charter tariffs matching data/catalog.php (speed-2h €150, private-1-5 €550)',
                 'Crystal-clear turquoise Red Sea water and pristine white motor yacht deck without crowd clutter',
             ],
@@ -1083,7 +1083,7 @@ return [
                 'font_family'         => 'Cairo / Tajawal / IBM Plex Sans Arabic',
                 'letter_spacing'      => 0,
                 'cursive_shaping'     => 'Strictly connected Arabic ligatures; never disconnect or letter-space Arabic characters',
-                'ltr_token_isolation' => 'Wrap €550, €150, €0, 4.9★ · 3,270+, and +20 111 456 7886 in <bdi dir="ltr"> order; attach definite article with tatweel as الـPADI',
+                'ltr_token_isolation' => 'Wrap €550, €150, €0, 4.9★ · 3,270+, and +20 10 3399 1525 in <bdi dir="ltr"> order; attach definite article with tatweel as الـPADI',
             ],
         ],
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/includes/bootstrap.php';
 require ROOT_DIR . '/includes/interactive_widgets.php';
 require ROOT_DIR . '/includes/promo_banners.php';
+require_once ROOT_DIR . '/includes/ny2027_campaign.php';
 $catalog = require ROOT_DIR . '/data/catalog.php';
 $galData = require ROOT_DIR . '/data/gallery_team.php';
 
@@ -51,6 +52,20 @@ require ROOT_DIR . '/includes/header.php';
     <ul class="trust">
       <?php for ($i = 1; $i <= 4; $i++): ?><li>✓ <?= te("trust_$i") ?></li><?php endfor; ?>
     </ul>
+    <aside class="ny2027-hero no-print" aria-label="<?= te('ny2027_hero_kicker') ?>">
+      <div class="ny2027-hero__content">
+        <span class="ny2027-hero__kicker"><?= ny2027_rtl_html(t('ny2027_hero_kicker')) ?></span>
+        <h2 class="ny2027-hero__title"><?= ny2027_rtl_html(t('ny2027_hero_title')) ?></h2>
+        <p class="ny2027-hero__desc"><?= ny2027_rtl_html(t('ny2027_hero_desc')) ?></p>
+      </div>
+      <div class="ny2027-hero__actions">
+        <a class="btn btn--ny2027-gold btn--sm" href="<?= e(page_link('/new-year-2027')) ?>" data-track="cta_click" data-placement="ny2027_hero_hub">✨ <?= ny2027_rtl_html(t('ny2027_hero_hub_btn')) ?> <?= e(sc_arrow_next()) ?></a>
+        <button type="button" class="btn btn--wa btn--sm" data-lara-toggle aria-controls="lara-drawer" aria-expanded="false">
+          <?php include ROOT_DIR . '/assets/images/icon-whatsapp.svg'; ?><span><?= ny2027_rtl_html(t('ny2027_hero_cta')) ?></span>
+        </button>
+        <a class="ny2027-hero__direct" href="<?= e(lara_whatsapp_link('New Year 2027 Red Sea Dive', 'ny2027_hero_wa')) ?>" target="_blank" rel="noopener" data-track="whatsapp_click" data-placement="ny2027_hero_wa">💬 <bdi dir="ltr"><?= e(BUSINESS['phone_display']) ?></bdi></a>
+      </div>
+    </aside>
   </div>
 </section>
 
@@ -109,6 +124,8 @@ require ROOT_DIR . '/includes/header.php';
     <?= render_courses_journey($catalog, 'home') ?>
   </div>
 </section>
+
+<?= ny2027_render_homepage_spotlight($catalog, $galData) ?>
 
 <section class="section section--tint">
   <div class="container">

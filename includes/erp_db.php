@@ -12,6 +12,8 @@
  */
 declare(strict_types=1);
 
+require_once __DIR__ . '/csv_safety.php';
+
 if (!defined('ROOT_DIR')) {
     define('ROOT_DIR', dirname(__DIR__));
 }
@@ -330,7 +332,7 @@ function sc_erp_ensure_user_profiles(PDO $pdo): void
         );
         foreach ($missing as $m) {
             $defEmail = $m['username'] === 'lara.care'
-                ? 'info@seacollegediveclub.com'
+                ? (defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com')
                 : ($m['username'] . '@seacollegediveclub.com');
             $titleEn = preg_match('/\(([^)]+)\)/', (string) $m['display_name_en'], $mtEn) ? trim($mtEn[1]) : (string) $m['role_en'];
             $titleAr = preg_match('/\(([^)]+)\)/u', (string) $m['display_name_ar'], $mtAr) ? trim($mtAr[1]) : (string) $m['role_ar'];
@@ -1242,17 +1244,17 @@ function sc_erp_stream_csv(string $filename, array $headers, array $rows): never
 
     $out = fopen('php://output', 'wb');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, $headers);
+    fputcsv($out, $headers, ',', '"', '');
     foreach ($rows as $r) {
         $cleanRow = [];
         foreach ($r as $cell) {
-            $s = $cell === null ? '' : (string) $cell;
-            if ($s !== '' && preg_match('/^[=+\-@]/', $s) && !is_numeric($s)) {
+            $s = $cell === null ? '' : str_replace("\0", '', (string) $cell);
+            if (sc_is_csv_formula($s) && !is_numeric($s)) {
                 $s = "'" . $s;
             }
             $cleanRow[] = $s;
         }
-        fputcsv($out, $cleanRow);
+        fputcsv($out, $cleanRow, ',', '"', '');
     }
     fclose($out);
     exit;
@@ -1320,8 +1322,11 @@ function sc_erp_stream_xlsx(string $filename, array $sheets): never
                     $xml .= '<c r="' . $ref . '" s="2"><v>' . ((float) $val) . '</v></c>';
                 } else {
                     $strVal = (string) $val;
-                    if ($rNum > 1 && preg_match('/^[=+\-@]/', $strVal) && !is_numeric($strVal)) {
-                        $strVal = "'" . $strVal;
+                    if ($rNum > 1 && $strVal !== '') {
+                        $strVal = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $strVal) ?? $strVal;
+                        if (sc_is_csv_formula($strVal) && !is_numeric($strVal)) {
+                            $strVal = "'" . $strVal;
+                        }
                     }
                     $xml .= '<c r="' . $ref . '" t="inlineStr"' . $styleAttr . '><is><t xml:space="preserve">' . $xmlEsc($strVal) . '</t></is></c>';
                 }

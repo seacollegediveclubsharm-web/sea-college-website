@@ -20,6 +20,8 @@ if (!defined('ROOT_DIR')) {
     exit('Forbidden');
 }
 
+require_once __DIR__ . '/../csv_safety.php';
+
 /**
  * Editable secret keys managed via `config/secrets.php` (`SC_SECRETS_FILE`).
  * Note: `ADMIN_PASSWORD_HASH` is intentionally excluded from `settings.*` writes
@@ -93,6 +95,8 @@ function sc_si_current_settings_snapshot(): array
         'SITE_NAME'                 => sc_cms_str($cms['SITE_NAME'] ?? SITE_NAME, SITE_NAME),
         'WHATSAPP_NUMBER'           => sc_cms_str($cms['WHATSAPP_NUMBER'] ?? WHATSAPP_NUMBER, WHATSAPP_NUMBER),
         'LEAD_NOTIFY_EMAIL'         => sc_cms_str($cms['LEAD_NOTIFY_EMAIL'] ?? LEAD_NOTIFY_EMAIL, LEAD_NOTIFY_EMAIL),
+        'LEAD_NOTIFY_CC_EMAIL'      => array_key_exists('LEAD_NOTIFY_CC_EMAIL', $cms) ? sc_cms_str($cms['LEAD_NOTIFY_CC_EMAIL']) : (defined('LEAD_NOTIFY_CC_EMAIL') ? LEAD_NOTIFY_CC_EMAIL : ''),
+        'LARA_STAGE_MODE'           => sc_cms_str($cms['LARA_STAGE_MODE'] ?? LARA_STAGE_MODE, LARA_STAGE_MODE),
         'MAPS_URL'                  => sc_cms_str($cms['MAPS_URL'] ?? MAPS_URL, MAPS_URL),
         'MAPS_EMBED_QUERY'          => sc_cms_str($cms['MAPS_EMBED_QUERY'] ?? MAPS_EMBED_QUERY, MAPS_EMBED_QUERY),
         'GOOGLE_PLACE_ID'           => sc_cms_str($cms['GOOGLE_PLACE_ID'] ?? GOOGLE_PLACE_ID, GOOGLE_PLACE_ID),
@@ -119,6 +123,7 @@ function sc_si_current_settings_snapshot(): array
             'instagram'   => sc_cms_str($social['instagram'] ?? ''),
             'facebook'    => sc_cms_str($social['facebook'] ?? ''),
             'tiktok'      => sc_cms_str($social['tiktok'] ?? ''),
+            'telegram'    => sc_cms_str($social['telegram'] ?? ''),
             'tripadvisor' => sc_cms_str($social['tripadvisor'] ?? ''),
         ],
         'CURRENCY_RATES'            => $rates,
@@ -304,9 +309,9 @@ function sc_si_collect_unified_inbox(string $searchQ = ''): array
                             'name'                => sc_cms_str($er['guest_name'] ?? ($er['name'] ?? '')),
                             'phone'               => sc_cms_str($er['phone'] ?? ''),
                             'email'               => sc_cms_str($er['email'] ?? ''),
-                            'interest'            => sc_cms_str($er['interest'] ?? ''),
+                            'interest'            => sc_cms_str($er['interest_items'] ?? ($er['interest'] ?? '')),
                             'people'              => sc_cms_str($er['people'] ?? ($er['pax'] ?? '1')),
-                            'date'                => sc_cms_str($er['preferred_date'] ?? ($er['date'] ?? '')),
+                            'date'                => sc_cms_str($er['trip_date'] ?? ($er['preferred_date'] ?? ($er['date'] ?? ''))),
                             'hotel'               => sc_cms_str($er['hotel'] ?? ''),
                             'estimated_total_eur' => sc_cms_str($er['estimated_eur'] ?? ($er['estimated_total_eur'] ?? '0')),
                         ];
@@ -344,11 +349,9 @@ function sc_si_collect_unified_inbox(string $searchQ = ''): array
         [$leadsDir . '/lara_inbox_log.jsonl', 'whatsapp'],
         [$leadsDir . '/lara_email_log.jsonl', 'email'],
     ];
-    if (!$isHermetic || (!is_file($leadsDir . '/lara_inbox_log.jsonl') && !is_file($leadsDir . '/lara_email_log.jsonl'))) {
-        // Check repo storage fallback only when file exists and matches
+    if (!$isHermetic) {
+        // Check repo storage fallback only when not running hermetically
         if (is_file($prodStorage . '/lara_inbox_log.jsonl') && $leadsDir !== $prodStorage) {
-            // Only include hardcoded fallback if non-empty and not in an empty-inbox test where leadsDir was explicitly wiped
-            // Note: in F8-T1-04 both h.storage_dir and repo_root/storage have lara_inbox_log.jsonl; in F8-T2-04 both are absent!
             $jsonlCandidates[] = [$prodStorage . '/lara_inbox_log.jsonl', 'whatsapp'];
         }
         if (is_file($prodStorage . '/lara_email_log.jsonl') && $leadsDir !== $prodStorage) {
@@ -414,7 +417,7 @@ function sc_si_safe_csv_cell(mixed $val): string
         ? (string) $val
         : (is_bool($val) ? ($val ? '1' : '0') : (string) json_encode($val, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     $s = str_replace("\0", '', $s);
-    if ($s !== '' && $s[0] !== "'" && preg_match('/^[\s]*[=+\-@\t\r]/u', $s)) {
+    if (sc_is_csv_formula($s)) {
         return "'" . $s;
     }
     return $s;
@@ -608,6 +611,26 @@ if ($prefix === 'settings' && in_array($subAction, [
         }
     }
 
+    if (array_key_exists('LARA_STAGE_MODE', $srcSettings) && is_scalar($srcSettings['LARA_STAGE_MODE']) && !is_bool($srcSettings['LARA_STAGE_MODE'])) {
+        $stageVal = strtolower(trim((string) $srcSettings['LARA_STAGE_MODE']));
+        if ($stageVal !== '') {
+            if (!in_array($stageVal, ['dual', 'lara_only'], true)) {
+                sc_admin_error('LARA_STAGE_MODE must be dual or lara_only.', 422);
+            }
+            $cmsSettings['LARA_STAGE_MODE'] = $stageVal;
+            $settingsModified = true;
+        }
+    }
+
+    if (array_key_exists('LEAD_NOTIFY_CC_EMAIL', $srcSettings) && is_scalar($srcSettings['LEAD_NOTIFY_CC_EMAIL']) && !is_bool($srcSettings['LEAD_NOTIFY_CC_EMAIL'])) {
+        $ccVal = trim((string) $srcSettings['LEAD_NOTIFY_CC_EMAIL']);
+        if ($ccVal !== '' && !filter_var($ccVal, FILTER_VALIDATE_EMAIL)) {
+            sc_admin_error('Invalid LEAD_NOTIFY_CC_EMAIL address.', 422);
+        }
+        $cmsSettings['LEAD_NOTIFY_CC_EMAIL'] = $ccVal;
+        $settingsModified = true;
+    }
+
     if (array_key_exists('WHATSAPP_NUMBER', $srcSettings) && is_scalar($srcSettings['WHATSAPP_NUMBER']) && !is_bool($srcSettings['WHATSAPP_NUMBER'])) {
         $waDigits = preg_replace('/\D+/', '', (string) $srcSettings['WHATSAPP_NUMBER']) ?? '';
         if ($waDigits !== '') {
@@ -685,7 +708,7 @@ if ($prefix === 'settings' && in_array($subAction, [
     // Nested `SOCIAL` links
     if (isset($srcSettings['SOCIAL']) && is_array($srcSettings['SOCIAL'])) {
         $curSoc = is_array($cmsSettings['SOCIAL'] ?? null) ? $cmsSettings['SOCIAL'] : [];
-        foreach (['youtube', 'instagram', 'facebook', 'tiktok', 'tripadvisor'] as $sk) {
+        foreach (['youtube', 'instagram', 'facebook', 'tiktok', 'telegram', 'tripadvisor'] as $sk) {
             if (array_key_exists($sk, $srcSettings['SOCIAL']) && is_scalar($srcSettings['SOCIAL'][$sk]) && !is_bool($srcSettings['SOCIAL'][$sk])) {
                 $curSoc[$sk] = trim((string) $srcSettings['SOCIAL'][$sk]);
             }

@@ -636,4 +636,4 @@ return array_replace_recursive([
         'seller_ref_text' => '专属潜水顾问：{name} · Sea College 官方团队',
         'seller_ref_note' => '官方直订欧元透明价',
     ],
-], require __DIR__ . '/checkin_2027_i18n.php', require __DIR__ . '/hadeer_creatives_i18n.php');
+], require __DIR__ . '/checkin_2027_i18n.php', require __DIR__ . '/hadeer_creatives_i18n.php', require __DIR__ . '/ny2027_lara_i18n.php');

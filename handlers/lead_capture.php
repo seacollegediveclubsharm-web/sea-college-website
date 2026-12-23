@@ -17,7 +17,7 @@ $name    = clean_line($_POST['name'] ?? '', 100);
 $phone   = clean_line($_POST['phone'] ?? '', 30);
 $email   = clean_line($_POST['email'] ?? '', 160);
 $interest= clean_line($_POST['interest'] ?? '', 200);
-$people  = (int) ($_POST['people'] ?? 1);
+$people  = (is_scalar($_POST['people'] ?? null) && !is_bool($_POST['people'])) ? (int) $_POST['people'] : 1;
 $date    = clean_line($_POST['date'] ?? '', 10);
 $hotel   = clean_line($_POST['hotel'] ?? '', 120);
 $level   = clean_line($_POST['level'] ?? '', 20);
@@ -54,12 +54,15 @@ if (!$consent) {
 /* ---- Cart: re-price every line server-side (never trust client totals) ---- */
 $cart = [];
 $total = 0.0;
-$rawCart = json_decode((string) ($_POST['cart'] ?? '[]'), true);
+$rawCartInput = $_POST['cart'] ?? '[]';
+$rawCart = is_string($rawCartInput) ? json_decode($rawCartInput, true) : [];
 $idx = catalog_index();
 if (is_array($rawCart)) {
     foreach (array_slice($rawCart, 0, 40) as $line) {
-        $id = is_array($line) ? (string) ($line['id'] ?? '') : '';
-        $qty = is_array($line) ? max(1, min(60, (int) ($line['qty'] ?? 1))) : 1;
+        $rawLineId = is_array($line) ? ($line['id'] ?? '') : '';
+        $id = is_string($rawLineId) ? $rawLineId : '';
+        $rawLineQty = is_array($line) ? ($line['qty'] ?? 1) : 1;
+        $qty = (is_scalar($rawLineQty) && !is_bool($rawLineQty)) ? max(1, min(60, (int) $rawLineQty)) : 1;
         if (!isset($idx[$id])) {
             continue;
         }
@@ -87,9 +90,12 @@ if ($interest === '' && $cart) {
 }
 
 if ($errors) {
-    respond(false, ['message' => t('form_error_validation'), 'errors' => $errors], $_SERVER['HTTP_REFERER'] ?? page_link('/contact'));
+    respond(false, ['message' => t('form_error_validation'), 'errors' => $errors], is_string($_SERVER['HTTP_REFERER'] ?? null) ? $_SERVER['HTTP_REFERER'] : page_link('/contact'));
 }
 
+if (sc_ip_rate_limit_exceeded(RATE_LIMIT_SECONDS, 25, 'lead', true)) {
+    respond(false, ['message' => t('form_error_rate'), 'status' => 429], $_SERVER['HTTP_REFERER'] ?? '/');
+}
 $_SESSION['last_submit'] = time();
 $eventId = 'lead_' . bin2hex(random_bytes(8));
 $attr = collect_attribution_from_post();
@@ -140,8 +146,27 @@ $lead = [
 store_csv('leads.csv', $lead);
 require_once dirname(__DIR__) . '/includes/erp_db.php';
 sc_erp_ingest_website_lead($lead);
+if (function_exists('sc_erp_pdo') && function_exists('sc_erp_push_notification')) {
+    try {
+        $erpPdo = sc_erp_pdo();
+        if ($erpPdo) {
+            sc_erp_push_notification(
+                $erpPdo,
+                'lara.care',
+                'NEW_WEBSITE_LEAD',
+                $eventId,
+                '🌐 New Website Lead: ' . $name,
+                '🌐 عميل جديد من الموقع: ' . $name,
+                "{$name} ({$phone}" . ($email !== '' ? " · {$email}" : '') . ") inquired about " . ($interest ?: 'Diving') . ($date !== '' ? " on {$date}" : '') . " ({$people} PAX).",
+                "استفسار جديد من {$name} ({$phone}" . ($email !== '' ? " · {$email}" : '') . ") بخصوص " . ($interest ?: 'الغوص') . ($date !== '' ? " بتاريخ {$date}" : '') . " ({$people} أفراد)."
+            );
+        }
+    } catch (\Throwable $e) {
+        // Non-fatal
+    }
+}
 
-/* 2) Notify team */
+/* 2) Notify team (Lara reservation@ + Stage 1 Eng. Sayed info@) */
 $lines = [];
 foreach ($lead as $k => $v) {
     if ($v === '' || $v === [] || in_array($k, ['ip_hash', 'user_agent', 'estimated_eur'], true)) {
@@ -150,7 +175,7 @@ foreach ($lead as $k => $v) {
     $lines[] = str_pad($k, 22) . ': ' . (is_array($v) ? json_encode($v, JSON_UNESCAPED_UNICODE) : $v);
 }
 $sellerTag = $sellerInfo['sales_rep'] !== '' ? (' [Seller: ' . $sellerInfo['sales_rep'] . ']') : ($sellerInfo['seller'] !== '' ? (' [Seller: ' . $sellerInfo['seller'] . ']') : '');
-send_mail(LEAD_NOTIFY_EMAIL, 'New ' . $source_form . ' lead — ' . $name . ' (' . ($interest ?: 'general') . ')' . $sellerTag, implode("\n", $lines), $email);
+sc_send_reservation_notification('New ' . $source_form . ' lead — ' . $name . ' (' . ($interest ?: 'general') . ')' . $sellerTag, implode("\n", $lines), $email);
 
 /* 3) CRM / automation webhook */
 if (CRM_WEBHOOK_URL !== '') {

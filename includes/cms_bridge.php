@@ -3589,7 +3589,9 @@ function sc_cms_collect_dashboard_data(int $auditLimit = 20): array
     $leadsCount    = sc_cms_count_csv_rows($leadsDir . '/leads.csv');
     $checkinsCount = sc_cms_count_csv_rows($leadsDir . '/diver_checkins.csv');
     $waClicksCount = sc_cms_count_csv_rows($leadsDir . '/wa_clicks.csv');
-    $laraJsonl = is_file($leadsDir . '/lara_inbox_log.jsonl')
+    $envLeadsDir = is_string(getenv('LEADS_STORAGE_DIR')) ? trim((string) getenv('LEADS_STORAGE_DIR')) : '';
+    $isHermeticLeads = ($envLeadsDir !== '') || ($leadsDir !== (ROOT_DIR . '/storage'));
+    $laraJsonl = (is_file($leadsDir . '/lara_inbox_log.jsonl') || $isHermeticLeads)
         ? ($leadsDir . '/lara_inbox_log.jsonl')
         : (ROOT_DIR . '/storage/lara_inbox_log.jsonl');
     $laraCount = sc_cms_count_jsonl_rows($laraJsonl);

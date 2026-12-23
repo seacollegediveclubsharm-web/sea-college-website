@@ -73,10 +73,20 @@
       ]
     },
     "contacts_and_official_channels": {
-      "primary_whatsapp_and_phone": "+201114567886",
-      "whatsapp_deep_link": "https://wa.me/201114567886",
-      "backup_phones": [],
+      "primary_whatsapp_and_phone": "+201033991525",
+      "whatsapp_deep_link": "https://wa.me/201033991525",
+      "telegram_url": "https://t.me/+201033991525",
+      "backup_phones": ["+201114567886"],
       "reservations_email": "info@seacollegediveclub.com",
+      "reserved_future_email": "reservation@seacollegediveclub.com",
+      "stage_mode": "lara_only",
+      "stage1_coexistence": {
+        "mode": "lara_only",
+        "operations_backup_phone": "+201114567886",
+        "operations_backup_whatsapp": "https://wa.me/201114567886",
+        "operations_backup_email": "info@seacollegediveclub.com",
+        "note": "Switched to Lara-only (LARA_STAGE_MODE = lara_only) with info@seacollegediveclub.com kept as active official email for now."
+      },
       "youtube": "https://www.youtube.com/@seacollege.diveclub",
       "instagram": "https://www.instagram.com/seacollege.diveclub/",
       "facebook": "https://www.facebook.com/seacollegediveclub",
@@ -152,6 +162,7 @@
         "/faq"
       ],
       "authority_content_hubs": [
+        "/new-year-2027 (8-Language New Year 2027 Celebration Hub: Live Cairo Countdown, 2026 Year-in-Review, Starter Kits, Challenge/Poll & UGC #SeaCollege2027, VIP Follow-Up & Share Card)",
         "/dive-sites-sharm-el-sheikh (Interactive Red Sea Map + Depth/Certification Cards + 12-Month Water Temp & Visibility Chart)",
         "/gallery (Authentic Underwater Photo/Video Lightbox + Named PADI Instructor Profiles)",
         "/prices (Full EUR Price List + Interactive Dive Budget Calculator + 0% Promo Official Catalog)",
@@ -187,7 +198,12 @@
       {
         "tool": "Multi-Item Booking Cart + Dual Checkout + Pre-Arrival Diver Check-In",
         "url": "https://seacollegediveclub.com/check-in",
-        "mechanism": "Visitors add courses/dives/supplements to persistent cart -> submit instant Reservation Form (writes to Unified ERP v3.7 Omnichannel CRM + fires Enhanced Conversions) OR send itemized cart to WhatsApp (+20 111 456 7886). Confirmed guests complete Online PADI Check-In at /check-in prior to arrival."
+        "mechanism": "Visitors add courses/dives/supplements to persistent cart -> submit instant Reservation Form (writes to Unified ERP v3.7 Omnichannel CRM + fires Enhanced Conversions) OR send itemized cart to WhatsApp (+20 10 3399 1525 — Lara). Confirmed guests complete Online PADI Check-In at /check-in prior to arrival."
+      },
+      {
+        "tool": "New Year 2027 Hub & Talk with Lara Concierge Drawer (#lara-drawer)",
+        "url": "https://seacollegediveclub.com/new-year-2027",
+        "mechanism": "8-language NY2027 celebration hub with interactive resolution poll/challenge (handlers/ny2027_engage.php), curated Starter Kits, VIP follow-up, Canvas 1080x1350 social share card, and sitewide Talk with Lara floating concierge drawer routing to +20 10 3399 1525, Telegram, and info@seacollegediveclub.com."
       }
     ],
     "analytics_and_ad_tracking": {

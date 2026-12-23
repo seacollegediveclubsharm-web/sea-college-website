@@ -20,6 +20,7 @@ $_sc_e2e_route = (static function (): ?array {
 
     $emitStatus = static function (int $code, string $msg = ''): never {
         @header_remove('X-Powered-By');
+        header('Connection: close');
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: SAMEORIGIN');
         header('Referrer-Policy: strict-origin-when-cross-origin');
@@ -82,15 +83,20 @@ $_sc_e2e_route = (static function (): ?array {
         }
     };
 
-    $redirect301 = static function (string $destPath) use ($rawQs): never {
+    $redirect = static function (string $destPath, int $status = 301, bool $preserveQs = true) use ($rawQs): never {
         @header_remove('X-Powered-By');
+        header('Connection: close');
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: SAMEORIGIN');
         header('Referrer-Policy: strict-origin-when-cross-origin');
         $sep = str_contains($destPath, '?') ? '&' : '?';
-        $final = $destPath . ($rawQs !== '' ? ($sep . $rawQs) : '');
-        header('Location: ' . $final, true, 301);
+        $final = $destPath . (($preserveQs && $rawQs !== '') ? ($sep . $rawQs) : '');
+        header('Location: ' . $final, true, $status);
         exit;
+    };
+
+    $redirect301 = static function (string $destPath, bool $preserveQs = true) use ($redirect): never {
+        $redirect($destPath, 301, $preserveQs);
     };
 
     $dispatch = static function (string $relScript, array $routeGet = []) use ($rootDir, $assertSafeCandidate): array {
@@ -225,18 +231,22 @@ $_sc_e2e_route = (static function (): ?array {
     if ($reqPath === '/webhooks/google-reviews') {
         return $dispatch('handlers/gbp_oauth_callback.php');
     }
+    if (preg_match('#^/api/omnichannel-crm/?$#', $reqPath)) {
+        return $dispatch('handlers/omnichannel_crm_api.php');
+    }
     if (preg_match('#^/s-(tm|aw|ga)(/.*)?$#', $reqPath)) {
         return $dispatch('handlers/gtg_proxy.php');
     }
 
-    // 9. Static /assets/* fast-path (.htaccess:73)
+    // 9. Static /assets/* fast-path & script execution guard (.htaccess:73-77)
     if (str_starts_with($reqPath, '/assets/')) {
+        if (preg_match('#\.(php|php[0-9]|phtml|pht|phps|phar|pl|py|cgi|sh|bash)(/|$)#i', $reqPath)) {
+            $emitStatus(403, 'Forbidden');
+        }
         $assetFile = $rootDir . $reqPath;
         if (is_file($assetFile)) {
             $assertSafeCandidate($assetFile);
-            if (!str_ends_with(strtolower($assetFile), '.php')) {
-                return null; // Delegate static asset with native MIME/Range to PHP cli-server
-            }
+            return null; // Delegate static asset with native MIME/Range to PHP cli-server
         }
         return $dispatch('404.php');
     }
@@ -269,7 +279,7 @@ $_sc_e2e_route = (static function (): ?array {
         '#^/(?:en/)?courses/padi-enriched-air-nitrox-sharm/?$#i' => '/courses/padi-enriched-air-nitrox-sharm-el-sheikh',
         '#^/(?:en/)?courses/padi-divemaster-sharm-el-sheikh/?$#i' => '/courses/padi-divemaster-internship-sharm-el-sheikh',
         '#^/(?:en/)?courses/heros-bundle-owd-aowd-nitrox-sharm/?$#i' => '/courses/heros-bundle-open-water-advanced-nitrox',
-        '#^/(?:en/)?tours/(?:private-speed-boat-2-hours-sharm|private-speedboat-tiran-2-hours)/?$#i' => '/tours/tiran-island-private-speedboat-2-hours',
+        '#^/(?:en/)?tours/(?:private-speed-boat-2-hours-sharm|private-speedboat-tiran-2-hours|private-speed-boat-tiran-2-hours-sharm)/?$#i' => '/tours/tiran-island-private-speedboat-2-hours',
     ];
     foreach ($static301 as $pat => $dest) {
         if (preg_match($pat, $reqPath)) {
@@ -282,7 +292,7 @@ $_sc_e2e_route = (static function (): ?array {
         '#^/(ru|it|pl|de|fr|ar|zh)/courses/padi-enriched-air-nitrox-sharm/?$#i' => '/courses/padi-enriched-air-nitrox-sharm-el-sheikh',
         '#^/(ru|it|pl|de|fr|ar|zh)/courses/padi-divemaster-sharm-el-sheikh/?$#i' => '/courses/padi-divemaster-internship-sharm-el-sheikh',
         '#^/(ru|it|pl|de|fr|ar|zh)/courses/heros-bundle-owd-aowd-nitrox-sharm/?$#i' => '/courses/heros-bundle-open-water-advanced-nitrox',
-        '#^/(ru|it|pl|de|fr|ar|zh)/tours/(?:private-speed-boat-2-hours-sharm|private-speedboat-tiran-2-hours)/?$#i' => '/tours/tiran-island-private-speedboat-2-hours',
+        '#^/(ru|it|pl|de|fr|ar|zh)/tours/(?:private-speed-boat-2-hours-sharm|private-speedboat-tiran-2-hours|private-speed-boat-tiran-2-hours-sharm)/?$#i' => '/tours/tiran-island-private-speedboat-2-hours',
     ];
     foreach ($langDraft301 as $pat => $suffix) {
         if (preg_match($pat, $reqPath, $m)) {
@@ -300,7 +310,13 @@ $_sc_e2e_route = (static function (): ?array {
     if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/media-gallery/?$#', $reqPath, $m)) {
         $redirect301('/' . $m[1] . '/creatives');
     }
-    if (preg_match('#^/en/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$#i', $reqPath, $m)) {
+    if (preg_match('#^/(?:en/)?ny2027/?$#', $reqPath)) {
+        $redirect301('/new-year-2027');
+    }
+    if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/ny2027/?$#', $reqPath, $m)) {
+        $redirect301('/' . $m[1] . '/new-year-2027');
+    }
+    if (preg_match('#^/en/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives|new-year-2027)\.php/?$#i', $reqPath, $m)) {
         $redirect301('/' . strtolower($m[1]));
     }
     if (preg_match('#^/en/dive-sites\.php/?$#i', $reqPath)) {
@@ -313,17 +329,35 @@ $_sc_e2e_route = (static function (): ?array {
         if ($reqPath === '/index.php') {
             $redirect301('/');
         }
-        if ($reqPath === '/dive-sites.php') {
+        if (strcasecmp($reqPath, '/sitemap.php') === 0) {
+            $redirect301('/sitemap.xml', false);
+        }
+        if (strcasecmp($reqPath, '/robots.php') === 0) {
+            $redirect301('/robots.txt', false);
+        }
+        if (strcasecmp($reqPath, '/llms.php') === 0) {
+            $redirect301('/llms.txt', false);
+        }
+        if (strcasecmp($reqPath, '/erp-app.php') === 0) {
+            $redirect301('/app');
+        }
+        if (strcasecmp($reqPath, '/erp-admin.php') === 0) {
+            $redirect301('/erp-admin');
+        }
+        if (strcasecmp($reqPath, '/seller-brochure.php') === 0) {
+            $redirect('/services', 302, false);
+        }
+        if (preg_match('#^/dive-sites\.php/?$#i', $reqPath)) {
             $redirect301('/dive-sites-sharm-el-sheikh');
         }
-        if (preg_match('#^/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php$#i', $reqPath, $m)) {
+        if (preg_match('#^/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives|new-year-2027)\.php/?$#i', $reqPath, $m)) {
             $redirect301('/' . strtolower($m[1]));
         }
     }
     if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/dive-sites\.php/?$#i', $reqPath, $m)) {
         $redirect301('/' . strtolower($m[1]) . '/dive-sites-sharm-el-sheikh');
     }
-    if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives)\.php/?$#i', $reqPath, $m)) {
+    if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/(services|prices|about|contact|faq|privacy-policy|terms|thank-you|check-in|guides|gallery|creatives|new-year-2027)\.php/?$#i', $reqPath, $m)) {
         $redirect301('/' . strtolower($m[1]) . '/' . strtolower($m[2]));
     }
 
@@ -336,6 +370,9 @@ $_sc_e2e_route = (static function (): ?array {
     }
     if ($reqPath === '/admin.php') {
         return $dispatch('admin.php');
+    }
+    if (preg_match('#^/erp-admin/?$#', $reqPath)) {
+        return $dispatch('erp-admin.php');
     }
 
     // 14. Localized homepage trailing-slash enforcement & general trailing-slash stripper (.htaccess:129-135)
@@ -374,6 +411,9 @@ $_sc_e2e_route = (static function (): ?array {
     if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/check-in$#', $reqPath, $m)) {
         return $dispatch('check-in.php', ['lang' => $m[1]]);
     }
+    if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/new-year-2027$#', $reqPath, $m)) {
+        return $dispatch('new-year-2027.php', ['lang' => $m[1]]);
+    }
     if (preg_match('#^/(ru|it|pl|de|fr|ar|zh)/guides$#', $reqPath, $m)) {
         return $dispatch('guides.php', ['lang' => $m[1]]);
     }
@@ -406,11 +446,17 @@ $_sc_e2e_route = (static function (): ?array {
     if ($reqPath === '/check-in') {
         return $dispatch('check-in.php');
     }
+    if ($reqPath === '/new-year-2027') {
+        return $dispatch('new-year-2027.php');
+    }
     if (preg_match('#^/v/([a-f0-9]{32})$#', $reqPath, $m)) {
         return $dispatch('handlers/checkin_doc.php', ['t' => $m[1]]);
     }
     if ($reqPath === '/app') {
         return $dispatch('erp-app.php');
+    }
+    if ($reqPath === '/downloads/sea-college-erp.apk') {
+        return $dispatch('handlers/download_apk.php');
     }
     if (preg_match('#^/r/([a-zA-Z0-9._-]+)$#', $reqPath, $m)) {
         return $dispatch('index.php', ['seller' => $m[1]]);
@@ -481,8 +527,23 @@ if (!empty($_sc_e2e_route['get'])) {
 if (!empty($_sc_e2e_route['force_404'])) {
     http_response_code(404);
 }
+$_sc_raw_host = (string) ($_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? '');
+if (preg_match('/^(127\.0\.0\.1|localhost|\[::1\])(:\d{1,5})?$/i', $_sc_raw_host)) {
+    if (getenv('SITE_ENV') === false && empty($_SERVER['SITE_ENV']) && empty($_ENV['SITE_ENV'])) {
+        $_SERVER['SITE_ENV'] = 'production';
+    }
+    if (getenv('SITE_URL') === false && empty($_SERVER['SITE_URL']) && empty($_ENV['SITE_URL'])) {
+        $_sc_proto = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https') ? 'https' : 'http';
+        $_SERVER['SITE_URL'] = $_sc_proto . '://' . $_sc_raw_host;
+        unset($_sc_proto);
+    }
+}
+unset($_sc_raw_host);
+
 chdir($_sc_e2e_route['cwd']);
 $_sc_target_file = $_sc_e2e_route['file'];
 unset($_sc_e2e_route);
 
+header('Connection: close');
 require $_sc_target_file;

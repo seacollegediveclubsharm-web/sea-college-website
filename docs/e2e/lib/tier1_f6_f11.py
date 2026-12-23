@@ -480,9 +480,6 @@ def test_f8_t1_04(h: E2EHarness) -> None:
         ensure_ascii=False,
     ) + "\n"
     (h.storage_dir / "lara_inbox_log.jsonl").write_text(lara_entry, encoding="utf-8")
-    h.mark_hardcoded_storage_dirty("storage/lara_inbox_log.jsonl")
-    (h.repo_root / "storage" / "lara_inbox_log.jsonl").parent.mkdir(parents=True, exist_ok=True)
-    (h.repo_root / "storage" / "lara_inbox_log.jsonl").write_text(lara_entry, encoding="utf-8")
 
     admin = AdminDriver(h)
     c, _ = admin.require_authenticated_client()
@@ -924,8 +921,8 @@ def test_f11_t1_02(h: E2EHarness) -> None:
 
 
 def test_f11_t1_03(h: E2EHarness) -> None:
-    # Copy build_perf_assets.py + assets/css + assets/js into a hermetic /tmp sandbox and verify committed dist/ matches fresh build!
-    with tempfile.TemporaryDirectory(prefix="sc_asset_check_") as tmp_d:
+    # Copy build_perf_assets.py + assets/css + assets/js into a hermetic TMPDIR sandbox and verify committed dist/ matches fresh build!
+    with tempfile.TemporaryDirectory(prefix="sc_asset_check_", dir=str(h.tmp_root)) as tmp_d:
         sandbox = Path(tmp_d)
         (sandbox / "docs").mkdir(parents=True)
         shutil.copy2(h.repo_root / "docs" / "build_perf_assets.py", sandbox / "docs" / "build_perf_assets.py")
@@ -944,13 +941,18 @@ def test_f11_t1_03(h: E2EHarness) -> None:
             f"docs/build_perf_assets.py exited {proc.returncode} in sandbox: {err_last}"
         )
 
-        for rel in (
+        all_bundles = (
             "assets/css/main.min.css",
-            "assets/css/dist/base.min.css",
-            "assets/css/dist/home.min.css",
-            "assets/js/dist/base.min.js",
-            "assets/js/dist/home.min.js",
-        ):
+            *(
+                f"assets/css/dist/{k}.min.css"
+                for k in ("home", "hub", "prices", "item", "sites", "gallery", "about", "base")
+            ),
+            *(
+                f"assets/js/dist/{k}.min.js"
+                for k in ("home", "prices", "item", "sites", "gallery", "base", "full")
+            ),
+        )
+        for rel in all_bundles:
             committed = (h.repo_root / rel).read_bytes()
             rebuilt = (sandbox / rel).read_bytes()
             assert committed == rebuilt, (
@@ -974,8 +976,24 @@ def test_f11_t1_04(h: E2EHarness) -> None:
         assert not tr.startswith("storage/cms/"), f"CMS runtime file tracked in git: {tr}"
         assert not tr.startswith(".agents/"), f".agents file tracked in git: {tr}"
 
+    erp_demo_root = h.repo_root.parent / "sea-college-erp-demo"
+    if (erp_demo_root / ".git").exists():
+        assert not (erp_demo_root / ".agents").exists(), (
+            ".agents/ directory MUST NOT exist inside sea-college-erp-demo git repo"
+        )
+        erp_ls = subprocess.run(
+            ["git", "-C", str(erp_demo_root), "ls-files"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        for tr_erp in erp_ls.stdout.splitlines():
+            assert not tr_erp.startswith(".agents/"), (
+                f".agents file tracked in sea-college-erp-demo git: {tr_erp}"
+            )
+
     example_txt = (h.repo_root / "config" / "secrets.example.php").read_text(encoding="utf-8")
-    assert "$2y$10$" not in example_txt or "EXAMPLE" in example_txt.upper() or "''" in example_txt
+    assert "$2y$" not in example_txt, "config/secrets.example.php MUST NOT contain a bcrypt password hash"
 
 
 def test_f11_t1_05(h: E2EHarness) -> None:

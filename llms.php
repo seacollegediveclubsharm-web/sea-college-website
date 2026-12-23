@@ -52,7 +52,7 @@ $flatItems   = array_filter(catalog_all_items($catalog), static fn(array $x): bo
 $itemCount   = count($flatItems);
 $guideCount  = count($guidesList);
 $langCount   = count(SUPPORTED_LANGS);
-$coreUrlCnt  = 11 + $guideCount + 4 + count(array_filter($flatItems, static fn(array $x): bool => !empty($x['slug'])));
+$coreUrlCnt  = 13 + $guideCount + 4 + count(array_filter($flatItems, static fn(array $x): bool => !empty($x['slug'])));
 $totalUrls   = $coreUrlCnt * $langCount;
 $langRootUrl = SITE_URL . page_link('/');
 
@@ -123,7 +123,10 @@ $lines[] = '- Accreditations: ' . BUSINESS['padi_level'] . ' (' . PADI_PROFILE_U
 $lines[] = '- Beachfront Resort Address: ' . BUSINESS['street'] . ', ' . BUSINESS['city'] . ' ' . (BUSINESS['postal_code'] ?? '46619') . ', ' . BUSINESS['region'] . ', Egypt (' . BUSINESS['country'] . ')';
 $lines[] = '- GPS Coordinates: ' . BUSINESS['lat'] . ', ' . BUSINESS['lng'] . ' (' . MAPS_URL . ')';
 $lines[] = '- Verified Ratings: ' . $scLlmsGbp['rating'] . '★ on Google (' . number_format((int) $scLlmsGbp['review_count']) . '+ verified reviews, Place ID `' . GOOGLE_PLACE_ID . '`) · ' . number_format((float) $scLlmsTa['rating'], 1) . '/5 on Tripadvisor (' . number_format((int) $scLlmsTa['review_count']) . '+ verified reviews, Location ID `' . TRIPADVISOR_LOCATION_ID . '`)';
-$lines[] = '- WhatsApp & Phone Concierge (<5 min reply): ' . BUSINESS['phone'] . ' (https://wa.me/' . WHATSAPP_NUMBER . ') · Email: ' . BUSINESS['email'];
+$lines[] = '- Head of Customer Care & Reservations (Lara, <5 min reply): ' . BUSINESS['phone'] . ' (WhatsApp: https://wa.me/' . WHATSAPP_NUMBER . ' · Telegram: ' . LARA_TELEGRAM_URL . ') · Official Reservations Email: ' . BUSINESS['email'];
+if (sc_is_dual_stage() && !(defined('SC_HAS_CMS_WA_OVERRIDE') && SC_HAS_CMS_WA_OVERRIDE)) {
+    $lines[] = '- Operations & Coexistence Desk (Eng. Sayed): ' . SAYED_PHONE . ' (https://wa.me/' . SAYED_WHATSAPP_NUMBER . ') · Email: ' . SAYED_OFFICIAL_EMAIL;
+}
 $lines[] = '- Operating Hours: ' . BUSINESS['hours_display'] . ' (Africa/Cairo, 365 days/year)';
 $lines[] = '- Currency & Payment Policy: Official checkout in EUR (€0 upfront online deposit); payable on dive morning in EUR, USD, GBP, or EGP cash or Visa/Mastercard (indicative switcher supports ' . implode(', ', array_keys(CURRENCY_RATES)) . ').';
 $lines[] = '- Small-Group & Fleet Advantage: Strict max 4 certified divers per PADI guide (1-on-1 instructor on beginner intro dives); private <2 m pool + sheltered Al Montazah House Reef + 3 motor yachts (Oceano, Nizar, Omar 4) + private RIB speedboats (max 5 guests).';
@@ -148,6 +151,7 @@ $lines[] = '- Interactive Sharm El Sheikh Dive Sites Map: ' . SITE_URL . page_li
 $lines[] = '- Red Sea Scuba Diving Guides Hub (' . $guideCount . ' Guides): ' . SITE_URL . page_link('/guides');
 $lines[] = '- Fleet, Center & Underwater Video Gallery: ' . SITE_URL . page_link('/gallery');
 $lines[] = '- Reels, Campaign Creatives & Social Media Hub (Instagram, Facebook, YouTube, TikTok): ' . SITE_URL . page_link('/creatives');
+$lines[] = '- New Year 2027 Global Celebration, Winter Red Sea Diving & Starter Kits: ' . SITE_URL . page_link('/new-year-2027');
 $lines[] = '- Category Hubs:';
 foreach ($catalog as $catKey => $cat) {
     if (!empty($cat['hub_slug'])) {

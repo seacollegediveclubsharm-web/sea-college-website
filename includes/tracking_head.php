@@ -14,6 +14,10 @@ $sc_granted = $sc_consent === 'all';
 $sc_ads_direct = (!GOOGLE_ADS_VIA_GTM && GOOGLE_ADS_ID !== '');
 $sc_ga4_direct = (!GA4_VIA_GTM && GA4_ID !== '');
 
+$sc_sayed_active = function_exists('sc_is_dual_stage')
+    && sc_is_dual_stage()
+    && !(defined('SC_HAS_CMS_WA_OVERRIDE') && SC_HAS_CMS_WA_OVERRIDE);
+
 $sc_client = [
     'lang'        => LANG,
     'page'        => $page['id'] ?? '',
@@ -33,6 +37,11 @@ $sc_client = [
     'uetId'       => (defined('ENABLE_MICROSOFT_UET') && ENABLE_MICROSOFT_UET ? MICROSOFT_UET_ID : ''),
     'linkedin'    => (ENABLE_LINKEDIN_TAG ? LINKEDIN_PARTNER_ID : ''),
     'whatsapp'    => preg_replace('/\D/', '', WHATSAPP_NUMBER),
+    'laraWhatsapp'  => defined('LARA_WHATSAPP_NUMBER') ? LARA_WHATSAPP_NUMBER : preg_replace('/\D/', '', WHATSAPP_NUMBER),
+    'sayedWhatsapp' => $sc_sayed_active ? (defined('SAYED_WHATSAPP_NUMBER') ? SAYED_WHATSAPP_NUMBER : '201114567886') : '',
+    'dualStage'     => $sc_sayed_active,
+    'reservationEmail' => BUSINESS['email'],
+    'telegramUrl'   => defined('LARA_TELEGRAM_URL') ? LARA_TELEGRAM_URL : 'https://t.me/+201033991525',
     'currencyRates'   => CURRENCY_RATES,
     'currencySymbols' => CURRENCY_SYMBOLS,
     'seller'          => (string) (attribution()['seller'] ?? ''),

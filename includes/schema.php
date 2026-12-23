@@ -10,6 +10,8 @@ $sc_org_id = SITE_URL . '/#organization';
 $sc_sameAs = array_values(array_unique(array_filter([
     ...array_values(SOCIAL),
     'https://wa.me/' . preg_replace('/\D/', '', WHATSAPP_NUMBER),
+    defined('LARA_TELEGRAM_URL') ? LARA_TELEGRAM_URL : '',
+    (function_exists('sc_is_dual_stage') && sc_is_dual_stage() && defined('SAYED_WHATSAPP_NUMBER')) ? ('https://wa.me/' . SAYED_WHATSAPP_NUMBER) : '',
     PADI_PROFILE_URL,
     CDWS_PROFILE_URL,
     MAPS_URL,
@@ -26,6 +28,29 @@ $sc_alt_names = [
     'zh' => 'Sea College Dive Club — 埃及红海沙姆沙伊赫 PADI 五星潜水中心',
 ];
 
+$sc_contact_points = [
+    [
+        '@type' => 'ContactPoint',
+        'name' => 'Lara — Customer Care & Reservations',
+        'telephone' => BUSINESS['phone'],
+        'email' => BUSINESS['email'],
+        'contactType' => 'reservations',
+        'url' => 'https://wa.me/' . preg_replace('/\D/', '', WHATSAPP_NUMBER),
+        'availableLanguage' => array_keys(SUPPORTED_LANGS),
+    ],
+];
+if (function_exists('sc_is_dual_stage') && sc_is_dual_stage() && defined('SAYED_PHONE')) {
+    $sc_contact_points[] = [
+        '@type' => 'ContactPoint',
+        'name' => 'Eng. Sayed — Operations & Direct Desk',
+        'telephone' => SAYED_PHONE,
+        'email' => SAYED_OFFICIAL_EMAIL,
+        'contactType' => 'customer support',
+        'url' => 'https://wa.me/' . SAYED_WHATSAPP_NUMBER,
+        'availableLanguage' => array_keys(SUPPORTED_LANGS),
+    ];
+}
+
 $sc_business = [
     '@type' => ['LocalBusiness', 'SportsActivityLocation'],
     '@id' => $sc_org_id,
@@ -41,13 +66,7 @@ $sc_business = [
     ],
     'telephone' => BUSINESS['phone'],
     'email' => BUSINESS['email'],
-    'contactPoint' => [
-        '@type' => 'ContactPoint',
-        'telephone' => BUSINESS['phone'],
-        'contactType' => 'customer support',
-        'url' => 'https://wa.me/' . preg_replace('/\D/', '', WHATSAPP_NUMBER),
-        'availableLanguage' => array_keys(SUPPORTED_LANGS),
-    ],
+    'contactPoint' => count($sc_contact_points) === 1 ? $sc_contact_points[0] : $sc_contact_points,
     'priceRange' => BUSINESS['price_range'],
     'currenciesAccepted' => implode(', ', array_keys(CURRENCY_RATES)),
     'paymentAccepted' => 'Cash, Credit Card, Debit Card, Bank Transfer',

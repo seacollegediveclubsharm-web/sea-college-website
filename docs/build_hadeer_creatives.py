@@ -289,7 +289,7 @@ BANNERS_SPEC: List[Dict[str, Any]] = [
         "pill_bg": "#15803D",
         "pill_accent": "#F6F4EF",
         "pill_main": "€0",
-        "pill_sub": "+20 111 456 7886",
+        "pill_sub": "+20 10 3399 1525",
     },
     # MIDDLE (1400x700)
     {
@@ -483,7 +483,7 @@ POSTERS_SPEC: List[Dict[str, Any]] = [
             'تقييم رسمي <bdi dir="ltr">4.9★ · 3,270+</bdi> · منتجع الـ<bdi dir="ltr" style="margin-inline-start:3px">PADI</bdi> خمس نجوم وعضو <bdi dir="ltr">CDWS</bdi>',
             'حجز أونلاين فوري بدون عربون (<bdi dir="ltr">€0</bdi>) وتوصيل مجاني من جميع فنادق شرم الشيخ',
         ],
-        "cta_html": 'احجز رحلتك الخاصة الآن · <bdi dir="ltr">seacollegediveclub.com</bdi> · <bdi dir="ltr">+20 111 456 7886</bdi>',
+        "cta_html": 'احجز رحلتك الخاصة الآن · <bdi dir="ltr">seacollegediveclub.com</bdi> · <bdi dir="ltr">+20 10 3399 1525</bdi>',
     },
     {
         "id": "poster-mandarin-intl-padi-owd-400eur",

@@ -75,6 +75,20 @@ function brand_icon(string $name, int $size = 20): string
             . '<path fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M8.3 12.3l2.5 2.5 5.1-5.2"/>'
             . '</svg>',
 
+        'telegram' => '<svg ' . $attrs . ' viewBox="0 0 24 24">'
+            . '<circle cx="12" cy="12" r="12" fill="#229ED9"/>'
+            . '<path fill="#FFFFFF" d="M17.8 7.1L15.6 17.5c-.2.8-.6 1-1.3.6l-3.5-2.6-1.7 1.6c-.2.2-.3.3-.7.3l.3-3.6 6.5-5.9c.3-.3-.1-.4-.4-.1l-8 5-3.4-1.1c-.7-.2-.8-.7.2-1.1l13.2-5.1c.6-.2 1.1.1 1 1.1z"/>'
+            . '</svg>',
+
+        'lara' => '<svg ' . $attrs . ' viewBox="0 0 24 24">'
+            . '<circle cx="12" cy="12" r="12" fill="#0B5F7B"/>'
+            . '<path fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" d="M6.2 12.5a5.8 5.8 0 0 1 11.6 0"/>'
+            . '<rect x="4.5" y="11.5" width="3" height="5" rx="1.3" fill="#25D366"/>'
+            . '<rect x="16.5" y="11.5" width="3" height="5" rx="1.3" fill="#25D366"/>'
+            . '<path fill="none" stroke="#FFE08A" stroke-width="1.7" stroke-linecap="round" d="M12 17.5c2 0 4-.9 4.5-2.1"/>'
+            . '<circle cx="12" cy="11.2" r="2.7" fill="#FFFFFF"/>'
+            . '</svg>',
+
         default => '',
     };
 }
@@ -86,6 +100,7 @@ function social_label(string $net): string
         'instagram'   => 'Instagram',
         'facebook'    => 'Facebook',
         'tiktok'      => 'TikTok',
+        'telegram'    => 'Telegram',
         'tripadvisor' => 'Tripadvisor',
         'whatsapp'    => 'WhatsApp',
         'google'      => 'Google',

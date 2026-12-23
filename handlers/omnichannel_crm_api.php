@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 define('SC_NO_SESSION', true);
 require_once dirname(__DIR__) . '/includes/bootstrap.php';
+require_once dirname(__DIR__) . '/includes/csv_safety.php';
 require_once dirname(__DIR__) . '/includes/erp_db.php';
 require_once dirname(__DIR__) . '/includes/omnichannel_crm.php';
 
@@ -230,16 +231,23 @@ if ($hasTokenHeader) {
         $agentRole = 'sales_team';
     }
 
-    $canSeeAll = in_array('crm.manage_leads_ads', $uPerms, true)
+    $canSeeAll = $rCode !== 'ONLINE_SELLER' && (
+        in_array('crm.manage_leads_ads', $uPerms, true)
         || in_array('bi.view_executive', $uPerms, true)
         || in_array('gl.view_all_ledgers', $uPerms, true)
-        || $rCode === 'ONLINE_SELLER';
+    );
     if (!$canSeeAll) {
         $scope = [
             'seller_username' => (string) $uRow['username'],
             'sales_rep_code'  => (string) ($uRow['rep_scope'] ?? ''),
         ];
     }
+    $sessionCanMarkPaid = (
+        in_array('safe.record_tx', $uPerms, true)
+        || in_array('gl.view_all_ledgers', $uPerms, true)
+        || in_array('bi.view_executive', $uPerms, true)
+    ) && !in_array($agentRole, ['lara', 'hossam'], true)
+      && !in_array($rCode, ['SALES_REP', 'ONLINE_SELLER'], true);
 
     $authMode = 'ERP_SESSION';
     $actorId  = (string) $uRow['username'];
@@ -278,7 +286,7 @@ $roleMatrix = [
     'update_stage'   => ['lara', 'karim', 'tarek', 'sales_team'],
     'assign_lead'    => ['lara', 'karim', 'tarek', 'sales_team'],
     'issue_voucher'  => ['lara', 'karim', 'tarek', 'sales_team'],
-    'mark_paid'      => ['nadia', 'tarek', 'karim', 'sales_team'],
+    'mark_paid'      => ['nadia', 'tarek', 'karim'],
     'sync_hub'       => ['hossam', 'ayman', 'karim', 'tarek'],
 ];
 
@@ -289,7 +297,14 @@ if (!isset($roleMatrix[$action])) {
     exit;
 }
 
-if (!in_array($agentRole, $roleMatrix[$action], true)) {
+$canMarkPaid = ($authMode === 'ERP_SESSION')
+    ? !empty($sessionCanMarkPaid)
+    : in_array($agentRole, ['nadia', 'tarek', 'karim'], true);
+$paidAliases = ['PAID', 'PAID_COMPLETED', 'SETTLED', 'COMPLETED_SETTLED', 'CLOSED_WON'];
+
+$roleAllowed = in_array($agentRole, $roleMatrix[$action], true)
+    || ($action === 'mark_paid' && $authMode === 'ERP_SESSION' && $canMarkPaid);
+if (!$roleAllowed) {
     sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 403, ['error' => 'role_forbidden']);
     http_response_code(403);
     echo json_encode([
@@ -325,7 +340,7 @@ try {
             'agent_role'   => $agentRole,
             'pii_redacted' => true,
             'summary'      => $summary,
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -340,7 +355,7 @@ try {
             'offset'      => (int) ($_GET['offset'] ?? 0),
         ], $scope);
         sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 200, ['returned' => count($res['leads'])]);
-        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -353,7 +368,7 @@ try {
             'limit'     => (int) ($_GET['limit'] ?? 60),
         ], $scope);
         sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 200);
-        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -365,7 +380,7 @@ try {
             'role'         => $agentRole,
             'agent_role'   => $agentRole,
             'pii_redacted' => true,
-        ], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -392,7 +407,7 @@ try {
             'ok'         => true,
             'role'       => $targetBriefRole,
             'agent_role' => $targetBriefRole,
-        ], $brief), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], $brief), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -406,61 +421,144 @@ try {
             header('Content-Type: text/csv; charset=utf-8');
             header('Content-Disposition: attachment; filename="google_ads_oct_export_' . gmdate('Ymd_His') . '.csv"');
             $fp = fopen('php://output', 'wb');
-            fputcsv($fp, ['Google Click ID', 'Conversion Name', 'Conversion Time', 'Conversion Value', 'Conversion Currency']);
+            $safeCsvCell = static function (mixed $cell): mixed {
+                if (is_int($cell) || is_float($cell)) {
+                    return $cell;
+                }
+                $s = str_replace("\0", '', (string) $cell);
+                if (sc_is_csv_formula($s) && !is_numeric($s)) {
+                    return "'" . $s;
+                }
+                return $s;
+            };
+            fputcsv($fp, ['Google Click ID', 'Conversion Name', 'Conversion Time', 'Conversion Value', 'Conversion Currency'], ',', '"', '');
             foreach ($oct['google_ads_oct'] as $row) {
                 fputcsv($fp, [
-                    $row['google_click_id'],
-                    $row['conversion_name'],
-                    $row['conversion_time'],
-                    $row['conversion_value'],
-                    $row['conversion_currency'],
-                ]);
+                    $safeCsvCell($row['google_click_id'] ?? ''),
+                    $safeCsvCell($row['conversion_name'] ?? ''),
+                    $safeCsvCell($row['conversion_time'] ?? ''),
+                    $safeCsvCell($row['conversion_value'] ?? 0),
+                    $safeCsvCell($row['conversion_currency'] ?? 'EUR'),
+                ], ',', '"', '');
             }
             fclose($fp);
             exit;
         }
 
-        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $oct), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $oct), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
     if ($action === 'ingest_lead') {
+        $rawStageIn = trim((string) ($rawIn['pipeline_stage'] ?? '')) ?: trim((string) ($rawIn['status'] ?? ''));
+        $reqStage   = $rawStageIn !== '' ? sc_crm_normalize_stage($rawStageIn)['stage'] : '';
+        $reqStatus  = strtoupper(trim((string) ($rawIn['status'] ?? '')));
+        $reqPaidEur = (float) ($rawIn['final_paid_eur'] ?? 0.0);
+        $triesPaid  = ($reqStage === 'Paid' || in_array($reqStatus, $paidAliases, true) || $reqPaidEur > 0.0);
+        if ($triesPaid && !$canMarkPaid) {
+            sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 403, ['reason' => 'restricted_cannot_ingest_paid']);
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Only Cashier / Finance / authorized CRM staff can ingest Paid leads or final_paid_eur > 0']);
+            exit;
+        }
         $payload = $rawIn;
         if (!empty($scope['seller_username'])) {
-            $payload['seller_username'] = $scope['seller_username'];
-            $payload['owner_agent']     = $scope['seller_username'];
+            $evKey = trim((string) ($rawIn['event_id'] ?? ''));
+            if ($evKey !== '') {
+                $existingIng = sc_crm_find_lead($pdo, $evKey);
+                if ($existingIng) {
+                    $assertHorizontalScope($evKey);
+                }
+            }
+            $payload['seller_username']        = $scope['seller_username'];
+            $payload['owner_agent']            = $scope['seller_username'];
+            $payload['_scope_seller_username'] = $scope['seller_username'];
         }
         $res = sc_crm_ingest_lead_unified($pdo, $payload, $actorId, $agentRole);
         sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 200, ['event_id' => $res['event_id']]);
-        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
     if ($action === 'append_message') {
-        $evKey = trim((string) ($rawIn['event_id'] ?? $rawIn['lead_event_id'] ?? ''));
-        if ($evKey !== '') {
-            $assertHorizontalScope($evKey);
+        $evKey    = trim((string) ($rawIn['event_id'] ?? $rawIn['lead_event_id'] ?? ''));
+        $threadId = (int) ($rawIn['thread_id'] ?? 0);
+        $msgIn    = $rawIn;
+        if (!empty($scope['seller_username'])) {
+            $mySellerLc = strtolower(trim((string) $scope['seller_username']));
+            if ($evKey !== '') {
+                $assertHorizontalScope($evKey);
+            }
+            if ($threadId > 0) {
+                $thSt = $pdo->prepare('SELECT id, seller_username, lead_event_id FROM omnichannel_crm_threads WHERE id = ? LIMIT 1');
+                $thSt->execute([$threadId]);
+                $thRow = $thSt->fetch();
+                if (!$thRow || strtolower(trim((string) ($thRow['seller_username'] ?? ''))) !== $mySellerLc) {
+                    sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 403, ['error' => 'horizontal_isolation_thread']);
+                    http_response_code(403);
+                    echo json_encode(['ok' => false, 'error' => 'Horizontal isolation: you may only append messages to your own assigned threads']);
+                    exit;
+                }
+                if ($evKey !== '' && !empty($thRow['lead_event_id'])) {
+                    $evRowChk = sc_crm_find_lead($pdo, $evKey);
+                    if ($evRowChk && (string) $thRow['lead_event_id'] !== (string) $evRowChk['event_id']) {
+                        sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 403, ['error' => 'horizontal_isolation_thread_mismatch']);
+                        http_response_code(403);
+                        echo json_encode(['ok' => false, 'error' => 'Horizontal isolation: thread does not match lead event_id']);
+                        exit;
+                    }
+                }
+            } elseif ($evKey === '') {
+                $pNorm = sc_crm_normalize_phone((string) ($rawIn['phone'] ?? ''));
+                $eNorm = strtolower(trim((string) ($rawIn['email'] ?? '')));
+                $xSend = trim((string) ($rawIn['external_sender_id'] ?? ''));
+                foreach ([
+                    ['phone_norm', $pNorm],
+                    ['LOWER(email)', $eNorm],
+                    ['external_sender_id', $xSend],
+                ] as [$colExpr, $valChk]) {
+                    if ($valChk === '') {
+                        continue;
+                    }
+                    $cSt = $pdo->prepare("SELECT seller_username FROM omnichannel_crm_threads WHERE {$colExpr} = ? ORDER BY id ASC LIMIT 1");
+                    $cSt->execute([$valChk]);
+                    $cRow = $cSt->fetch();
+                    if ($cRow && strtolower(trim((string) ($cRow['seller_username'] ?? ''))) !== $mySellerLc) {
+                        sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 403, ['error' => 'horizontal_isolation_contact']);
+                        http_response_code(403);
+                        echo json_encode(['ok' => false, 'error' => 'Horizontal isolation: contact matches another seller thread']);
+                        exit;
+                    }
+                }
+            }
+            $msgIn['_scope_seller_username'] = $scope['seller_username'];
         }
-        $res = sc_crm_append_message($pdo, $rawIn, $actorId, $agentRole);
+        $res = sc_crm_append_message($pdo, $msgIn, $actorId, $agentRole);
         sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 200, ['thread_id' => $res['thread_id']]);
-        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
     if ($action === 'update_stage') {
-        $evKey       = trim((string) ($rawIn['event_id'] ?? $rawIn['lead_id'] ?? ''));
-        $targetStage = trim((string) ($rawIn['stage'] ?? $rawIn['pipeline_stage'] ?? 'Contacted'));
-        $normTarget  = sc_crm_normalize_stage($targetStage)['stage'];
-        if ($agentRole === 'lara' && $normTarget === 'Paid') {
-            sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 403, ['reason' => 'lara_cannot_mark_paid']);
+        $evKey = trim((string) ($rawIn['event_id'] ?? $rawIn['lead_id'] ?? ''));
+        if ($evKey === '') {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => 'event_id or lead_id is required']);
+            exit;
+        }
+        $targetStage = trim((string) ($rawIn['stage'] ?? '')) ?: trim((string) ($rawIn['pipeline_stage'] ?? ''));
+        $normTarget  = sc_crm_normalize_stage($targetStage !== '' ? $targetStage : 'Contacted')['stage'];
+        $statusUp    = strtoupper(trim((string) ($rawIn['status'] ?? '')));
+        if (($normTarget === 'Paid' || in_array($statusUp, $paidAliases, true)) && !$canMarkPaid) {
+            sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 403, ['reason' => 'restricted_cannot_mark_paid']);
             http_response_code(403);
-            echo json_encode(['ok' => false, 'error' => 'Lara can advance stages up to Confirmed; Paid requires Cashier / Finance / Sales settlement']);
+            echo json_encode(['ok' => false, 'error' => 'Only Cashier / Finance / authorized executive staff can advance stages to Paid']);
             exit;
         }
         $assertHorizontalScope($evKey);
         $res = sc_crm_update_lead_stage($pdo, $evKey, $normTarget, $rawIn, $actorId, $agentRole);
         sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 200, ['event_id' => $evKey, 'new_stage' => $res['new_stage'] ?? $normTarget]);
-        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -480,7 +578,7 @@ try {
             $agentRole
         );
         sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 200, ['event_id' => $evKey]);
-        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -489,19 +587,20 @@ try {
         $assertHorizontalScope($evKey);
         $res = sc_crm_issue_voucher_from_lead($pdo, $evKey, $rawIn, $actorId, $agentRole);
         sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 200, ['voucher_no' => $res['voucher_no']]);
-        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
     if ($action === 'mark_paid') {
-        if (!empty($scope['seller_username'])) {
+        if (!$canMarkPaid) {
+            sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 403, ['reason' => 'restricted_cannot_mark_paid']);
             http_response_code(403);
-            echo json_encode(['ok' => false, 'error' => 'Restricted sales rep cannot mark CRM revenue Paid directly']);
+            echo json_encode(['ok' => false, 'error' => 'Restricted sales rep / unauthorized role cannot mark CRM revenue Paid directly']);
             exit;
         }
         $res = sc_crm_mark_lead_or_voucher_paid($pdo, $rawIn, $actorId, $agentRole);
         sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, 200, ['voucher_no' => $res['voucher_no'] ?? '', 'final_paid_eur' => $res['final_paid_eur'] ?? 0]);
-        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(array_merge(['ok' => true, 'role' => $agentRole], $res), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 
@@ -529,13 +628,13 @@ try {
                 'google_ads_oct' => count($oct['google_ads_oct']),
                 'meta_capi_rows' => count($oct['meta_capi_rows']),
             ],
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
 } catch (Throwable $e) {
     $status = str_contains($e->getMessage(), 'not found') ? 404 : (str_contains($e->getMessage(), 'Forbidden') ? 403 : 422);
     sc_crm_log_agent_audit($pdo, $agentRole, $authMode, $actorId, $method, $action, $status, ['error' => $e->getMessage()]);
     http_response_code($status);
-    echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
+    echo json_encode(['ok' => false, 'error' => $e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }

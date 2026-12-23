@@ -104,22 +104,144 @@ function sc_crm_stage_rank(string $stage): int
 }
 
 /**
- * Normalize phone number to E.164 digits (`+` stripped; local Egyptian `01x` -> `201x`).
+ * Transliterate Arabic-Indic (٠-٩) and Eastern Arabic (۰-۹) digits to ASCII 0-9.
+ */
+function sc_crm_translit_digits(string $text): string
+{
+    return strtr($text, [
+        '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+        '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+        '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+        '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+    ]);
+}
+
+/**
+ * Strip known Sea College Dive Club self-phone tokens (with optional trunk (0), separators, and Arabic-Indic digits)
+ * from free-text scan buffers BEFORE running guest phone extraction.
+ */
+function sc_crm_strip_self_phones_from_text(string $text): string
+{
+    $clean = preg_replace('/[\x{200B}-\x{200F}\x{202A}-\x{202E}\x{FEFF}]/u', '', $text) ?? $text;
+    $clean = sc_crm_translit_digits($clean);
+    $sep = '[ \t.\-\/\x{2010}-\x{2015}\x{00A0}()]*';
+
+    $egCores = ['1033991525', '1114567886', '1001106266'];
+    $otherCores = [];
+    foreach (['WHATSAPP_NUMBER', 'LARA_WHATSAPP_NUMBER', 'SAYED_WHATSAPP_NUMBER'] as $constName) {
+        if (!defined($constName)) {
+            continue;
+        }
+        $cRaw = sc_crm_translit_digits((string) constant($constName));
+        $cCleaned = preg_replace('/^(\s*(?:\+|00)\s*\d{1,3}[\s.\-\/\x{2010}-\x{2015}\x{00A0}]*)\(0\)/u', '$1', $cRaw) ?? $cRaw;
+        $cDigits = preg_replace('/\D+/', '', $cCleaned) ?? '';
+        if (str_starts_with($cDigits, '00')) {
+            $cDigits = substr($cDigits, 2);
+        }
+        if (preg_match('/^200(1[0125]\d{8})$/', $cDigits, $cegm)) {
+            $cDigits = '20' . $cegm[1];
+        }
+        if (preg_match('/^(?:20|0)?(1[0125]\d{8})$/', $cDigits, $cm)) {
+            $egCores[] = $cm[1];
+        } elseif (strlen($cDigits) >= 9) {
+            $otherCores[] = ltrim($cDigits, '0');
+        }
+    }
+
+    $patterns = [];
+    foreach (array_values(array_unique($egCores)) as $core) {
+        $digitPat = implode($sep, str_split($core));
+        $patterns[] = '/(?<!\d)(?:(?:\+|00)' . $sep . '2' . $sep . '0' . $sep . '(?:\(0\)' . $sep . '|0' . $sep . ')?|0' . $sep . ')?' . $digitPat . '(?!\d)/u';
+    }
+    foreach (array_values(array_unique($otherCores)) as $core) {
+        $digitPat = implode($sep, str_split($core));
+        $patterns[] = '/(?<!\d)(?:(?:\+|00)' . $sep . ')?' . $digitPat . '(?!\d)/u';
+    }
+    return preg_replace($patterns, ' | ', $clean) ?? $clean;
+}
+
+/**
+ * Return true if a phone string belongs to Sea College Dive Club's own WhatsApp/office lines
+ * (+20 10 3399 1525, +20 11 1456 7886, +20 100 110 6266, or dynamic configured company WA numbers)
+ * so quoted company contacts never pollute guest CRM records or collide unrelated threads.
+ */
+function sc_crm_is_company_self_phone(string $phone): bool
+{
+    $phone = sc_crm_translit_digits($phone);
+    $cleaned = preg_replace('/^(\s*(?:\+|00)\s*\d{1,3}[\s.\-\/\x{2010}-\x{2015}\x{00A0}]*)\(0\)/u', '$1', $phone) ?? $phone;
+    $digits = preg_replace('/\D+/', '', $cleaned) ?? '';
+    if ($digits === '') {
+        return false;
+    }
+    if (str_starts_with($digits, '00')) {
+        $digits = substr($digits, 2);
+    }
+    if (preg_match('/^200(1[0125]\d{8})$/', $digits, $egm)) {
+        $digits = '20' . $egm[1];
+    }
+    if (
+        str_ends_with($digits, '1033991525')
+        || str_ends_with($digits, '114567886')
+        || str_ends_with($digits, '1001106266')
+    ) {
+        return true;
+    }
+    $normDigits = preg_match('/^0(1[0125]\d{8})$/', $digits, $dm) ? ('20' . $dm[1]) : ltrim($digits, '0');
+    foreach (['WHATSAPP_NUMBER', 'LARA_WHATSAPP_NUMBER', 'SAYED_WHATSAPP_NUMBER'] as $constName) {
+        if (defined($constName)) {
+            $cRaw = sc_crm_translit_digits((string) constant($constName));
+            $cCleaned = preg_replace('/^(\s*(?:\+|00)\s*\d{1,3}[\s.\-\/\x{2010}-\x{2015}\x{00A0}]*)\(0\)/u', '$1', $cRaw) ?? $cRaw;
+            $cDigits = preg_replace('/\D+/', '', $cCleaned) ?? '';
+            if (str_starts_with($cDigits, '00')) {
+                $cDigits = substr($cDigits, 2);
+            }
+            if (preg_match('/^200(1[0125]\d{8})$/', $cDigits, $cegm)) {
+                $cDigits = '20' . $cegm[1];
+            }
+            if (strlen($cDigits) >= 9) {
+                $cNorm = preg_match('/^0(1[0125]\d{8})$/', $cDigits, $cm) ? ('20' . $cm[1]) : ltrim($cDigits, '0');
+                if ($normDigits === $cNorm || $digits === $cDigits) {
+                    return true;
+                }
+                if (str_starts_with($cNorm, '20') && strlen($cNorm) >= 11 && str_ends_with($normDigits, substr($cNorm, 2))) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+/**
+ * Normalize phone number to E.164 digits (`+` stripped; optional trunk `(0)` & local Egyptian `01x` -> `201x`).
+ * Returns `''` when the phone belongs to Sea College Dive Club itself.
  */
 function sc_crm_normalize_phone(string $phone): string
 {
-    $digits = preg_replace('/\D+/', '', $phone) ?? '';
-    if ($digits === '') {
+    $phone = sc_crm_translit_digits($phone);
+    if (sc_crm_is_company_self_phone($phone)) {
+        return '';
+    }
+    $cleaned = preg_replace('/^(\s*(?:\+|00)\s*\d{1,3}[\s.\-\/\x{2010}-\x{2015}\x{00A0}]*)\(0\)/u', '$1', $phone) ?? $phone;
+    $digits = preg_replace('/\D+/', '', $cleaned) ?? '';
+    if ($digits === '' || sc_crm_is_company_self_phone($digits)) {
         return '';
     }
     if (str_starts_with($digits, '00')) {
         $digits = substr($digits, 2);
     }
+    if (preg_match('/^200(1[0125]\d{8})$/', $digits, $egm)) {
+        $digits = '20' . $egm[1];
+    }
     if (preg_match('/^0(1[0125]\d{8})$/', $digits, $m)) {
-        return '20' . $m[1];
+        $cand = '20' . $m[1];
+        return sc_crm_is_company_self_phone($cand) ? '' : $cand;
     }
     if (str_starts_with($digits, '0') && strlen($digits) >= 9) {
         $digits = ltrim($digits, '0');
+    }
+    if (sc_crm_is_company_self_phone($digits)) {
+        return '';
     }
     return strlen($digits) >= 7 ? substr($digits, 0, 20) : '';
 }
@@ -418,7 +540,11 @@ function sc_crm_ensure_schema(PDO $pdo): void
  */
 function sc_crm_build_localized_wa_links(array $lead): array
 {
-    $clubPhone = defined('WHATSAPP_NUMBER') ? (preg_replace('/\D+/', '', WHATSAPP_NUMBER) ?: '201114567886') : '201114567886';
+    if (!defined('LARA_STAGE_MODE') && is_file(ROOT_DIR . '/config/site_config.php')) {
+        require_once ROOT_DIR . '/config/site_config.php';
+    }
+    $laraDefaultWa = defined('LARA_WHATSAPP_NUMBER') ? LARA_WHATSAPP_NUMBER : '201033991525';
+    $clubPhone = defined('WHATSAPP_NUMBER') ? (preg_replace('/\D+/', '', WHATSAPP_NUMBER) ?: $laraDefaultWa) : $laraDefaultWa;
     $guestNorm = sc_crm_normalize_phone((string) ($lead['phone'] ?? ''));
     $target    = $guestNorm !== '' ? $guestNorm : $clubPhone;
 
@@ -476,13 +602,39 @@ function sc_crm_build_localized_wa_links(array $lead): array
     $checkinTxt = $checkinMap[$lang] ?? $checkinMap['en'];
     $reviewTxt  = $reviewMap[$lang] ?? $reviewMap['en'];
 
+    $laraPhone  = defined('LARA_WHATSAPP_NUMBER') ? LARA_WHATSAPP_NUMBER : $clubPhone;
+    $sayedPhone = defined('SAYED_WHATSAPP_NUMBER') ? SAYED_WHATSAPP_NUMBER : '201114567886';
+    $resEmail   = defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com';
+    $dualStage  = function_exists('sc_is_dual_stage') ? sc_is_dual_stage() : ((defined('LARA_STAGE_MODE') ? LARA_STAGE_MODE : 'lara_only') === 'dual');
+
+    $cardDate   = trim((string) ($lead['trip_date'] ?? '')) ?: 'TBD';
+    $cardHotel  = trim((string) ($lead['hotel'] ?? '')) ?: 'Sharm Hotel';
+    $cardPax    = (int) ($lead['people'] ?? 1);
+    $confirmCard = "🌊 *SEA COLLEGE DIVE CLUB · PADI 5★*\n"
+        . '🎫 *Booking ' . ($voNo !== '' ? $voNo : ($lead['event_id'] ?? 'NEW')) . "*\n"
+        . "📅 Date: {$cardDate}\n"
+        . "───────────────────────\n"
+        . "👤 {$name}\n"
+        . '📞 ' . ($guestNorm !== '' ? '+' . $guestNorm : '—') . "\n"
+        . "🏨 {$cardHotel}\n"
+        . "👥 {$cardPax} PAX\n"
+        . '🗣 ' . strtoupper($lang) . "\n"
+        . "───────────────────────\n"
+        . "*{$interest}*\n"
+        . ($eur > 0 ? "💶 Est. Total: €{$eur}\n" : '')
+        . "───────────────────────\n"
+        . "💼 Concierge: Lara (" . (defined('LARA_PHONE_DISPLAY') ? LARA_PHONE_DISPLAY : '+20 10 3399 1525') . ")";
+
     return [
-        'target_phone'    => $target,
-        'guest_has_phone' => $guestNorm !== '',
-        'quote_url'       => 'https://wa.me/' . $target . '?text=' . rawurlencode($quoteTxt),
-        'checkin_url'     => 'https://wa.me/' . $target . '?text=' . rawurlencode($checkinTxt),
-        'review_url'      => 'https://wa.me/' . $target . '?text=' . rawurlencode($reviewTxt),
-        'club_wa_url'     => 'https://wa.me/' . $clubPhone . '?text=' . rawurlencode($quoteTxt),
+        'target_phone'      => $target,
+        'guest_has_phone'   => $guestNorm !== '',
+        'quote_url'         => 'https://wa.me/' . $target . '?text=' . rawurlencode($quoteTxt),
+        'checkin_url'       => 'https://wa.me/' . $target . '?text=' . rawurlencode($checkinTxt),
+        'review_url'        => 'https://wa.me/' . $target . '?text=' . rawurlencode($reviewTxt),
+        'club_wa_url'       => 'https://wa.me/' . $clubPhone . '?text=' . rawurlencode($quoteTxt),
+        'lara_confirm_url'  => 'https://wa.me/' . $laraPhone . '?text=' . rawurlencode($confirmCard),
+        'sayed_confirm_url' => $dualStage ? ('https://wa.me/' . $sayedPhone . '?text=' . rawurlencode($confirmCard)) : '',
+        'lara_email_url'    => 'mailto:' . $resEmail . '?subject=' . rawurlencode('Confirmed Booking: ' . $name . ($voNo !== '' ? " [{$voNo}]" : '')) . '&body=' . rawurlencode($confirmCard),
     ];
 }
 
@@ -525,6 +677,9 @@ function sc_crm_upsert_thread_and_message(PDO $pdo, array $spec): array
     $now        = (string) ($spec['created_at'] ?? gmdate('c'));
     $channel    = sc_crm_infer_omnichannel(['channel' => $spec['channel'] ?? 'WEBSITE_FORM']);
     $phoneRaw   = trim((string) ($spec['phone'] ?? ''));
+    if ($phoneRaw !== '' && sc_crm_is_company_self_phone($phoneRaw)) {
+        $phoneRaw = '';
+    }
     $phoneNorm  = sc_crm_normalize_phone($phoneRaw);
     $emailNorm  = strtolower(trim((string) ($spec['email'] ?? '')));
     $extSender  = trim((string) ($spec['external_sender_id'] ?? ''));
@@ -585,6 +740,11 @@ function sc_crm_upsert_thread_and_message(PDO $pdo, array $spec): array
     $snippet = $bodyText !== '' ? mb_substr(preg_replace('/\s+/u', ' ', $bodyText) ?? $bodyText, 0, 180, 'UTF-8') : '';
 
     if ($existing) {
+        $scopeSeller = trim((string) ($spec['scope_seller_username'] ?? ''));
+        $existingSeller = trim((string) ($existing['seller_username'] ?? ''));
+        if ($scopeSeller !== '' && strtolower($existingSeller) !== strtolower($scopeSeller)) {
+            throw new RuntimeException('Forbidden: thread belongs to another seller');
+        }
         $threadId  = (int) $existing['id'];
         $threadKey = (string) $existing['thread_key'];
         $chArr     = json_decode((string) ($existing['channels_json'] ?? '[]'), true);
@@ -631,8 +791,8 @@ function sc_crm_upsert_thread_and_message(PDO $pdo, array $spec): array
                  pipeline_stage = ?,
                  lead_event_id = CASE WHEN ? != "" AND lead_event_id = "" THEN ? ELSE lead_event_id END,
                  linked_voucher_no = CASE WHEN ? != "" THEN ? ELSE linked_voucher_no END,
-                 owner_agent = CASE WHEN ? != "" THEN ? ELSE owner_agent END,
-                 seller_username = CASE WHEN ? != "" THEN ? ELSE seller_username END,
+                 owner_agent = CASE WHEN ? != "" AND (? = 0 OR seller_username = "" OR LOWER(seller_username) = LOWER(?)) THEN ? ELSE owner_agent END,
+                 seller_username = CASE WHEN ? != "" AND (? = 0 OR seller_username = "" OR LOWER(seller_username) = LOWER(?)) THEN ? ELSE seller_username END,
                  unread_staff_count = ?,
                  human_muted_until = ?,
                  last_snippet = CASE WHEN ? != "" THEN ? ELSE last_snippet END,
@@ -651,8 +811,8 @@ function sc_crm_upsert_thread_and_message(PDO $pdo, array $spec): array
             $mergedStage,
             $leadEvId, $leadEvId,
             $voucherNo, $voucherNo,
-            $ownerAgent, $ownerAgent,
-            $sellerUser, $sellerUser,
+            $ownerAgent, (!empty($spec['protect_existing_owner']) ? 1 : 0), $sellerUser, $ownerAgent,
+            $sellerUser, (!empty($spec['protect_existing_owner']) ? 1 : 0), $sellerUser, $sellerUser,
             $unread,
             $humanMuted,
             $snippet, $snippet,
@@ -955,8 +1115,17 @@ function sc_crm_ingest_lead_unified(PDO $pdo, array $input, string $actor = 'SYS
     $now = trim((string) ($input['received_at'] ?? '')) ?: gmdate('c');
     $sla = gmdate('c', (strtotime($now) ?: time()) + 300);
 
-    $existing = sc_crm_find_lead($pdo, $eventId);
-    $stagePair = sc_crm_normalize_stage((string) ($input['pipeline_stage'] ?? $input['status'] ?? ($existing['pipeline_stage'] ?? 'New')));
+    $exSt = $pdo->prepare('SELECT * FROM website_leads_crm WHERE event_id = ? LIMIT 1');
+    $exSt->execute([$eventId]);
+    $existing = $exSt->fetch() ?: null;
+
+    $scopeSeller = trim((string) ($input['_scope_seller_username'] ?? ''));
+    if ($existing && $scopeSeller !== '' && strtolower(trim((string) ($existing['seller_username'] ?? ''))) !== strtolower($scopeSeller)) {
+        throw new RuntimeException('Forbidden: you may only modify your own assigned leads');
+    }
+
+    $rawStageInPair = trim((string) ($input['pipeline_stage'] ?? '')) ?: trim((string) ($input['status'] ?? ''));
+    $stagePair = sc_crm_normalize_stage($rawStageInPair !== '' ? $rawStageInPair : (string) ($existing['pipeline_stage'] ?? 'New'));
     if ($existing && sc_crm_stage_rank((string) $existing['pipeline_stage']) > sc_crm_stage_rank($stagePair['stage']) && empty($input['force_stage'])) {
         $stagePair = sc_crm_normalize_stage((string) $existing['pipeline_stage']);
     }
@@ -969,6 +1138,9 @@ function sc_crm_ingest_lead_unified(PDO $pdo, array $input, string $actor = 'SYS
 
     $guestName = trim((string) ($input['guest_name'] ?? $input['name'] ?? ($existing['guest_name'] ?? '')));
     $phone     = trim((string) ($input['phone'] ?? ($existing['phone'] ?? '')));
+    if ($phone !== '' && sc_crm_is_company_self_phone($phone)) {
+        $phone = '';
+    }
     $email     = trim((string) ($input['email'] ?? ($existing['email'] ?? '')));
     $interest  = trim((string) ($input['interest_items'] ?? $input['interest'] ?? ($existing['interest_items'] ?? 'General Diving Inquiry')));
     $people    = max(1, (int) ($input['people'] ?? ($existing['people'] ?? 1)));
@@ -981,9 +1153,121 @@ function sc_crm_ingest_lead_unified(PDO $pdo, array $input, string $actor = 'SYS
     $paidEur   = max(0.0, (float) ($input['final_paid_eur'] ?? ($existing['final_paid_eur'] ?? 0.0)));
     $owner     = trim((string) ($input['owner_agent'] ?? ($existing['owner_agent'] ?? ($sellerUser !== '' ? $sellerUser : 'lara'))));
     $notes     = trim((string) ($input['notes'] ?? $input['message'] ?? ($existing['notes'] ?? '')));
-    $voNo      = trim((string) ($input['linked_voucher_no'] ?? ($existing['linked_voucher_no'] ?? '')));
+    $inVo      = trim((string) ($input['linked_voucher_no'] ?? ''));
+    $existingVo = trim((string) ($existing['linked_voucher_no'] ?? ''));
+    $voNo      = $inVo !== '' ? $inVo : $existingVo;
     $leadType  = strtoupper(trim((string) ($input['lead_type'] ?? ($channel . '_LEAD'))));
 
+    if ($scopeSeller !== '') {
+        $scopeLc      = strtolower($scopeSeller);
+        $prePhoneNorm = sc_crm_normalize_phone($phone);
+        $preEmailNorm = strtolower($email);
+        $preExtSender = trim((string) ($input['external_sender_id'] ?? ''));
+
+        if ($existing && (int) ($existing['thread_id'] ?? 0) > 0) {
+            $exThSt = $pdo->prepare('SELECT seller_username FROM omnichannel_crm_threads WHERE id = ? LIMIT 1');
+            $exThSt->execute([(int) $existing['thread_id']]);
+            $exThOwner = $exThSt->fetchColumn();
+            if ($exThOwner !== false && strtolower(trim((string) $exThOwner)) !== $scopeLc) {
+                throw new RuntimeException('Forbidden: thread belongs to another seller');
+            }
+        }
+
+        $threadChecks = [];
+        if ($prePhoneNorm !== '') {
+            $threadChecks[] = ['phone_norm = ?', $prePhoneNorm];
+        }
+        if ($preEmailNorm !== '') {
+            $threadChecks[] = ['LOWER(email) = ?', $preEmailNorm];
+        }
+        if ($preExtSender !== '') {
+            $threadChecks[] = ['external_sender_id = ?', $preExtSender];
+        }
+        foreach ($threadChecks as [$whereSql, $paramVal]) {
+            $thChkSt = $pdo->prepare("SELECT seller_username FROM omnichannel_crm_threads WHERE {$whereSql}");
+            $thChkSt->execute([$paramVal]);
+            foreach ($thChkSt->fetchAll() as $thRow) {
+                if (strtolower(trim((string) ($thRow['seller_username'] ?? ''))) !== $scopeLc) {
+                    throw new RuntimeException('Forbidden: thread belongs to another seller');
+                }
+            }
+        }
+
+        if ($preEmailNorm !== '') {
+            $emLeadSt = $pdo->prepare("SELECT seller_username FROM website_leads_crm WHERE LOWER(TRIM(email)) = ? AND event_id != ? AND TRIM(COALESCE(seller_username, '')) != '' AND LOWER(TRIM(seller_username)) != ? LIMIT 1");
+            $emLeadSt->execute([$preEmailNorm, $eventId, $scopeLc]);
+            if ($emLeadSt->fetchColumn() !== false) {
+                throw new RuntimeException('Forbidden: contact belongs to another seller');
+            }
+        }
+        if ($prePhoneNorm !== '') {
+            $phLeadSt = $pdo->prepare("SELECT phone, seller_username FROM website_leads_crm WHERE TRIM(COALESCE(phone, '')) != '' AND event_id != ? AND TRIM(COALESCE(seller_username, '')) != '' AND LOWER(TRIM(seller_username)) != ?");
+            $phLeadSt->execute([$eventId, $scopeLc]);
+            foreach ($phLeadSt->fetchAll() as $phRow) {
+                if (sc_crm_normalize_phone((string) ($phRow['phone'] ?? '')) === $prePhoneNorm) {
+                    throw new RuntimeException('Forbidden: contact belongs to another seller');
+                }
+            }
+        }
+
+        if ($inVo !== '') {
+            $rfOwnSt = $pdo->prepare('SELECT seller_username FROM reservations_fact WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) ORDER BY id DESC LIMIT 1');
+            $rfOwnSt->execute([$inVo]);
+            $rfOwnRow = $rfOwnSt->fetch();
+            if ($rfOwnRow && strtolower(trim((string) ($rfOwnRow['seller_username'] ?? ''))) !== $scopeLc) {
+                throw new RuntimeException('Forbidden: voucher belongs to another seller');
+            }
+            $wlVoSt = $pdo->prepare("SELECT 1 FROM website_leads_crm WHERE TRIM(linked_voucher_no) != '' AND UPPER(TRIM(linked_voucher_no)) = UPPER(TRIM(?)) AND event_id != ? AND LOWER(TRIM(COALESCE(seller_username, ''))) != ? LIMIT 1");
+            $wlVoSt->execute([$inVo, $eventId, $scopeLc]);
+            if ($wlVoSt->fetchColumn() !== false) {
+                throw new RuntimeException('Forbidden: voucher belongs to another seller');
+            }
+            $thVoSt = $pdo->prepare("SELECT 1 FROM omnichannel_crm_threads WHERE TRIM(linked_voucher_no) != '' AND UPPER(TRIM(linked_voucher_no)) = UPPER(TRIM(?)) AND LOWER(TRIM(COALESCE(seller_username, ''))) != ? LIMIT 1");
+            $thVoSt->execute([$inVo, $scopeLc]);
+            if ($thVoSt->fetchColumn() !== false) {
+                throw new RuntimeException('Forbidden: voucher belongs to another seller');
+            }
+        }
+    }
+
+    $paidAliases         = ['PAID', 'PAID_COMPLETED', 'SETTLED', 'COMPLETED_SETTLED', 'CLOSED_WON'];
+    $reqStageIn          = trim((string) ($input['pipeline_stage'] ?? '')) ?: trim((string) ($input['status'] ?? ''));
+    $reqStageNorm        = $reqStageIn !== '' ? sc_crm_normalize_stage($reqStageIn)['stage'] : '';
+    $reqStatusUp         = strtoupper(trim((string) ($input['status'] ?? '')));
+    $reqPaidIn           = max(0.0, (float) ($input['final_paid_eur'] ?? 0.0));
+    $explicitPaidAttempt = ($reqStageNorm === 'Paid' || in_array($reqStatusUp, $paidAliases, true) || $reqPaidIn > 0.0);
+    if ($explicitPaidAttempt && in_array(strtolower(trim($actorRole)), ['lara', 'hossam'], true)) {
+        throw new RuntimeException('Forbidden: Lara and Hossam cannot ingest Paid leads or final_paid_eur > 0.');
+    }
+    if ($explicitPaidAttempt || $stagePair['stage'] === 'Paid' || $paidEur > 0.0) {
+        $chkVos = [];
+        if ($voNo !== '') {
+            $chkVos[strtoupper($voNo)] = $voNo;
+        }
+        if ($existingVo !== '') {
+            $chkVos[strtoupper($existingVo)] = $existingVo;
+        }
+        foreach ($chkVos as $chkVoRaw) {
+            $vIngSt = $pdo->prepare('SELECT voucher_no, deposit_verification_status, deposit_receipt_no FROM reservations_fact WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) LIMIT 1');
+            $vIngSt->execute([$chkVoRaw]);
+            $vIngRow = $vIngSt->fetch();
+            if ($vIngRow) {
+                $ingDepSt  = strtoupper(trim((string) ($vIngRow['deposit_verification_status'] ?? '')));
+                $ingDepRcp = trim((string) ($vIngRow['deposit_receipt_no'] ?? ''));
+                if (in_array($ingDepSt, ['PENDING_ACCOUNTANT', 'REJECTED_TO_REST'], true) && $ingDepRcp === '') {
+                    throw new RuntimeException(
+                        'Voucher ' . (string) ($vIngRow['voucher_no'] ?? $chkVoRaw) . ' has an unverified ' . $ingDepSt . ' deposit status without a Treasury Receipt; cannot ingest Paid lead linked to it.'
+                    );
+                }
+            }
+        }
+    }
+
+    $startedTx = !$pdo->inTransaction();
+    if ($startedTx) {
+        $pdo->beginTransaction();
+    }
+    try {
     $stmt = $pdo->prepare(
         'INSERT OR REPLACE INTO website_leads_crm
          (event_id, received_at, lead_type, lang, guest_name, phone, email, interest_items,
@@ -1052,9 +1336,11 @@ function sc_crm_ingest_lead_unified(PDO $pdo, array $input, string $actor = 'SYS
         'pipeline_stage'     => $stagePair['stage'],
         'lead_event_id'      => $eventId,
         'linked_voucher_no'  => $voNo,
-        'owner_agent'        => $owner,
-        'seller_username'    => $sellerUser,
-        'external_mid'       => 'ingest_' . $eventId . '_' . substr(sha1($notes . '|' . $interest), 0, 10),
+        'owner_agent'           => $owner,
+        'seller_username'       => $sellerUser,
+        'protect_existing_owner'=> true,
+        'scope_seller_username' => $scopeSeller,
+        'external_mid'          => 'ingest_' . $eventId . '_' . substr(sha1($notes . '|' . $interest), 0, 10),
         'direction'          => 'INBOUND',
         'sender_role'        => $actor === 'SYSTEM' ? 'GUEST' : 'SALES_STAFF',
         'sender_name'        => $guestName !== '' ? $guestName : $actor,
@@ -1086,6 +1372,15 @@ function sc_crm_ingest_lead_unified(PDO $pdo, array $input, string $actor = 'SYS
         'amount_eur'    => $estEur,
         'details'       => ['channel' => $channel],
     ]);
+    if ($startedTx && $pdo->inTransaction()) {
+        $pdo->commit();
+    }
+    } catch (Throwable $e) {
+        if ($startedTx && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
 
     $fresh = sc_crm_find_lead($pdo, $eventId) ?? [];
     $fresh['wa_links'] = sc_crm_build_localized_wa_links($fresh);
@@ -1166,12 +1461,52 @@ function sc_crm_ingest_meta_dm_batch(PDO $pdo, array $events): array
             ? (string) $ev['intent']
             : (function_exists('lara_classify_intent') ? lara_classify_intent($text) : 'general');
 
-        // Extract phone or email shared inside the DM body
+        // Extract phone or email shared inside the DM body (excluding calendar dates & Sea College's own company numbers)
         $extractedPhone = $channel === 'WHATSAPP' ? $extSender : '';
-        if ($extractedPhone === '' && preg_match('/(\+?\d[\d\s\-()]{7,20}\d)/u', $text, $pm)) {
-            $cand = sc_crm_normalize_phone($pm[1]);
-            if (strlen($cand) >= 9) {
-                $extractedPhone = '+' . $cand;
+        if ($extractedPhone !== '' && sc_crm_is_company_self_phone($extractedPhone)) {
+            $extractedPhone = '';
+        }
+        if ($extractedPhone === '') {
+            $phoneScanText = preg_replace(
+                [
+                    '/(?<![+\d.])\b20\d{2}[-\/.\x{2010}-\x{2015}](?:0?[1-9]|1[0-2])[-\/.\x{2010}-\x{2015}](?:0?[1-9]|[12]\d|3[01])\b(?![.\d])/u',
+                    '/(?<![+\d.])\b(?:0?[1-9]|[12]\d|3[01])[-\/.\x{2010}-\x{2015}](?:0?[1-9]|1[0-2])[-\/.\x{2010}-\x{2015}]20\d{2}\b(?![.\d])/u',
+                ],
+                ' | ',
+                $text
+            ) ?? $text;
+            $phoneScanText = sc_crm_strip_self_phones_from_text($phoneScanText);
+            $phoneScanText = preg_replace('/(?<!\d)(\+?[\d.\-\x{2010}-\x{2015}()\h]{9,22})\h*\/\h*(\+?[\d.\-\x{2010}-\x{2015}()\h]{9,22})(?!\d)/u', '$1 | $2', $phoneScanText) ?? $phoneScanText;
+            $trailingUnitRe = '/^\h*(?:(?:adults?|divers?|guests?|people|persons?|pax|pers\.?|kids?|children|nights?|days?|dives?|rooms?|boats?|tanks?|trips?|adulti|sub|subacquei|ospiti|persone|persona|bambini|notti|giorni|immersioni|camere|camera|erwachsene[n]?|taucher[n]?|gäste[n]?|gaeste[n]?|personen|person|kinder[n]?|nächte[n]?|naechte[n]?|tage[n]?|tauchgänge[n]?|tauchgaenge[n]?|zimmer[n]?|adultes?|plongeurs?|invités?|invites?|personnes?|enfants?|nuits?|jours?|plongées?|plongees?|chambres?|dorosłych|doroslych|nurków|nurkow|nurek|gości|gosci|osób|osob|osoby|osoba|dzieci|nocy|noce|dni|nurkowań|nurkowan|pokoi|pokoje|pokój|pokoj|взросл\p{L}*|чел\p{L}*|дайвер\p{L}*|гост\p{L}*|дет\p{L}*|ноч\p{L}*|дн\p{L}*|погруж\p{L}*|номер\p{L}*|комнат\p{L}*|بالغ\p{L}*|غواص\p{L}*|أشخاص|اشخاص|شخص|ضيوف|أطفال|اطفال|ليال\p{L}*|أيام|ايام|غطس\p{L}*|غرف\p{L}*|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre|janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre|januar|jänner|jaenner|februar|märz|maerz|april|juni|juli|august|september|oktober|november|dezember|stycz\p{L}*|lut\p{L}*|marc\p{L}*|marz\p{L}*|kwietn\p{L}*|kwiecie\p{L}*|maj\p{L}*|czerwc\p{L}*|czerwiec|lipc\p{L}*|lipiec|sierpn\p{L}*|sierpie\p{L}*|wrze\p{L}*|paździer\p{L}*|pazdzier\p{L}*|listopad\p{L}*|grudn\p{L}*|grudzie\p{L}*|январ\p{L}*|феврал\p{L}*|март\p{L}*|апрел\p{L}*|ма[йя]|июн\p{L}*|июл\p{L}*|август\p{L}*|сентябр\p{L}*|октябр\p{L}*|ноябр\p{L}*|декабр\p{L}*|يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)(?=$|[^\p{L}])|(?:人|位|名|个|间|晚|天|潜|月|成人|大人|儿童|潜水员)(?=$|[^a-zA-Z0-9]))/iu';
+            $dmPhoneRe = '/(?<!\d)(\+\d[\d\h.\-\/\x{2010}-\x{2015}()]{7,24}\d|00\d[\d\h.\-\/\x{2010}-\x{2015}()]{7,24}\d|01[0125][\d\h.\-\/\x{2010}-\x{2015}()]{6,16}\d)(?!(?:\d|[.\-\/\x{2010}-\x{2015}]\h*\d))/u';
+            if (preg_match_all($dmPhoneRe, $phoneScanText, $pms, PREG_OFFSET_CAPTURE)) {
+                foreach ($pms[1] as $matchPair) {
+                    $rawMatch = (string) $matchPair[0];
+                    $matchEnd = (int) $matchPair[1] + strlen($rawMatch);
+                    $afterMatch = mb_strcut($phoneScanText, $matchEnd, 64, 'UTF-8');
+                    if (preg_match('/^(.*\S)\h+(202\d(?:[\/.\-](?:0?[1-9]|1[0-2]))?)$/u', $rawMatch, $ym) && preg_match('/^(?:$|\s|[.,;!?:\)\/\-年])/u', $afterMatch)) {
+                        if (strlen((string) preg_replace('/\D+/', '', $ym[1])) >= 9) {
+                            $rawMatch = $ym[1];
+                        }
+                    } elseif (preg_match($trailingUnitRe, $afterMatch) && preg_match('/^(.*\S)\h+\d{1,2}$/u', $rawMatch, $tm)) {
+                        if (strlen((string) preg_replace('/\D+/', '', $tm[1])) >= 9) {
+                            $rawMatch = $tm[1];
+                        }
+                    }
+                    $parts = (str_contains($rawMatch, '/') && strlen((string) preg_replace('/\D+/', '', $rawMatch)) > 15)
+                        ? explode('/', $rawMatch)
+                        : [$rawMatch];
+                    foreach ($parts as $part) {
+                        if (sc_crm_is_company_self_phone($part)) {
+                            continue;
+                        }
+                        $candDigits = sc_crm_normalize_phone($part);
+                        if (strlen($candDigits) >= 9 && strlen($candDigits) <= 15) {
+                            $extractedPhone = '+' . $candDigits;
+                            break 2;
+                        }
+                    }
+                }
             }
         }
         $extractedEmail = '';
@@ -1318,23 +1653,47 @@ function sc_crm_append_message(PDO $pdo, array $spec, string $actor = 'SYSTEM', 
     $channel    = strtoupper(trim((string) ($spec['channel'] ?? ($direction === 'INTERNAL_NOTE' ? 'INTERNAL_NOTE' : 'WHATSAPP'))));
     $now        = gmdate('c');
 
+    $scopeSeller = trim((string) ($spec['_scope_seller_username'] ?? ''));
+    if ($threadId > 0) {
+        $thChkSt = $pdo->prepare('SELECT id, lead_event_id, seller_username FROM omnichannel_crm_threads WHERE id = ? LIMIT 1');
+        $thChkSt->execute([$threadId]);
+        $thChkRow = $thChkSt->fetch();
+        if ($thChkRow) {
+            $tEv = trim((string) ($thChkRow['lead_event_id'] ?? ''));
+            $tSel = trim((string) ($thChkRow['seller_username'] ?? ''));
+            if ($scopeSeller !== '' && strtolower($tSel) !== strtolower($scopeSeller)) {
+                throw new RuntimeException('Forbidden: thread belongs to another seller');
+            }
+            if ($leadRow && $tEv !== '' && $tEv !== (string) $leadRow['event_id']) {
+                throw new RuntimeException('Forbidden: thread/lead mismatch');
+            }
+            if ($leadRow && $tSel !== '' && trim((string) ($leadRow['seller_username'] ?? '')) !== '' && strtolower($tSel) !== strtolower(trim((string) $leadRow['seller_username']))) {
+                throw new RuntimeException('Forbidden: thread/lead seller mismatch');
+            }
+        } elseif ($scopeSeller !== '') {
+            throw new RuntimeException('Forbidden: thread not accessible');
+        }
+    }
+
     $tRes = sc_crm_upsert_thread_and_message($pdo, [
-        'thread_id'      => $threadId,
-        'created_at'     => $now,
-        'channel'        => $leadRow ? (string) $leadRow['channel'] : ($channel === 'INTERNAL_NOTE' ? 'WEBSITE_FORM' : $channel),
-        'message_channel'=> $channel,
-        'guest_name'     => $leadRow ? (string) $leadRow['guest_name'] : (string) ($spec['guest_name'] ?? ''),
-        'phone'          => $leadRow ? (string) $leadRow['phone'] : (string) ($spec['phone'] ?? ''),
-        'email'          => $leadRow ? (string) $leadRow['email'] : (string) ($spec['email'] ?? ''),
-        'lang'           => $leadRow ? (string) $leadRow['lang'] : (string) ($spec['lang'] ?? 'en'),
-        'pipeline_stage' => $leadRow ? (string) $leadRow['pipeline_stage'] : 'Contacted',
-        'lead_event_id'  => $leadEvId,
-        'direction'      => $direction,
-        'sender_role'    => $senderRole,
-        'sender_name'    => (string) ($spec['sender_name'] ?? $actor),
-        'intent'         => (string) ($spec['intent'] ?? strtolower($direction)),
-        'body_text'      => $body,
-        'external_mid'   => !empty($spec['external_mid']) ? (string) $spec['external_mid'] : null,
+        'thread_id'             => $threadId,
+        'created_at'            => $now,
+        'channel'               => $leadRow ? (string) $leadRow['channel'] : ($channel === 'INTERNAL_NOTE' ? 'WEBSITE_FORM' : $channel),
+        'message_channel'       => $channel,
+        'guest_name'            => $leadRow ? (string) $leadRow['guest_name'] : (string) ($spec['guest_name'] ?? ''),
+        'phone'                 => $leadRow ? (string) $leadRow['phone'] : (string) ($spec['phone'] ?? ''),
+        'email'                 => $leadRow ? (string) $leadRow['email'] : (string) ($spec['email'] ?? ''),
+        'lang'                  => $leadRow ? (string) $leadRow['lang'] : (string) ($spec['lang'] ?? 'en'),
+        'pipeline_stage'        => $leadRow ? (string) $leadRow['pipeline_stage'] : 'Contacted',
+        'lead_event_id'         => $leadEvId,
+        'protect_existing_owner'=> true,
+        'scope_seller_username' => $scopeSeller,
+        'direction'             => $direction,
+        'sender_role'           => $senderRole,
+        'sender_name'           => (string) ($spec['sender_name'] ?? $actor),
+        'intent'                => (string) ($spec['intent'] ?? strtolower($direction)),
+        'body_text'             => $body,
+        'external_mid'          => !empty($spec['external_mid']) ? (string) $spec['external_mid'] : null,
     ]);
 
     if ($leadRow) {
@@ -1382,7 +1741,7 @@ function sc_crm_find_lead(PDO $pdo, string $eventIdOrId): ?array
             return $row;
         }
     }
-    $st = $pdo->prepare('SELECT * FROM website_leads_crm WHERE linked_voucher_no = ? ORDER BY id DESC LIMIT 1');
+    $st = $pdo->prepare("SELECT * FROM website_leads_crm WHERE TRIM(linked_voucher_no) != '' AND UPPER(TRIM(linked_voucher_no)) = UPPER(TRIM(?)) ORDER BY id DESC LIMIT 1");
     $st->execute([$key]);
     $row = $st->fetch();
     return $row ?: null;
@@ -1393,6 +1752,9 @@ function sc_crm_find_lead(PDO $pdo, string $eventIdOrId): ?array
  */
 function sc_crm_update_lead_stage(PDO $pdo, string $eventIdOrId, string $targetStage, array $opts = [], string $actor = 'SYSTEM', string $actorRole = 'sales_team'): array
 {
+    if (trim($eventIdOrId) === '') {
+        throw new InvalidArgumentException('event_id or lead_id is required');
+    }
     $lead = sc_crm_find_lead($pdo, $eventIdOrId);
     if (!$lead) {
         throw new RuntimeException('CRM lead not found: ' . $eventIdOrId);
@@ -1400,6 +1762,9 @@ function sc_crm_update_lead_stage(PDO $pdo, string $eventIdOrId, string $targetS
 
     $pair = sc_crm_normalize_stage($targetStage);
     if ($pair['stage'] === 'Paid') {
+        if (in_array(strtolower(trim($actorRole)), ['lara', 'hossam'], true)) {
+            throw new RuntimeException('Forbidden: Lara and Hossam cannot advance leads to Paid.');
+        }
         return sc_crm_mark_lead_or_voucher_paid($pdo, [
             'event_id'       => (string) $lead['event_id'],
             'final_paid_eur' => (float) ($opts['final_paid_eur'] ?? ($lead['final_paid_eur'] > 0 ? $lead['final_paid_eur'] : ($lead['estimated_eur'] > 0 ? $lead['estimated_eur'] : 85.0))),
@@ -1511,8 +1876,29 @@ function sc_crm_issue_voucher_from_lead(PDO $pdo, string $eventIdOrId, array $ov
     }
 
     $eventId = (string) $lead['event_id'];
-    $voNo    = trim((string) ($lead['linked_voucher_no'] ?? ''));
-    if ($voNo === '' || !preg_match('/^(WEB|SLB|VIP|TRIAL)-/i', $voNo)) {
+    $origVo  = trim((string) ($lead['linked_voucher_no'] ?? ''));
+    $voNo    = $origVo;
+    $existingRow = null;
+    if ($voNo !== '') {
+        $chkOrig = $pdo->prepare('SELECT id, voucher_no, qr_token, deposit_verification_status, deposit_receipt_no FROM reservations_fact WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) LIMIT 1');
+        $chkOrig->execute([$voNo]);
+        $existingRow = $chkOrig->fetch() ?: null;
+        if ($existingRow) {
+            $voNo = (string) $existingRow['voucher_no'];
+            $exDepSt  = strtoupper(trim((string) ($existingRow['deposit_verification_status'] ?? '')));
+            $exDepRcp = trim((string) ($existingRow['deposit_receipt_no'] ?? ''));
+            if (
+                (string) ($lead['pipeline_stage'] ?? '') === 'Paid'
+                && in_array($exDepSt, ['PENDING_ACCOUNTANT', 'REJECTED_TO_REST'], true)
+                && $exDepRcp === ''
+            ) {
+                throw new RuntimeException(
+                    'Voucher ' . $voNo . ' has an unverified ' . $exDepSt . ' deposit status without a Treasury Receipt; cannot re-issue voucher for a Paid lead.'
+                );
+            }
+        }
+    }
+    if (!$existingRow && ($voNo === '' || !preg_match('/^(WEB|SLB|VIP|TRIAL)-/i', $voNo))) {
         $voNo = 'WEB-' . strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $eventId), -8));
         if (strlen($voNo) < 8) {
             $voNo = 'WEB-' . strtoupper(bin2hex(random_bytes(4)));
@@ -1544,11 +1930,15 @@ function sc_crm_issue_voucher_from_lead(PDO $pdo, string $eventIdOrId, array $ov
     $revEgp  = round($effEur * $eurRate, 2);
     $cogsEgp = round($revEgp * 0.36, 2);
     $profEgp = round($revEgp - $cogsEgp, 2);
-    $qrTok   = 'QR-' . strtoupper(substr(hash('sha256', $voNo . ':' . $eventId), 0, 12));
+    $qrTok   = ($existingRow && !empty($existingRow['qr_token']))
+        ? (string) $existingRow['qr_token']
+        : ('QR-' . strtoupper(substr(hash('sha256', $voNo . ':' . $eventId), 0, 12)));
 
-    $chkV = $pdo->prepare('SELECT id, voucher_no, qr_token FROM reservations_fact WHERE voucher_no = ? LIMIT 1');
-    $chkV->execute([$voNo]);
-    $existingRow = $chkV->fetch();
+    if (!$existingRow) {
+        $chkV = $pdo->prepare('SELECT id, voucher_no, qr_token FROM reservations_fact WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) LIMIT 1');
+        $chkV->execute([$voNo]);
+        $existingRow = $chkV->fetch() ?: null;
+    }
     $existingVid = (int) ($existingRow['id'] ?? 0);
     if ($existingVid === 0 && function_exists('sc_erp_find_existing_client_activity_reservation')) {
         $dupMatch = sc_erp_find_existing_client_activity_reservation($pdo, [
@@ -1815,6 +2205,9 @@ function sc_crm_dispatch_paid_webhook(PDO $pdo, array $leadRow, float $paidEur):
 function sc_crm_mark_lead_or_voucher_paid(PDO $pdo, array $spec, string $actor = 'SYSTEM', string $actorRole = 'SYSTEM'): array
 {
     sc_crm_ensure_schema($pdo);
+    if (in_array(strtolower(trim($actorRole)), ['lara', 'hossam'], true)) {
+        throw new RuntimeException('Forbidden: Lara and Hossam cannot mark CRM revenue Paid.');
+    }
 
     $voNo  = trim((string) ($spec['voucher_no'] ?? ''));
     $evKey = trim((string) ($spec['event_id'] ?? $spec['lead_id'] ?? ''));
@@ -1832,7 +2225,7 @@ function sc_crm_mark_lead_or_voucher_paid(PDO $pdo, array $spec, string $actor =
         }
     }
     if (!$leads && $voNo !== '') {
-        $st = $pdo->prepare('SELECT * FROM website_leads_crm WHERE linked_voucher_no = ? OR event_id = ? ORDER BY id ASC');
+        $st = $pdo->prepare("SELECT * FROM website_leads_crm WHERE (TRIM(linked_voucher_no) != '' AND UPPER(TRIM(linked_voucher_no)) = UPPER(TRIM(?))) OR LOWER(TRIM(event_id)) = LOWER(TRIM(?)) ORDER BY id ASC");
         $st->execute([$voNo, 'slb_' . strtolower($voNo)]);
         $leads = $st->fetchAll();
     }
@@ -1843,35 +2236,74 @@ function sc_crm_mark_lead_or_voucher_paid(PDO $pdo, array $spec, string $actor =
         $paidEurIn = round($paidEgpIn / $eurFx, 2);
     }
 
-    // If explicitly settling from CRM `mark_paid` and linked voucher is still `OPEN_REST`, settle it in reservations_fact
-    // while flagging `deposit_verification_status = 'PENDING_ACCOUNTANT'` until verified with a Treasury Receipt!
-    if ($voNo !== '' && empty($spec['from_cashier_hook'])) {
-        $vSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE voucher_no = ? LIMIT 1');
-        $vSt->execute([$voNo]);
-        $vRow = $vSt->fetch();
-        if ($vRow && !in_array(strtoupper((string) ($vRow['payment_status'] ?? '')), ['PAID', 'SETTLED'], true)) {
-            $totEgp = $paidEgpIn > 0.0
-                ? $paidEgpIn
-                : ($paidEurIn > 0.0 ? round($paidEurIn * $eurFx, 2) : (float) ($vRow['estimated_revenue_egp'] ?? 0.0));
-            $pdo->prepare(
-                "UPDATE reservations_fact
-                 SET rest_egp = 0, rest_usd = 0, rest_eur = 0, rest_gbp = 0, rest_egp_equiv = 0,
-                     deposit_egp_equiv = CASE WHEN deposit_egp_equiv > 0 THEN deposit_egp_equiv ELSE ? END,
-                     desk_paid_egp = CASE WHEN desk_paid_egp > 0 THEN desk_paid_egp ELSE ? END,
-                     actual_paid_total_egp = CASE WHEN actual_paid_total_egp > 0 THEN actual_paid_total_egp ELSE ? END,
-                     payment_status = 'SETTLED',
-                     workflow_stage = 'COMPLETED_SETTLED',
-                     deposit_verification_status = CASE WHEN deposit_receipt_no != '' THEN 'VERIFIED_SAFE' ELSE 'PENDING_ACCOUNTANT' END,
-                     deposit_payment_method = CASE WHEN deposit_payment_method != '' THEN deposit_payment_method ELSE 'CRM_MARKED_PAID' END,
-                     commission_status = CASE WHEN seller_username != '' AND commission_type != 'NONE' THEN 'EARNED_UNPAID' ELSE commission_status END
-                 WHERE id = ?"
-            )->execute([$totEgp, $totEgp, $totEgp, (int) $vRow['id']]);
+    // Check ALL referenced voucher numbers (explicit voucher_no and any linked_voucher_no on matched leads)
+    // case-insensitively BEFORE mutating any reservation, commission ledger, or CRM row.
+    // Unverified PENDING_ACCOUNTANT deposit claims without a Treasury Receipt cannot be marked Paid/Settled!
+    $checkVoKeys = [];
+    if ($voNo !== '') {
+        $checkVoKeys[strtoupper(trim($voNo))] = $voNo;
+    }
+    foreach ($leads as $lChk) {
+        $lVo = trim((string) ($lChk['linked_voucher_no'] ?? ''));
+        if ($lVo !== '') {
+            $checkVoKeys[strtoupper($lVo)] = $lVo;
+        }
+    }
+    $primaryVRow = null;
+    foreach ($checkVoKeys as $candVoKey => $candVoRaw) {
+        $vSt = $pdo->prepare('SELECT * FROM reservations_fact WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) LIMIT 1');
+        $vSt->execute([$candVoRaw]);
+        $vCand = $vSt->fetch();
+        if (!$vCand) {
+            continue;
+        }
+        $vActualNo = (string) ($vCand['voucher_no'] ?? $candVoRaw);
+        $depVerSt  = strtoupper(trim((string) ($vCand['deposit_verification_status'] ?? '')));
+        $isUnverifiedDep = in_array($depVerSt, ['PENDING_ACCOUNTANT', 'REJECTED_TO_REST'], true)
+            && trim((string) ($vCand['deposit_receipt_no'] ?? '')) === '';
+        if ($isUnverifiedDep) {
+            throw new RuntimeException(
+                'Voucher ' . $vActualNo . ' has an unverified ' . $depVerSt . ' deposit claim without a Treasury Receipt; verify the deposit receipt first before marking Paid.'
+            );
+        }
+        if ($primaryVRow === null && ($voNo !== '' && strtoupper(trim($voNo)) === $candVoKey)) {
+            $primaryVRow = $vCand;
+        }
+    }
+    if ($primaryVRow === null && $voNo === '' && $checkVoKeys) {
+        $firstVo = reset($checkVoKeys);
+        $voNo = is_string($firstVo) ? $firstVo : '';
+    }
 
+    // If explicitly settling from CRM `mark_paid` and linked voucher is still `OPEN_REST` (non-PENDING_ACCOUNTANT),
+    // settle it in reservations_fact while flagging `deposit_verification_status = 'PENDING_ACCOUNTANT'` until
+    // verified with a Treasury Receipt. Never promote seller commissions to EARNED_UNPAID without a receipt!
+    if ($primaryVRow && empty($spec['from_cashier_hook']) && !in_array(strtoupper((string) ($primaryVRow['payment_status'] ?? '')), ['PAID', 'SETTLED'], true)) {
+        $vActualNo  = (string) ($primaryVRow['voucher_no'] ?? $voNo);
+        $hasReceipt = trim((string) ($primaryVRow['deposit_receipt_no'] ?? '')) !== '';
+        $totEgp = $paidEgpIn > 0.0
+            ? $paidEgpIn
+            : ($paidEurIn > 0.0 ? round($paidEurIn * $eurFx, 2) : (float) ($primaryVRow['estimated_revenue_egp'] ?? 0.0));
+        $pdo->prepare(
+            "UPDATE reservations_fact
+             SET rest_egp = 0, rest_usd = 0, rest_eur = 0, rest_gbp = 0, rest_egp_equiv = 0,
+                 deposit_egp_equiv = CASE WHEN deposit_egp_equiv > 0 THEN deposit_egp_equiv ELSE ? END,
+                 desk_paid_egp = CASE WHEN desk_paid_egp > 0 THEN desk_paid_egp ELSE ? END,
+                 actual_paid_total_egp = CASE WHEN actual_paid_total_egp > 0 THEN actual_paid_total_egp ELSE ? END,
+                 payment_status = 'SETTLED',
+                 workflow_stage = 'COMPLETED_SETTLED',
+                 deposit_verification_status = CASE WHEN TRIM(COALESCE(deposit_receipt_no, '')) != '' THEN 'VERIFIED_SAFE' ELSE 'PENDING_ACCOUNTANT' END,
+                 deposit_payment_method = CASE WHEN deposit_payment_method != '' THEN deposit_payment_method ELSE 'CRM_MARKED_PAID' END,
+                 commission_status = CASE WHEN TRIM(COALESCE(deposit_receipt_no, '')) != '' AND seller_username != '' AND commission_type != 'NONE' THEN 'EARNED_UNPAID' ELSE commission_status END
+             WHERE id = ?"
+        )->execute([$totEgp, $totEgp, $totEgp, (int) $primaryVRow['id']]);
+
+        if ($hasReceipt) {
             $pdo->prepare(
                 "UPDATE seller_commissions_ledger
                  SET status = 'EARNED_UNPAID'
-                 WHERE voucher_no = ? AND status = 'PENDING_EXECUTION'"
-            )->execute([$voNo]);
+                 WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) AND status = 'PENDING_EXECUTION'"
+            )->execute([$vActualNo]);
         }
     }
 
@@ -1926,8 +2358,42 @@ function sc_crm_mark_lead_or_voucher_paid(PDO $pdo, array $spec, string $actor =
         ]);
 
         $fresh = sc_crm_find_lead($pdo, (string) $lead['event_id']) ?? $lead;
-        $octSync = sc_crm_dispatch_paid_webhook($pdo, $fresh, $effPaid);
-        $fresh   = sc_crm_find_lead($pdo, (string) $lead['event_id']) ?? $fresh;
+        $leadVoChecks = [];
+        foreach ([$fresh['linked_voucher_no'] ?? '', $voNo] as $candV) {
+            $cv = trim((string) $candV);
+            if ($cv !== '') {
+                $leadVoChecks[strtoupper($cv)] = $cv;
+            }
+        }
+        $skipOctWebhook = false;
+        $skipOctReason  = '';
+        foreach ($leadVoChecks as $leadVoCheck) {
+            $vChkSt = $pdo->prepare('SELECT deposit_verification_status, deposit_receipt_no FROM reservations_fact WHERE UPPER(TRIM(voucher_no)) = UPPER(TRIM(?)) LIMIT 1');
+            $vChkSt->execute([$leadVoCheck]);
+            $vChkRow = $vChkSt->fetch();
+            if ($vChkRow) {
+                $chkDepSt  = strtoupper(trim((string) ($vChkRow['deposit_verification_status'] ?? '')));
+                $chkDepRcp = trim((string) ($vChkRow['deposit_receipt_no'] ?? ''));
+                if ($chkDepRcp === '' || in_array($chkDepSt, ['PENDING_ACCOUNTANT', 'REJECTED_TO_REST'], true)) {
+                    $skipOctWebhook = true;
+                    $skipOctReason  = $chkDepRcp === '' ? 'missing_deposit_receipt_no' : ('unverified_' . strtolower($chkDepSt));
+                    break;
+                }
+            }
+        }
+        if ($skipOctWebhook) {
+            $octSync = [
+                'queued_local'    => false,
+                'skipped'         => true,
+                'reason'          => $skipOctReason,
+                'network_allowed' => false,
+                'webhook_sent'    => false,
+                'capi_sent'       => false,
+            ];
+        } else {
+            $octSync = sc_crm_dispatch_paid_webhook($pdo, $fresh, $effPaid);
+            $fresh   = sc_crm_find_lead($pdo, (string) $lead['event_id']) ?? $fresh;
+        }
         $fresh['wa_links'] = sc_crm_build_localized_wa_links($fresh);
         $updated[] = $fresh;
     }
@@ -2041,10 +2507,26 @@ function sc_crm_summary_metrics(PDO $pdo, array $scope = []): array
     $vouchersQ->execute($scopeArgs);
     $vouchersLinked = (int) $vouchersQ->fetchColumn();
 
-    $threadsTotal   = (int) $pdo->query('SELECT COUNT(*) FROM omnichannel_crm_threads')->fetchColumn();
-    $unreadThreads  = (int) $pdo->query('SELECT COUNT(*) FROM omnichannel_crm_threads WHERE unread_staff_count > 0')->fetchColumn();
-    $messagesTotal  = (int) $pdo->query('SELECT COUNT(*) FROM omnichannel_crm_messages')->fetchColumn();
-    $eventsTotal    = (int) $pdo->query('SELECT COUNT(*) FROM omnichannel_crm_events')->fetchColumn();
+    if (!empty($scope['seller_username'])) {
+        $uTh = strtolower(trim((string) $scope['seller_username']));
+        $tTotQ = $pdo->prepare('SELECT COUNT(*) FROM omnichannel_crm_threads WHERE LOWER(seller_username) = ?');
+        $tTotQ->execute([$uTh]);
+        $threadsTotal = (int) $tTotQ->fetchColumn();
+        $tUnrQ = $pdo->prepare('SELECT COUNT(*) FROM omnichannel_crm_threads WHERE unread_staff_count > 0 AND LOWER(seller_username) = ?');
+        $tUnrQ->execute([$uTh]);
+        $unreadThreads = (int) $tUnrQ->fetchColumn();
+        $mTotQ = $pdo->prepare('SELECT COUNT(*) FROM omnichannel_crm_messages WHERE thread_id IN (SELECT id FROM omnichannel_crm_threads WHERE LOWER(seller_username) = ?)');
+        $mTotQ->execute([$uTh]);
+        $messagesTotal = (int) $mTotQ->fetchColumn();
+        $eTotQ = $pdo->prepare("SELECT COUNT(*) FROM omnichannel_crm_events WHERE lead_event_id IN (SELECT event_id FROM website_leads_crm WHERE 1=1 {$scopeSql})");
+        $eTotQ->execute($scopeArgs);
+        $eventsTotal = (int) $eTotQ->fetchColumn();
+    } else {
+        $threadsTotal   = (int) $pdo->query('SELECT COUNT(*) FROM omnichannel_crm_threads')->fetchColumn();
+        $unreadThreads  = (int) $pdo->query('SELECT COUNT(*) FROM omnichannel_crm_threads WHERE unread_staff_count > 0')->fetchColumn();
+        $messagesTotal  = (int) $pdo->query('SELECT COUNT(*) FROM omnichannel_crm_messages')->fetchColumn();
+        $eventsTotal    = (int) $pdo->query('SELECT COUNT(*) FROM omnichannel_crm_events')->fetchColumn();
+    }
 
     return [
         'total_leads'          => $totalLeads,
@@ -2288,9 +2770,17 @@ function sc_crm_export_oct(PDO $pdo, array $filters = []): array
     sc_crm_ensure_schema($pdo);
 
     $st = $pdo->prepare(
-        "SELECT * FROM website_leads_crm
-         WHERE (pipeline_stage = 'Paid' OR status = 'PAID_COMPLETED') AND final_paid_eur > 0
-         ORDER BY id DESC LIMIT 500"
+        "SELECT w.* FROM website_leads_crm w
+         WHERE (w.pipeline_stage = 'Paid' OR w.status = 'PAID_COMPLETED')
+           AND w.final_paid_eur > 0
+           AND NOT EXISTS (
+               SELECT 1 FROM reservations_fact rf
+               WHERE UPPER(TRIM(rf.voucher_no)) = UPPER(TRIM(w.linked_voucher_no))
+                 AND TRIM(w.linked_voucher_no) != ''
+                 AND UPPER(TRIM(COALESCE(rf.deposit_verification_status, ''))) IN ('PENDING_ACCOUNTANT', 'REJECTED_TO_REST')
+                 AND TRIM(COALESCE(rf.deposit_receipt_no, '')) = ''
+           )
+         ORDER BY w.id DESC LIMIT 500"
     );
     $st->execute();
     $rows = $st->fetchAll();
@@ -2454,7 +2944,7 @@ function sc_crm_agent_brief(PDO $pdo, string $agentRole, array $scope = []): arr
             "SELECT l.event_id, l.pipeline_stage, l.channel, l.linked_voucher_no, l.estimated_eur, l.final_paid_eur,
                     r.trip_date, r.hotel_name, r.total_pax, r.boarding_status, r.payment_status, r.workflow_stage
              FROM website_leads_crm l
-             LEFT JOIN reservations_fact r ON r.voucher_no = l.linked_voucher_no
+             LEFT JOIN reservations_fact r ON UPPER(TRIM(r.voucher_no)) = UPPER(TRIM(l.linked_voucher_no)) AND TRIM(l.linked_voucher_no) != ''
              WHERE l.linked_voucher_no != ''
              ORDER BY l.id DESC LIMIT 25"
         )->fetchAll();
@@ -2471,7 +2961,7 @@ function sc_crm_agent_brief(PDO $pdo, string $agentRole, array $scope = []): arr
                     r.payment_status AS voucher_payment_status,
                     r.actual_paid_total_egp, r.rest_egp_equiv, r.seller_commission_egp, r.commission_status
              FROM website_leads_crm l
-             LEFT JOIN reservations_fact r ON r.voucher_no = l.linked_voucher_no
+             LEFT JOIN reservations_fact r ON UPPER(TRIM(r.voucher_no)) = UPPER(TRIM(l.linked_voucher_no)) AND TRIM(l.linked_voucher_no) != ''
              WHERE l.linked_voucher_no != '' OR l.pipeline_stage IN ('Confirmed', 'Paid')
              ORDER BY l.id DESC LIMIT 40"
         )->fetchAll();
@@ -2558,9 +3048,11 @@ function sc_crm_workspace_payload(PDO $pdo, array $user, array $perms, array $fi
 {
     sc_crm_ensure_schema($pdo);
 
-    $canSeeAll = in_array('crm.manage_leads_ads', $perms, true)
+    $canSeeAll = strtoupper((string) ($user['role_code'] ?? '')) !== 'ONLINE_SELLER' && (
+        in_array('crm.manage_leads_ads', $perms, true)
         || in_array('bi.view_executive', $perms, true)
-        || in_array('gl.view_all_ledgers', $perms, true);
+        || in_array('gl.view_all_ledgers', $perms, true)
+    );
 
     $scope = [];
     if (!$canSeeAll) {
@@ -2574,7 +3066,18 @@ function sc_crm_workspace_payload(PDO $pdo, array $user, array $perms, array $fi
     $leadsResult = sc_crm_query_leads($pdo, array_merge(['limit' => 120], $filters), $scope);
     $threadsRes  = sc_crm_query_threads($pdo, ['limit' => 60], $scope);
     $attribution = sc_crm_attribution_report($pdo, $scope);
-    $recentEvents = $pdo->query('SELECT * FROM omnichannel_crm_events ORDER BY id DESC LIMIT 30')->fetchAll();
+    if (!empty($scope['seller_username'])) {
+        [$evScopeSql, $evScopeArgs] = sc_crm_scope_sql($scope);
+        $evSt = $pdo->prepare(
+            "SELECT * FROM omnichannel_crm_events
+             WHERE lead_event_id IN (SELECT event_id FROM website_leads_crm WHERE 1=1 {$evScopeSql})
+             ORDER BY id DESC LIMIT 30"
+        );
+        $evSt->execute($evScopeArgs);
+        $recentEvents = $evSt->fetchAll();
+    } else {
+        $recentEvents = $pdo->query('SELECT * FROM omnichannel_crm_events ORDER BY id DESC LIMIT 30')->fetchAll();
+    }
     $agentAudit   = $pdo->query(
         'SELECT agent_role, COUNT(*) AS calls, MAX(created_at) AS last_call_at
          FROM ai_agent_api_audit

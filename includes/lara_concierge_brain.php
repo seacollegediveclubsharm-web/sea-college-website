@@ -72,22 +72,65 @@ function lara_detect_language(string $text): string
         return 'zh';
     }
     $low = mb_strtolower($t, 'UTF-8');
-    if (preg_match('/[ąćęłńśźż]|\b(dzień dobry|cześć|witam|ile kosztuje|nurkowanie|cena|ceny)\b/u', $low)) {
+    $plUnambigPattern = '/[ąćęłńśźż]|\b(dzie[ńn]\s+dobry|cze[śs][ćc]|witam|ile\s+(?:koszt\w*|za|dni|os[óo]b|trwa\w*|godzin\w*|czasu)|trwa\w*|godzin\w*|pytani[aeu]|zapyt\w*|na\s+czym\s+polega|potrzebn[yaei]\w*|potrzebuj[ęe]\w*|wakacj\w*|urlop(?:y|[óo]w|em|ie|u|ach)?|chcial\w*|mam\s+pytanie|mamy\s+pytanie|odbywa\s+si[ęe]|zaczyna\s+si[ęe]|miejsc[ae]?|dwoch|dw[óo]ch|trzech|czterech|(?:o|na|za)\s+kurs|(?:jaka|ile|podaj)\s+(?:jest\s+)?cena|cena\s+(?:za|kursu|nurkowania|intro|w\s+sharm)|nurkow\w*|ceny|szcz[ęe][śs]liwego|nowy\s+rok|nowego\s+roku|sylwester|zestaw\w*\s+startow\w*|prosz[ęe]|dzi[ęe]kuj[ęe]|dzi[ęe]ki|jaki(?:e|ego|s|ch|m|ej)?|jaka|dla|polec(?:a(?:m|my|sz|cie|j[ąa]|[ćc]|n[yae]\w*)?|i(?:[ćc]|sz|my|cie)?|e[ńn]|eni[aeu])|pocz[ąa]tkuj\w*|chc[ęe]|chcemy|chcia[łl]\w*|chcieli(?:by[śs]my|[śs]my)?|szukam|szukamy|kurs(?:u|y|em|ie|ach|[óo]w)|po\s+polsku|polskim|polskiego|polsk(?:i|a|ie|im|ego|u)|czy|macie|robicie|prowadzicie|oferujecie|organizujecie|mo[żz]na|mog[ęe]|mo[żz]emy|zrobi[ćc]|do[śs]wiadczeni\w*|bez\s+do[śs]wiadczenia|nigdy\s+nie|pierwszy\s+raz|interesuje\s+mnie|interesuje\s+nas|mamy|w\s+planach|planuj\w*|rezerwuj\w*|zaczyn\w*|przysz[łl]\w*|tygodni\w*|ten\s+kurs|nasz\w*|kt[óo]r(?:y|a|e|ego|ych)|odbi[óo]r|kt[óo]rej|hotelu|zapis\w*|zarezerwow\w*|gdzie|kiedy|p[łl]atno[śs]\w*|kart[aąęy]\s+(?:kredytow\w*|p[łl]atnicz\w*|debetow\w*)|na\s+[łl]odzi|zwrot(?:u|y|[óo]w)?(?:\s+pieni[eę]dzy)?|pieni[aąeę]dz\w*|oddaj\w*|odda[ćc]|odzyska[ćc]|zwr[óo][ćc](?:i[ćc]|\w*)|kwot\w*|zaliczk\w*|wp[łl]at\w*|przedp[łl]at\w*|wycieczk\w*|odwo[łl]an\w*|reklamacj\w*|skarg\w*|oszust\w*|szpital|wypad(?:ek|ku|ki|k[óo]w)?|osoba|osoby|os[óo]b|w\s+(?:sharm|egipcie|styczni\w*|lutym|marcu|kwietni\w*|maju|czerwcu|lipcu|sierpniu|wrze[śs]ni\w*|pa[źz]dziernik\w*|listopad\w*|grudni\w*))\b/u';
+    $itPattern = '/(?:^ciao\s*!+\s*$|^(?:ciao|salve)\b[,!\s]+(?:a\s+tutti|lara\b|ragazz[ie]|vorrei|vorremmo|vogliamo|sono|siamo|ho|abbiamo|avete|potete|quanto|posso|possiamo|grazie|per\s+favore|scus[ai]|mi\s+chiamo|cerco|cerchiamo|prenot\w*|immersion\w*|cors[oi]|prezz[oi]|info\b|informazion\w*))|\b(buongiorno|buonasera|buon\s+capodanno|capodanno|buon\s+anno|vorrei|vorremmo|vogliamo|quanto\s+cost\w*|prezzo|prezzi|immersion[ei]|battesimo|subacque\w*|sub\s+(?:certificat[oi]|brevettat[oi])|non\s+(?:sono|siamo|ho|ha|abbiamo|hanno)|(?:la|una|mia|nostra|senza)\s+tessera|tessera\s+(?:padi|ssi|sub\w*|open\s+water)|pacchett\w*|principianti|(?:per(?:\s+un)?|da|sono(?:\s+un)?)\s+principiante|grazie|per\s+favore|info\s+su(?:i|gli|lle|l)?|cors[oi]|avete|potete|potrei|fate\s+(?:corsi|immersioni|escursioni|uscite|sub)|posso|possiamo|siamo|prenotare|gennaio|febbraio|aprile|maggio|giugno|luglio|settembre|ottobre|novembre|dicembre|barca\s+privata|in\s+barca|senza\s+brevetto|brevett[oi]|una\s+prova|provare|torniamo|rientriamo|per\s+\d+\s+person[ei]|domani(?:\s+mattina)?|stamattina|mia\s+moglie|mio\s+marito|ho\s+(?:avuto|fatto|prenotato|pagato|bisogno|chiesto)|oggi|voglio|adesso|quando|stasera|ieri|(?:da|per|quasi)\s+subito|subito\s+(?:dopo|prima)|(?:(?:su|per|da|con)\s+quale\b|quale\s+(?:corso|corsi|immersion\w*|barca|prezzo|pacchett\w*|giorno|ora|orario|hotel|albergo|attrezzatur\w*|brevett\w*|escursion\w*|uscita|zona|differenza|scegliere|consigli\w*|è|sono))|quali|quanti|quante|dove\s+(?:si|è|e|siete|posso|possiamo|partiamo|parte|andiamo|fate|sono|trovo)|che\s+(?:prezzo|corso|immersion\w*|cena|ora|giorno|barca|orario)|(?:prima\s+d(?:i|ella|el)|dopo(?:\s+la)?|per\s+la|della|che|questa|nostra|bella|ottima)\s+(?:\p{L}+\s+){0,2}cena|cena\s+(?:di|stasera|domani|capodanno)|ridatemi|ridateci|rivoglio|rivogliamo|chiedo|chiediamo|esigo|esigiamo|pretendo|pretendiamo|restituzion\w*|acconto|caparra|(?:una|la|questa|nostra|bella)\s+gita|gita\s+(?:in\s+barca|a\s+sharm|a\s+ras|di\s+un\s+giorno|cancellat[ae])|cancellat[oaei]|cancellazion\w*|cart[ae]\s+di\s+(?:credito|debito)|contanti|devo|pagare|pagament\w*|accett(?:ate|ano|a)|(?:il|un|del|sul)\s+visto|visto\s+(?:per|d[\'’]ingresso|turistico|egizian[oaie])|egitto|egizian[oaie]|aeroporto|soldi|rimbors\w*|fare\s+(?:un\s+)?reclamo|il\s+mio\s+reclamo|lamentel\w*|truff(?:a|e|at[oaie]|ar[eiamo]|ator[ei]|er\w*|on[ei])|emergenza|ospedale|ambulanza)\b/u';
+    $dePattern = '/[äöüß]|\b(guten\s+tag|guten\s+morgen|guten\s+abend|hallo|frohes\s+neues|neues\s+jahr|neujahr|(?:(?:zu|an|über|ueber|für|fuer|vor|nach|dieses)\s+silvester|silvester(?:reise\w*|urlaub\w*|tauch\w*|angebot\w*|paket\w*|feier\w*|abend|nacht)|silvester\s+(?:in\s+sharm|am\s+roten\s+meer|202[67]|tauch\w*|reise|urlaub|angebot\w*|paket\w*|feier\w*))|tauch\w*|schnuppertauchen|tauchschein\w*|ohne\s+(?:tauch)?schein|zertifizier\w*|(?:ich|wir)\s+(?:habe|haben|bin|sind)|kann\s+ich|k[öo]nnen\s+(?:wir|sie)|schnorchel\w*|was\s+kostet|wie\s*viel|kostet|kosten|preis|preise|abholung|anf[äa]nger\w*|anfaenger\w*|bitte|infos?\s+zu|kurse?|welche[rsmn]?|habt|ihr|euer|eure\s+(?:preise|kurse|boote|tauch\w*|angebote|nummer|telefonnummer|adresse|zeiten|pakete|ausr(?:ü|u|ue)stung|webseite|seite|basis|guides?|lehrer)|eure[rnms]|wir|wann|wo\s+(?:ist|sind|kann|k[öo]nnen|liegt|befindet|treffen|muss|zahlt|bezahlt|bekomme\w*|gibt|wir|ich|man)|heute|m[öo]chte\w*|moechte\w*|bietet|fuer|privatboot|privat(?:es|en|e|er)?\s+boot|boots(?:tour|fahrt|ausflug|tauch\w*)|(?:auf\s+dem|mit\s+dem|vom|zum|ein)\s+boot|schiff\w*|personen|vielen\s+dank|danke(?:\s+(?:sehr|sch[öo]n|schoen|vielmals))?|r(?:ü|u|ue)ckerstattung\w*|r(?:ü|u|ue)ckzahl\w*|(?:zur(?:ü|u|ue)ck)?erstatt\w*|betrag|anzahlung\w*|vorauszahlung\w*|kaution\w*|abgesagt\w*|storniert\w*|barzahlung|ec-karte|bankkarte|zahlung\w*|akzeptier\w*|visum|flughafen|vor\s+ort|kreditkarte|bezahl\w*|zahlen|neopren(?:anz(?:u|ü|ue)g\w*)?|wassertemperatur\w*|beschwerd\w*|reklamation\w*|notf(?:a|ä|ae)ll\w*|krankenhaus|krankenwagen|notarzt|unf(?:a|ä|ae)ll\w*|betrug|betrogen)\b/u';
+    $frPattern = '/\b(bonjour|bonsoir|salut|bonne\s+ann[ée]e|nouvel\s+an|charm\s+el[- ]cheikh|kits?\s+de\s+d[ée]marrage|d[ée]marrage|plong[ée]es?|plonger|plongeu(?:rs?|ses?)|combien|tarif|tarifs|bapt[êe]me|débutante?s?|(?:pour(?:\s+les)?|des|un|une|les|aux|comme|plongeu(?:rs?|ses?))\s+debutante?s?|debutante?s?\s+(?:en\s+plong[ée]e|sans)|merci|je\s+voudrais|je\s+veux|je\s+cherche|je\s+souhaite|nous\s+(?:voulons|souhaitons|sommes|pouvons)|s[\'’]il\s+vous\s+pla[îi]t|cours|quels?|quelles?|proposez(?:-vous)?|avez-vous|pouvez-vous|faites-vous|acceptez(?:-vous)?|prenez(?:-vous)?|cartes?\s+(?:bancaires?|de\s+cr[ée]dit|de\s+d[ée]bit)|esp[èe]ces|(?:pour|de|à|o[ùu]|puis-je|peut-on)\s+payer|o[ùu]\s+payer|l[\'’][ée]gypte|(?:à\s+)?l[\'’]a[ée]roport|sur\s+le\s+bateau|acompte|arrhes|veuillez|rende|rendent|rendre|rendez|restituer|(?:la|ma|notre|une)\s+restitution|montant|r[ée]server|réservation|(?:une|votre|ma|cette|la|de|pour)\s+r[ée]servation|r[ée]servation\s+(?:pour|de|du|des|chez|en|avec)|transfert|demain|aujourd[\'’]hui|bateau\s+priv[ée]|l[\'’][îi]le(?:\s+blanche)?|avec|(?:sans|avec|mon|ton|son|notre|votre|leur|leurs|le|un|du|de|aucun\w*)\s+brevets?|brevets?\s+(?:de\s+plong[ée]e|padi|ssi|open\s+water|owd|aowd|cmas|niveau)|(?:je\s+n[\'’ ]?ai|nous\s+n[\'’ ]?avons|(?:il|elle|on|(?:mon|ma|ton|ta|son|sa|notre|votre|leur)\s+\p{L}+)\s+n[\'’ ]?(?:a|est)|(?:ils|elles)\s+n[\'’ ]?ont)\s+(?:pas|jamais)|(?:je\s+ne\s+suis|nous\s+ne\s+sommes|n[\'’ ]?est|ne\s+sont)\s+pas|certifi[é]e?s?|(?:suis|sommes|pas|plongeu(?:rs?|ses?))\s+certifiee?s?|puis-je|(?:puis-je|peut-(?:on|il|elle)|peuvent-(?:ils|elles)|veux|voudrais|voulons|souhaite|aimerai\w*|pour|à|d[\'’ ])\s+essayer|essayer\s+(?:la|le|les|un|une|de|du|l[\'’ ])|(?:mon|ton|son|notre|votre|leur|cet)\s+argent|(?:l|d)[\'’ ]argent|tout\s+de\s+suite|rembours\w*|réclamation|(?:une|ma|votre|la)\s+r[ée]clamation|plainte|arnaque|urgence|h[ôo]pital|en\s+(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre))\b/u';
+    $esPattern = '/[¿¡ñ]|\b(hola|buenos\s+d[ií]as|buenas(?:\s+(?:tardes|noches))?|cu[áa]nto\s+cuesta|cu[áa]nt[oa]s?|buceo|bucear|buceamos|buceador(?:es|as?)?|no\s+(?:soy|somos|es|son)|precio|precios|feliz\s+a[ñn]o|a[ñn]o\s+nuevo|nochevieja|cursos?\s+(?:open\s+water|advanced|nitrox|rescue|padi|de\s+buceo)|del\s+curso|quiero|queremos|puedo|puedes|podemos|podr[íi]a\w*|quisiera|necesit(?:o|amos)|informaci[óo]n|disponibilidad|tengo|tenemos|tuve|tuvimos|principiantes|(?:soy|como|para)\s+principiante|dinero|recuperar|anticipo|dep[óo]sito|cancelaron|tarjetas?\s+de\s+(?:cr[ée]dito|d[ée]bito)|efectivo|pagar|egipto|aeropuerto|devu[eé]lv\w*|devolver\w*|devuelt[oa]s?|cancelaci[óo]n|exijo|exigimos|primera\s+vez|sin\s+experiencia|bautismo|barco\s+privado|en\s+barco|barco|salidas?|mañana|(?:por\s+la|hasta|para|desde|ayer\s+y|hoy\s+o)\s+manana|manana\s+(?:por\s+la|temprano|vamos|queremos|puedo|podemos|salimos|buceamos)|por\s+la\s+(?:tarde|ma[ñn]ana|noche)|cuando|donde|cu[áa]ndo|d[óo]nde|cu[áa]l(?:es)?|sobre\s+(?:el|la|los|las|buceo|cursos?|salidas?|precios?|inmersion\w*)|(?:antes\s+de|despu[ée]s\s+de|para|esta|nuestra|buena|gran)\s+(?:\p{L}+\s+){0,2}cena|cena\s+(?:de|navidad|nochevieja|a[ñn]o)|volvemos|regresamos|reservamos|reservar|inmersion(?:es)?|recogida|traslado|alojamiento|al\s+hotel|vistas?\s+al\s+(?:mar|puerto)|al\s+mar(?!\s+rosso\b)|en\s+pareja|muchas\s+gracias|gracias|por\s+favor|reembols\w*|devoluci[óo]n\w*|quej\w*|estafa(?:s|n|r\w*|d[oa]s?|dor\w*)?|emergencia|accidente|para\s+\d+\s+personas|en\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre))\b/u';
+
+    if (preg_match($plUnambigPattern, $low)) {
         return 'pl';
     }
-    if (preg_match('/\b(ciao|buongiorno|buonasera|salve|quanto costa|prezzo|prezzi|immersioni|immersione)\b/u', $low)) {
+    if (preg_match('/\bcena\b/u', $low)) {
+        if (preg_match($itPattern, $low)
+            || preg_match('/\b(?:sulla|sul|inclusa|albergo|in\s+hotel|barca|con\s+(?:il|gli|i\s+miei|i\s+nostri|tutti|tutte|noi|loro)|nel(?:la|lo|i|e)?|dal(?:la|lo|i|e)?|al\s+(?:mare|porto|ristorante|tramonto)|alla|per\s+(?:la|due|noi)|famiglia|amici|amico|mare|mar\s+rosso|tramonto|speciale|tutti|tutte|nostr[oaie]|bellissim[oa]|stupend[oa]|serata|pesce)\b|(?:^|[^\p{L}])è(?:$|[^\p{L}])/u', $low)) {
+            return 'it';
+        }
+        if (preg_match($esPattern, $low)
+            || preg_match('/\b(?:del\s+\d+|est[áa]|incluida|crucero|vistas?\s+al|al\s+mar(?!\s+rosso\b)|mar\s+rojo|puerto|pareja|tranquil[oa]|en\s+pareja|con\s+(?:el|los|las|mi|mis|nuestr[oa]s?|todos|todas|nosotros|ellos|ellas)|en\s+(?:el|la|los|las)|por\s+(?:el|la|los|las)|para\s+(?:el|los|las|dos|mi|tu|su|nuestr[oa]s?|nosotros)|grupo|despu[ée]s|antes|familia|amig[oa]s?|especial|todos|todas|nosotros|ustedes|romántica|navide[ñn]a|nochevieja|pescado|playa|(?:para|con|en\s+pareja|mi|tu|su|nuestr[oa])\b.{0,30}\brom[áa]ntic[oa]|\brom[áa]ntic[oa]\b.{0,30}\b(?:para|con|en\s+pareja|mi|tu|su|nuestr[oa]))\b/u', $low)) {
+            return 'es';
+        }
+        if (preg_match('/\b(?:la|una)\s+cena\b/u', $low)) {
+            if (preg_match('/\b(?:il|lo|gli|sul|sulla|nel|nella|di|per|in|del\b(?!\s+\d))\b/u', $low)
+                && !preg_match('/\b(?:en|el|los|las|por|para|despu[ée]s|antes|de)\b/u', $low)) {
+                return 'it';
+            }
+            return 'es';
+        }
+        return 'pl';
+    }
+    if (preg_match($itPattern, $low)) {
         return 'it';
     }
-    if (preg_match('/[äöüß]|\b(guten tag|hallo|tauchen|tauchkurs|was kostet|preis|preise|schnorcheln)\b/u', $low)) {
+    if (preg_match($dePattern, $low)) {
         return 'de';
     }
-    if (preg_match('/\b(bonjour|bonsoir|salut|plongée|plongee|combien|tarif|tarifs|baptême)\b/u', $low)) {
+    if (preg_match($frPattern, $low)) {
         return 'fr';
     }
-    if (preg_match('/[¿¡ñ]|\b(hola|buenos días|buenos dias|buenas|cuánto cuesta|cuanto cuesta|buceo|precios)\b/u', $low)) {
+    if (preg_match($esPattern, $low)) {
         return 'es';
     }
     return 'en';
+}
+
+/**
+ * Detect urgent refund, complaint, fraud, or medical/safety escalation messages regardless of length.
+ */
+function lara_is_escalation_message(string $low): bool
+{
+    return (bool) preg_match(
+        '/(\b(refund\w*|reimburse\w*|complaints?|complain\w*|angry|furious|scam\w*|fraud\w*|cheat(?:ed|ing)?|emergenc(?:y|ies)|hospitals?|accidents?|injured|injury|(?:ear|diving|dive)\s+barotrauma|decompression\s+sickness|hurt\s+(?:my|his|her|our|their)\s+(?:ear|ears|head|chest|back|leg|arm)|(?:severe|strong|sharp|bad|terrible)\s+(?:ear\s+pain|earache|pain\s+in\s+(?:my|his|her|our)\s+ears?)|(?:need(?:s)?|call|send)\s+(?:a\s+|an\s+)?(?:ambulance|medic)|(?:call|send)\s+(?:a\s+|an\s+)?doctor|(?:need(?:s)?)\s+(?:a\s+|an\s+)?doctor(?!\s*(?:[\'’]s|\b\s*(?:note|certificate|cert|form|clearance|letter|approval|paper|sign\w*|check(?:-?up)?)))|(?:doctor|ambulance|medic)\s+(?:urgent\w*|immediately|right\s+now|asap)|cancel\s+(?:my|our)\s+paid(?:\s+(?:booking|reservation))?|(?:money|deposit|payment|prepayment|funds)\s+(?:[\p{L}\p{N}]+\s+){0,2}(?:back|returned|refunded)|(?:return|give\s+back)\s+(?:my|our|the)\s+(?:[\p{L}\p{N}€$£.,]+\s+){0,3}(?:money|deposit|payment)|(?:demand|demanding|demands|insist(?:ing|s)?|require(?:s|d)?)\s+(?:[\p{L}\p{N}€$£.,]+\s+){0,4}(?:my|our|the|full)\s+(?:[\p{L}\p{N}€$£.,]+\s+){0,3}(?:money|deposit|payment|refund)|(?:give|send|pay)\s+(?:(?:me|us)\s+)?back\s+(?:[\p{L}\p{N}€$£.,]+\s+){0,2}(?:my|our|the)\s+(?:[\p{L}\p{N}€$£.,]+\s+){0,2}(?:money|deposit|payment)|disputes?|chargebacks?'
+        . '|r(?:ü|u|ue)ckerstattung\w*|r(?:ü|u|ue)ckzahl\w*|erstattung\w*|zur(?:ü|u|ue)ckzahl\w*|(?:zur(?:ü|u|ue)ck)?erstatt\w*\s+(?:[\p{L}\p{N}€$.,]+\s+){0,8}(?:geld|betrag|summe|zahlung|anzahlung|vorauszahlung|kaution|kosten|preis|preise|geb(?:ü|u|ue)hr\w*|euro|eur|tour|abgesagt\w*|storniert\w*|sofort|umgehend|zur(?:ü|u|ue)ck)|(?:geld|betrag|summe|zahlung|anzahlung|vorauszahlung|kaution|kosten|preis|preise|geb(?:ü|u|ue)hr\w*|euro|eur|tour|abgesagt\w*|storniert\w*|sofort|umgehend|zur(?:ü|u|ue)ck)\s+(?:[\p{L}\p{N}€$.,]+\s+){0,8}(?:zur(?:ü|u|ue)ck)?erstatt\w*|zahl\w*\s+(?:[\p{L}\p{N}€$.,]+\s+){0,6}zur(?:ü|u|ue)ck\w*|zur(?:ü|u|ue)ck\s+(?:[\p{L}\p{N}€$.,]+\s+){0,4}(?:erstatt|zahl)\w*|(?:(?:unser\w*|mein\w*|das|den|die|ihr\w*)\s+)?(?:geld|betrag|anzahlung|vorauszahlung|kaution|summe|zahlung|preis|geb(?:ü|u|ue)hr\w*|kosten|euro|eur)\s+(?:[\p{L}\p{N}€$.,]+\s+){0,7}zur(?:ü|u|ue)ck\w*|(?:(?:ich|wir)\s+(?:verlang\w*|forder\w*)|(?:verlang\w*|forder\w*)\s+(?:ich|wir))\s+(?:[\p{L}\p{N}€$.,]+\s+){0,6}(?:(?:mein\w*|unser\w*)\s+(?:geld|betrag|anzahlung|vorauszahlung|kaution|summe|zahlung)|(?:geld|betrag|anzahlung|vorauszahlung|kaution|summe|zahlung)\s+(?:[\p{L}\p{N}€$.,]+\s+){0,3}zur(?:ü|u|ue)ck\w*)|beschwerd\w*|reklamation\w*|w(?:ü|u|ue)tend|betrug\w*|betrogen|notf(?:a|ä|ae)ll\w*|krankenh(?:a|ä|ae)us\w*|krankenwagen|notarzt|ohrenschmerz\w*|unf(?:a|ä|ae)ll\w*'
+        . '|remboursement\w*|rembours\w*|(?:la\s+|une\s+|ma\s+|notre\s+)?restitution\s+(?:de|du|des|d[\'’]|imm[ée]diate)|(?:(?:me|nous|le|la|les)\s+)?(?:rendez|rendre|rende|rendent|redonnez?|r[ée]cup[ée]rer|restituer|restituez|restitue|restituent)(?:(?:-|\s+)(?:moi|nous))?\s+(?:[\p{L}\p{N}€$.,]+\s+){0,3}(?:mon|notre|votre|tout\s+notre|toute\s+notre|l[\'’])?\s*(?:argent|acompte|arrhes|somme|montant|paiement|caution|tout)|(?:voulons|veux|exigeons|exige|demandons|demande|r[ée]clamons|r[ée]clame)\s+(?:[\p{L}\p{N}€$.,]+\s+){0,3}(?:mon|notre|tout\s+notre|toute\s+notre|l[\'’])?\s*(?:argent|acompte|arrhes|somme|montant|paiement|caution)|(?:mon|notre)\s+(?:argent|acompte|arrhes)\s+(?:tout\s+de\s+suite|imm[ée]diatement|maintenant)|réclamation\w*|(?:une|ma|votre|la|mon)\s+r[ée]clamation\w*|plaint(?:e|es)|arnaqu\w*|urgenc(?:e|es)|h[ôo]pita(?:l|ux)|(?:besoin\s+d[\'’ ]un|appelez\s+un)\s+m[ée]decin|mal\s+[àa]\s+l[\'’ ]oreille'
+        . '|rimbors\w*|restituzion\w*(?:\s+immediata)?\s+(?:[\p{L}\p{N}]+\s+){0,3}(?:(?:dell[\'’]|all[\'’]|l[\'’])\s*|(?:del|dei|della|dello|degli|di|il|la|i)\s+)?(?:[\p{L}\p{N}]+\s+){0,2}(?:acconto|anticipo|caparra|cauzione|soldi|importo|somma|denaro|quota|pagamento|tutto)|(?:ridatemi|ridateci|rivoglio|rivogliamo|restituitemi|restituiteci)(?:\s+(?:subito|indietro|immediatamente|ora|adesso)){0,2}\s+(?:tutto|tutti\s+i\s+soldi|(?:(?:i\s+miei|i\s+nostri|il\s+mio|il\s+nostro|la\s+mia|la\s+nostra)\s+|(?:dell[\'’]|l[\'’])\s*|(?:il|la|i|del|dei)\s+)?(?:soldi|acconto|anticipo|caparra|cauzione|importo|somma|denaro|pagamento|restituzion\w*))|(?:ridatemi|ridateci|rivoglio|rivogliamo|riaver\w*|restituir\w*|restituit\w*|(?:voglio|vogliamo|vorrei|vorremmo|chiedo|chiediamo|esigo|esigiamo|pretendo|pretendiamo)(?:\s+di)?\s+(?:riavere|avere(?:\s+subito)?\s+indietro)|esigo|esigiamo|pretendo|pretendiamo|voglio|vogliamo|chiedo|chiediamo)(?:\s+(?:subito|indietro|immediatamente|ora|adesso)){0,2}\s+(?:tutti\s+)?(?:(?:i\s+miei|i\s+nostri|il\s+mio|il\s+nostro|la\s+mia|la\s+nostra)\s+|(?:dell[\'’]|l[\'’])\s*|(?:il|la|i|del|dei)\s+)?(?:soldi|acconto|anticipo|caparra|cauzione|importo|somma|denaro|restituzion\w*)|(?:soldi|acconto|anticipo|caparra|cauzione)\s+(?:indietro|subito)|reclam(?:o|i|are|iamo|ate|ano)|lamentel\w*|truff(?:a|e|at[oaie]|ar[eiamo]|ator[ei]|er\w*|on[ei])|emergenz\w*|ospedal\w*|ambulanza|(?:serve|chiamate|bisogno\s+di)\s+un\s+medico|dolore\s+all[\'’ ]orecchio|incident[ei]'
+        . '|zwrot(?:u|y|[óo]w)?(?:\s+(?:[\p{L}\p{N}]+\s+){0,4}(?:pieni[aąeę]dz\w*|kwot[ęeaąyi]\w*|zaliczk[ęeaąyi]\w*|wp[łl]at[ęeaąyi]\w*|przedp[łl]at[ęeaąyi]\w*|kaucj[ęeaąyi]\w*|depozyt\w*|koszt[óo]w))?|(?:odda(?:j\w*|[ćc])|odzyska(?:j\w*|[ćc])|zwr[óo][ćc]\w*|zwr[óo]ci[ćc])\s+(?:[\p{L}\p{N}]+\s+){0,4}(?:pieni[aąeę]dz\w*|kwot[ęeaąyi]\w*|zaliczk[ęeaąyi]\w*|wp[łl]at[ęeaąyi]\w*|przedp[łl]at[ęeaąyi]\w*|kaucj[ęeaąyi]\w*|depozyt\w*)|(?:chc[ęe]|chcemy|ż[ąa]dam\w*|zadam\w*|domagam\w*\s+si[ęe])\s+(?:[\p{L}\p{N}]+\s+){0,4}(?:moje\s+|nasze\s+|wp[łl]acon\w*\s+)?(?:pieni[aąeę]dz\w*|kwot[ęeaąyi]\w*|zaliczk[ęeaąyi]\w*|wp[łl]at[ęeaąyi]\w*|przedp[łl]at[ęeaąyi]\w*|kaucj[ęeaąyi]\w*|depozyt\w*)|(?:pieni[aąeę]dz\w*|kwot[ęeaąyi]\w*|zaliczk[ęeaąyi]\w*)\s+z\s+powrotem|skandal|reklamacj\w*|skarg\w*|oszust\w*|szpital|karetk[aęi]|(?:potrzebuj\w*|wezwij\w*|pilnie)\s+lekarz\w*|lekarz\w*\s+pilnie|b[óo]l\s+ucha|wypad(?:ek|ku|ki|k[óo]w)?'
+        . '|reembols\w*|devoluci[óo]n\w*|(?:recuperar|devu[eé]lv\w*|devolver\w*|devuelt[oa]s?|reembols\w*|regres\w*|reintegr\w*)\s+(?:[\p{L}\p{N}]+\s+){0,3}(?:todo\s+)?(?:mi|el|nuestro|su)?\s*(?:dinero|dep[óo]sito|pago|anticipo|fianza|importe|todo)|(?:quiero|queremos|exijo|exigimos|pido|pedimos|necesito|necesitamos)\s+(?:[\p{L}\p{N}]+\s+){0,3}(?:todo\s+)?(?:mi|el|nuestro)\s*(?:dinero|dep[óo]sito|anticipo|fianza)|(?:dinero|dep[óo]sito|anticipo)\s+(?:de\s+vuelta|ahora\s+mismo|ya\s+mismo|inmediatamente)|quej\w*|estafa(?:s|n|r\w*|d[oa]s?|dor\w*)?|emergenci\w*|(?:llamen|necesit\w*|urge)\s+(?:a\s+)?(?:una\s+|un\s+)?(?:ambulancia|m[ée]dico)|(?:ambulancia|m[ée]dico)\s+urgente\w*|dolor\s+de\s+o[íi]do|accident(?:es?|ad[oa]s?))\b'
+        . '|استرداد|(?:[أاإنيت]سترد(?:وا)?|[أاإنيت]سترجع(?:وا)?|استرجاع|[اأإ]رجاع|[إا]عادة)\s+(?:[\p{L}\p{N}]+\s+){0,3}(?:ال)?(?:فلوس\w*|[أا]موال\w*|مبلغ\w*|رسوم\w*|حق(?:وق)?\w*|مدفوعات\w*|دفع[ةه]\w*|عربون\w*|مقدم\w*|ت[أا]مين\w*)|(?:ترجع(?:وا)?|رجع(?:وا)?|[أا]رجعوا|ردوا|عايز(?:ين)?|عاوز(?:ين)?|محتاج(?:ين)?|نريد|نطالب|[أا]طالب)\s+(?:[\p{L}\p{N}]+\s+){0,2}(?:لي\s+|لنا\s+)?(?:ب)?(?:ال)?(?:فلوس\w*|[أا]موال\w*|عربون\w*)|(?:ترجع(?:وا)?|رجع(?:وا)?|[أا]رجعوا|ردوا|نطالب|[أا]طالب)\s+(?:[\p{L}\p{N}]+\s+){0,2}(?:لي\s+|لنا\s+)?(?:ب)?(?:ال)?(?:مبلغ\w*|رسوم\w*|حق\w*|دفع[ةه]\w*|عربون\w*|مقدم\w*)|شكوى|نصب|محتال|طوارئ|اسعاف|إسعاف|مستشفى|حادث|(?:يحتاج|تحتاج|نحتاج|محتاج\w*|اطلبوا|استدعوا)\s+(?:[\p{L}]+\s+){0,2}(?:طبيب|دكتور)|(?:طبيب|دكتور)\s+(?:فوراً|بسرعة|عاجل)|[أا]لم\s+(?:شديد\s+)?في\s+ال[أا]ذن'
+        . '|возврат\w*|(?:верните|вернуть|отдайте|отдать)\s+(?:[\p{L}\p{N}]+\s+){0,6}(?:деньги|денег|средств\w*|оплату|предоплату|аванс\w*|задаток|задатк\w*|взнос\w*|сумму|депозит\w*|вс[её])|(?:требую|требуем|просим|прошу)\s+(?:[\p{L}\p{N}]+\s+){0,6}(?:деньги|денег|средств\w*|оплату|предоплату|аванс\w*|задаток|задатк\w*|взнос\w*|сумму|депозит\w*|вернуть|отдать|возврат\w*)|деньги\s+(?:назад|обратно)|жалоб\w*|мошенн\w*|обман|скам|больниц\w*|скорая|несчастн\w*|авар\w*|травм\w*|баротравм\w*|боль\s+в\s+ухе|болит\s+ухо|(?:нужен|нужна|вызовите|вызвать|срочно)\s+(?:[\p{L}]+\s+){0,2}(?:врач\w*|доктор\w*)|(?:врач\w*|доктор\w*)\s+срочн\w*|отмен\w*\s+оплачен'
+        . '|退款|退钱|退还|退回|退费|退我钱|把钱退|退给我|退掉|全额退|退(?:定金|押金|订金|预付款|款项)|把[^\n。！？!?]{0,18}(?:定金|押金|订金|预付款|费用|钱|款)[^\n。！？!?]{0,10}退|(?:定金|押金|订金|预付款|钱|款)(?:全额|全部|马上|立刻)?退(?:一下|回|还|给|掉)|投诉|欺诈|骗子|紧急|医院|救护车|(?:需要|叫|找|看)医生|耳朵(?:很|剧)?痛|耳压伤|事故|受伤|取消已付款)/u',
+        $low
+    );
 }
 
 /**
@@ -106,19 +149,37 @@ function lara_should_skip_message(string $text): bool
         return true;
     }
 
-    $low = mb_strtolower($trim, 'UTF-8');
+    $low = str_replace(["\u{2019}", "\u{2018}", "\u{02BC}", "\u{2032}", "\u{FF07}"], "'", mb_strtolower($trim, 'UTF-8'));
+
+    // 0. Urgent refund, complaint, fraud, or medical/safety escalations are NEVER skipped regardless of word count
+    if (lara_is_escalation_message($low)) {
+        return false;
+    }
 
     // 1. Internal operations, creative/video agencies, boat captains, partner dive centers, OTPs, bot meta-comments
-    if (preg_match('/\b(reels?|redo the videos?|competitor\'?s|auto-greeting|no rush|verification code|security reminder|captn|boat list|manifest|invoice|scubadreamer|willy diving|social media manager|content plans|automated bot|instagram more effectively)\b/u', $low)) {
+    if (preg_match('/\b(reels?|redo the videos?|competitor\'?s|auto-greeting|no rush|verification code|security reminder|captn|boat list|manifest|scubadreamer|willy diving|social media manager|content plans|automated bot|instagram more effectively)\b/u', $low)) {
+        return true;
+    }
+    if (preg_match('/\binvoice\b/u', $low)
+        && !preg_match('/\b(vat|diving|dive|package|booking|reservation|trip|receipt|tax|for\s+my|for\s+our|need\s+a|need\s+an)\b/u', $low)) {
         return true;
     }
 
-    // 2. Short polite closings / acknowledgements / thank-you messages without a new question
-    if (mb_strlen($trim, 'UTF-8') <= 80 && !str_contains($low, '?') && !str_contains($low, '؟') && !str_contains($low, '？')) {
-        if (preg_match('/^(ok|okay|k|thanks|thank you|thx|ty|got it|sounds good|great|perfect|nice|cool|super|awesome|cheers|fine|noted|sure|inshallah|شكرا|شكراً|شكرا جزيلا|تمام|ماشي|حاضر|إن شاء الله|ان شاء الله|يعطيك العافية|спасибо|ок|хорошо|отлично|понял|поняла|grazie|perfetto|danke|alles klar|merci|super merci|dziękuję|dzieki|gracias|谢谢|多谢|好的|收到|没问题|明白了|辛苦了)[\s!.,。！🙏👍❤️😊☺️👌]*$/u', $low)) {
-            return true;
-        }
-        if (preg_match('/(\b(thank you|thanks so much|many thanks|gracias por|grazie mille|vielen dank|merci beaucoup|большое спасибо|спасибо за|شكرا لك|شكراً لك|شكرا على|جزاك الله)\b|非常感谢|太感谢了)/u', $low)) {
+    // 2. Short polite closings / acknowledgements / thank-you messages without a new question (strictly ^...$ anchored)
+    if (mb_strlen($trim, 'UTF-8') <= 80 && !str_contains($low, '?') && !str_contains($low, '؟') && !str_contains($low, '？') && !str_contains($low, '¿')) {
+        $enCloseAdj = '(?:(?:quick|fast|prompt|kind|great|helpful)\s+)?';
+        $enCloseNoun = '(?:help|info\w*|reply|response|answer|assistance|time|support|message|details)';
+        $closingTok = '(?:many\s+thanks|(?:thank\s+you|thanks)(?:\s+(?:so\s+much|very\s+much|a\s+lot|a\s+million|again))?)(?:\s+for\s+(?:everything|all(?:\s+(?:your|the)\s+' . $enCloseAdj . $enCloseNoun . ')?|(?:your|the)\s+' . $enCloseAdj . $enCloseNoun . '(?:\s+and\s+(?:(?:your|the)\s+)?' . $enCloseAdj . $enCloseNoun . ')?|helping(?:\s+(?:me|us))?))?|thx|ty|got\s+it|sounds\s+good|all\s+good|see\s+you\s+tomorrow|see\s+you\s+soon|see\s+you\s+then|see\s+you|okay|ok|k|great|perfect|nice|cool|super|awesome|cheers|fine|noted|sure|alright|inshallah|bye|goodbye'
+            . '|شكر(?:ا\x{064b}?|\x{064b}ا|ن)(?:\s+جزيل(?:ا\x{064b}?|\x{064b}ا))?(?:\s+لك(?:م|ما)?)?(?:\s+على\s+(?:المعلومات|المساعد[ةه]|مساعدتك(?:م)?|ردك(?:م)?(?:\s+السريع)?|الرد(?:\s+السريع)?|كل\s+شيء|كل\s+حاج[ةه]|التوضيح|اهتمامك(?:م)?|تعاونك(?:م)?|وقتك(?:م)?|ذوقك(?:م)?)(?:\s+و\s*(?:المعلومات|المساعد[ةه]|مساعدتك(?:م)?|ردك(?:م)?(?:\s+السريع)?|الرد(?:\s+السريع)?|التوضيح|اهتمامك(?:م)?|تعاونك(?:م)?|وقتك(?:م)?|ذوقك(?:م)?))?)?|(?:الف|ألف)\s+شكر(?:\s+لك(?:م|ما)?)?(?:\s+على\s+(?:المعلومات|المساعد[ةه]|مساعدتك(?:م)?|ردك(?:م)?(?:\s+السريع)?|الرد(?:\s+السريع)?|كل\s+شيء|اهتمامك(?:م)?|تعاونك(?:م)?)(?:\s+و\s*(?:المعلومات|المساعد[ةه]|ردك(?:م)?|اهتمامك(?:م)?|تعاونك(?:م)?|وقتك(?:م)?))?)?|جزاك(?:م)?\s+الله(?:\s+خير(?:ا\x{064b}?|\x{064b}ا))?|بارك\s+الله\s+فيك(?:م)?|مشكور(?:ين|ة|ه)?|تسلم(?:ي|وا)?|يسلمو(?:ا)?|تمام|تم|ماشي|حاضر|[إا]ن\s+شاء\s+الله|يعطيك(?:م)?\s+العافي[ةه]|الله\s+يعافيك(?:م)?|مع\s+السلام[ةه]'
+            . '|(?:(?:большое|огромное)\s+)?спасибо(?:\s+(?:большое|огромное))?(?:\s+вам)?(?:\s+за\s+(?:вс[её]|(?:ваш[уие]?\s+)?(?:(?:быстр(?:ый|ую)|оперативн(?:ый|ую))\s+)?(?:информацию|инфо|помощь|ответ\w*|подробности|консультацию|время)))?|благодарю(?:\s+вас)?(?:\s+за\s+(?:вс[её]|(?:ваш[уие]?\s+)?(?:(?:быстр(?:ый|ую)|оперативн(?:ый|ую))\s+)?(?:информацию|инфо|помощь|ответ\w*|подробности|консультацию|время)))?|ок|хорошо|отлично|поняла|понял|понятно|ясно|до\s+встречи|до\s+скорого|до\s+завтра'
+            . '|(?:mille\s+)?grazie(?:\s+(?:mille|tante|infinite|di\s+cuore))?(?:\s+a\s+(?:te|voi|lei))?(?:\s+(?:di\s+tutto|per\s+(?:tutto|tutte\s+le\s+info\w*|(?:le|la\s+(?:tua|vostra|sua))\s+info\w*|l\'info\w*|l\'aiuto|il\s+(?:(?:tuo|vostro|suo)\s+)?(?:(?:rapido|veloce|gentile)\s+)?(?:aiuto|riscontro)(?:\s+(?:rapido|veloce))?|la\s+(?:(?:tua|vostra|sua)\s+)?(?:(?:rapida|veloce|celere|gentile|cortese)\s+)?(?:risposta|disponibilit[àa]|gentilezza|cortesia|assistenza)(?:\s+(?:rapida|veloce|celere|gentile))?)))?|perfetto|va\s+bene|tutto\s+chiaro|capito|a\s+presto|a\s+domani|arrivederci'
+            . '|(?:(?:vielen(?:\s+lieben|\s+herzlichen)?|herzlichen|lieben|tausend|besten)\s+dank|dankesch[öo]n|danke(?:\s+(?:sehr|sch[öo]n|schoen|vielmals|nochmals))?)(?:\s+(?:dir|ihnen|euch))?(?:\s+f(?:ü|u|ue)r\s+(?:alles|alle\s+infos?|(?:die|deine|ihre|eure)\s+(?:(?:schnellen?|raschen?|netten?|freundlichen?)\s+)?(?:hilfe|infos?|informationen|antwort\w*|auskunft|r(?:ü|u|ue)ckmeldung|unterst(?:ü|u|ue)tzung|nachricht|zeit|m(?:ü|u|ue)he)|das\s+(?:schnelle\s+)?feedback))?|alles\s+klar|verstanden|bis\s+bald|bis\s+dann|bis\s+morgen|tsch(?:ü|u|ue)ss'
+            . '|(?:(?:un\s+grand|super|mille|grand)\s+)?merci(?:\s+(?:beaucoup|bien|infiniment|encore))?(?:\s+[àa]\s+(?:vous|toi))?(?:\s+pour\s+(?:tout|toutes?\s+(?:ces|les|vos|tes)\s+(?:infos?|informations)|(?:les|ces|vos|tes)\s+(?:rapides\s+)?(?:infos?|informations|r[ée]ponses?|conseils)(?:\s+rapides)?|l\'info\w*|l\'aide|(?:votre|ton|ta|la|le)\s+(?:(?:rapide|aimable)\s+)?(?:aide|r[ée]ponse|retour|disponibilit[ée]|gentillesse|assistance|message)(?:\s+(?:rapide|pr[ée]cieuse))?))?|parfait|tr[èe]s\s+bien|c\'est\s+not[ée]|compris|d\'accord|[àa]\s+bient[ôo]t|[àa]\s+tr[èe]s\s+vite|[àa]\s+demain|bonne\s+journ[ée]e'
+            . '|(?:(?:bardzo|serdecznie|serdeczne|wielkie|ogromne)\s+)?(?:dzi[ęe]kuj[ęe](?:my)?(?:\s+(?:bardzo|serdecznie|uprzejmie))?|dzi[ęe]ki(?:\s+(?:wielkie|ogromne|bardzo|serdeczne))?)(?:\s+za\s+(?:wszystko|(?:wszystkie\s+)?(?:(?:twoje|wasze|pa[ńn]stwa)\s+)?info\w*|(?:(?:twoj[ąa]|wasz[ąa]|pa[ńn]stwa)\s+)?(?:(?:szybk[ąa]|mi[łl][ąa]|uprzejm[ąa])\s+)?(?:odpowied[źz]|pomoc|wiadomo[śs][ćc])(?:\s+szybk[ąa])?|(?:(?:twoje|wasze|pa[ńn]stwa)\s+)?(?:szybkie\s+)?wyja[śs]nienie\w*))?|jasne|rozumiem|wszystko\s+jasne|do\s+zobaczenia|do\s+jutra|pozdrawiam'
+            . '|(?:(?:muchas|much[íi]simas|mil)\s+)?gracias(?:\s+a\s+(?:ti|usted|ustedes|vosotros))?(?:\s+por\s+(?:todo|toda\s+(?:la|tu|su|vuestra)\s+info\w*|las?\s+info\w*|(?:la|tu|su|vuestra)\s+(?:(?:r[áa]pida|amable|pronta)\s+)?(?:ayuda|respuesta|atenci[óo]n|info\w*|informaci[óo]n|asistencia)(?:\s+(?:r[áa]pida|amable))?|(?:tu|su|vuestro)\s+(?:(?:r[áa]pido|amable)\s+)?(?:apoyo|mensaje|tiempo)(?:\s+r[áa]pido)?))?|perfecto|genial|entendido|todo\s+claro|de\s+acuerdo|vale|hasta\s+pronto|hasta\s+luego|hasta\s+ma[ñn]ana'
+            . '|(?:非常|太|十分|万分|特别|真)?(?:感谢|多谢|谢谢)(?:你|您|你们|啦|了)?(?:的(?:快速|及时|耐心|详细|热情|专业|周到)?(?:帮助|帮忙|回复|解答|信息|详细介绍|介绍|支持|服务))?(?:啦|了|呀|哦)?|好的(?:\s*谢谢)?|好哒|好嘞|收到|没问题|明白了|明白|知道了|了解|辛苦(?:你|您|你们)?(?:了|啦)?|明天见|待会见|回头见|一会儿见|再见|拜拜';
+        $vocativeOpt = '(?:[\s,،，]++(?:lara|يا\s++لارا|لارا|лара))?';
+        if (preg_match('/^[\s¡!\p{So}\p{Sk}\x{FE0F}\x{200D}]*+(?:' . $closingTok . ')' . $vocativeOpt . '(?:[\s,!¡.。！،，、;；—–\-\p{So}\p{Sk}\x{FE0F}\x{200D}]++(?:' . $closingTok . ')' . $vocativeOpt . ')*[\s!.,،，、。！~～\p{So}\p{Sk}\x{FE0F}\x{200D}]*$/u', $low)) {
             return true;
         }
     }
@@ -131,8 +192,8 @@ function lara_should_skip_message(string $text): bool
     // 4. Longer conversational messages (>= 9 words) that contain ZERO diving/tourism/booking/greeting signals
     $wordCount = count(preg_split('/\s+/u', $trim, -1, PREG_SPLIT_NO_EMPTY) ?: []);
     if ($wordCount >= 9) {
-        $hasGuestSignal = (bool) preg_match('/(\b(dive|diving|scuba|snorkel|snorkelling|snorkeling|padi|open water|advanced|owd|aowd|dsd|intro|ras mohammed|ras mohamed|tiran|thistlegorm|white island|boat|yacht|speedboat|sharm|red sea|course|trip|tour|price|prices|cost|how much|book|booking|reserve|reservation|available|availability|hotel|pickup|pick up|transfer|check-in|checkin|passport|beginner|certified|nitrox|equipment|gear|marketing department|advertising)\b|غوص|غطس|سنوركل|دورة|كورس|رحلة|رحلات|سعر|اسعار|أسعار|بكم|تكلفة|حجز|شرم|يخت|مركب|فندق|توصيل|مبتدئ|دايف|дайв|погруж|сноркл|курс|цен|стоим|сколько|шарм|яхт|отел|брон|immersion|prezz|corso|barca|tauch|schnorchel|preis|plong|tarif|nurkow|cen|潜水|浮潜|价格|课程|预订)/u', $low);
-        if (!$hasGuestSignal) {
+        $hasGuestSignal = (bool) preg_match('/(\b(dive(?:d|s)?|diving|divers?|first\s+time|never\s+dived|scuba|snorkel\w*|padi|open water|advanced|owd|aowd|dsd|intro|e-?learning|specialt(?:y|ies)|rescue|divemaster|bundles?|packages?|packs?|ras mohammed|ras mohamed|tiran|thistlegorm|white island|boat|yacht|speedboat|sharm|red sea|courses?|cours|corsi?|cursos?|buceo|bucear|buceado|buceamos|buceador\w*|primera vez|sin experiencia|bautismos?|quiero|queremos|puedo|puedes|podemos|podr[íi]a\w*|quisiera|inmersi[óo]n\w*|embarcaci[óo]n|barco|salidas?|ma[ñn]ana|traslado|recogida|recog(?:er\w*|e|en|emos|eis)|recoj\w*|(?:nos|me|os)\s+busc(?:a|an|ais|aran)|buscar(?:nos|me|os)|informaci[óo]n|necesit\w*|disponibilidad|brevetto|brevet\w*|essayer|provare|prova|prima volta|domani|oggi|voglio|adesso|posso|possiamo|vorrei|vorremmo|vogliamo|quando|dove|prezzo|prezzi|quanto|costa|costano|plong[ée]\w*|plonger|plongeu(?:rs?|ses?)|getaucht|forfait|croisi[èe]re|combien|tarifs?|without\s+(?:any\s+|a\s+)?certificat\w*|certificat\w*|license|licence|medical|no-fly|flight|visa|visto|visum|wiz[ayę]|aeroporto|aeropuerto|a[ée]roport|flughafen|lotnisk\w*|egitto|egipto|[ée]gypte|[äa]gypten|sinai|wetsuits?|drysuits?|water\s+temp\w*|neopren\w*|wassertemperatur\w*|wasser\s+im\s+(?:januar|februar|winter|dezember|m[äa]rz)|combinaison\w*|mut[ae]|piank\w*|skafand\w*|collect(?:\s+from|\s+us|\s+me)?|passate|venite(?:\s+a\s+prender\w*)?|prender(?:ci|mi|vi)|(?:ci|mi|vi)\s+prendete|pasan|(?:nous|me)\s+(?:cherch(?:er|ez|ent|ons)|r[ée]cup[ée]r(?:er|ez|ent|ons))|rate|rates|kurse?|kurs(?:u|y|em|ie|ach|[óo]w)?|tauch\w*|schnorchel\w*|wie\s*viel|kostet|kosten|privat(?:es|en|e|er)?\s+boot|boot(?:s(?:tour|fahrt|ausflug|tauch\w*))?|(?:auf\s+dem|mit\s+dem|vom|zum|ein)\s+boot|schiff\w*|personen|privat\w*|anf[äa]nger\w*|anfaenger\w*|schnuppertauchen|tauchschein\w*|zertifizier\w*|zertifikat\w*|principiant\w*|d[ée]butant\w*|pocz[ąa]tkuj\w*|bapt[êe]mes?|battesim[oi]|r[ée]serv\w*|prenot\w*|transfert|hotelu|odbi[óo]r\w*|odbier\w*|odebra[ćc]|kt[óo]rej|do[śs]wiadczenia|zrobi[ćc]|chcieli(?:by[śs]my)?|koszt\w*|trwa\w*|godzin\w*|pytani[aeu]|potrzeb\w*|cen[ay]|cuesta|cuestan|geld|zur(?:ü|u|ue)ck\w*|erstatt\w*|r(?:ü|u|ue)ckzahl\w*|betrag|anzahlung\w*|vorauszahlung\w*|kaution\w*|abgesagt\w*|storniert\w*|barzahlung|in\s+bar|zahlen|bezahl\w*|zahlung\w*|kreditkart\w*|ec-karte|bankkarte|akzeptier\w*|dinero|recuperar|anticipo|dep[óo]sito|cancelaron|devu[eé]lv\w*|devolver\w*|devuelt[oa]s?|reembols\w*|tarjetas?\s+de\s+(?:cr[ée]dito|d[ée]bito)|pagar\w*|acept\w*|argent|rembours\w*|payer|paiement\w*|acceptez(?:-vous)?|prenez(?:-vous)?|restituer|acompte|arrhes|montant|annulation|annul[ée]e?|rende|rendent|rendre|rendez|esp[èe]ces|cartes?\s+(?:bancaires?|de\s+cr[ée]dit|de\s+d[ée]bit|visa|mastercard)|contanti|cart[ae]\s+di\s+(?:credito|debito)|pagament\w*|pagare|accett\w*|a\s+bordo|efectivo|got[óo]wk\w*|kart[aąęy]\s+(?:kredytow\w*|p[łl]atnicz\w*|debetow\w*)|p[łl]atno[śs]\w*|p[łl]aci[ćc]|zap[łl]aci[ćc]|akcept\w*|dzie[ńn]\s+dobry|[łl][óo]d\w*|soldi|rimbors\w*|restituzion\w*|acconto|caparra|(?:la|una)\s+gita|gita\s+(?:in\s+barca|cancellat[ae])|cancellat[oaei]|cancellazion\w*|chiedo|chiediamo|esigo|esigiamo|pretendo|pretendiamo|pieni[aąeę]dz\w*|zwrot\w*|zwr[óo][ćc]\w*|zwr[óo]ci[ćc]|kwot\w*|zaliczk\w*|wp[łl]at\w*|wycieczk\w*|odwo[łl]an\w*|reimburse\w*|deposit|cancellation|cancelled|american\s+express|amex|mastercard|van|what\s+time|arriv(?:e|ing|al)|bus|shuttle|minibus|driver|main\s+gate|a\s+che\s+ora|pulmino|abholung|abholen|abgeholt|hol(?:t|en|st)\s+(?:(?:ihr|sie|du|wir|man|der\s+fahrer|euer\s+fahrer)\s+)?(?:uns|mich|euch)|wann\s+holt|uhrzeit|ramassage|[àa]\s+quelle\s+heure|navette|a\s+qu[ée]\s+hora|vat|receipt\w*|t[íi]tulo|licencias?|beginners?|couples?|trip|tour|price|prices|cost|how much|book|booking|reserve|reservation|available|availability|hotel|pickup|pick up|transfer|check-in|checkin|passport|certified|nitrox|equipment|gear|pay|payment|cash|card|credit|debit|currency|exchange\s*rate|usd|egp|gbp|eur|euros?|dollars?|d[óo]lares?|dollari|dolar\w*|pounds?|marketing department|advertising|partnership|collaborat|influencer|media kit|press|b2b|tour operator|travel agency|whatsapp|telegram|e-?mail(?:ed|ing|s)?|new year|2027|resolution\w*|starter[- ]?kits?|kits? de d[ée]marrage|bonne ann[ée]e|frohes neues|neues jahr|buon anno|capodanno|nowy rok|nowego roku|zestaw\w*\s+startow\w*|neujahr|silvester|nouvel an|feliz a[ñn]o|a[ñn]o nuevo|nochevieja)\b|غوص|غواص|معتمد|غطس|غطسات|سنوركل|دورة|كورس|رحلة|رحلات|سعر|اسعار|أسعار|بكم|كم\s+السعر|تكلفة|حجز|استفسار|باق(?:ة|ه|ات)|شرم|يخت|مركب|فندق|توصيل|ر[أا]س\s+محمد|تيران|ثيسلجورم|نايتروكس|نيتروكس|وايت\s+[آا]يلاند|باص|موعد\s+التحرك|بواب[ةه]|بدل[ةه]\s+غوص|درج[ةه]\s+حرار[ةه]|مبتدئ|تجرب[ةه]|تجريب\w*|[أا]جرب|نجرب|خبر[ةه]|شهاد[ةه]|رخص[ةه]|دايف|واتساب|ايميل|بريد|شراكة|استرجاع|استرداد|نسترد|تسترد|يسترد|[اأإ]رجاع|[أا]موال\w*|فلوس\w*|مبلغ\w*|عربون\w*|قارب|رحل\w*|[إا]لغاء|نطالب|[أا]طالب|نريد|عاوزين|عايزين|اتلغى|دفع[ةه]?|الدفع|تقبلون|فيزا|ماستركارد|جنيه|دولار|يورو|عملة|جواز|تأشيرة|بطاق[ةه]|نقد[ااً]?|كاش|عام جديد|سنة جديدة|ر[أا]س السنة|بداية العام|باقة البداية|дайв\w*|погруж\w*|погруз\w*|сертификат\w*|инструктор\w*|попробов\w*|лиценз\w*|нович\w*|сноркл|(?:^|[^\p{L}])курс|экскурси\w*|цен|стоим|сколько|шарм|яхт|отел|брон|трансфер\w*|автобус\w*|выезд\w*|забер\w*|забира\w*|рас\s+мохаммед|тиран\w*|тистлегорм\w*|найтрокс|дейли|бел\w+\s+остров\w*|маск\w*|трубк\w*|доллар\w*|евро|фунт\w*|валют\w*|паспорт\w*|банковск\w*|кредитн\w*|принима\w*|расплат\w*|платить|заплатить|гидрокостюм\w*|температур\w*|новый год|нового года|новым годом|старт[- ]?набор|immersion|prezz|corso|barca|tauch|schnorchel|preis|plong|tarif|nurkow|cen|во\s+сколько|приезд\w*|возврат\w*|верн(?:ите|уть)|отдать|отдайте|отдай|сумму|предоплату|аванс\w*|задаток|задатк\w*|оплачен\w*|оплат\w*|депозит\w*|карт(?:ой|у|ы)|наличн\w*|деньги|денег|жалоб\w*|潜水|浮潜|价格|多少钱|课程|考证|考取|潜水证|执照|学潜水|预订|接送|接我们|接我|来接|去接|酒店|度假村|高氧|船潜|穆罕默德|蒂朗|沉船|湿衣|防寒衣|水温|新年|跨年|元旦|入门套装|退款|退钱|退还|退回|退掉|定金|押金|订金|取消|投诉|信用卡|银行卡|现金|支付|付款|刷卡|微信|支付宝|美金|美元|欧元|埃镑|英镑|汇率|护照|签证)/u', $low);
+        if (!$hasGuestSignal && lara_match_hotel_zone($trim) === null) {
             return true;
         }
     }
@@ -145,32 +206,236 @@ function lara_should_skip_message(string $text): bool
  */
 function lara_classify_intent(string $text): string
 {
+    $normLow = str_replace(["\u{2019}", "\u{2018}", "\u{02BC}", "\u{2032}", "\u{FF07}"], "'", mb_strtolower(trim($text), 'UTF-8'));
+    $low = (string) (preg_replace('/\s+/u', ' ', $normLow) ?? $normLow);
+    if ($low !== '' && lara_is_escalation_message($low)) {
+        return 'escalation';
+    }
     if (lara_should_skip_message($text)) {
         return 'skip';
-    }
-    $low = mb_strtolower(trim($text), 'UTF-8');
-    if (preg_match('/(\b(refund|complaint|angry|scam|emergency|hospital|accident|cancel my paid)\b|استرداد|شكوى|طوارئ|возврат|жалоб|退款|投诉)/u', $low)) {
-        return 'escalation';
     }
     if (preg_match('/(\b(marketing department|advertising opportunity|partnership|collaborat|influencer|media kit|press|b2b|tour operator|travel agency)\b|إدارة التسويق|تعاون إعلامي|شراكة)/u', $low)) {
         return 'partnership';
     }
-    if (preg_match('/(\b(private boat|private yacht|yacht|speedboat|vip|charter|barca privata|privatboot|bateau privé)\b|مركب خاص|يخت خاص|لانش|яхт|частн|私人游艇|包船)/u', $low)) {
+    if (preg_match('/(#seacollege2027|\bnew year\s*2027\b|\b2027\b.*?\b(celebrat\w*|theme|starter[- ]?kits?|kits?|vip|poll|challenge|resolution\w*|holiday|campaign|d[ée]marrage|startow\w*)\b|\b(starter[- ]?kits?|start[- ]the[- ]year|dive resolution|year[- ]in[- ]review|smart spending|capodanno|buon anno|nowy rok|nowego roku|zestaw\w*\s+startow\w*|neujahr|frohes neues|neues jahr|silvester|nouvel an|bonne ann[ée]e|kits? de d[ée]marrage|feliz a[ñn]o|a[ñn]o nuevo|nochevieja)\b|عام\s*2027|عام جديد|سنة جديدة|ر[أا]س السنة|بداية العام|باقة البداية|новый год|нового года|новым годом|с новым|старт[- ]?набор|新年快乐|2027\s*新年|跨年|元旦|新年套餐|入门套装)/u', $low)) {
+        return 'new_year_2027';
+    }
+    if (preg_match('/(\b(private\s+(?:charter\s+)?(?:boat|yacht)|(?:charter|rent|hire|exclusive)\s+(?:a\s+)?(?:boat|yacht)|(?:boat|yacht)\s+(?:charter|rental|hire)|private\s+charter|privat\w*\s+yacht|yacht\s+priv[ée]e?|yacht\s+privato|prywatn\w*\s+jacht|wynaj[ęe]c\w*\s+jacht\w*|speedboat|vip\s+(?:boat|yacht|charter|trip|cruise)|(?<!flight )(?<!air )(?<!plane )(?<!vol )(?<!on a )(?<!by a )(?<!on )(?<!by )(?<!via )charter(?!\s*[-–]?\s*(?:flight|plane|airline|ticket|bus|transfer|holiday|from|to|de|du)s?\b)|barca privata|barco privado|privatboot|privates boot|bateau priv[ée])\b|(?:ال)?مركب\s+(?:ال)?خاص|(?:ال)?يخت\s+(?:ال)?خاص|(?:ال)?قارب\s+(?:ال)?خاص|[اإ]يجار\s+(?:ال)?(?:يخت|مركب|قارب)|لانش|частн\w*(?:\s+\w+){0,2}\s+(?:яхт\w*|лодк\w*|катер\w*)|аренд\w*(?:\s+\w+){0,2}\s+(?:яхт\w*|лодк\w*|катер\w*)|индивидуальн\w*\s+(?:яхт\w*|лодк\w*|катер\w*)|私人游艇|包船)/u', $low)) {
         return 'private_boat';
     }
-    if (preg_match('/(\b(open water|owd|advanced|aowd|padi course|rescue diver|divemaster|certification|license|licence|e-learning|bundle|corso|brevetto|tauchkurs|brevet)\b|كورس|دورة|رخصة|курс|сертификат|обучен|考证|课程)/u', $low)) {
+    $sportMod   = '(?:scuba|dive|diving)';
+    $agencyCred = '(?:padi|ssi|naui|cmas|bsac|sdi|tdi|raid|scuba|dive|diving)';
+    $agencySeq  = "(?:{$agencyCred}(?:\\s+(?:or|and|nor|oder|ou|o|lub|i|\\/)\\s+{$agencyCred})?\\s+){0,2}";
+    $levelCred  = '(?:open\s+water(?:\s+diver)?|advanced(?:\s+open\s+water(?:\s+diver)?)?|owd|aowd|rescue(?:\s+diver)?|divemaster)';
+    $credPhrase = "(?:{$agencySeq}(?:{$levelCred}\\s+(?:{$sportMod}\\s+)?)?(?:certificat\\w*(?:\\s+cards?)?|licen[cs]es?)|{$agencySeq}{$levelCred}(?:\\s+{$sportMod})?\\s+cards?|(?:{$agencyCred}(?:\\s+(?:or|and|nor|\\/)\\s+{$agencyCred})?\\s+){1,2}cards?)";
+    $trailPrep   = "(?:de|di|da|do|en|in|for|fuer|für|w|z|na|of|du|d['’])";
+    $trailDiving = "(?:plong[ée]e|buceo|sub(?:acque[oaie])?|nurk\\w*|tauch\\w*|diving|scuba)";
+    $trailCredReq = "(?:(?:\\s+{$trailPrep})?(?:\\s+{$trailDiving})?(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})(?:\\s+cards?)?|(?:\\s+{$trailPrep})?(?:\\s+{$trailDiving})?(?:\\s+{$agencyCred}){1,2}(?:\\s+cards?)?|(?:\\s+{$trailPrep})?\\s+{$trailDiving}(?:\\s+cards?)?)";
+    $trailCred   = "(?:{$trailCredReq})?";
+    $ruTrailCredReq = "(?:(?:\\s+(?:по\\s+дайвингу|дайвинга|дайвера|{$agencyCred}|пади)){1,2}(?:\\s+(?:{$levelCred}|опен\\s+вотер|адванс\\w*))?|(?:\\s+(?:{$levelCred}|опен\\s+вотер|адванс\\w*)))";
+    $ruTrailCred = "(?:{$ruTrailCredReq})?";
+    $explicitAgency   = '(?:padi|ssi|naui|cmas|bsac|sdi|tdi|raid)';
+    $explicitCredSeq  = "(?:(?:{$explicitAgency}|{$levelCred})(?:\\s+(?:{$explicitAgency}|{$levelCred})){0,2})";
+    $arAgencyExplicit = "(?:\\s+بادي|\\s*{$explicitAgency}\\b)";
+    $arLevelExplicit  = "(?:\\s+(?:[أا]وبن\\s*ووتر|ادفانسد|أدفانسد)|\\s*{$levelCred}\\b)";
+    $arTrailCredReq   = "(?:(?:\\s+(?:في|من|لدى|غوص|الغوص)){0,2}{$arAgencyExplicit}{1,2}{$arLevelExplicit}?|(?:\\s+(?:في|من|لدى|غوص|الغوص)){0,2}{$arAgencyExplicit}?{$arLevelExplicit})";
+    $arTrailCred = "(?:(?:\\s+(?:في|من|لدى))?(?:\\s*(?:غوص|الغوص|بادي|{$agencyCred})){0,2}(?:\\s*(?:[أا]وبن\\s*ووتر|ادفانسد|أدفانسد|{$levelCred})){0,2})?";
+    $enNegQuant = "(?:neither(?:\\s+one)?|none|not\\s+(?:a\\s+single\\s+)?one|not\\s+any|not\\s+(?:all|both|every(?:one|body))|no\\s+one|nobody)";
+    $enVerbStop = "(?!has\\b|have\\b|had\\b|holds?\\b|held\\b|is\\b|are\\b|am\\b|was\\b|were\\b|got\\b|gotten\\b|get\\b|gets\\b|became\\b|become\\b|becomes\\b|nor\\b|(?:i|we|they|he|she)\\s+(?:am|are|is|have|has|hold|holds|got)\\b|i'(?:m|ve)\\b|(?:we|they)'(?:re|ve)\\b|(?:he|she)'s\\b|but\\b|however\\b|whereas\\b|while\\b|though\\b|although\\b|so\\b|and\\s+(?:i|we|they|he|she)\\b)";
+    $neitherNoneSubj = "(?:(?:{$enNegQuant}|no\\s+(?!{$agencyCred}\\b|{$levelCred}\\b|certificat\\w*\\b|licen[cs]es?\\b|cards?\\b|experience\\b|prior\\b|previous\\b|problem\\b|worries\\b|thanks\\b|thank\\b|doubt\\b|rush\\b){$enVerbStop}[\\p{L}]++)(?:\\s+{$enVerbStop}[\\p{L}\\p{N}\\-]++(?:'s)?){0,7}|neither\\s+(?:[\\p{L}\\p{N},\\-]++(?:'s)?\\s++){1,7}nor\\s+[\\p{L}\\p{N}\\-]++(?:'s)?(?:\\s+{$enVerbStop}[\\p{L}\\p{N}\\-]++(?:'s)?){0,6})";
+    $subj3p = "(?:i|we|they|he|she|someone|one\\s+of\\s+us|and\\s+(?:i|me)|(?:my|our|his|her|their)\\s+\\p{L}+)";
+    $enPreNotAdv = "(?:(?:still|really|definitely|certainly|actually|currently|unfortunately|sadly)\\s+)?";
+    $beNeg = "(?:(?:i\\s*(?:am|'m)|(?:we|they|you)\\s*(?:are|'re)|(?:he|she)\\s*(?:is|'s))\\s+{$enPreNotAdv}not|(?:[a-z]+)'(?:re|s|m)\\s+{$enPreNotAdv}not|(?:are|is|am|was|were)\\s+{$enPreNotAdv}not|aren'?t|isn'?t|wasn'?t|weren'?t|(?:{$subj3p}\\s+)?(?:(?:have|has|had)\\s+{$enPreNotAdv}not\\s+(?:ever\\s+)?|(?:haven'?t|hasn'?t|hadn'?t)\\s+(?:(?:ever|yet)\\s+)?|(?:(?:have|has|had|'ve|'d)\\s+)?never\\s+(?:ever\\s+)?)been)";
+    $enInchNeg = "(?:(?:{$subj3p}\\s+)?(?:do\\s+{$enPreNotAdv}not|don'?t|does\\s+{$enPreNotAdv}not|doesn'?t|did\\s+{$enPreNotAdv}not|didn'?t)\\s+(?:(?:ever|yet)\\s+)?(?:get|become)|(?:{$subj3p}\\s+)?(?:(?:haven'?t|hasn'?t|hadn'?t|(?:have|has|had)\\s+{$enPreNotAdv}not)\\s+(?:(?:ever|yet|still)\\s+)?(?:got(?:ten)?|become)|(?:(?:have|has|had|'ve|'d)\\s+)?never\\s+(?:ever\\s+)?(?:got(?:ten)?|became|become)))";
+    $hasCertifiedNitroxPack = (bool) preg_match('/(\b((?:[2-9]|1\d|20)[-\s]+(?:(?:boat|fun|daily|reef|wreck|tank)[-\s]+)?(?:dive[-\s]*pack(?:age)?s?|dives|plong[ée]es?|immersion[ei]|tauchg(?:ä|a|ae)ng(?:e|en)?|nurkowa(?:[ńn]|niach|nia)|inmersiones)|dive[-\s]+pack(?:age)?s?|daily\s+(?:boat\s+)?div(?:ing|es)|forfaits?\s+(?:de\s+)?plong[ée]e|pacchett[oi]\s+immersion[ei]|tauchpakete?|pakiety?\s+nurkow\w*|paquetes?\s+de\s+buceo)\b|(?:[2-9]|1\d|20)\s*(?:غطسات|погружен\w*|дайв\w*|次?(?:船|岸|夜)?潜)|باق(?:ة|ه|ات)\s+الغوص|пакет\w*\s+(?:дайв\w*|погружен\w*)|дейли|船潜套餐|高氧船潜|潜水套餐)/u', $low);
+    $enDetUnit = "(?:any|a|an|the|(?:my|our|your|his|her|their)(?:\\s+\\p{L}++'s)?)";
+    $enDet = "(?:(?:either|neither)\\s+)?(?:{$enDetUnit}(?:,?\\s+(?:or|nor|and)\\s+{$enDetUnit})?\\s+)?";
+    $enCoordCred = "(?:,?\\s+(?:or|nor)\\s+{$enDet}{$credPhrase}{$trailCred})?";
+    $latCoordCred = "(?:,?\\s+(?:or|nor|ni|n[ée]|o|ou|oder|noch|lub|albo|ani|y|e|et|und|i)\\s+(?:el\\s+|la\\s+|los\\s+|las\\s+|il\\s+|lo\\s+|i\\s+|gli\\s+|le\\s+|l'[ ]?|de\\s+|du\\s+|des\\s+|d'[ ]?|un\\s+|una\\s+|uno\\s+|une\\s+|unos\\s+|unas\\s+|alcun[oaie]?\\s+|nessun[oaie]?\\s+|aucun\\w*\\s+|ning[úu]n\\w*\\s+|[żz]adn\\w*\\s+|kein\\w*\\s+|any\\s+|mon\\s+|ma\\s+|mes\\s+|ton\\s+|ta\\s+|tes\\s+|son\\s+|sa\\s+|ses\\s+|notre\\s+|nos\\s+|votre\\s+|vos\\s+|leur\\s+|leurs\\s+|mi\\s+|mis\\s+|tu\\s+|tus\\s+|su\\s+|sus\\s+|nuestr[oa]s?\\s+|vuestr[oa]s?\\s+|il\\s+mio\\s+|la\\s+mia\\s+|il\\s+nostro\\s+|la\\s+nostra\\s+|i\\s+miei\\s+|i\\s+nostri\\s+|i\\s+loro\\s+|m[óo]j\\s+|mo(?:j|i)\\w*\\s+|tw[óo]j\\s+|two(?:j|i)\\w*\\s+|(?:nasz\\w*|nasi)\\s+|(?:wasz\\w*|wasi)\\s+|sw[óo]j\\s+|swo(?:j|i)\\w*\\s+|jego\\s+|jej\\s+|ich\\s+|ein\\w*\\s+|der\\s+|die\\s+|das\\s+|den\\s+|mein\\w*\\s+|dein\\w*\\s+|sein\\w*\\s+|ihr\\w*\\s+|unser\\w*\\s+|euer\\w*\\s+|eur\\w*\\s+)?(?:(?:{$agencyCred}|{$levelCred})\\s+){0,2}(?:(?:brevett[oi]|certificat[oaie]s?|licenz[ae]|certificaci(?:[óo]n|ones)|t[íi]tulos?|licencias?|brevets?|certificat\\w*|niveaux?|licences?|tauchschein\\w*|schein\\w*|zertifizier\\w*|zertifikat\\w*|lizenz\\w*|certyfikat\\w*|licencj\\w*|uprawnie[ńn]|stopni\\w*|certifications?|licen[cs]es?){$trailCred}|(?:tesser[ae]|cart[ae]|tarjetas?|carnets?|carn[ée]s?|cartes?|karten?|kart[aąęy]?|cards?){$trailCredReq}))?";
+    $ruPossUnit = "(?:(?:никак|сво|мо|наш|ваш|тво)\\w*|его|е[её]|их)";
+    $ruPoss = "(?:никак\\w*\\s+)?(?:{$ruPossUnit}(?:,?\\s+(?:ни|и|или)\\s+{$ruPossUnit})?\\s+)?";
+    $ruCoordCred = "(?:,?\\s+(?:и|или|ни)\\s+{$ruPoss}(?:(?:сертификат\\w*|лиценз\\w*|удостоверен\\w*){$ruTrailCred}|карт\\w*{$ruTrailCredReq}))?";
+    $enCertTail = "(?:\\s+(?:in|for|as)(?:\\s+an?)?)?(?:\\s+(?:{$agencyCred}|{$levelCred})){0,3}(?:\\s+divers?)?(?:\\s+(?:in|for)\\s+(?:{$agencyCred}\\s+){0,2}{$levelCred})?";
+    $itDetUnit = "(?:il\\s+(?:mio|nostro|suo|tuo)|la\\s+(?:mia|nostra|sua|tua)|i\\s+(?:miei|nostri|suoi|tuoi|loro)|le\\s+(?:mie|nostre|sue|tue|loro)|il|lo|la|i|gli|le|dei|degli|delle|un|uno|una|nessun[oaie]?|alcun[oaie]?)";
+    $itDet = "(?:n[ée]\\s+)?(?:{$itDetUnit}(?:,?\\s+(?:n[ée]|o)\\s+{$itDetUnit})?\\s+|(?:l'|un')\\s*)?";
+    $itVerbStop = "(?!(?:non|neanche|nemmeno|neppure|mai|n[ée]|ho|hai|ha|abbiamo|avete|hanno|avev\\w*|sono|sei|è|siamo|siete|ero|era|eravamo|erano|mi|ti|si|ci|vi|ma|per[òo]|mentre|bens[ìi]|eppure|e\\s+(?:io|noi))(?![\\p{L}]))";
+    $itNegSubj = "(?:(?:nessun[oaie]?|neanche|nemmeno|neppure|non\\s+(?:tutt[iaeo]|entramb[ie]))(?:\\s+{$itVerbStop}[\\p{L}\\p{N}']++){0,7}\\s+|n[ée]\\s+(?:[\\p{L}',\\-]++\\s++){1,7}n[ée]\\s+[\\p{L}\\p{N}']++\\s+(?:{$itVerbStop}[\\p{L}\\p{N}']++\\s++){0,6})";
+    $itNegPre  = "(?:(?:non|mai)\\s+|{$itNegSubj}(?:(?:non|neanche|nemmeno|neppure|mai)\\s+)?)";
+    $esDetUnit = "(?:el|la|los|las|un|una|unos|unas|mi|mis|tu|tus|su|sus|nuestr[oa]s?|vuestr[oa]s?|ning[úu]n|ningun[oa]?)";
+    $esDet = "(?:ni\\s+)?(?:{$esDetUnit}(?:,?\\s+(?:ni|o)\\s+{$esDetUnit})?\\s+)?";
+    $esVerbStop = "(?!(?:no|nunca|jam[áa]s|tampoco|ni|tengo|tienes|tiene|tenemos|ten[ée]is|tienen|tuve|tuviste|tuvo|tuvimos|tuvieron|ten[íi]a|ten[íi]amos|obtuv\\w*|saqu[ée]|sac[óo]|sacamos|sacaron|he|has|hemos|hab[ée]is|ha|han|soy|eres|es|somos|sois|son|fui|fue|fuimos|fueron|estoy|est[áa]s?|estamos|est[áa]n|me|te|se|nos|os|pero|sino|aunque|mientras|y\\s+(?:yo|nosotros))(?![\\p{L}]))";
+    $esNegSubj = "(?:(?:ningun[oa]?|ning[úu]n|nadie|tampoco|no\\s+(?:tod[oa]s|amb[oa]s))(?:\\s+{$esVerbStop}[\\p{L}\\p{N}]++){0,7}\\s+|ni\\s+(?:[\\p{L}',\\-]++\\s++){1,7}ni\\s+[\\p{L}\\p{N}']++\\s+(?:{$esVerbStop}[\\p{L}\\p{N}]++\\s++){0,6})";
+    $esNegPre  = "(?:(?:no|nunca|jam[áa]s)\\s+|{$esNegSubj}(?:(?:no|tampoco|nunca|jam[áa]s)\\s+)?)";
+    $frDetUnit = "(?:de|du|des|le|la|les|un|une|mon|ma|mes|ton|ta|tes|son|sa|ses|notre|nos|votre|vos|leur|leurs|aucun\\w*)";
+    $frDet = "(?:{$frDetUnit}(?:,?\\s+(?:ni|ou)\\s+{$frDetUnit})?\\s+|(?:d'|l')\\s*)?";
+    $plPoss = "(?:[żz]adn\\w*|swo(?:j|i)\\w*|sw[óo]j|mo(?:j|i)\\w*|m[óo]j|nasz\\w*|nasi|two(?:j|i)\\w*|tw[óo]j|wasz\\w*|wasi|jego|jej|ich)";
+    $plVerbStop = "(?!(?:nie|nigdy|jeszcze|wci[ąa][żz]|niestety|ani|ale|lecz|jednak|natomiast|cho[ćc]|chocia[żz])(?![\\p{L}]))";
+    $plNegSubj = "(?:(?:(?:nikt|[żz]aden|[żz]adna|[żz]adne|[żz]adni)(?:\\s+{$plVerbStop}[\\p{L}\\p{N}\\-]++){0,7}|ani\\s+(?:[\\p{L},\\-]++\\s++){1,7}ani(?:\\s+{$plVerbStop}[\\p{L}\\p{N}\\-]++){1,7})\\s+)?";
+    $ruVerbStop = "(?!(?:не|нет|ни|никогда|пока|ещ[её]|но|однако|зато|хотя|а\\s+(?:я|мы|у\\s+меня|у\\s+нас))(?![\\p{L}]))";
+    $ruNegSubj = "(?:(?:(?:никто|ни\\s+один|ни\\s+одна|ни\\s+одно)(?:\\s+{$ruVerbStop}[\\p{L}\\p{N}\\-]++){0,7}|ни\\s+(?:[\\p{L},\\-]++\\s++){1,7}ни(?:\\s+{$ruVerbStop}[\\p{L}\\p{N}\\-]++){1,7})\\s+)?";
+    $ruNegU = "(?:(?:ни\\s+у\\s+кого(?:\\s+{$ruVerbStop}[\\p{L}\\p{N}\\-]++){0,7}|ни\\s+у\\s+(?:[\\p{L},\\-]++\\s++){1,6}ни\\s+у(?:\\s+{$ruVerbStop}[\\p{L}\\p{N}\\-]++){1,6})\\s+)?";
+    $deSubjPost = "(?:\\s+(?:wir|ich|sie|er|ihr|beide|(?:(?:mein\\w*|unser\\w*|ein\\w*)\\s+\\p{L}+\\s+)?(?:[\\p{L}]+\\s+){0,2}und\\s+ich|(?:mein\\w*|unser\\w*)\\s+\\p{L}+(?:\\s+und\\s+(?:mein\\w*|unser\\w*)?\\s*\\p{L}+)?))?";
+    $deHave = "(?:(?:ich|wir|sie|er|und\\s+ich)\\s+)?(?:haben|habe|hat){$deSubjPost}";
+    $deBe   = "(?:(?:ich|wir|sie|er|und\\s+ich)\\s+)?(?:sind|bin|ist|seid){$deSubjPost}";
+    $deVerbStop = "(?!(?:hat|haben|habe|hatte\\w*|ist|sind|bin|seid|war\\w*|wurde\\w*|noch|(?:ich|wir)\\s+(?:bin|sind|habe|haben)|aber|doch|jedoch|sondern|obwohl|w[äa]hrend|und\\s+(?:ich|wir))(?![\\p{L}]))";
+    $deNegSubj = "(?:(?:keiner?|keines|niemand|nicht\\s+(?:alle|beide|jeder|jede))(?:\\s+{$deVerbStop}[\\p{L}\\p{N}\\-]++){0,8}|weder\\s+(?:[\\p{L},\\-]++\\s++){1,7}noch\\s+[\\p{L}\\p{N}\\-]++(?:\\s+{$deVerbStop}[\\p{L}\\p{N}\\-]++){0,6})";
+    $deForCredPre = "(?:(?:f(?:ü|u|ue)r(?:\\s+(?:den|das|die))?\\s+)?(?:(?:{$agencyCred}|{$levelCred})\\s+){1,3})?";
+    $enNotCertLB = "(?<!non-)(?<!non\\s)(?<!not\\s)(?<!aren't\\s)(?<!arent\\s)(?<!isn't\\s)(?<!isnt\\s)(?<!wasn't\\s)(?<!weren't\\s)(?<!never\\s)(?<!yet\\s)";
+    $enPartLB    = "(?<!of\\s)(?<!in\\s)(?<!on\\s)(?<!at\\s)(?<!from\\s)(?<!with\\s)(?<!among\\s)(?<!neither\\s)(?<!nor\\s)(?<!none\\s)(?<!no\\s)";
+    $deNotCertLB = "(?<!kein\\s)(?<!keine\\s)(?<!keiner\\s)(?<!keinen\\s)(?<!nicht\\s)";
+    $dePartLB    = "(?<!keiner\\s)(?<!keine\\s)(?<!keines\\s)(?<!kein\\s)(?<!niemand\\s)(?<!von\\s)(?<!aus\\s)(?<!unter\\s)(?<!in\\s)(?<!bei\\s)(?<!mit\\s)(?<!weder\\s)(?<!noch\\s)";
+    $frPartLB    = "(?<!entre\\s)(?<!parmi\\s)(?<!dans\\s)(?<!chez\\s)(?<!de\\s)(?<!des\\s)(?<!ni\\s)(?<!aucun\\s)(?<!aucune\\s)(?<!personne\\s)";
+    $itNegLB     = "(?<!non\\s)(?<!né\\s)(?<!ne\\s)(?<!neanche\\s)(?<!nemmeno\\s)(?<!neppure\\s)(?<!mai\\s)(?<!nessuno\\s)(?<!nessuna\\s)(?<!nessun\\s)";
+    $esNegLB     = "(?<!no\\s)(?<!ni\\s)(?<!nunca\\s)(?<!tampoco\\s)(?<!jamás\\s)(?<!jamas\\s)(?<!ninguno\\s)(?<!ninguna\\s)(?<!ningún\\s)(?<!ningun\\s)(?<!nadie\\s)";
+    $plPartLB    = "(?<!nikt\\s)(?<!żaden\\s)(?<!zaden\\s)(?<!żadna\\s)(?<!zadna\\s)(?<!żadne\\s)(?<!zadne\\s)(?<!żadni\\s)(?<!zadni\\s)(?<!nie\\s)(?<!ani\\s)(?<!z\\s)(?<!ze\\s)(?<!u\\s)(?<!w\\s)(?<!we\\s)(?<!wśród\\s)(?<!wsrod\\s)(?<!spośród\\s)(?<!sposrod\\s)";
+    $arNegLB     = "(?<!لست\\s)(?<!لسنا\\s)(?<!ليس\\s)(?<!ليست\\s)(?<!مش\\s)(?<!غير\\s)(?<!بعد\\s)(?<!مو\\s)(?<!ولا\\s)(?<!أحد\\s)(?<!احد\\s)(?<!واحد\\s)";
+    $arVerbStop  = "(?!(?:عند(?:ي|نا|ه|ها|هم|هما|كم|ك)?|مع(?:ي|نا|انا|ايا|ه|ها|هم|هما|اه|اها|اهم|اهما|كم|ك)?|لدي(?:ه|ها|هم|هما|نا|كم|ك)?|معتمد\\p{Arabic}*|غواص\\p{Arabic}*|ولا|لكن|ولكن|بس|بل)(?![\\p{L}]))";
+    $arNegPartSubj = "(?:(?:لا\\s+[أاإ]حد|ولا\\s+(?:واحد[ةه]?|[أاإ]حد|حد)|(?:ما\\s*فيش|مفيش)\\s+(?:[أاإ]ي\\s+)?(?:واحد[ةه]?|[أاإ]?حد))(?:\\s+{$arVerbStop}\\p{Arabic}++){0,6}|لا\\s+(?:[\\p{Arabic}]++\\s++){1,6}ولا\\s+(?:{$arVerbStop}[\\p{Arabic}]++\\s++){0,6}{$arVerbStop}[\\p{Arabic}]++)";
+    $zhNegSubj   = "(?:(?:(?:我|我们|他们)?(?:不是|并非)(?:所有人|每个人|大家)都)|(?:[\\p{Han}a-z0-9]{1,8})?(?:当中|里面|之中|中间|里)?(?:没有一个人|没一个人|没有任何人|没任何人|没有人|没人|无一人|无人)|(?:[\\p{Han}a-z0-9]{1,8})?(?:谁|一个|一个人|哪一个)都没(?:有)?)";
+    $frNegSubj   = "(?:ni\\s+(?:(?!(?:mais|cependant|pourtant)(?![\\p{L}]))[\\p{L}',\\-]++\\s++){1,9}|(?:aucun\\w*|personne|nul)(?:\\s+(?!n'|(?:ne|mais|cependant|pourtant|tandis|alors|et\\s+(?:moi|nous))(?![\\p{L}]))[\\p{L}\\p{N}']++){0,7}\\s+)";
+    $enAcqVerb   = "(?:have|hold|get|possess|complete|finish|pass|do|take|earn|obtain)";
+    $enAcqPart   = "(?:got(?:ten)?|had|held|obtained|earned|done|completed|finished|passed|taken)";
+    $noCertPatterns = [
+        '/\b(' . "(?:{$subj3p}\\s+)?(?:do\\s+{$enPreNotAdv}not|don'?t|does\\s+{$enPreNotAdv}not|doesn'?t|did\\s+{$enPreNotAdv}not|didn'?t)\\s+(?:(?:currently|yet|still|even|right\\s+now|at\\s+all|ever|presently)\\s+){0,2}{$enAcqVerb}\\s+{$enDet}{$credPhrase}{$trailCred}{$enCoordCred}|(?:{$subj3p}\\s+)?(?:(?:haven'?t|hasn'?t|hadn'?t|(?:have|has|had)\\s+{$enPreNotAdv}not)\\s+(?:(?:currently|yet|still|even|ever|presently|at\\s+all)\\s+){0,2}|(?:(?:have|has|'ve)\\s+)?never\\s+(?:ever\\s+)?)(?:{$enAcqPart}\\s+)?{$enDet}{$credPhrase}{$trailCred}{$enCoordCred}|(?:have|has|hold|holds)\\s+(?:no\\s+|neither\\s+{$enDet}){$credPhrase}{$trailCred}{$enCoordCred}" . ')\b/u',
+        '/\b(' . "{$neitherNoneSubj}(?:(?:\\s+(?:ever|never))?\\s+(?:has|have|had|hold|holds|held|got|obtained|earned|completed|passed|took)|'ve)\\s+(?:(?:currently|yet|still|ever|presently|at\\s+all)\\s+){0,2}(?:{$enAcqPart}\\s+)?{$enDet}{$credPhrase}{$trailCred}{$enCoordCred}|no\\s+{$credPhrase}{$trailCred}{$enCoordCred}|without\\s+{$enDet}{$credPhrase}{$trailCred}{$enCoordCred}" . ')\b/u',
+        '/\b(' . "(?:{$neitherNoneSubj}(?:\\s+(?:ever|still|really))?(?:\\s+(?:am|is|are|was|were|has\\s+(?:ever\\s+)?been|have\\s+(?:ever\\s+)?been|got|gotten|has\\s+(?:ever\\s+)?got(?:ten)?|have\\s+(?:ever\\s+)?got(?:ten)?|became|has\\s+(?:ever\\s+)?become|have\\s+(?:ever\\s+)?become)|'m|'s|'re|'ve\\s+(?:ever\\s+)?(?:been|got(?:ten)?|become))|{$beNeg}|{$enInchNeg})\\s+(?:(?:currently|yet|still|presently|even|ever|at\\s+all)\\s+)?(?:an?\\s+)?(?:(?:(?:{$agencyCred}|{$levelCred})\\s+){0,3}certified{$enCertTail}|(?:(?:{$agencyCred}|{$levelCred})\\s+){1,3}divers?)|(?:non[\\- ]?certified|uncertified){$enCertTail}" . ')\b/u',
+        '/(?<!\p{L})(' . "{$itNegPre}(?:ho|hai|ha|abbiamo|avete|hanno|avevo|aveva|avevamo|avevano)\\s+(?:(?:ancora|mai|nemmeno|neanche|neppure|proprio)\\s+)?(?:(?:preso|avuto|conseguito|fatto|ottenuto)\\s+)?{$itDet}(?:(?:brevett[oi]|certificat[oi]|licenz[ae]){$trailCred}|(?:tesser[ae]|cart[ae]){$trailCredReq}|(?:{$agencyCred}\\s+)?{$levelCred}){$latCoordCred}" . ')(?!\p{L})/u',
+        '/(?<!\p{L})(' . "(?:non\\s+)?mai\\s+(?:preso|avuto|conseguito|fatto|ottenuto)\\s+{$itDet}(?:(?:brevett[oi]|certificat[oi]|licenz[ae]){$trailCred}|(?:tesser[ae]|cart[ae]){$trailCredReq}|(?:{$agencyCred}\\s+)?{$levelCred}){$latCoordCred}|senza\\s+{$itDet}(?:(?:brevett[oi]|certificat[oi]|licenz[ae]){$trailCred}|(?:tesser[ae]|cart[ae]){$trailCredReq}){$latCoordCred}|(?:{$itNegPre}(?:(?:mi|ti|si|ci|vi)\\s+)?(?:sono|sei|è|siamo|siete|ero|era|eravamo|erano)(?:\\s+(?:ancora|mai))?|senza\\s+essere)\\s+(?:(?:ancora|mai)\\s+)?(?:(?:stat[oaie]|diventat[oaie])\\s+)?(?:(?:(?:un\\s+|una\\s+|dei\\s+|degli\\s+|delle\\s+)?sub(?:acque[oaie])?\\s+)?(?:certificat[oaie]|brevettat[oaie])(?:{$trailCred}|(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})?)|(?:un\\s+|una\\s+|dei\\s+|degli\\s+|delle\\s+)?sub(?:acque[oaie])?(?:{$trailCredReq}|(?:\\s+{$agencyCred}){0,2}\\s+{$levelCred}))" . ')(?!\p{L})/u',
+        '/(?<!\p{L})(' . "{$esNegPre}(?:(?:tengo|tienes|tiene|tenemos|ten[ée]is|tienen|tuve|tuviste|tuvo|tuvimos|tuvieron|ten[íi]a|ten[íi]amos|obtuv\\w*|saqu[ée]|sac[óo]|sacamos|sacaron|consegu[íi]|consigui[óo]|conseguimos)\\s+(?:(?:todav[íi]a|a[úu]n|tampoco|nunca|jam[áa]s)\\s+)?(?:(?:el|la|los|las|mi|mis|tu|tus|su|sus)\\s+(?:{$agencyCred}\\s+)?{$levelCred}|{$esDet}(?:(?:certificados?|certificaci(?:[óo]n|ones)|t[íi]tulos?|licencias?){$trailCred}|(?:tarjetas?|carnets?|carn[ée]s?){$trailCredReq}){$latCoordCred})|(?:he|has|ha|hemos|hab[ée]is|han)\\s+(?:(?:todav[íi]a|a[úu]n|nunca|jam[áa]s)\\s+)?(?:(?:tenido|sacado|hecho|obtenido|conseguido)\\s+)?{$esDet}(?:(?:certificados?|certificaci(?:[óo]n|ones)|t[íi]tulos?|licencias?){$trailCred}|(?:tarjetas?|carnets?|carn[ée]s?){$trailCredReq}){$latCoordCred})|sin\\s+{$esDet}(?:(?:certificados?|certificaci(?:[óo]n|ones)|t[íi]tulos?|licencias?){$trailCred}|(?:tarjetas?|carnets?|carn[ée]s?){$trailCredReq}){$latCoordCred}" . ')(?!\p{L})/u',
+        '/(?<!\p{L})(' . "{$esNegPre}(?:me|te|se|nos|os)\\s+(?:(?:he|has|ha|hemos|hab[ée]is|han)\\s+(?:(?:todav[íi]a|a[úu]n|nunca|jam[áa]s)\\s+)?certificad[oa]s?|certifiqu[ée]|certific[óo]|certificamos|certificaron)(?:{$trailCred}|(?:\\s+(?:en|como|de))?(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})?)|(?:(?:{$esNegPre}(?:soy|eres|es|somos|sois|son|fui|fue|fuimos|fueron|era|eramos|[ée]ramos|eran|estoy|est[áa]s?|estamos|est[áa]n|(?:he|has|ha|hemos|hab[ée]is|han)\\s+(?:(?:nunca|jam[áa]s|todav[íi]a|a[úu]n)\\s+)?(?:sido|estado))|sin\\s+(?:ser|estar))\\s+(?:(?:todav[íi]a|a[úu]n|nunca|jam[áa]s)\\s+)?(?:(?:(?:un\\s+|una\\s+|unos\\s+|unas\\s+)?buceador(?:es|as?)?\\s+)?certificad[oa]s?(?:{$trailCred}|(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})?)|(?:un\\s+|una\\s+|unos\\s+|unas\\s+)?buceador(?:es|as?)?(?:{$trailCredReq}|(?:\\s+{$agencyCred}){0,2}\\s+{$levelCred}))|(?:un\\s+|una\\s+|unos\\s+|unas\\s+)?buceador(?:es|as?)?\\s+no\\s+certificad[oa]s?(?:{$trailCred}|(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})?))" . ')(?!\p{L})/u',
+        '/(?<!\p{L})(' . "(?:n'[ ]?(?:ai|as|a|avons|avez|ont)\\s+(?:(?:encore\\s+|toujours\\s+)?(?:pas(?:\\s+(?:encore|jamais|toujours))?|jamais|point|gu[èe]re|plus|ni)\\s+(?:(?:eu|obtenu|pass[ée]|fait)\\s+)?(?:ni\\s+)?{$frDet}|(?:(?:eu|obtenu|pass[ée]|fait)\\s+)?ni\\s+{$frDet}|aucun\\w*\\s+)|{$frNegSubj}n'[ ]?(?:ai|as|a|avons|avez|ont)(?!\\s+qu(?:'|e\\b))\\s+(?:(?:pas|jamais|encore|toujours|ni)\\s+){0,2}(?:(?:eu|obtenu|pass[ée]|fait)\\s+)?(?:ni\\s+)?{$frDet})(?:(?:brevets?|certificat\\w*|niveaux?|licences?){$trailCred}|cartes?{$trailCredReq}){$latCoordCred}|sans\\s+(?:{$frDet})?(?:(?:brevets?|certificat\\w*|niveaux?|licences?){$trailCred}|cartes?{$trailCredReq}){$latCoordCred}" . ')(?!\p{L})/u',
+        '/(?<!\p{L})(' . "(?:(?:ne\\s+(?:suis|sommes|sont|[ée]tais|[ée]tait|[ée]tions)|n'[ ]?(?:es|est|[êe]tes))\\s+(?:(?:pas|jamais|plus)(?:\\s+(?:encore|du\\s+tout))?|(?:encore|toujours)\\s+pas)|(?:n'[ ]?(?:ai|as|a|avons|avez|ont)\\s+(?:(?:encore|toujours)\\s+)?(?:pas|jamais)(?:\\s+encore)?|{$frNegSubj}n'[ ]?(?:a|avons|ont)(?!\\s+qu(?:'|e\\b))(?:\\s+(?:pas|jamais|encore|toujours)){0,2})\\s+(?:[ée]t[ée]|devenu(?:e|s|es)?)|{$frNegSubj}(?:ne\\s+(?:suis|sommes|sont)|n'[ ]?(?:est|[êe]tes))(?!\\s+qu(?:'|e\\b))(?:\\s+(?:pas|jamais|encore|toujours)){0,2})\\s+(?:encore\\s+)?(?:devenu(?:e|s|es)?\\s+)?(?:(?:(?:un\\s+|une\\s+|des\\s+)?plongeu(?:rs?|ses?)\\s+)?certifi[ée]e?s?(?:{$trailCred}|(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})?)|(?:un\\s+|une\\s+|des\\s+|de\\s+)?plongeu(?:rs?|ses?)(?:{$trailCredReq}|(?:\\s+{$agencyCred}){0,2}\\s+{$levelCred}))|(?:(?:des|les|un|une)\\s+)?(?:plongeu(?:rs?|ses?)\\s+)?non[\\- ]certifi[ée]e?s?(?:{$trailCred}|(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})?)" . ')(?!\p{L})/u',
+        '/(?<!\p{L})(' . "{$deHave}\\s+(?:(?:immer|noch|bisher|derzeit|aktuell|leider|nie)\\s+){0,3}(?:kein\\w*|weder(?:\\s+(?:ein\\w*|den|die|das|mein\\w*|dein\\w*|sein\\w*|ihr\\w*|unser\\w*|euer\\w*|eur\\w*)(?:,?\\s+noch\\s+(?:ein\\w*|den|die|das|mein\\w*|dein\\w*|sein\\w*|ihr\\w*|unser\\w*|euer\\w*|eur\\w*))?)?)\\s+(?:(?:{$agencyCred}|{$levelCred})\\s+){0,3}(?:(?:tauchschein\\w*|schein\\w*|zertifizier\\w*|zertifikat\\w*|brevet\\w*|lizenz\\w*){$trailCred}|karten?{$trailCredReq}){$latCoordCred}|{$deHave}\\s+(?:(?:bisher|leider)\\s+)?(?:(?:immer\\s+)?noch\\s+(?:nie|nicht)|nie|niemals)\\s+(?:(?:ein\\w*|den|die|das|mein\\w*|dein\\w*|sein\\w*|ihr\\w*|unser\\w*)\\s+)?(?:(?:{$agencyCred}|{$levelCred})\\s+){0,3}(?:tauchschein\\w*|schein\\w*|zertifikat\\w*|brevet\\w*|lizenz\\w*){$trailCred}(?:\\s+(?:gemacht|bekommen|erworben|absolviert|gehabt|bestanden))?|{$deHave}\\s+(?:(?:ein\\w*|den|die|das|mein\\w*|dein\\w*|sein\\w*|ihr\\w*|unser\\w*)\\s+)?(?:(?:{$agencyCred}|{$levelCred})\\s+){0,3}(?:tauchschein\\w*|schein\\w*|zertifikat\\w*|brevet\\w*|lizenz\\w*){$trailCred}\\s+(?:(?:bisher|leider)\\s+)?(?:(?:immer\\s+)?noch\\s+(?:nie|nicht)|nie|niemals|nicht)(?:\\s+(?:gemacht|bekommen|erworben|absolviert|gehabt|bestanden))?|ohne\\s+(?:(?:{$agencyCred}|{$levelCred})\\s+){0,3}(?:(?:tauchschein\\w*|schein\\w*|zertifizier\\w*|zertifikat\\w*|brevet\\w*|lizenz\\w*){$trailCred}|karten?{$trailCredReq}){$latCoordCred}" . ')(?!\p{L})/u',
+        '/(?<!\p{L})(' . "(?:{$deNegSubj}\\s+(?:hat|haben|habe|hatte|hatten)|(?:hat|haben|hatte|hatten)\\s+(?:(?:bisher|derzeit|aktuell|leider)\\s+)?{$deNegSubj})(?:\\s+(?:bereits|schon|bisher|noch))?\\s+(?:(?:ein|mein|dein|sein|ihr|unser|euer|eur)\\w*\\s+)?(?:(?:{$agencyCred}|{$levelCred})\\s+){0,3}(?:(?:tauchschein\\w*|schein\\w*|zertifizier\\w*|zertifikat\\w*|brevet\\w*|lizenz\\w*){$trailCred}|karten?{$trailCredReq})(?:\\s+(?:gemacht|bekommen|erworben|absolviert|gehabt|bestanden))?{$latCoordCred}" . ')(?!\p{L})/u',
+        '/(?<!\p{L})(' . "(?:{$deNegSubj}\\s+(?:ist|sind|bin|seid|war|waren|wurde|wurden)|(?:ist|sind|war|waren)\\s+(?:(?:bisher|derzeit|aktuell|leider)\\s+)?{$deNegSubj})(?:\\s+(?:bereits|schon|bisher|noch))?\\s+(?:ein(?:e|er)?\\s+)?(?:{$deForCredPre}zertifizier\\w*(?:\\s+taucher\\w*)?(?:{$trailCred}|(?:\\s+f(?:ü|u|ue)r(?:\\s+(?:den|das|die))?)?(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})?)|(?:(?:{$agencyCred}|{$levelCred})\\s+){1,3}taucher\\w*|taucher\\w*(?:{$trailCredReq}|(?:\\s+{$agencyCred}){0,2}\\s+{$levelCred}))(?:\\s+(?:gewesen|geworden))?|(?:{$deBe}\\s+(?:(?:immer|noch|bisher|leider|derzeit|aktuell)\\s+){0,3})?kein(?:e|er|en|em|es)?\\s+(?:{$deForCredPre}zertifizier\\w*(?:(?:\\s+f(?:ü|u|ue)r(?:\\s+(?:den|das|die))?)?(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred}))?(?:\\s+taucher\\w*)?(?:{$trailCred}|(?:\\s+f(?:ü|u|ue)r(?:\\s+(?:den|das|die))?)?(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})?)|(?:(?:{$agencyCred}|{$levelCred})\\s+){1,3}taucher\\w*|taucher\\w*(?:{$trailCredReq}|(?:\\s+{$agencyCred}){0,2}\\s+{$levelCred}))(?:\\s+geworden)?|{$deBe}\\s+{$deForCredPre}(?:(?:bisher|leider|derzeit|aktuell|echt|wirklich)\\s+)?(?:(?:(?:immer\\s+)?noch\\s+)?nicht|(?:noch\\s+)?nie)\\s+(?:ein(?:e|er)?\\s+)?(?:{$deForCredPre}zertifizier\\w*(?:(?:\\s+f(?:ü|u|ue)r(?:\\s+(?:den|das|die))?)?(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred}))?(?:\\s+taucher\\w*)?(?:{$trailCred}|(?:\\s+f(?:ü|u|ue)r(?:\\s+(?:den|das|die))?)?(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})?)|(?:(?:{$agencyCred}|{$levelCred})\\s+){1,3}taucher\\w*|taucher\\w*(?:{$trailCredReq}|(?:\\s+{$agencyCred}){0,2}\\s+{$levelCred}))(?:\\s+(?:gewesen|geworden))?" . ')(?!\p{L})/u',
+        '/(?<!\p{L})(' . "{$plNegSubj}(?:(?:nigdy|jeszcze|wci[ąa][żz]|niestety)\\s+){0,2}nie\\s+(?:mam|ma|mamy|maj[ąa]|mia[łl]\\w*|mieli(?:[śs]my)?|mie[ćc]|zdoby[łl]\\w*|zdobyli(?:[śs]my)?|zrobi[łl]\\w*|zrobili(?:[śs]my)?|posiada\\w*)\\s+(?:(?:jeszcze|wci[ąa][żz]|wcale|nigdy)\\s+)?(?:ani\\s+)?(?:{$plPoss}(?:,?\\s+(?:ani|i|lub|albo)\\s+{$plPoss})?\\s+)?(?:(?:certyfikat\\w*|licencj\\w*|uprawnie[ńn]|stopni\\w*){$trailCred}|kart[aąęy]?{$trailCredReq}){$latCoordCred}|bez\\s+(?:{$plPoss}(?:,?\\s+(?:ani|i|lub|albo)\\s+{$plPoss})?\\s+)?(?:(?:certyfikat\\w*|licencj\\w*|uprawnie[ńn]){$trailCred}|kart[aąęy]?{$trailCredReq}){$latCoordCred}" . ')(?!\p{L})/u',
+        '/(?<!\p{L})(' . "{$plNegSubj}(?:(?:nigdy|jeszcze|wci[ąa][żz]|niestety)\\s+){0,2}nie\\s+(?:jestem|jeste[śs]my|jest|s[ąa]|by[łl]\\w*|byli[śs]my|zosta[łl]\\w*|zostali[śs]my)\\s+(?:(?:jeszcze|wci[ąa][żz])\\s+)?(?:(?:certyfikowan\\w*(?:(?:\\s+w)?(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred}))?(?:\\s+nurk\\w*)?|nurk\\w*\\s+certyfikowan\\w*)(?:{$trailCred}|(?:\\s+w)?(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})?)|nurk\\w*(?:{$trailCredReq}|(?:\\s+w)?(?:\\s+{$agencyCred}){0,2}\\s+{$levelCred})|(?:(?:{$agencyCred}|{$levelCred})\\s+){1,3}nurk\\w*)" . ')(?!\p{L})/u',
+        '/(?<!\p{L})(' . "{$ruNegU}(?:(?:пока|ещ[её]|вс[её]\\s+ещ[её])\\s+){0,2}нет\\s+(?:ни\\s+)?{$ruPoss}(?:опыта\\s+(?:и|ни)\\s+{$ruPoss})?(?:(?:сертификат\\w*|лиценз\\w*|удостоверен\\w*){$ruTrailCred}|карт\\w*{$ruTrailCredReq}|(?:{$agencyCred}|пади)(?:\\s+(?:{$levelCred}|опен\\s+вотер|адванс\\w*))?|{$levelCred}|опен\\s+вотер){$ruCoordCred}|{$ruNegSubj}(?:(?:пока|ещ[её]|вс[её]\\s+ещ[её]|никогда)\\s+){0,2}не\\s+(?:(?:получ\\w*|име\\w*|проходил\\w*|прош[её]л|прошла|прошли|оформ\\w*)|(?:сдавал\\w*|сдал\\w*)(?:\\s+на)?)\\s+(?:ни\\s+)?{$ruPoss}(?:(?:сертификат\\w*|лиценз\\w*|удостоверен\\w*){$ruTrailCred}|карт\\w*{$ruTrailCredReq}|(?:{$agencyCred}|пади)(?:\\s+(?:{$levelCred}|опен\\s+вотер|адванс\\w*))?|{$levelCred}|опен\\s+вотер){$ruCoordCred}|без\\s+{$ruPoss}(?:(?:сертификат\\w*|лиценз\\w*|удостоверен\\w*){$ruTrailCred}|карт\\w*{$ruTrailCredReq})" . ')(?!\p{L})/u',
+        '/(?<!\p{L})(' . "(?:{$ruNegSubj}|(?:(?:я|мы(?:\\s+с\\s+\\p{L}+)?|он|она|они)\\s+))(?:(?:пока|ещ[её]|вс[её]\\s+ещ[её]|никогда)\\s+){0,2}не\\s+(?:(?:явля\\w*|стал\\w*|станов\\w*|был\\w*)\\s+)?(?:сертифицирован\\w*(?:\\s+по(?:\\s+системе)?)?(?:(?:\\s+(?:{$agencyCred}|пади|{$levelCred}|опен\\s+вотер|адванс\\w*)){0,3}(?:\\s+дайвер\\w*)?{$ruTrailCred})|(?:(?:{$agencyCred}|пади|{$levelCred}|опен\\s+вотер|адванс\\w*)\\s+){1,3}дайвер\\w*{$ruTrailCred}|дайвер\\w*{$ruTrailCredReq})" . ')(?!\p{L})/u',
+        '/(' . "(?:لا\\s+(?:يوجد|توجد)(?:\\s+(?:لدي(?:نا|ه|ها|هم|هما)?|معي|معنا|معانا|معهما|عندي|عندنا|عندهما))?|لا\\s+[أاإينت]?(?:متلك|ملك)|لم\\s+[أاإينت](?:حصل|متلك|ملك|أخذ|اخذ|خذ|كمل|تخرج|ستخرج|نجز)(?:وا|ا|ي|ن)?(?:\\s+على)?|ما\\s*(?:حصل(?:ت|نا|وا|ا)?(?:\\s+على)?|[أا]خذ(?:ت|نا|وا|ا)?ش?|[أا]خد(?:ت|نا|وا|ا)?ش?)|ما\\s*عند(?:ي|نا|ه|ها|هم|هما|و)?ش?|معند(?:ي|نا|ه|ها|هم|هما|و)?ش|مش\\s*(?:عندي|عندنا|معي|معنا|معايا|معانا)|ليس(?:ت)?\\s+(?:عند(?:ي|نا|ه|ها|هم|هما)|مع(?:ي|نا|انا|ايا|ه|ها|هم|هما)|لدي(?:نا|ه|ها|هم|هما)?)|ما\\s*مع(?:ي|ايا|انا|نا|ه|ها|هم|هما|اه|اها|اهم|اهما)?ش?|معيش|بدون|{$arNegPartSubj}\\s+(?:عند(?:ي|نا|ه|ها|هم|هما)?|مع(?:ي|نا|انا|ايا|ه|ها|هم|هما|اه|اها|اهم|اهما)?|لدي(?:ه|ها|هم|هما|نا)?))\\s+(?:أي\\s+|اي\\s+)?(?:شهاد[ةه]|رخص[ةه]){$arTrailCred}|(?:لست|لسنا|ليس(?:ت|وا|ا)?|لم\\s+[أاإينت](?:كن|كونوا|كونا|صبح|صبحوا|صبحا)|ما\\s*كن(?:ت|ا|وا)ش?|ما\\s*(?:[إا]?حنا|انا|انتو?|هم|هما)ش|مش|مو|غير|{$arNegPartSubj}(?:\\s+(?:ليس(?:ت|وا|ا)?|مش|لم\\s+يكن))?)\\s+(?:بعد\\s+)?(?:(?:غواص(?:تان|تين|ات|ان|اً|ا|ين|ون|ة|ه)?\\s+)?معتمد(?:تان|تين|ات|ان|اً|ا|ين|ون|ة|ه)?{$arTrailCred}|غواص(?:تان|تين|ات|ان|اً|ا|ين|ون|ة|ه)?{$arTrailCredReq})" . ')/u',
+        '/(' . "(?:(?<!有)没有?(?:考过|考取|拿到|拿过|取得|获得|学过|考|拿|办|持)?|未(?:考过|考取|拿到|拿过|取得|获得|持证|考|有)?|无证?|非持证|{$zhNegSubj}(?:考过|考取|拿到|拿过|取得|获得|学过|考|拿|办|持|有)?)(?:任何)?(?:\\s*(?:{$agencyCred}|{$levelCred}|ow|aow|开放水域|进阶|潜水))*\\s*(?:潜水)?(?:证书?|执照|潜水证)|(?:(?<!有)没有?(?:考过|考取|拿到|拿过|取得|获得|学过|考)|未(?:考过|考取|拿到|拿过|取得|获得|学过|考)|{$zhNegSubj}(?:考过|考取|拿到|拿过|取得|获得|学过|考|有))\\s*(?:{$agencyCred}|{$levelCred}|owd?|aowd?|开放水域|进阶)(?:\\s*(?:{$agencyCred}|{$levelCred}|owd?|aowd?|开放水域|进阶))*|(?:非持证|无证|未持证|没证)(?:的)?(?:潜水员|潜友|新手|人员|游客)?|(?:(?:(?:我|我们|他|她|他们)(?:(?:和|跟|与)[\\p{Han}a-z]{1,6})?(?:俩|两个|两个人|双方)?)?(?:都|也)?(?:还|目前|暂时|一直)?不是|{$zhNegSubj}(?:是)?)(?:(?:(?:\\s*(?:{$agencyCred}|{$levelCred}|ow|aow|开放水域|进阶|潜水))*\\s*)?持证(?:的)?(?:\\s*(?:{$agencyCred}|{$levelCred}|ow|aow|开放水域|进阶|潜水))*\\s*(?:潜水员|潜友)?|(?:\\s*(?:{$agencyCred}|{$levelCred}|owd?|aowd?|开放水域|进阶))+\\s*(?:的)?\\s*(?:潜水员|潜友))|(?:非|未)(?:\\s*(?:{$agencyCred}|{$levelCred}|ow|aow|开放水域|进阶|潜水))+\\s*持证(?:的)?\\s*(?:潜水员|潜友)?" . ')/u',
+    ];
+    $hasNoCertSignal = false;
+    $lowForCourses = $low;
+    foreach ($noCertPatterns as $ncPat) {
+        if (preg_match($ncPat, $lowForCourses)) {
+            $hasNoCertSignal = true;
+            $lowForCourses = preg_replace($ncPat, ' ', $lowForCourses) ?? $lowForCourses;
+        }
+    }
+    $enSelfBeSubj = "(?:(?<!nor\\s)(?<!neither\\s)i\\s*(?:am|'m)|(?<!nor\\s)(?<!neither\\s)(?:we|they)(?:\\s+(?:both|all))?\\s*(?:are|'re)|{$enPartLB}(?<!not\\s)(?:all|both|the\\s+(?:two|three|four))\\s+of\\s+us\\s+are|and\\s+(?:i|me)\\s+are|{$enPartLB}(?:my|our|their)\\s+(?:(?:two|three|four|both)\\s+)?\\p{L}+(?:'s|\\s+(?:is|are)))";
+    $zhAsp = "(?:过了|了|过)";
+    $zhNegPersonLB = "(?<!没人)(?<!没有人)(?<!无人)(?<!没有一个人)(?<!没一个人)(?<!没有任何人)(?<!无一人)";
+    $zhNegCertLB   = "(?<!非)(?<!未)(?<!没)(?<!无)(?<!不是){$zhNegPersonLB}";
+    $zhNegHaveLB   = "(?<!没)(?<!没有)(?<!未){$zhNegPersonLB}";
+    $selfCertPatterns = [
+        '/\b(' . "{$enSelfBeSubj}\\s+(?:(?:already|both|all|currently)\\s+){0,2}(?:an?\\s+)?(?!not\\b)(?:(?:{$enNotCertLB}certified|{$agencyCred}|{$levelCred}|advanced)\\s+){1,4}(?:divers?|{$enNotCertLB}certified)|{$enSelfBeSubj}\\s+(?:(?:already|both|all|currently)\\s+){0,2}(?:an?\\s+)?(?:{$enNotCertLB}certified{$enCertTail}|padi\\s+divemasters?|ssi\\s+divemasters?|naui\\s+divemasters?|cmas\\s+divemasters?)|{$enNotCertLB}certified(?:\\s+(?:{$agencyCred}|{$levelCred})){0,3}\\s+divers?|already\\s+(?:a\\s+)?{$enNotCertLB}certified{$enCertTail}" . ')\b/u',
+        '/\b(' . "(?:(?:(?<!nor\\s)(?<!neither\\s)(?:i|we|they)|{$enPartLB}(?<!not\\s)(?:all|both|the\\s+(?:two|three|four))\\s+of\\s+us|and\\s+(?:i|me))(?:\\s+(?:already|currently|both|all)){0,2}\\s+(?:have|hold|got|possess)|{$enPartLB}(?:my|our|their)\\s+(?:(?:two|three|four|both)\\s+)?\\p{L}+(?:\\s+(?:already|currently|both|all))?\\s+(?:has|have|holds?|got|possess(?:es)?)|(?:(?<!nor\\s)(?<!neither\\s)(?:i|we|they)|{$enPartLB}(?<!not\\s)(?:all|both|the\\s+(?:two|three|four))\\s+of\\s+us|and\\s+(?:i|me))(?:'ve|\\s+have)(?:\\s+(?:already|currently|both|all)){0,2}(?:\\s+{$enAcqPart})?|(?<!nor\\s)(?<!neither\\s)(?:i|we|they|and\\s+(?:i|me))\\s+(?:already\\s+)?(?:got(?:ten)?|obtained|earned|passed|completed)|{$enPartLB}(?:my|our|their)\\s+(?:(?:two|three|four|both)\\s+)?\\p{L}+(?:'s|\\s+has|\\s+have)(?:\\s+(?:already|both|all)){0,2}\\s+{$enAcqPart}|{$enSelfBeSubj}(?:\\s+(?:already|currently|both|all))?\\s+holding)\\s+(?:my\\s+|our\\s+|his\\s+|her\\s+|their\\s+|a\\s+|an\\s+|the\\s+)?{$credPhrase}{$trailCred}" . ')\b/u',
+        '/\b(' . "(?:(?<!weder\\s)(?<!noch\\s)ich\\s+bin|(?<!weder\\s)(?<!noch\\s)(?:wir|sie|und\\s+ich)\\s+sind|bin\\s+ich|sind\\s+(?:wir|sie|(?:[\\p{L}]++\\s++){1,3}und\\s+ich)|{$dePartLB}(?:mein|unser|ihr)\\w*\\s+(?:(?:zwei|drei|vier|beiden?|[2-4])\\s+)?\\p{L}+\\s+(?:ist|sind))\\s+(?:(?:beide|alle)\\s+)?(?:bereits\\s+|schon\\s+)?(?!nicht\\b)(?!noch\\s+nicht\\b)(?!immer\\s+noch\\s+nicht\\b)(?!nie\\b)(?!noch\\s+nie\\b)(?!kein\\w*\\b)(?!noch\\s+kein\\w*\\b)(?!immer\\s+noch\\s+kein\\w*\\b)(?:ein(?:e|er)?\\s+)?(?:{$deForCredPre}{$deNotCertLB}zertifizier\\w*(?:\\s+(?:{$agencyCred}|{$levelCred})){0,3}(?:\\s+taucher\\w*)?{$trailCred}|{$deNotCertLB}{$explicitCredSeq}\\s+taucher\\w*|{$deNotCertLB}taucher\\w*\\s+(?:f(?:ü|u|ue)r\\s+)?{$explicitCredSeq})|{$deNotCertLB}zertifiziert(?:er|e|es|en)?\\s+(?:(?:{$agencyCred}|{$levelCred})\\s+){0,3}taucher\\w*|(?:(?<!weder\\s)(?<!noch\\s)ich\\s+habe|(?<!weder\\s)(?<!noch\\s)(?:wir|sie|und\\s+ich)\\s+haben|habe\\s+ich|haben\\s+(?:wir|sie|(?:[\\p{L}]++\\s++){1,3}und\\s+ich)|{$dePartLB}(?:mein|unser|ihr)\\w*\\s+(?:(?:zwei|drei|vier|beiden?|[2-4])\\s+)?\\p{L}+\\s+(?:hat|haben))\\s+(?:(?:beide|alle)\\s+)?(?:bereits\\s+|schon\\s+)?(?:(?!kein\\w*\\b)(?!nicht\\b)(?!noch\\s+nicht\\b)(?!immer\\s+noch\\s+nicht\\b)(?!noch\\s+nie\\b)(?!nie\\b)(?!niemals\\b)(?!weder\\b)(?!ohne\\b)(?!niemand\\b)[\\p{L}\\p{N}]++\\s++){0,3}(?!kein\\w*\\b)(?!nicht\\b)(?!noch\\s+nicht\\b)(?!immer\\s+noch\\s+nicht\\b)(?!weder\\b)(?:(?:den|die|das|ein\\w*|mein\\w*|unser\\w*|ihr\\w*|sein\\w*)\\s+)?(?:(?:(?:{$agencyCred}|{$levelCred})\\s+){0,3}(?:(?:tauchschein\\w*|schein\\w*|zertifizier\\w*|zertifikat\\w*|brevet\\w*|lizenz\\w*){$trailCred}|karten?{$trailCredReq})|(?:padi|ssi|owd|aowd|open\\s+water|advanced\\s+open\\s+water)(?:\\s+karten?)?)(?:\\s+(?:gemacht|bekommen|erworben|absolviert|gehabt|bestanden))?" . ')\b/u',
+        '/\b(' . "(?:(?<!ni\\s)je\\s+suis|(?<!ni\\s)(?:nous|et\\s+moi)\\s+sommes|on\\s+est|(?:ils|elles)\\s+sont|{$frPartLB}(?:(?:mon|ma|son|sa|notre|votre|leur)\\s+\\p{L}+\\s+est|(?:mes|nos|vos|leurs|les)\\s+(?:(?:deux|trois|quatre|[2-4])\\s+)?\\p{L}+\\s+sont))\\s+(?:tous(?:\\s+les\\s+deux)?\\s+|toutes(?:\\s+les\\s+deux)?\\s+)?(?:d[ée]j[àa]\\s+)?(?!pas\\b)(?!plus\\b)(?!jamais\\b)(?!encore\\s+pas\\b)(?!toujours\\s+pas\\b)(?:(?:(?:un\\s+|une\\s+|des\\s+)?plongeu(?:rs?|ses?)\\s+)?(?<!non\\s)(?<!non-)(?<!pas\\s)certifi[ée]e?s?(?:{$trailCred}|(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})?)|(?:un\\s+|une\\s+|des\\s+)?(?<!non\\s)(?<!pas\\s)plongeu(?:rs?|ses?)\\s+(?:de\\s+plong[ée]e\\s+)?(?:{$explicitCredSeq}|niveau\\s*[1234]))|(?:(?<!ni\\s)j'[ ]?ai|(?<!ni\\s)(?:nous|et\\s+moi)\\s+avons|on\\s+a|(?:ils|elles)\\s+ont|{$frPartLB}(?:(?:mon|ma|son|sa|notre|votre|leur)\\s+\\p{L}+\\s+a|(?:mes|nos|vos|leurs|les)\\s+(?:(?:deux|trois|quatre|[2-4])\\s+)?\\p{L}+\\s+ont))\\s+(?:tous(?:\\s+les\\s+deux)?\\s+|toutes(?:\\s+les\\s+deux)?\\s+)?(?:d[ée]j[àa]\\s+)?(?!pas\\b)(?!toujours\\s+pas\\b)(?!aucun\\w*\\b)(?!ni\\b)(?:(?:obtenu|pass[ée]|eu|fait)\\s+)?(?:mon\\s+|ma\\s+|mes\\s+|notre\\s+|nos\\s+|votre\\s+|vos\\s+|son\\s+|sa\\s+|ses\\s+|leur\\s+|leurs\\s+|un\\s+|une\\s+|des\\s+|le\\s+|la\\s+|les\\s+|l'[ ]?)?(?:(?:brevets?|niveaux?|certificat\\w*|licences?){$trailCred}|cartes?{$trailCredReq})" . ')\b/u',
+        '/\b(' . "{$itNegLB}(?:sono|siamo|è)\\s+(?:gi[àa]\\s+)?(?:(?:(?:un\\s+|una\\s+|dei\\s+|degli\\s+|delle\\s+)?sub(?:acque[oaie])?\\s+)?(?<!non\\s)(?:certificat[oaie]|brevettat[oaie])(?:{$trailCred}|(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})?)|(?:un\\s+|una\\s+|dei\\s+|degli\\s+|delle\\s+)?(?<!non\\s)sub(?:acque[oaie])?\\s+{$explicitCredSeq})|{$itNegLB}(?:ho|abbiamo|ha|hanno)\\s+(?:gi[àa]\\s+)?(?:(?:preso|conseguito|ottenuto|avuto|fatto)\\s+(?:gi[àa]\\s+)?)?(?!n[ée]\\b)(?:il\\s+|la\\s+|i\\s+|le\\s+|un\\s+|una\\s+|il\\s+mio\\s+|la\\s+mia\\s+|i\\s+miei\\s+|le\\s+mie\\s+|il\\s+nostro\\s+|la\\s+nostra\\s+|i\\s+nostri\\s+|le\\s+nostre\\s+|il\\s+suo\\s+|la\\s+sua\\s+|i\\s+suoi\\s+|le\\s+sue\\s+|il\\s+loro\\s+|la\\s+loro\\s+|i\\s+loro\\s+|le\\s+loro\\s+)?(?:(?:brevett[oi]|certificat[oi]|licenz[ae]){$trailCred}|(?:tesser[ae]|cart[ae]){$trailCredReq})" . ')\b/u',
+        '/\b(' . "{$esNegLB}(?:soy|somos|es|son|estoy|est[áa]|estamos|est[áa]n)\\s+(?:ya\\s+)?(?:(?:(?:un\\s+|una\\s+|unos\\s+|unas\\s+)?buceador(?:es|as?)?\\s+)?(?<!no\\s)certificad[oa]s?(?:{$trailCred}|(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})?)|(?:un\\s+|una\\s+|unos\\s+|unas\\s+)?(?<!no\\s)buceador(?:es|as?)?\\s+(?:de\\s+)?{$explicitCredSeq}(?!\\s+no\\s+certificad))|{$esNegLB}(?:(?:tengo|tenemos|tiene|tienen)\\s+(?:ya\\s+)?|(?:he|hemos|ha|han)\\s+(?:ya\\s+)?(?:sacado|obtenido|conseguido|tenido|hecho|aprobado)\\s+)(?!ni\\b)(?:el\\s+|la\\s+|los\\s+|las\\s+|mi\\s+|mis\\s+|tu\\s+|tus\\s+|su\\s+|sus\\s+|nuestr[oa]s?\\s+|un\\s+|una\\s+)?(?:(?:certificados?|certificaci(?:[óo]n|ones)|t[íi]tulos?|licencias?){$trailCred}|(?:tarjetas?|carnets?|carn[ée]s?){$trailCredReq})" . ')\b/u',
+        '/\b(' . "(?:(?<!nie\\s)(?<!ani\\s)(?:jestem|jeste[śs]my)|{$plPartLB}(?:m[óo]j|mo(?:j|i)\\w*|nasz\\w*|nasi|tw[óo]j|two(?:j|i)\\w*|wasz\\w*|wasi)\\s+(?:(?:dwaj|dwie|dwoje|dw[óo]ch|trzej|trzech|czterech|obaj|obie|oboje|[2-4])\\s+)?\\p{L}+\\s+(?<!nie\\s)(?<!ani\\s)(?:jest|s[ąa]))\\s+(?:ju[żz]\\s+)?(?:(?:(?<!nie\\s)certyfikowan\\w*(?:(?:\\s+w)?(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred}))?(?:\\s+nurk\\w*)?|nurk\\w*\\s+(?<!nie\\s)certyfikowan\\w*)(?:{$trailCred}|(?:\\s+w)?(?:\\s+{$agencyCred}){0,2}(?:\\s+{$levelCred})?)|(?<!nie\\s)nurk\\w*\\s+(?:w\\s+)?{$explicitCredSeq}|(?<!nie\\s){$explicitCredSeq}\\s+nurk\\w*)|(?:(?<!nie\\s)(?<!ani\\s)(?:mam|mamy|posiadam|posiadamy|zdoby[łl]\\w*|zdobyli[śs]my|zrobi[łl]\\w*|zrobili[śs]my)|{$plPartLB}(?:m[óo]j|mo(?:j|i)\\w*|nasz\\w*|nasi|tw[óo]j|two(?:j|i)\\w*|wasz\\w*|wasi)\\s+(?:(?:dwaj|dwie|dwoje|dw[óo]ch|trzej|trzech|czterech|obaj|obie|oboje|[2-4])\\s+)?\\p{L}+\\s+(?<!nie\\s)(?<!ani\\s)(?:ma|maj[ąa]|posiada|posiadaj[ąa]|zdoby[łl]\\w*|zdobyli|zrobi[łl]\\w*|zrobili))\\s+(?:ju[żz]\\s+)?(?!ani\\b)(?:(?:swo(?:j|i)\\w*|sw[óo]j|mo(?:j|i)\\w*|m[óo]j|two(?:j|i)\\w*|tw[óo]j|nasz\\w*|nasi|wasz\\w*|wasi|jego|jej|ich)\\s+)?(?:(?:certyfikat\\w*|licencj\\w*|uprawnie\\w*|stopie[ńn]|stopni\\w*){$trailCred}|kart[aąęy]?{$trailCredReq})" . ')\b/u',
+        '/(?<!\p{L})(' . "(?:(?<!ни\\s)(?<!нет\\s)у\\s+(?:меня|нас(?:\\s+с\\s+\\p{L}+)?|(?:(?:мо|наш|сво)\\w*|его|е[её]|их)\\s+(?:(?:двух|обоих|[2-4])\\s+)?\\p{L}+)\\s+(?:уже\\s+)?(?:есть\\s+)?(?!нет(?![\\p{L}]))(?!не(?![\\p{L}]))|(?<!не\\s)(?<!ни\\s)(?<!никто\\s)(?<!из\\s)(?<!в\\s)(?<!во\\s)(?<!у\\s)(?<!среди\\s)(?:(?:я|мы(?:\\s+с\\s+\\p{L}+)?|(?:мо|наш)\\w*\\s+(?:(?:два|двое|оба|обе|[2-4])\\s+)?\\p{L}+)\\s+(?:уже\\s+)?)(?<!не\\s)(?:име\\w*|получ\\w*|(?:сдавал\\w*|сдал\\w*)(?:\\s+на)?)\\s+)(?!ни(?![\\p{L}]))(?:(?:сво|мо|наш)\\w*\\s+|(?:его|е[её]|их)\\s+)?(?:(?:сертификат\\w*|лиценз\\w*|удостоверен\\w*){$ruTrailCred}|карт\\w*{$ruTrailCredReq})|(?<!не\\s)(?<!ни\\s)(?:(?:я|мы(?:\\s+с\\s+\\p{L}+)?|(?<!из\\s)(?<!в\\s)(?<!во\\s)(?<!у\\s)(?<!среди\\s)(?:мо|наш)\\w*\\s+(?:(?:два|двое|оба|обе|[2-4])\\s+)?\\p{L}+)\\s+(?:уже\\s+)?)?(?<!не\\s)сертифицирован\\w*(?:\\s+по(?:\\s+системе)?)?(?:(?:\\s+(?:{$agencyCred}|пади|{$levelCred}|опен\\s+вотер|адванс\\w*)){0,3}(?:\\s+дайвер\\w*)?{$ruTrailCred})|(?<!не\\s)(?<!ни\\s)(?:я|мы(?:\\s+с\\s+\\p{L}+)?|(?<!из\\s)(?<!в\\s)(?<!во\\s)(?<!у\\s)(?<!среди\\s)(?:мо|наш)\\w*\\s+(?:(?:два|двое|оба|обе|[2-4])\\s+)?\\p{L}+)\\s+(?:уже\\s+)?(?!не(?![\\p{L}]))(?:(?<!не\\s)явля\\w*\\s+(?!не(?![\\p{L}])))?(?<!не\\s)(?:(?:(?:{$explicitAgency}|пади|{$levelCred}|опен\\s+вотер|адванс\\w*)\\s+){1,3}дайвер\\w*|дайвер\\w*\\s+(?:по(?:\\s+системе)?\\s+)?(?:(?:{$explicitAgency}|пади|{$levelCred}|опен\\s+вотер|адванс\\w*)\\s*){1,3})" . ')/u',
+        '/(' . "{$arNegLB}غواص(?:تان|تين|ات|ان|ة|ه|ون|ين)?\\s+{$arNegLB}معتمد(?:تان|تين|ات|ان|ة|ه|ون|ين)?{$arTrailCred}|(?<!ولا\\s)(?<!لا\\s)(?<!ما\\s)(?<!ما)(?:أنا|انا|نحن|إحنا|احنا)\\s+(?:بالفعل\\s+)?(?:{$arNegLB}معتمد(?:تان|تين|ات|ان|ة|ه|ون|ين)?{$arTrailCred}|{$arNegLB}غواص(?:تان|تين|ات|ان|ة|ه|ون|ين)?{$arTrailCredReq})|(?<!ليس\\s)(?<!ليست\\s)(?<!مش\\s)(?<!ما\\s)(?<!غير\\s)(?<!توجد\\s)(?<!يوجد\\s)(?<!ولا\\s)(?<!أحد\\s)(?<!احد\\s)(?<!واحد\\s)(?:عندي|عندنا|معي|معايا|معنا|معانا|لدي(?:نا)?|(?<!لا\\s)(?<!من\\s)(?<!في\\s)(?<!بين\\s)(?<!عائلة\\s)(?<!أحد\\s)(?<!احد\\s)(?:زوج[يت]?|[أا]خ(?:ي|ويا|واتي)?|[أا]ختي|صديق[يت]?|[أا]صدقائ(?:ي|نا)|ابن(?:ي|نا)|[أا]ولاد(?:ي|نا))\\s+(?:بالفعل\\s+)?(?:عنده(?:ا|م|ما)?|معه(?:ا|م|ما)?|معاه(?:ا|م|ما)?|لديه(?:ا|م|ما)?))\\s+(?:بالفعل\\s+)?(?:رخص(?:ة|ه|تان|تين)?|شهاد(?:ة|ه|ات|تان|تين)?){$arTrailCred}" . ')/u',
+        '/(' . "(?:(?:(?:我|我们)(?:(?:(?:和|跟|与)[\\p{Han}a-z]{1,8})|(?:的?(?:两|三|四|[2-4])?个?(?:老公|老婆|丈夫|妻子|先生|太太|男朋友|女朋友|朋友|闺蜜|兄弟|哥哥|弟弟|姐姐|妹妹|父母|爸妈|儿子|女儿|孩子)们?))?(?:俩|两个|两个人|双方)?(?:都)?(?:已经|已)?(?<!不)(?<!没){$zhNegPersonLB}是(?:(?:\\s*(?:{$agencyCred}|{$levelCred}|ow|aow|开放水域|进阶|潜水))*\\s*{$zhNegCertLB}持证(?:的)?(?:\\s*(?:{$agencyCred}|{$levelCred}|ow|aow|开放水域|进阶|潜水))*\\s*(?:潜水员|潜友)?|(?:\\s*(?:{$explicitAgency}|{$levelCred}|owd?|aowd?|开放水域|进阶))+\\s*(?:的)?\\s*(?:潜水员|潜友))|{$zhNegCertLB}(?:已|已经)持证(?:的)?(?:\\s*(?:{$agencyCred}|{$levelCred}|ow|aow|开放水域|进阶|潜水))*\\s*(?:潜水员|潜友)?)|(?:{$zhNegHaveLB}(?:(?:我|我们)(?:(?:(?:和|跟|与)[\\p{Han}a-z]{1,8})|(?:的?(?:两|三|四|[2-4])?个?(?:老公|老婆|丈夫|妻子|先生|太太|男朋友|女朋友|朋友|闺蜜|兄弟|哥哥|弟弟|姐姐|妹妹|父母|爸妈|儿子|女儿|孩子)们?))?(?:俩|两个|两个人|双方)?(?:都)?)?(?:(?:已|已经)(?:{$zhNegPersonLB}有(?:了)?|考(?:取)?{$zhAsp}?|拿到{$zhAsp}?|取得{$zhAsp}?|获得{$zhAsp}?)|(?:考(?:取)?|拿到|取得|获得){$zhAsp})|(?<!没)(?<!未){$zhNegPersonLB}(?:我|我们)(?:(?:(?:和|跟|与)[\\p{Han}a-z]{1,8})|(?:的?(?:两|三|四|[2-4])?个?(?:老公|老婆|丈夫|妻子|先生|太太|男朋友|女朋友|朋友|闺蜜|兄弟|哥哥|弟弟|姐姐|妹妹|父母|爸妈|儿子|女儿|孩子)们?))?(?:俩|两个|两个人|双方)?(?:都)?(?:已经|已)?{$zhNegPersonLB}有(?:了)?)(?:\\s*(?:{$agencyCred}|{$levelCred}|ow|aow|开放水域|进阶|潜水))*\\s*(?:潜水)?(?:证书?|证|执照)|{$zhNegHaveLB}(?:我|我们)(?:(?:(?:和|跟|与)[\\p{Han}a-z]{1,8})|(?:的?(?:两|三|四|[2-4])?个?(?:老公|老婆|丈夫|妻子|先生|太太|男朋友|女朋友|朋友|闺蜜|兄弟|哥哥|弟弟|姐姐|妹妹|父母|爸妈|儿子|女儿|孩子)们?))?(?:俩|两个|两个人|双方)?(?:都)?(?:(?:已|已经)(?:考(?:取)?{$zhAsp}?|拿到{$zhAsp}?|取得{$zhAsp}?)|(?:考(?:取)?|拿到|取得){$zhAsp})\\s*(?:{$agencyCred}\\s*)?(?:{$levelCred}|owd|aowd))" . ')/u',
+    ];
+    $hasCertifiedSelfState = false;
+    $lowForCourseSeek = $lowForCourses;
+    foreach ($selfCertPatterns as $scPat) {
+        if (preg_match($scPat, $lowForCourseSeek)) {
+            $hasCertifiedSelfState = true;
+            $lowForCourseSeek = preg_replace($scPat, ' ', $lowForCourseSeek) ?? $lowForCourseSeek;
+        }
+    }
+    $upgradeIntentVerb = '(?:\b(?:want|would\s+like|\'d\s+like|looking\s+to|plan(?:ning)?\s+to|hoping\s+to|interested\s+in|upgrade(?:\s+to)?|move\s+up\s+to|continue\s+(?:with|to)|do(?!\s+(?:i|we|you|they|he|she|it|there)\b)|doing|take|taking|get(?!\s+(?:by|picked|transferred|collected|there|back)\b)|getting|start|starting|book|booking|pass|passing|complete|completing|earn|obtain|make|go\s+for'
+        . '|m[öo]chte\w*|moechte\w*|wollen|will|w(?:ü|u|ue)rde\w*|machen|absolvier\w*|erwerb\w*|belegen'
+        . '|voudrais|voudrions|veux|voulons|souhait\w*|aimerai\w*|passer|faire|obtenir|suivre'
+        . '|vorrei|vorremmo|voglio|vogliamo|prendere|fare|conseguire|ottenere'
+        . '|chcia[łl]\w*|chcieliby[śs]my|chc[ęe]|chcemy|planuj\w*|zrobi[ćc]|zdoby[ćc]'
+        . '|quiero|queremos|quisiera\w*|querr[íi]a\w*|sacar\w*|hacer|obtener|conseguir)\b'
+        . '|хочу|хотим|хотел\w*|планиру\w*|получить|сдать(?:\s+на)?|пройти|открыть|повысить'
+        . '|[أا]ريد|نريد|عايز\w*|عاوز\w*|حابب|حابين|محتاج\w*|الحصول\s+على|[أاآ]خذ|ناخد|[أا]عمل|نعمل|تطوير|ترقي[ةه]'
+        . '|想(?!问)|要|准备|打算|计划|报名|升级|进阶到|继续考|去考|来考)';
+    $upgradeAcqVerb = '(?:\b(?:upgrade(?:\s+to)?|move\s+up\s+to|continue\s+(?:with|to)|do(?!\s+(?:i|we|you|they|he|she|it|there)\b)|doing|take|taking|get(?!\s+(?:by|picked|transferred|collected|there|back)\b)|getting|start|starting|pass|passing|complete|completing|earn|obtain|certif\w*\s+(?:in|for)'
+        . '|machen|absolvier\w*|erwerb\w*|belegen|passer|obtenir|suivre|prendere|conseguire|ottenere|zrobi[ćc]|zdoby[ćc]|sacar\w*|obtener|conseguir)\b'
+        . '|получить|сдать(?:\s+на)?|пройти|открыть|повысить|الحصول\s+على|[أاآ]خذ|ناخد|[أا]عمل|نعمل|تطوير|ترقي[ةه]|考(?:取)?|报名|升级|继续考|去考|来考)';
+    $coursePricePred = '(?:\b(?:how\s+much|price|prices|cost|costs|how\s+many\s+days|how\s+long|was\s+kostet|wie\s*(?:viel(?:\s+kostet)?|teuer|lange)|preis(?:e)?|combien(?:\s+co[ûu]te\w*)?|tarifs?|prix|quanto\s+cost\w*|prezz[oi]|cu[áa]nto\s+cuest\w*|precios?|ile\s+(?:kosztuj\w*|trwa)|cen[ay]|jaka\s+(?:jest\s+)?cena)\b|сколько\s+сто\w*|цен[аы]|стоимост\w*|كم\s+(?:سعر|تكلف\w*|يكلف|يوم)|بكم|سعر|تكلف[ةه]|多少钱|什么价格|价格|费用|要几天|几天)';
+    $freeNitroxAfter = '(?!\s+(?:tanks?|cylinders?|fills?|on\s+the\s+(?:boat|yacht)|for\s+free|free|gratis|gratuit\w*|included|inclus\w*|incluid\w*|inklusive)\b)';
+    $nextLevelCredTarget = '\b(?:next|higher|second|further|n[äa]chst\w*|weiterf(?:ü|u|ue)hrend\w*|h[öo]her\w*|prochain\w*|suivant\w*|sup[ée]rieur\w*|prossim\w*|successiv\w*|superiore|kolejn\w*|nast[ęe]pn\w*|wy[żz]sz\w*|siguiente|pr[óo]xim\w*|superior)\s+(?:(?:diving|dive|scuba|padi|ssi)\s+)?(?:tauchschein\w*|schein\w*|brevets?|brevett[oi]|certyfikat\w*|stopie[ńn]|stopni\w*|certificados?|t[íi]tulos?|licencias?|licenz[ae]|certificat\w*|licen[cs]es?)\b|\bniveau\s*[234]\b|(?:следующ\w*|очередн\w*|более\s+высок\w*|втор\w*)\s+(?:сертификат\w*|уров\w*)|(?:ال)?(?:شهاد[ةه]|رخص[ةه]|مستوى)\s+(?:التال[يى]\w*|القادم[ةه]?|الأعلى|أعلى|الثاني[ةه]?|المتقدم[ةه]?)|(?:下一个|下一级|更高(?:级别|等级)?的?|进阶的?)(?:潜水)?(?:证书?|潜水证|执照)';
+    $upgradePriceTarget = '(?:(?:(?:^|[^a-z(\[])(?:advanced(?:\s+open\s+water)?|aowd?|aow|rescue(?:\s+diver)?|divemaster)(?=$|[^a-z)\]])|\b(?<!free\s)(?<!gratis\s)(?<!gratuit\s)(?<!gratuite\s)(?<!kostenlos\s)(?<!kostenlose\s)(?<!kostenloses\s)(?<!darmowy\s)(?<!darmowe\s)(?:nitrox|enriched\s+air)\b' . $freeNitroxAfter . '|' . $nextLevelCredTarget . '|адванс\w*|(?<!бесплатный\s)(?<!бесплатно\s)найтрокс\w*|ادفانسد|أدفانسد|(?<!مجاني\s)(?<!مجانا\s)(?<!مجاناً\s)(?:نايتروكس|نيتروكس)(?!\s+مجان)|进阶|(?<!免费)高氧|救援|潜水长)(?![^()\[\]]*[\)\]]))';
+    $hasUpgradeVerbAndTarget = $hasCertifiedSelfState && !$hasCertifiedNitroxPack && (
+        (bool) preg_match(
+            '/' . $upgradeIntentVerb . '[^,.;:!?،؟。！？，；]{0,40}'
+            . '(?:(?:^|[^a-z])(?:advanced(?:\s+open\s+water)?|aowd?|rescue(?:\s+diver)?|divemaster)(?=$|[^a-z])'
+            . '|адванс\w*|ادفانسد|أدفانسد|进阶|救援|潜水长)/u',
+            $lowForCourseSeek
+        )
+        || (bool) preg_match(
+            '/(?:' . $upgradeAcqVerb . '[^,.;:!?،؟。！？，；]{0,32}'
+            . '(?:(?:\b(?<!free\s)(?<!gratis\s)(?<!gratuit\s)(?<!gratuite\s)(?<!kostenlos\s)(?<!kostenlose\s)(?<!kostenloses\s)(?<!darmowy\s)(?<!darmowe\s)(?:nitrox|enriched\s+air)\b|(?<!бесплатный\s)(?<!бесплатно\s)найтрокс\w*|(?<!مجاني\s)(?<!مجانا\s)(?<!مجاناً\s)(?:نايتروكس|نيتروكس)(?!\s+مجان)|(?<!免费)高氧|专长)' . $freeNitroxAfter
+            . '|\b(?:next|another|higher|second|further|new|n[äa]chst\w*|weiter\w*|prochain\w*|suivant\w*|autre|nouveau|prossim\w*|successiv\w*|altr[oa]|nuov[oa]|kolejn\w*|nast[ęe]pn\w*|now\w*|siguiente|pr[óo]xim\w*|otr[oa]|nuev[oa])\s+(?:(?:diving|dive|scuba|padi|ssi)\s+)?(?:tauchschein\w*|schein\w*|brevets?|brevett[oi]|certyfikat\w*|stopie[ńn]|stopni\w*|certificados?|t[íi]tulos?|licencias?|licenz[ae]|certificat\w*|licen[cs]es?)\b'
+            . '|\bniveau\s*[234]\b'
+            . '|(?:следующ\w*|нов\w*|втор\w*|очередн\w*)\s+сертификат\w*'
+            . '|(?:ال)?(?:شهاد[ةه]|رخص[ةه])\s+(?:التال[يى]\w*|القادم[ةه]?|الأعلى|أعلى|الجديد[ةه]|جديد[ةه]|الثاني[ةه]|ثاني[ةه]|المتقدم[ةه]|متقدم[ةه])'
+            . '|(?:下一个|下一级|更高(?:级别)?的?|新的|进阶的?)(?:潜水)?(?:证书?|潜水证|执照))'
+            . '|\b(?:(?<!kostenloses\s)(?<!kostenlose\s)(?<!kostenlos\s)nitrox|enriched\s+air|(?:n[äa]chst\w*|weiter\w*)\s+(?:tauch)?schein\w*)\s+(?:[\p{L}]++\s++){0,2}(?:machen|absolvier\w*|erwerb\w*|belegen)\b)/u',
+            $lowForCourseSeek
+        )
+        || (bool) preg_match(
+            '/(?:' . $coursePricePred . '[^,.;:!?،؟。！？，；]{0,36}' . $upgradePriceTarget
+            . '|' . $upgradePriceTarget . '[^,.;:!?،؟。！？，；]{0,36}' . $coursePricePred
+            . '|(?:^|[^a-z(\[])(?:advanced\s+open\s+water|aowd)(?=$|[^a-z)\]])(?![^()\[\]]*[\)\]]))/u',
+            $lowForCourseSeek
+        )
+    );
+    $hasCourseSeekToken = $hasUpgradeVerbAndTarget || (bool) preg_match(
+        '/(\b(?:courses?|kurs(?:e|en|u|y|[óo]w|em|ie|ach)?|cours|cors[oi]|cursos?|learn(?:\s+to)?|get\s+certified|certify|become\s+(?:a\s+)?diver|e-?learning|specialt(?:y|ies)|rescue\s+diver|divemaster|(?:stars|mega|heros?)\s*(?:bundles?|packs?|packages?)|super\s+bundles?|padi\s+(?:stars|mega|super|heros?))\b|обучен\w*|пройти\s+курс|(?:^|[^\p{L}])курс\w*|دورة|كورس|تعل[ّم]|اتعلم|考证|课程|专长|学潜水|(?:考取|(?:想|要|准备|打算|计划|报名|去|来)考)[^\n。！？!?]{0,22}(?:证书?|潜水证|执照|高氧|owd?|aowd?|open\s*water))/u',
+        $lowForCourseSeek
+    );
+    $isCourseQuery = $hasUpgradeVerbAndTarget
+        || preg_match('/(\b((?:padi|dive|diving|scuba|open\s+water|advanced|nitrox|rescue)\s+courses?|(?<!of\s)(?<!due\s)course|courses|open water|advanced open water|owd|advanced|aowd|padi\s+kurse?|tauchkurs\w*|kurs(?:e|en|u|y|[óo]w|em|ie|ach)?|cours(?:\s+padi)?|cors[oi](?:\s+padi)?|cursos?(?:\s+(?:open\s+water|advanced|nitrox|rescue|padi|de\s+buceo))?|rescue diver|divemaster|(?<!no\s)(?<!any\s)(?<!without\s)(?<!without\sany\s)(?<!without\sa\s)(?<!no\sdive\s)(?<!no\sdiving\s)certification|(?<!no\s)(?<!any\s)(?<!without\s)(?<!without\sany\s)(?<!without\sa\s)(?<!no\sdive\s)(?<!without\sdive\s)(?<!without\sa\sdive\s)(?<!no\sdiving\s)(?<!without\sdiving\s)licen[cs]e|e-learning|bundles?|(?<!senza\s)brevett[oi]|(?<!sans\s)brevets?|(?:stars|mega|heros?)\s*(?:bundles?|packs?|packages?)|(?:padi\s+)?(?:stars|mega|super|heros?)(?:\s*(?:,|and|&|\/|\+|or|und|et|e|i)\s*(?:stars|mega|super|heros?))+|super\s+bundles?|padi\s+(?:stars|mega|super|heros?))\b|(?:^|[^a-z])(?:open\s+water|advanced\s+open\s+water|owd|aowd)(?=$|[^a-z])|كورس|دورة|رخصة|(?:^|[^\p{L}])курс|сертификат|обучен|考证|课程|学潜水|(?:考取|(?:想|要|准备|打算|计划|报名|去|来)考)[^\n。！？!?]{0,22}(?:证书?|潜水证|执照|高氧|owd?|aowd?|open\s*water)|考(?:owd?|aowd?|开放水域|进阶|高氧|潜水证))/u', $lowForCourses)
+        || (!$hasCertifiedNitroxPack && preg_match('/\bnitrox\b/u', $lowForCourses));
+    if ($isCourseQuery && ((!$hasCertifiedNitroxPack && !$hasCertifiedSelfState) || $hasCourseSeekToken)) {
         return 'courses';
     }
-    if (preg_match('/(\b(first time|beginner|never dived|try dive|intro|discover scuba|dsd|bubblemaker|snorkel|snorkeling|snorkelling|white island|couple|non-diver|wife|husband|partner|principiante|prima volta|anfänger|schnorcheln|débutant)\b|أول مرة|مبتدئ|انترودايف|سنوركل|нович|первый раз|интро|сноркл|新手|体验潜|浮潜)/u', $low)) {
+    if ($hasNoCertSignal || preg_match('/(\b(first time|beginners?|never dived|try div(?:e|ing)|try\s+scuba(?:\s+diving)?|(?:no|zero)\s+(?:(?:prior|previous)\s+)?(?:(?:diving|scuba)\s+)?experience|without\s+(?:any\s+|a\s+)?(?:(?:prior|previous)\s+)?(?:(?:diving|scuba)\s+)?experience|no\s+(?:dive\s+|diving\s+)?licen[cs]e|no\s+(?:dive\s+|diving\s+)?certificat\w*|without\s+(?:any\s+|a\s+)?(?:dive\s+|diving\s+)?(?:certificat\w*|licen[cs]e)|intro|discover scuba|dsd|bubblemaker|snorkell?ing|snorkels?|white island|non-diver|principiant[ei]|principiantes|prima volta|primera\s+vez|sin\s+experiencia|bautismos?|inmersi[óo]n\s+de\s+prueba|hacer\s+una\s+prueba|senza\s+brevetto|una\s+prova(?:\s+in\s+barca)?|possiamo\s+provare|provare\s+(?:a\s+)?(?:(?:fare\s+)?sub|immersion\w*)|(?:il|i)\s+battesim[oi]|battesim[oi]\s+del\s+mare|premi[èe]re\s+plong[ée]e|essayer\s+(?:la\s+)?plong[ée]e|sans\s+brevet|anf[äa]nger\w*|anfaenger\w*|schnuppertauchen|schnorcheln|d[ée]butante?s?|pocz[ąa]tkuj\w*|bez\s+do[śs]wiadczeni\w*|pierwszy\s+raz|bapt[êe]mes?|battesim[oi])\b|[أا]ول\s+مر[ةه]|مبتد[ئىي]\w*|انترودايف|انترو\s*دايف|سنوركل\w*|بدون\s+(?:[أا]ي\s+)?خبر[ةه]|ما\s*عند\w*ش\s+(?:[أا]ي\s+)?خبر[ةه]|معند\w*ش\s+(?:[أا]ي\s+)?خبر[ةه]|تجرب[ةه]\s+(?:ال)?(?:غوص|غطس)|غوص\s+تجريب\w*|غطس\s+تجريب\w*|(?:[أا]جرب|نجرب|يجرب|تجرب)\s+(?:ال)?(?:غوص|غطس)|нович|первый раз|(?:без|нет(?:\s+никакого)?)\s+опыта|пробн\w*\s+погружен\w*|интро|сноркл|бел\w+\s+остров\w*|с\s+маск\w*(?:\s+и\s+|\s*,\s*|\s+с\s+)трубк\w*|маск\w*\s+и\s+трубк\w*|新手|体验潜|浮潜)/u', $low) || (!$hasCertifiedSelfState && preg_match('/\b(?:couples?|wife|husband|partner)\b/u', $low))) {
         return 'beginner';
     }
-    if (preg_match('/(\b(ras mohammed|ras mohamed|tiran|thistlegorm|wreck|certified|dive pack|check dive|nitrox|10 dives|6 dives|daily diving)\b|رأس محمد|راس محمد|تيران|ثيسلجورم|غواص معتمد|рас мохаммед|тиран|тистлегорм|дейли|сертифицир|持证|穆罕默德|蒂朗)/u', $low)) {
+    $hasVisaWord = (bool) preg_match('/(\b(?:visas?|visum|visto|wiz[ayę])\b|تأشيرة|فيزا|виз[ауеы]|签证)/u', $low);
+    $visaPossDet = '(?:(?:my|our|your|his|her|their|a|the|der|meiner|unserer|ihrer|einer|ma|notre|votre|la|le|les|une|mia|nostra|la\s+mia|la\s+nostra|una|mi|nuestra|moj[ąa]|nasz[ąa])\s+)?';
+    $isAirportEntryVisa = $hasVisaWord
+        && (bool) preg_match('/(\b(?:airport|a[ée]roport|aeropuerto|aeroporto|flughafen|lotnisk\w*|on\s+arrival|[àa]\s+l[\'’]arriv[ée]e|al\s+llegar|d[\'’]entr[ée]e|de\s+entrada|entry\s+visa|sinai(?:\s+only)?|sina[ïi]|tourist\s+visa|visa\s+touristique|visa\s+tur[íi]stic[oa]|egypt(?:ian)?|[ée]gypt(?:e|ien(?:ne)?s?)|egipto|egipci[oa]s?|egitto|egizian[oaie]|[äa]gypt\w*|egipt\w*|border|immigration|passport\s+control|customs|douane|aduana|dogana|zoll|(?:to|pour|para|per)\s+(?:enter|visit|travel|go|entrer|visiter|aller|entrar|visitar|ir(?:\s+a)?)|(?:for|pour|para|per|need|braucht|faut-il|necesit\w*|serve)\b.{0,28}\b(?:sharm|charm)|(?:sharm|charm)\b.{0,20}\b(?:visas?|visum|visto|wiz[ayę]))\b|\$25\b|25\s*(?:\$|usd|dollars?)|(?:تأشيرة|فيزا)\s*(?:دخول|مصر|شرم|سيناء|سياح\w*|المطار)|виз[ауеы]\s*(?:в\s+егип\w*|в\s+шарм\w*|по\s+прил[её]т\w*|в\s+аэропорт\w*|синай\w*)|(?:埃及|沙姆|落地|入境|西奈)签证)/u', $low)
+        && !preg_match('/(\b(?:mastercard|amex|american\s+express|visa[- ]?cards?|visa[- ]?karten?|cartes?\s+visa|cart[ae]\s+visa|tarjetas?\s+visa|kart[aąęy]\s+visa|credit|debit|cr[ée]dit|d[ée]bit|bancaires?|bankkarte|ec-karte|kreditkart\w*|(?:pay\w*|zahlen|bezahl\w*|payer|pagar\w*|zap[łl]aci[ćc]|p[łl]aci[ćc])\b[^.!?؟。！]{0,35}\b(?:by|with|mit|par|avec|con)\s+' . $visaPossDet . 'visa|(?:zap[łl]aci[ćc]|p[łl]aci[ćc])\b[^.!?؟。！]{0,25}\b(?:moj[ąa]\s+|nasz[ąa]\s+)?(?:kart[aą]\s+)?visa|accept\w*\s+visa|(?:by|with)\s+' . $visaPossDet . 'visa|mit\s+(?:(?:der|meiner|unserer|ihrer|einer)\s+)?visa(?:\b|[- ]?karten?\b)|(?:par|avec)\s+(?:(?:la|ma|notre|votre|une)\s+)?visa|con\s+(?:(?:la(?:\s+mia|\s+nostra)?|una|mi|nuestra)\s+)?visa)\b|карт\w*\s+visa|(?:оплат\w*|расплат\w*|платить|заплатить|принима\w*)\b[^.!?؟。！]{0,35}\bvisa|بطاق[ةه]\s*(?:فيزا|visa)|(?:الدفع|ادفع|ندفع)\s+ب(?:بطاق[ةه]\s*)?(?:فيزا|visa)|刷\s*visa|visa\s*卡|刷卡)/u', $low);
+    $visaCardGuard = '(?<!entry\s)(?<!sinai\s)(?<!egypt\s)(?<!egyptian\s)(?<!tourist\s)visa(?!\s+(?:(?:for|pour|para|per|f(?:ü|u|ue)r|nach|do)\s+(?:l[\'’]\s*|el\s+|la\s+)?(?:egypt\w*|[ée]gypte|egipto|egitto|[äa]gypten|egipt\w*|sharm|charm|sinai|sina[ïi]|cairo|le\s+caire)|[ée]gyptien(?:ne)?s?|egipci[oa]s?|(?:to|pour|para|per)\s+(?:enter|visit|travel|go|entrer|visiter|aller|entrar|visitar|ir(?:\s+a)?)|d[\'’]entr[ée]e|de\s+(?:entrada|turista|turismo)|touristique|tur[íi]stic[oa]|stamp|on\s+arrival|[àa]\s+l[\'’]arriv[ée]e|al\s+llegar|(?:at|in|[àa]|en|am|im|na)\s+(?:the\s+|el\s+|l[\'’])?(?:airport|a[ée]roport|aeropuerto|aeroporto|flughafen|lotnisk\w*)))';
+    $visaToken  = $isAirportEntryVisa ? '(?!x)x' : $visaCardGuard;
+    $visaDirect = $isAirportEntryVisa ? '(?!x)x' : 'visa';
+    $zhVisaCard = $isAirportEntryVisa ? '(?!x)x' : '(?:(?:刷|用|支持|接受|可以)\s*visa|visa\s*(?:卡|付款|支付))';
+    $paymentCardPattern = 'american\s+express|amex|mastercard|bank\s*card|credit\s*card|debit\s*card|visa[- ]?cards?|card\s+payment'
+        . '|cartes?\s+(?:bancaires?|de\s+cr[ée]dit|de\s+d[ée]bit|visa)|(?:payer\s+)?(?:par|avec)\s+(?:(?:la|ma|notre|votre|une)\s+)?(?:cartes?(?:\s+bancaires?|\s+visa)?|' . $visaDirect . ')'
+        . '|kreditkart\w*|ec-karte|bankkarte|visa[- ]?karten?|barzahlung|mit\s+(?:(?:der|meiner|unserer|ihrer|einer)\s+)?(?:' . $visaToken . '|' . $visaDirect . '|karte|visa[- ]?karten?|kreditkart\w*|bankkarte|ec-karte)(?:\s+(?:vor\s+ort\s+)?(?:zahlen|bezahlen))?|(?:zahlen|bezahlen)\s+(?:vor\s+ort\s+)?mit\s+(?:(?:der|meiner|unserer|ihrer|einer)\s+)?(?:' . $visaToken . '|' . $visaDirect . '|karte|visa[- ]?karten?|kreditkart\w*|bankkarte|ec-karte)'
+        . '|cart[ae]\s+(?:di\s+(?:credito|debito)|visa)|(?:pagare\s+)?con\s+(?:(?:la(?:\s+mia|\s+nostra)?|una)\s+)?(?:cart[ae](?:\s+visa)?|' . $visaDirect . ')'
+        . '|tarjetas?\s+(?:de\s+(?:cr[ée]dito|d[ée]bito)|visa)|(?:pagar\s+)?con\s+(?:(?:la|una|mi|nuestra)\s+)?(?:tarjetas?(?:\s+visa)?|' . $visaDirect . ')'
+        . '|kart[aąęy]\s+(?:kredytow[aąey]|p[łl]atnicz[aąey]|debetow[aąey]|visa)|(?:(?:p[łl]aci[ćc]|zap[łl]aci[ćc])\s+)?kart[aą](?:\s+visa)?'
+        . '|(?:accept\w*|take|pay(?:\s+by|\s+with)?|paying(?:\s+by|\s+with)?|use|accepter|acceptez(?:-vous)?|prenez(?:-vous)?|payer(?:\s+par|\s+avec)?|nehmen|zahlen|bezahlen|accett\w*|pagar\w*|acept\w*|akcept\w*|p[łl]aci[ćc]|zap[łl]aci[ćc])\s+' . $visaPossDet . '(?:' . $visaToken . '|cards?)'
+        . '|(?:by|with)\s+' . $visaPossDet . $visaDirect
+        . '|(?:' . $visaToken . '|mastercard|amex|american\s+express)\s+(?:or|o|ou|oder|i|y|e|lub|или|\/|,)\s+(?:cash|cards?|mastercard|amex|american\s+express|visa|contanti|bar|esp[èe]ces|efectivo|got[óo]wk\w*|cart[ae]|karte|наличн\w*|карт\w*)'
+        . '|(?:cash|cards?|mastercard|amex|american\s+express|наличн\w*|карт\w*)\s+(?:or|o|ou|oder|i|y|e|lub|или|\/|,)\s+' . $visaToken
+        . '|' . $visaToken . '\s+(?:accepted|taken)'
+        . '|(?:accept\w*|take|pay\w*|paying|use|credit|debit|charge|fee|surcharge|commission|extra\s+charge|percent|accepter|acceptez(?:-vous)?|prenez(?:-vous)?|payer|nehmen|zahlen|bezahlen|accett\w*|pagar\w*|acept\w*|akcept\w*|p[łl]aci[ćc]|zap[łl]aci[ćc]|принима\w*|оплат\w*|платить|заплатить|расплат\w*)\b.{0,45}\b' . $visaToken
+        . '|' . $visaToken . '\b.{0,35}\b(?:zahlen|bezahlen|akzeptier\w*|nehmen|оплат\w*|платить|заплатить|расплат\w*|принима\w*)'
+        . '|(?:fee|surcharge|commission|extra\s+charge|percent)\b.{0,25}\b(?:mastercard|amex|american\s+express|cards?)';
+    $arVisaCard = '(?:بطاق[ةه]\s*(?:فيزا|visa)|(?<!تأشيرة\s)فيزا(?!\s*(?:دخول|مصر|شرم|سيناء|سياح\w*|في\s+المطار|المطار)))';
+    $hasPickupOrPayment = (bool) preg_match('/(\b(pickup|pick\s*up|transfert?|traslado|recogida|recog(?:er\w*|e|en|emos|eis)|recoj\w*|(?:nos|me|os)\s+busc(?:a|an|ais|aran)|buscar(?:nos|me|os)|ramassage|navette|(?:nous|me)\s+(?:cherch(?:er|ez|ent|ons)|r[ée]cup[ée]r(?:er|ez|ent|ons))|pulmino|passate(?:\s+a\s+prender\w*)?|venite(?:\s+a\s+prender\w*)?|prender(?:ci|mi|vi)|abholung|abholen|abgeholt|hol(?:t|en|st)\s+(?:(?:ihr|sie|du|wir|man|der\s+fahrer|euer\s+fahrer)\s+)?(?:uns|mich|euch)|uhrzeit|hotel|hotelu|odbi[óo]r\w*|odbier\w*|odebra[ćc]|o\s+kt[óo]rej|a\s+che\s+ora|[àa]\s+quelle\s+heure|a\s+qu[ée]\s+hora|what\s+time|check-in|checkin|passport|currency|exchange\s*rate|pay|payment|cash|usd|egp|gbp|eur|euros?|dollars?|d[óo]lares?|dollari|dolar\w*|pounds?|credit|debit|esp[èe]ces|in\s+bar|barzahlung|contanti|efectivo|got[óo]wk[aąę]|whatsapp|telegram|e-?mail|phone|' . $paymentCardPattern . ')\b|توصيل|باص|فندق|موعد التحرك|دفع|الدفع|دولار|جنيه|يورو|عملة|جواز|ماستركارد|трансфер|отел|во сколько|чек-?ин|оплат\w*|расплат\w*|платить|заплатить|принима\w*|доллар\w*|евро|фунт\w*|валют\w*|паспорт\w*|банковск\w*\s+карт\w*|кредитн\w*\s+карт\w*|карт\w*\s+visa|карт(?:ой|у|ы)|наличн\w*|' . $arVisaCard . '|بطاق[ةه]\s+(?:ائتمان|بنكية)|كاش|نقد[ااً]?|接送|接我们|接我|来接|去接|酒店|度假村|信用卡|银行卡|现金|美金|美元|欧元|埃镑|英镑|汇率|护照|支付|付款|刷卡|微信(?:支付)?|支付宝|' . $zhVisaCard . ')/u', $low);
+    $hasExplicitCertTopic = (bool) preg_match('/(\b(ras mohammed|ras mohamed|tiran|thistlegorm|wreck|dive[-\s]+pack(?:age)?s?|check dive|nitrox|(?:[2-9]|1\d|20)[-\s]+(?:(?:boat|fun|daily|reef|wreck|tank)[-\s]+)?(?:dive[-\s]*pack(?:age)?s?|dives|plong[ée]es?|immersion[ei]|tauchg(?:ä|a|ae)ng(?:e|en)?|nurkowa(?:[ńn]|niach|nia)|inmersiones)|forfaits?\s+(?:de\s+)?plong[ée]e|pacchett[oi]\s+immersion[ei]|tauchpakete?|pakiety?\s+nurkow\w*|paquetes?\s+de\s+buceo|daily\s+(?:boat\s+)?div(?:ing|es))\b|رأس محمد|راس محمد|تيران|ثيسلجورم|(?:[2-9]|1\d|20)\s*(?:غطسات|погружен\w*|дайв\w*|次?(?:船|岸|夜)?潜)|غطست(?:ين|ان)|باق(?:ة|ه|ات)\s+الغوص|نايتروكس|نيتروكس|рас мохаммед|тиран|тистлегорм|пакет\w*\s+(?:дайв\w*|погружен\w*)|дейли|найтрокс|穆罕默德|蒂朗|沉船|船潜套餐|高氧船潜|潜水套餐|高氧)/u', $low);
+    $hasBareCertIdentity = (bool) preg_match('/(\b(?<!non-)(?<!non\s)(?<!not\s)(?<!aren\'t\s)(?<!arent\s)(?<!isn\'t\s)(?<!isnt\s)(?<!wasn\'t\s)(?<!weren\'t\s)(?<!never\s)(?<!yet\s)certified\b|(?<!غير\s)(?<!مش\s)(?<!لست\s)(?<!لسنا\s)(?<!ليس\s)(?<!ليست\s)(?<!بعد\s)(?<!مو\s)(?:غواص(?:تان|تين|ات|ان|ة|ه|ون|ين)?\s+معتمد(?:تان|تين|ات|ان|ة|ه|ون|ين)?|(?:أنا|انا|نحن|إحنا|احنا)\s+معتمد(?:تان|تين|ات|ان|ة|ه|ون|ين)?)|(?<!не\s)сертифицир|(?<!非)(?<!未)(?<!没)(?<!无)(?<!不是)持证)/u', $lowForCourses);
+    if ($hasExplicitCertTopic || (($hasCertifiedSelfState || $hasBareCertIdentity) && !$hasPickupOrPayment)) {
         return 'certified';
     }
-    if (preg_match('/(\b(pickup|pick up|transfer|hotel|zone|what time|morning|main gate)\b|توصيل|باص|فندق|موعد التحرك|трансфер|отел|во сколько|接送|酒店)/u', $low)) {
+    if (preg_match('/(\b(pickup|pick up|transfert?|traslado|recogida|recog(?:er\w*|e|en|emos|eis)|recoj\w*|(?:nos|me|os)\s+busc(?:a|an|ais|aran)|buscar(?:nos|me|os)|ramassage|navette|(?:nous|me)\s+(?:cherch(?:er|ez|ent|ons)|r[ée]cup[ée]r(?:er|ez|ent|ons))|pulmino|passate(?:\s+a\s+prender\w*)?|venite(?:\s+a\s+prender\w*)?|prender(?:ci|mi|vi)|a\s+che\s+ora|[àa]\s+quelle\s+heure|a\s+qu[ée]\s+hora|abholung|abholen|abgeholt|hol(?:t|en|st)\s+(?:(?:ihr|sie|du|wir|man|der\s+fahrer|euer\s+fahrer)\s+)?(?:uns|mich|euch)|uhrzeit|hotel|hotelu|odbi[óo]r\w*|odbier\w*|odebra[ćc]|o\s+kt[óo]rej|zone|what time|(?:pickup|pick\s*up|bus|van|driver|gate|hotel|transfer|collect\w*|what\s+time|meet)\s+(?:in\s+the\s+|this\s+|tomorrow\s+)?morning|morning\s+(?:pickup|pick\s*up|transfer|bus|van|gate|collection|time|departure)|tomorrow\s+morning\s+(?:from|at)|main gate)\b|توصيل|باص|فندق|موعد التحرك|بواب[ةه]|трансфер\w*|автобус\w*|выезд\w*|отел|во сколько|接送|接我们|接我|来接|去接|酒店|度假村)/u', $low)) {
         return 'hotel_pickup';
     }
-    if (preg_match('/(\b(check-in|checkin|passport|egp|usd|gbp|dollar|currency|exchange rate|cash|card|email address)\b|جنيه|دولار|جواز|عملة|فيزا|ايميل|بريد|паспорт|валют|доллар|фунт|护照|汇率)/u', $low)) {
+    if (!$isAirportEntryVisa && preg_match('/(\b(check-in|checkin|passport|egp|usd|gbp|dollars?|d[óo]lares?|dollari|dolar\w*|pounds?|currency|exchange rate|cash|esp[èe]ces|in\s+bar|barzahlung|contanti|efectivo|got[óo]wk[aąę]|(?:pay\w*|zahlen|bezahl\w*|payer|pagare|pagar\w*|p[łl]aci[ćc]|zap[łl]aci[ćc])\b.{0,25}\b(?:eur|euros?)|(?:eur|euros?)\b.{0,25}\b(?:pay\w*|zahlen|bezahl\w*|payer|pagare|pagar\w*|p[łl]aci[ćc]|zap[łl]aci[ćc])|' . $paymentCardPattern . '|(?<!open water )(?<!water )(?<!padi )(?<!ssi )(?<!naui )(?<!cmas )(?<!bsac )(?<!sdi )(?<!tdi )(?<!raid )(?<!certification )(?<!certified )(?<!dive )(?<!diving )(?<!scuba )(?<!diver )(?<!advanced )(?<!divemaster )(?<!aowd )(?<!owd )(?<!rescue )cards?|email address|e-?mail(?:ed|ing|s)?|whatsapp|telegram|phone number|contact)\b|دفع|الدفع|جنيه|دولار|يورو|جواز|عملة|ماستركارد|' . $arVisaCard . '|بطاق[ةه]\s+(?:ائتمان|بنكية)|كاش|نقد[ااً]?|ايميل|بريد|واتساب|تليجرام|رقم|чек-?ин|паспорт\w*|валют\w*|доллар\w*|евро|фунт\w*|оплат\w*|расплат\w*|платить|заплатить|принима\w*|телеграм|почт|банковск\w*\s+карт\w*|кредитн\w*\s+карт\w*|карт\w*\s+visa|карт(?:ой|у|ы)|наличн\w*|护照|汇率|信用卡|银行卡|现金|美金|美元|欧元|埃镑|英镑|支付|付款|刷卡|微信(?:支付)?|支付宝|' . $zhVisaCard . ')/u', $low)) {
         return 'checkin_currency';
     }
     return 'general';
@@ -181,25 +446,609 @@ function lara_classify_intent(string $text): string
  *
  * @return array{hotel:string,zone_name:string,window:string}|null
  */
-function lara_match_hotel_zone(string $text): ?array
+function lara_match_hotel_zone(string $text, string $lang = 'en'): ?array
 {
     $zonesFile = dirname(__DIR__) . '/data/hotel_zones.php';
     if (!is_file($zonesFile)) {
         return null;
     }
-    $zones = require $zonesFile;
-    if (!is_array($zones)) {
+    $data = require $zonesFile;
+    if (!is_array($data)) {
         return null;
     }
-    $low = mb_strtolower($text, 'UTF-8');
-    foreach ($zones as $z) {
-        $win = (string) ($z['pickup_window'] ?? $z['window'] ?? '07:30–07:50');
-        $zName = (string) ($z['name']['en'] ?? $z['title'] ?? $z['id'] ?? 'Sharm El Sheikh');
-        foreach (($z['hotels'] ?? []) as $h) {
-            $hName = is_array($h) ? (string) ($h['name'] ?? '') : (string) $h;
-            if ($hName !== '' && mb_strlen($hName, 'UTF-8') >= 5 && str_contains($low, mb_strtolower($hName, 'UTF-8'))) {
-                return ['hotel' => $hName, 'zone_name' => $zName, 'window' => $win];
+    $zonesMap   = is_array($data['zones'] ?? null) ? $data['zones'] : [];
+    $hotelsList = is_array($data['hotels'] ?? null) ? $data['hotels'] : [];
+    if ($zonesMap === [] || $hotelsList === []) {
+        return null;
+    }
+
+    $fold = static function (string $s): string {
+        $s = strtr($s, [
+            'ô' => 'o', 'ö' => 'o', 'ò' => 'o', 'ó' => 'o', 'ø' => 'o',
+            'Ô' => 'o', 'Ö' => 'o', 'Ò' => 'o', 'Ó' => 'o', 'Ø' => 'o',
+            'ü' => 'u', 'ù' => 'u', 'ú' => 'u', 'û' => 'u',
+            'Ü' => 'u', 'Ù' => 'u', 'Ú' => 'u', 'Û' => 'u',
+            'ä' => 'a', 'à' => 'a', 'á' => 'a', 'â' => 'a', 'ã' => 'a', 'å' => 'a',
+            'Ä' => 'a', 'À' => 'a', 'Á' => 'a', 'Â' => 'a', 'Ã' => 'a', 'Å' => 'a',
+            'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
+            'É' => 'e', 'È' => 'e', 'Ê' => 'e', 'Ë' => 'e',
+            'í' => 'i', 'ì' => 'i', 'î' => 'i', 'ï' => 'i',
+            'Í' => 'i', 'Ì' => 'i', 'Î' => 'i', 'Ï' => 'i',
+            'ñ' => 'n', 'Ñ' => 'n', 'ç' => 'c', 'Ç' => 'c',
+            'ś' => 's', 'š' => 's', 'ł' => 'l', 'ż' => 'z', 'ź' => 'z', 'ć' => 'c', 'ń' => 'n',
+            'أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ى' => 'ي', 'ة' => 'ه',
+        ]);
+        $s = mb_strtolower($s, 'UTF-8');
+        $s = preg_replace('/(?<=\p{Han})(?=[a-z0-9])|(?<=[a-z0-9])(?=\p{Han})/iu', ' ', $s) ?? $s;
+        $s = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $s) ?? $s;
+        return trim((string) (preg_replace('/\s+/u', ' ', $s) ?? $s));
+    };
+
+    $foldedText = $fold($text);
+    if ($foldedText === '') {
+        return null;
+    }
+
+    $stopPhrases = [
+        'sharm', 'sharm el sheikh', 'el sheikh', 'naama bay', 'nabq bay', 'sharks bay',
+        'coral bay', 'gardens bay', 'al montazah', 'montazah', 'soho square', 'soho',
+        'hadaba', 'old market', 'ras um sid', 'white knight', 'resort', 'hotel',
+        'aqua park', 'aqua park resort', 'aqua park hotel', 'aqua park hotel sharm', 'aqua park sharm',
+        'beach', 'beach resort', 'beach hotel', 'beach palm', 'adults only', 'adults', 'only', 'adult friendly',
+        'club', 'palace', 'palace sharm', 'village', 'holiday', 'lagoon', 'suites', 'luxury suites',
+        'luxury suites sharm', 'luxury', 'promenade', 'promenade beach', 'naama bay promenade', 'premier', 'apartments',
+        'villas', 'diving', 'spa', 'casino', 'sport area', 'sport', 'area', 'front', 'palm',
+        'coral sea', 'marina', 'marina sharm', 'marina sharm el sheikh', 'marina hotel', 'delta', 'queen', 'dreams', 'royal', 'grand', 'island',
+        'golden view', 'golden view beach', 'senses', 'dive in', 'dive in sharm', 'sea',
+        'hills', 'hills sharm', 'white hills', 'white hills sharm', 'island view', 'island view sharm', 'tower bay',
+        'view', 'view beach', 'adult', 'friendly', 'nabq', 'sharks', 'oasis',
+        'belvedere', 'il mercato', 'mercato', 'nubian', 'sierra',
+        'albatros', 'albatros sharm', 'pickalbatros', 'pickalbatros sharm',
+        'sunrise', 'sunrise sharm', 'reef oasis', 'reef oasis sharm', 'jaz', 'jaz sharm',
+        'iberotel', 'hilton', 'hilton sharm', 'hilton resort', 'hilton hotel', 'rehana', 'tropitel', 'rixos', 'baron', 'swiss inn',
+        'شرم', 'شرم الشيخ', 'خليج نعمه', 'نعمه باي', 'خليج نبق', 'نبق',
+        'شاركس باي', 'المنتزه', 'الهضبه', 'سوهو', 'سوهو سكوير',
+        'راس ام السيد', 'ام السيد', 'السوق القديم', 'راس نصراني', 'فندق', 'ريزورت',
+        'شرم ريزورت', 'بيتش نبق', 'باي شرم', 'تيران شرم', 'تيران شرم نبق',
+        'السلام شرم', 'السلام شرم الشيخ', 'ان ريزورت', 'ان ريزورت الهضبه', 'دايف ان',
+        'مارينا', 'مارينا شرم', 'مارينا شرم الشيخ', 'مارينا خليج نعمه',
+        'بروميناد', 'بروميناد خليج', 'بروميناد خليج نعمه', 'بروميناد شرم', 'سينا نبق', 'باي جاز',
+        'باي اواسيس', 'باي اواسيز', 'باي اواسيس شرم', 'باي اواسيز شرم', 'باي اواسيس شرم الشيخ', 'باي اواسيز شرم الشيخ',
+        'فندق باي اواسيس', 'فندق باي اواسيس شرم', 'فندق باي اواسيز', 'فندق باي اواسيز شرم',
+        'ايل ميركاتو', 'ال ميركاتو', 'الميركاتو', 'ميركاتو', 'ال ميركاتو الهضبه', 'الميركاتو الهضبه', 'ميركاتو الهضبه',
+        'نوبيان', 'سييرا', 'تاور باي', 'الهضبه الماس',
+        'هيلز', 'هيلز شرم', 'هيلز شرم الشيخ', 'هيلز الهضبه', 'وايت هيلز', 'ايلاند فيو',
+        'رمال بيتش', 'بلو الهضبه', 'لايف نبق', 'لوكشري نبق', 'لوكشري سويتس', 'فيلدج نبق',
+        'هوليداي نبق', 'فاكيشن الهضبه', 'لاجون نبق', 'عيون نبق', 'فيستا نبق', 'وورلد نبق',
+        'سي كلوب', 'سي لايف', 'سي بيتش', 'سي ووتر', 'الشيخ الباشا', 'شرم الشيخ الباشا',
+        'بارك ايدج', 'فيل نعمه', 'فيل نعمه باي', 'روك خليج', 'روك خليج نعمه', 'بيتش غزاله',
+        'سيجيت نبق', 'مودرنا نبق',
+        'كورال سي', 'كورال باي', 'كورال باي شرم', 'كورال باي شرم الشيخ',
+        'صن رايز', 'ريف اواسيس', 'ريف اواسيز', 'اواسيس شرم', 'اواسيس شرم الشيخ',
+        'اواسيس بيتش', 'اواسيس الهضبه', 'باي ريف اواسيز', 'الهضبه ريف اواسيز',
+        'اكوا بارك', 'اكوا بارك شرم', 'الباتروس', 'الباتروس شرم', 'بيك الباتروس',
+        'ريكسوس', 'جاز', 'هيلتون', 'هيلتون شرم', 'تروبيتيل', 'بارون',
+        'سويس ان', 'دريمز', 'ريحانه', 'جولدن فيو',
+    ];
+    $stopSet = array_flip(array_map($fold, $stopPhrases));
+
+    $latinGenericWords = [
+        'hotel', 'hotels', 'resort', 'resorts', 'beach', 'aqua', 'park', 'sharm', 'el', 'sheikh',
+        'naama', 'bay', 'sharks', 'shark', 'nabq', 'soho', 'square', 'hadaba', 'montazah', 'coral',
+        'ras', 'um', 'sid', 'adult', 'adults', 'only', 'palace', 'royal', 'grand', 'club',
+        'suites', 'suite', 'villas', 'villa', 'apartments', 'apartment', 'spa', 'diving', 'dive',
+        'in', 'casino', 'front', 'sport', 'area', 'sea', 'view', 'hills', 'white', 'island', 'tower', 'golden', 'promenade', 'marina',
+        'luxury', 'premier', 'senses', 'friendly', 'the', 'at', 'of', 'and', 'for', 'to', 'by', 'red',
+    ];
+    $arGenericWords = [
+        'شرم', 'الشيخ', 'خليج', 'نعمه', 'نبق', 'شاركس', 'باي', 'المنتزه', 'الهضبه', 'هضبه',
+        'سوهو', 'سكوير', 'راس', 'ام', 'السيد', 'نصراني', 'السوق', 'القديم', 'فندق', 'فنادق',
+        'اوتيل', 'ريزورت', 'منتجع', 'قريه', 'بيتش', 'اكوا', 'بارك', 'كلوب', 'رويال', 'جراند',
+        'جولدن', 'فيو', 'بالاس', 'سويتس', 'فيلا', 'شقق', 'سبا', 'للعائلات', 'عائلات', 'كبار',
+        'فقط', 'بالغين', 'في', 'من', 'على', 'الى', 'بحر', 'غوص', 'دايف', 'ان', 'مارينا', 'بروميناد', 'سينا', 'جاز', 'شاطئ', 'جزيره',
+        'جاردنز', 'تيران', 'كورال', 'ريف',
+        'هيلز', 'وايت', 'ايلاند', 'لوكشري', 'لايف', 'فيلدج', 'هوليداي', 'فاكيشن', 'لاجون',
+        'بلو', 'سي', 'رمال', 'عيون', 'الماسه', 'الماس', 'الباشا', 'باشا', 'فيستا', 'وورلد',
+        'ووتر', 'روك', 'فيل', 'مودرنا', 'سيجيت',
+    ];
+    $genericWordSet = array_flip(array_merge(
+        array_map($fold, $latinGenericWords),
+        array_map($fold, $arGenericWords)
+    ));
+
+    $candidates = [];
+    $seenKeys = [];
+    $addCand = static function (string $pat, array $hotelMeta, bool $allowAllGeneric = false) use (&$candidates, &$seenKeys, $fold, $stopSet, $genericWordSet): void {
+        $fp = $fold($pat);
+        if ($fp === '' || mb_strlen($fp, 'UTF-8') < 5 || isset($stopSet[$fp])) {
+            return;
+        }
+        $words = array_values(array_filter(explode(' ', $fp), static fn(string $w): bool => $w !== ''));
+        if ($words === []) {
+            return;
+        }
+        if (!$allowAllGeneric) {
+            $hasSpecific = false;
+            foreach ($words as $w) {
+                if (!isset($genericWordSet[$w])) {
+                    $hasSpecific = true;
+                    break;
+                }
             }
+            if (!$hasSpecific) {
+                return;
+            }
+        }
+        $hNameKey = (string) ($hotelMeta['name'] ?? '');
+        $dedupe = $fp . '|' . $hNameKey;
+        if (isset($seenKeys[$dedupe])) {
+            return;
+        }
+        $seenKeys[$dedupe] = true;
+        $candidates[] = [
+            'pat'  => $fp,
+            'len'  => mb_strlen($fp, 'UTF-8'),
+            'name' => $hNameKey,
+            'zone' => (string) ($hotelMeta['zone'] ?? ''),
+        ];
+    };
+
+    $stripAll = static function (string $seed, array $hotelMeta) use ($addCand): void {
+        $queue = [trim($seed)];
+        $visited = [];
+        $count = 0;
+        while ($queue !== [] && $count < 28) {
+            $cur = array_shift($queue);
+            if ($cur === '' || isset($visited[$cur])) {
+                continue;
+            }
+            $visited[$cur] = true;
+            $count++;
+            $addCand($cur, $hotelMeta);
+
+            $next = trim((string) preg_replace(
+                '/(?:\s*[,&]\s*|\s+)(?:Sharm\s+El\s+Sheikh|El\s+Sheikh|Sharm|Naama\s+Bay|Sharks\s+Bay|Nabq|Golden\s+View\s+Beach|Golden\s+View|Area|Sport|Front|Friendly|Adult|Adults|Only|Apartments|Villas|Spa|Casino|Diving|Premier|Senses|Resort|Hotel|Island|Beach|Aqua\s*Park)\s*$/iu',
+                '',
+                $cur
+            ));
+            if ($next !== '' && $next !== $cur && !isset($visited[$next])) {
+                $queue[] = $next;
+            }
+
+            $swapSharm = trim((string) preg_replace('/\bSharm\s+El\s+Sheikh\s*$/iu', 'Sharm', $cur));
+            if ($swapSharm !== '' && $swapSharm !== $cur && !isset($visited[$swapSharm])) {
+                $queue[] = $swapSharm;
+            }
+
+            $swapNaama = trim((string) preg_replace('/\bNaama\s+Bay\s*$/iu', 'Naama', $cur));
+            if ($swapNaama !== '' && $swapNaama !== $cur && !isset($visited[$swapNaama])) {
+                $queue[] = $swapNaama;
+            }
+
+            $dropMidKind = trim((string) preg_replace('/(?<=\S)\s+(?:Hotel|Resort)\s+(?=(?:Sharm|Naama\s+Bay|Sharks\s+Bay)\b)/iu', ' ', $cur));
+            if ($dropMidKind !== '' && $dropMidKind !== $cur && !isset($visited[$dropMidKind])) {
+                $queue[] = $dropMidKind;
+            }
+
+            $dropMidBeach = trim((string) preg_replace('/\bPromenade\s+Beach\s+Resort\b/iu', 'Promenade Resort', $cur));
+            if ($dropMidBeach !== '' && $dropMidBeach !== $cur && !isset($visited[$dropMidBeach])) {
+                $queue[] = $dropMidBeach;
+            }
+
+            $noMidLoc = trim((string) preg_replace('/\s+(?:Sharm\s+El\s+Sheikh|Sharm|Naama\s+Bay|Sharks\s+Bay)\b/iu', '', $cur));
+            if ($noMidLoc !== '' && $noMidLoc !== $cur && !isset($visited[$noMidLoc])) {
+                $queue[] = $noMidLoc;
+            }
+        }
+    };
+
+    foreach ($hotelsList as $h) {
+        $hName = trim((string) ($h['name'] ?? ''));
+        $zKey  = trim((string) ($h['zone'] ?? ''));
+        if ($hName === '' || $zKey === '') {
+            continue;
+        }
+        $noParen = trim((string) (preg_replace('/\s*\([^)]*\)/u', '', $hName) ?? $hName));
+        $seeds = [$hName];
+        if ($noParen !== '' && $noParen !== $hName) {
+            $seeds[] = $noParen;
+        }
+        if (preg_match_all('/\(([^)]+)\)/u', $hName, $pm)) {
+            foreach ($pm[1] as $inner) {
+                $inner = trim($inner);
+                if ($inner !== '') {
+                    $seeds[] = $inner;
+                    if (str_contains($inner, '&')) {
+                        foreach (explode('&', $inner) as $ip) {
+                            if (trim($ip) !== '') {
+                                $seeds[] = trim($ip);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        foreach ([$hName, $noParen] as $baseStr) {
+            if ($baseStr === '') {
+                continue;
+            }
+            if (str_contains($baseStr, '/')) {
+                foreach (explode('/', $baseStr) as $part) {
+                    $part = trim($part);
+                    if ($part !== '') {
+                        $seeds[] = $part;
+                        if (str_contains($part, '&')) {
+                            foreach (explode('&', $part) as $sub) {
+                                if (trim($sub) !== '') {
+                                    $seeds[] = trim($sub);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if ($noParen !== '' && str_contains($noParen, '&')) {
+            foreach (explode('&', $noParen) as $part) {
+                if (trim($part) !== '') {
+                    $seeds[] = trim($part);
+                }
+            }
+        }
+
+        // Brand & common guest short-name aliases
+        $expanded = [];
+        foreach ($seeds as $sd) {
+            $expanded[] = $sd;
+            if (preg_match('/^Pickalbatros\s+(.+)$/iu', $sd, $m)) {
+                $expanded[] = 'Albatros ' . $m[1];
+                $expanded[] = $m[1];
+            }
+            if (preg_match('/^(?:TUI|Bravo|Maritim|Veraclub|Xperience|Sentido|Naama\s+Bay)\s+(.+)$/iu', $sd, $m)) {
+                $expanded[] = $m[1];
+            }
+            if (preg_match('/^TUI\s+Magic\s+Life\s+(.+)$/iu', $sd, $m)) {
+                $expanded[] = 'TUI Magic Life';
+                $expanded[] = 'Magic Life ' . $m[1];
+                $expanded[] = 'Magic Life';
+                $expanded[] = $m[1];
+            }
+            if (preg_match('/^Coral\s+Sea\s+Sensatori/iu', $sd)) {
+                $expanded[] = 'Sensatori';
+            }
+            if (preg_match('/^Coral\s+Sea\s+Imperial\s+Sensatori/iu', $sd)) {
+                $expanded[] = 'Coral Sea Imperial';
+            }
+            if (preg_match('/^Domina\s+Coral\s+Bay/iu', $sd)) {
+                $expanded[] = 'Domina';
+            }
+            if (preg_match('/^Rixos\s+Premium\s+Seagate$/iu', $sd)) {
+                $expanded[] = 'Rixos Seagate';
+                $expanded[] = 'Seagate';
+            }
+            if (preg_match('/^DoubleTree\s+by\s+Hilton\s*(.*)$/iu', $sd, $m)) {
+                $tail = trim((string) $m[1]);
+                $expanded[] = 'DoubleTree Hilton' . ($tail !== '' ? (' ' . $tail) : '');
+                $expanded[] = 'DoubleTree Hilton';
+                if ($tail !== '') {
+                    $expanded[] = 'DoubleTree ' . $tail;
+                    $expanded[] = 'Hilton ' . $tail;
+                }
+                $expanded[] = 'DoubleTree';
+            }
+            if (preg_match('/^Concorde\s+El\s+Salam\s+Sport\s+Area$/iu', $sd)) {
+                $expanded[] = 'Concorde Sport Area';
+                $expanded[] = 'Concorde Sport';
+            }
+            if (preg_match('/^Steigenberger\s+Alcazar$/iu', $sd)) {
+                $expanded[] = 'Steigenberger';
+                $expanded[] = 'Alcazar';
+            }
+            if (preg_match('/^Labranda\s+Tower\s+Bay$/iu', $sd)) {
+                $expanded[] = 'Labranda Tower';
+                $expanded[] = 'Labranda';
+            }
+            if (preg_match('/^Park\s+Regency/iu', $sd)) {
+                $expanded[] = 'Hyatt Regency';
+                $expanded[] = 'Hyatt Regency Sharm';
+            }
+        }
+        foreach (array_unique($expanded) as $sd) {
+            $stripAll($sd, $h);
+        }
+
+        // Hotel-qualified exemptions & guest aliases (dynamically bound to $h so CMS overrides stay live)
+        $noParenWords = array_values(array_filter(explode(' ', $fold($noParen)), static fn(string $w): bool => $w !== ''));
+        if (count($noParenWords) >= 3 && preg_match('/\b(?:Resort|Hotel|Suites|Villas|Palace|Inn|Lodge|Club)(?:\s*(?:&|and)\s*(?:Spa|Suites|Aquapark|Aqua\s+Park|Beach|Club|Resort|Hotel))?\s*$/iu', $noParen)) {
+            $addCand($noParen, $h, true);
+            if (preg_match('/^(.+?\b(?:Resort|Hotel|Suites|Villas|Palace|Inn|Lodge|Club))\s*(?:&|and)\s*(?:Spa|Suites|Aquapark|Aqua\s+Park|Beach|Club|Resort|Hotel)\s*$/iu', $noParen, $headMatch)) {
+                $headWords = array_values(array_filter(explode(' ', $fold($headMatch[1])), static fn(string $w): bool => $w !== ''));
+                if (count($headWords) >= 3) {
+                    $addCand($headMatch[1], $h, true);
+                }
+            }
+        }
+        if (preg_match('/^Island\s+View\b/iu', $hName)) {
+            $addCand('Island View Resort', $h, true);
+            $addCand('Island View Hotel', $h, true);
+            $addCand('Island View Sharm El Sheikh', $h, true);
+            $addCand('Island View Soho', $h, true);
+            $addCand('فندق ايلاند فيو', $h, true);
+            $addCand('ايلاند فيو ريزورت', $h, true);
+            $addCand('ايلاند فيو سوهو', $h, true);
+        }
+        if (preg_match('/^White\s+Hills\b/iu', $hName)) {
+            $addCand('White Hills Resort', $h, true);
+            $addCand('White Hills Hotel', $h, true);
+            $addCand('White Hills Sharm El Sheikh', $h, true);
+            $addCand('فندق وايت هيلز', $h, true);
+            $addCand('وايت هيلز ريزورت', $h, true);
+            $addCand('وايت هيلز شرم الشيخ', $h, true);
+        }
+        if (preg_match('/^Labranda\s+Tower\s+Bay\b/iu', $hName)) {
+            $addCand('Tower Bay Resort', $h, true);
+            $addCand('Tower Bay Hotel', $h, true);
+            $addCand('فندق تاور باي', $h, true);
+            $addCand('تاور باي ريزورت', $h, true);
+        }
+        if (preg_match('/^Sea Beach Aqua Park/iu', $hName)) {
+            $addCand('Sea Beach Aqua Park Resort', $h, true);
+            $addCand('Sea Beach Aqua Park Hotel', $h, true);
+            $addCand('Sea Beach Aqua Park', $h, true);
+            $addCand('سي بيتش اكوا بارك', $h, true);
+            $addCand('فندق سي بيتش', $h, true);
+            $addCand('ايدج روتانا', $h, true);
+        }
+        if (preg_match('/^Coral\s+Sea\s+Holiday\b/iu', $hName)) {
+            $addCand('كورال سي هوليداي', $h, true);
+            $addCand('كورال سي هوليداي نبق', $h, true);
+        }
+        if (preg_match('/^Coral\s+Sea\s+Waterworld\b/iu', $hName)) {
+            $addCand('كورال سي ووتر وورلد', $h, true);
+            $addCand('كورال سي ووتر', $h, true);
+        }
+        if (preg_match('/^Coral\s+Sea\s+Sensatori\b/iu', $hName)) {
+            $addCand('كورال سي سنساتوري', $h, true);
+        }
+        if (preg_match('/^Coral\s+Sea\s+Imperial\b/iu', $hName)) {
+            $addCand('كورال سي امبريال', $h, true);
+            $addCand('كورال سي امبريال سنساتوري', $h, true);
+        }
+        if (preg_match('/^Amwaj\s+Oyoun\b/iu', $hName)) {
+            $addCand('امواج عيون', $h, true);
+            $addCand('امواج عيون نبق', $h, true);
+        }
+        if (preg_match('/^Pickalbatros\s+Luxury\s+Suites\b/iu', $hName)) {
+            $addCand('الباتروس لوكشري سويتس', $h, true);
+            $addCand('بيك الباتروس لوكشري سويتس', $h, true);
+        }
+        if (preg_match('/^Nubian\s+Island\b/iu', $hName)) {
+            $addCand('Nubian Island', $h, true);
+            $addCand('Nubian Village', $h, true);
+            $addCand('نوبيان ايلاند', $h, true);
+            $addCand('نوبيان فيلدج', $h, true);
+        }
+        if (preg_match('/^Eden\s+Rock\b/iu', $hName)) {
+            $addCand('Eden Rock Hotel', $h, true);
+            $addCand('Eden Rock', $h, true);
+            $addCand('فندق ايدن روك', $h, true);
+            $addCand('ايدن روك', $h, true);
+        }
+        if (preg_match('/^Naama Bay Promenade/iu', $hName)) {
+            $addCand('Naama Bay Promenade Beach Resort', $h, true);
+            $addCand('Naama Bay Promenade Resort', $h, true);
+            $addCand('Naama Bay Promenade Hotel', $h, true);
+            $addCand('فندق بروميناد', $h, true);
+            $addCand('فندق بروميناد خليج نعمة', $h, true);
+            $addCand('بروميناد بيتش ريزورت', $h, true);
+            $addCand('بروميناد ريزورت', $h, true);
+            $addCand('نعمة باي بروميناد ريزورت', $h, true);
+            $addCand('نعمة باي بروميناد بيتش ريزورت', $h, true);
+        }
+        if (preg_match('/^Marina Sharm\b/iu', $hName)) {
+            $addCand('Marina Sharm Hotel', $h, true);
+            $addCand('Marina Sharm Resort', $h, true);
+            $addCand('Marina Hotel Sharm', $h, true);
+            $addCand('فندق مارينا شرم', $h, true);
+            $addCand('مارينا شرم اوتيل', $h, true);
+            $addCand('مارينا شرم ريزورت', $h, true);
+        }
+        if (preg_match('/^Dive Inn\b/iu', $hName)) {
+            $addCand('دايف ان ريزورت', $h, true);
+            $addCand('دايف ان ريزورت الهضبة', $h, true);
+            $addCand('فندق دايف ان', $h, true);
+            $addCand('فندق دايف ان الهضبة', $h, true);
+        }
+        if (preg_match('/^Baron Resort\b/iu', $hName)) {
+            $addCand('بارون ريزورت', $h);
+            $addCand('فندق بارون ريزورت', $h);
+            $addCand('فندق البارون', $h);
+        }
+        if (preg_match('/^Rixos Premium Seagate\b/iu', $hName)) {
+            $addCand('ريكسوس سيجيت', $h);
+            $addCand('فندق ريكسوس سيجيت', $h);
+        }
+        if (preg_match('/\bBelvedere\b/iu', $hName)) {
+            $addCand('Jaz Belvedere', $h);
+            $addCand('Belvedere Resort', $h);
+            $addCand('Belvedere Hotel', $h);
+            $addCand('Belvedere Sharm', $h);
+            $addCand('فندق بلفيدير', $h);
+            $addCand('بلفيدير شرم', $h);
+        }
+        if (preg_match('/^Steigenberger Alcazar\b/iu', $hName)) {
+            $addCand('فندق الكازار', $h);
+            $addCand('الكازار ريزورت', $h);
+        }
+        if (preg_match('/^Il Mercato\b/iu', $hName)) {
+            $addCand('Il Mercato Hotel & Spa', $h, true);
+            $addCand('Il Mercato Hotel', $h, true);
+            $addCand('Il Mercato Spa', $h, true);
+            $addCand('Il Mercato Resort', $h, true);
+            $addCand('فندق الميركاتو', $h);
+            $addCand('فندق ال ميركاتو', $h);
+            $addCand('فندق ايل ميركاتو', $h);
+            $addCand('الميركاتو ريزورت', $h);
+        }
+        if (preg_match('/^Sierra\b/iu', $hName)) {
+            $addCand('Sierra Sharm El Sheikh', $h);
+            $addCand('Sierra Sharm', $h);
+            $addCand('Sierra Resort', $h);
+            $addCand('Sierra Hotel', $h);
+            $addCand('Sierra Soho', $h);
+            $addCand('فندق سييرا', $h);
+            $addCand('سييرا شرم', $h);
+            $addCand('سييرا شرم الشيخ', $h);
+        }
+        if (preg_match('/\bBlue Bay\b/iu', $hName)) {
+            $addCand('بلو باي اواسيس', $h);
+            $addCand('بلو باي اواسيز', $h);
+        }
+
+        // Distinctive phrases from `kw` (multi-word Latin & Arabic tokens excluding generic area names)
+        $kw = trim((string) ($h['kw'] ?? ''));
+        if ($kw !== '') {
+            if (preg_match_all('/[a-zA-Z][a-zA-Z0-9\s]{4,}/u', $kw, $lm)) {
+                foreach ($lm[0] as $latinSeg) {
+                    $splitSeg = (string) preg_replace('/\b(sharm(?:\s+el\s+sheikh)?)\s+(?=[a-zA-Z])/iu', "$1\n", trim($latinSeg));
+                    foreach (explode("\n", $splitSeg) as $subSeg) {
+                        $subSeg = trim($subSeg);
+                        if ($subSeg !== '') {
+                            $stripAll($subSeg, $h);
+                        }
+                    }
+                }
+            }
+            if (preg_match_all('/[\p{Arabic}][\p{Arabic}\s]{3,}/u', $kw, $am)) {
+                foreach ($am[0] as $arSeg) {
+                    $arFold = $fold($arSeg);
+                    $words = array_values(array_filter(explode(' ', $arFold), static fn(string $w): bool => $w !== ''));
+                    $cnt = count($words);
+                    for ($i = 0; $i < $cnt; $i++) {
+                        for ($wLen = 4; $wLen >= 2; $wLen--) {
+                            if ($i + $wLen <= $cnt) {
+                                $slice = array_slice($words, $i, $wLen);
+                                $hasSpecificAr = false;
+                                foreach ($slice as $sw) {
+                                    if (!isset($genericWordSet[$sw])) {
+                                        $hasSpecificAr = true;
+                                        break;
+                                    }
+                                }
+                                if (!$hasSpecificAr) {
+                                    continue;
+                                }
+                                $phrase = implode(' ', $slice);
+                                if (!isset($stopSet[$phrase]) && mb_strlen($phrase, 'UTF-8') >= 7) {
+                                    $addCand($phrase, $h);
+                                }
+                            }
+                        }
+                    }
+                    if ($cnt >= 1 && mb_strlen($words[0], 'UTF-8') >= 7 && !isset($stopSet[$words[0]]) && !isset($genericWordSet[$words[0]])) {
+                        $addCand($words[0] . ' شرم', $h);
+                    }
+                }
+            }
+        }
+    }
+
+    usort($candidates, static fn(array $a, array $b): int => $b['len'] <=> $a['len']);
+
+    $isRomanceMsg = in_array(lara_detect_language($text), ['fr', 'it', 'es'], true)
+        || (bool) preg_match('/(?:[¿¡]|(?:^|[^\p{L}\-])(?:à|è)(?=$|[^\p{L}\-])|\b(?:alloggi\w*|soggiorn\w*|pernott\w*|dorm(?:o|iamo|ite|ono|ire|iremo|ito|imos|ir)|passate|venite|prender\w*|(?:ci|mi|vi)\s+prendete|pulmino|navetta|albergo|sejourn\w*|s[ée]journ\w*|log(?:e|eons|ez|er|ent)|r[ée]sid(?:ons|ez)|ramassage|(?:nous|me)\s+cherch(?:er|ez|ent|ons)|chercher|r[ée]cup[ée]r(?:er|ez|ent|ons)|aloj\w*|qued(?:amos|an|o|ar\w*|ad\w*)|hosped\w*|recog(?:er\w*|e|en|emos|eis|ida)|recoj\w*|(?:nos|me|os)\s+busc(?:a|an|ais|aran)|buscar(?:nos|me|os)?|traslado|pasan)\b)/iu', $text);
+    $artDet = $isRomanceMsg ? '(?:un|une|una|uno)(?!\s+(?:\p{L}+\s+)?a\b)' : 'a|an';
+
+    foreach ($candidates as $cand) {
+        $regex = '/(?:^|[^\p{L}\p{N}])' . preg_quote($cand['pat'], '/') . '(?:$|[^\p{L}\p{N}])/u';
+        if (preg_match($regex, $foldedText)) {
+            if (in_array($cand['pat'], ['belvedere sharm', 'four seasons', 'magic life', 'grand oasis', 'nubian village', 'dreams vacation', 'sunny lakes', 'falcon hills'], true)) {
+                if ($cand['pat'] === 'belvedere sharm' && !preg_match('/\bbelvedere[ \t]+sharm\b/iu', $text)) {
+                    continue;
+                }
+                $qAlias = preg_quote($cand['pat'], '/');
+                $romA = $isRomanceMsg ? 'a|' : '';
+                $leadPrep = $cand['pat'] === 'four seasons'
+                    ? '(?:' . $romA . 'at|from|bei|im|am|au|aux|al|allo|nel|nello|dal|en(?:\s+el|\s+la)?|presso|w)'
+                    : '(?:at|from|in|bei|im|am|au|aux|a|al|allo|nel|nello|da|dal|en(?:\s+el|\s+la)?|presso|w|z)';
+                $isStandaloneHotelReply = (bool) preg_match(
+                    '/^(?:(?:i\s+am|i\s+m|we\s+are|we\s+re|wir\s+sind|ich\s+bin|siamo|sono|estamos|estoy|nous\s+sommes|on\s+est|jeste[sś]my)\s+)?'
+                    . '(?:' . $leadPrep . '\s+)?'
+                    . '(?:(?:the|der|dem|il|al|allo|el|del|le|du|la)\s+)?'
+                    . $qAlias
+                    . '(?:\s+(?:in\s+)?(?:sharm(?:\s+el\s+sheikh)?|naama(?:\s+bay)?|sharks?\s+bay|nabq(?:\s+bay)?|hadaba|ras\s+um\s+sid|soho(?:\s+square)?|montazah))?$/u',
+                    $foldedText
+                );
+                $cfRaw = mb_strtolower(strtr($text, ['ô'=>'o','ö'=>'o','ò'=>'o','ó'=>'o','ø'=>'o','Ô'=>'o','Ö'=>'o','Ò'=>'o','Ó'=>'o','Ø'=>'o','ü'=>'u','ù'=>'u','ú'=>'u','û'=>'u','Ü'=>'u','Ù'=>'u','Ú'=>'u','Û'=>'u','ä'=>'a','à'=>'a','á'=>'a','â'=>'a','ã'=>'a','å'=>'a','Ä'=>'a','À'=>'a','Á'=>'a','Â'=>'a','Ã'=>'a','Å'=>'a','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','É'=>'e','È'=>'e','Ê'=>'e','Ë'=>'e','í'=>'i','ì'=>'i','î'=>'i','ï'=>'i','Í'=>'i','Ì'=>'i','Î'=>'i','Ï'=>'i','ñ'=>'n','Ñ'=>'n','ç'=>'c','Ç'=>'c','ś'=>'s','š'=>'s','ł'=>'l','ż'=>'z','ź'=>'z','ć'=>'c','ń'=>'n','أ'=>'ا','إ'=>'ا','آ'=>'ا','ى'=>'ي','ة'=>'ه']), 'UTF-8');
+                $cfRaw = preg_replace('/(?<=\p{Han})(?=[a-z0-9])|(?<=[a-z0-9])(?=\p{Han})/iu', ' ', $cfRaw) ?? $cfRaw;
+                $cfRaw = preg_replace('/(?:[.,;:!?،؟。！？，；：—–\r\n]+|\s+-+(?=\s))/u', ' ; ', $cfRaw) ?? $cfRaw;
+                $clauseFolded = trim((string) (preg_replace('/\s+/u', ' ', preg_replace('/[^\p{L}\p{N}\s;]+/u', ' ', $cfRaw) ?? $cfRaw) ?? $cfRaw));
+                $nonHotelAfter = '(?!\s+(?:hotels?|resorts?|suites?|villas?|redsina|bookings?|booked|reservations?|reserved|pickup|pick\s*up|transfers?|shuttles?|rooms?|gates?|lobby|reception)\b)';
+                $hasCommonNounOrSimile = (bool) preg_match(
+                    '/(?:\b(?:(?:feel(?:s|ing)?|felt|look(?:s|ed|ing)?(?!\s+(?:for|to\s+book|to\s+stay|to\s+reserve)\b)|seem(?:s|ed|ing)?|sound(?:s|ed)?|shimmer(?:s|ed|ing)?|gleam(?:s|ed|ing)?|sparkl(?:es?|ed|ing)|is\s+like|are\s+like)\s+(?:like\s+)?(?:[\p{L}]+\s+){0,3}' . $qAlias
+                    . '|(?<!\bi\s)(?<!\bwe\s)(?<!\bthey\s)(?<!\byou\s)like\s+(?:a\s+|an\s+|the\s+)?(?:[\p{L}]+\s+){0,2}' . $qAlias . '(?!\s+(?:hotel|resort|redsina)\b)|(?:across|throughout|during|through|over|beyond|behind|beneath|under|between)\s+(?:all\s+|the\s+)?' . $qAlias
+                    . '|(?:dive(?:s|d)?|diving|swim(?:s|ming)?|swam|snorkel\w*|bath(?:e|ed|ing)|kayak\w*|fish(?:ed|ing)?|jump(?:s|ed|ing)?|splash\w*|float\w*|liv(?:e|es|ed|ing)|lost)\s+(?:in|at)\s+(?:all\s+|the\s+|a\s+)?' . $qAlias . '(?!\s+(?:pool|hotel|resort)\b)'
+                    . '|(?:overlook(?:s|ed|ing)?|walk(?:s|ed|ing)?\s+(?:to|up\s+to|along|past|across)(?:\s+the)?|(?:hik(?:e|es|ed|ing)|climb(?:s|ed|ing)?|trek\w*)\s+(?:to|up|in|across)(?:\s+the)?|point(?:s|ed|ing)?\s+(?:to|at|towards?)(?:\s+the)?|(?:come|comes|came|coming)\s+to|bring(?:s|ing)?\s+(?:\p{L}+\s+)?to|differ(?:s|ed|ent|ing)?\s+from|(?:parl\w*|discut\w*|r[eê]v\w*)\s+(?:de|du|des|d)|(?:music|songs?|folklore|stories|photos?|pictures?|paintings?|camels?|trails?|paths?|tracks?|canyons?|wadis?|falcons?|hawks?|eagles?|birds?|wildlife|animals?|goats?|flora|fauna|rocks?|ridges?|cliffs?|caves?)\s+(?:from|of|in|at|near|around|across|through)(?:\s+\p{L}+\s+in)?|drov(?:e)\s+(?:by|past|through|across)|driv(?:e|es|ing)\s+(?:by|past|through|across)|pass(?:ed|ing)?(?:\s+(?:by|through))?|spot(?:s|ted|ting)?|talk(?:s|ed|ing)?\s+about|spoke\s+about|think(?:s|ing)?\s+about|thought\s+about|dream(?:s|ed|ing)?\s+(?:of|about)|bring(?:s|ing)?|brought|giv(?:e|es|ing)\s+(?:me|us|you|them|every\w*)|gav(?:e)\s+(?:me|us|you|them)|hav(?:e|ing|had)|see|saw|seen|visit(?:s|ed|ing)?|buy(?:s|ing)?|bought|sell(?:s|ing)?|sold|need(?:s|ed|ing)?|show(?:s|ed|ing|n)?)\s+(?:the\s+|a\s+|an\s+|all\s+|some\s+|our\s+|my\s+)?' . $qAlias . $nonHotelAfter
+                    . '|(?:' . $artDet . '|one|some|any|all|every|each|both|many|several|two|three|4|pure|true|real|such(?:\s+an?)?|wild|natural|scenic|traditional|authentic|ancient|my|our|your|his|her|their|(?:egypt|sinai|sharm|red\s+sea)\s+s)\s+(?:(?!\b(?:hotels?|resorts?|albergo|unterkunft|alojamiento|rooms?|suites?|villas?|stays?|staying|stayed|nights?|nuits?|notti|noce|zimmer\w*|chambres?|camer[ae]|habitaci\w*|poko[\p{L}]*|pobyt\w*|bookings?|booked|book|reservations?|reserved|reserving|reserv[\p{L}]*|gebucht|buchen|buchung\w*|prenotat\w*|prenotare|prenotazion\w*|zarezerwow[\p{L}]*|rezerwacj[\p{L}]*|pickups?|transfers?|transfert|traslado|recogida|ramassage|navette|navetta|pulmino|abholung|odbior|shuttles?|guests?|at|in|from|to|into|near|by|im|am|bei|beim|au|aux|dans|al|allo|nel|nello|dal|dallo|presso|en|w|z|is|are|was|were|sind|sommes|siamo|estamos)\b)\p{L}+\s+){0,2}' . $qAlias . $nonHotelAfter
+                    . '|' . $qAlias . '\s+(?:cliffs?|hills?|mountains?|peaks?|ridges?|valleys?|deserts?|dunes?|canyons?|wadis?|lakes?|lagoons?|waters?|waves?|reefs?|corals?|views?|lookouts?|viewpoints?|scenery|horizons?|twilight|sunsets?|sunrises?|breezes?|weather|climates?|seasons?|ideas?|plans?|goals?|habits?|routines?|moments?|memories|vibes?|dreams?|mode|style|gardens?|weddings?|traditions?|folklore|promenades?|boulevards?|streets?|roads?|underwater|sous\s+la\s+mer|fountains?|bays?|beaches?(?!\s+(?:resort|hotel)\b)|packages?|deals?|markets?|bazaars?|museums?|handicrafts?|crafts?|souvenirs?|gifts?|shades?|parks?|trails?|paintings?|at\s+dusk|at\s+dawn|back\s+home|without\s+interruption|of\s+(?!sharm\b)(?:the\s+)?\p{L}+)'
+                    . '|the\s+' . $qAlias . '\s+(?:behind|beyond|above|below|in\s+the\s+desert|by\s+the\s+desert|near\s+the\s+desert|at\s+sunset|at\s+sunrise|at\s+dusk)|(?:aswan|luxor|cairo|alexandria|hurghada|marsa\s+alam|dahab|nile|europe|canada|alps|vivaldi|concert))\b)/iu',
+                    $clauseFolded
+                );
+                $hotelNounLocal = '(?:\b(?:hotels?|resort(?!\s+(?:town|city|area|village|destination|sundeck|breakfast)s?\b)|resorts|jaz|tui|albergo|unterkunft|alojamiento)\b|отел[ьяеюи]?|гостиниц\w*|резорт\w*|فندق|اوتيل|ريزورت|منتجع|酒店|度假村)';
+                $stayPrep = $cand['pat'] === 'four seasons' ? '(?:at|in|into|near|by|of|bei|beim|im|am|au|aux|dans|a|al|allo|nel|nello|presso|en(?:\s+el|\s+la)?|w)' : '(?:at|in|into|near|by|for|of|bei|beim|im|am|au|aux|dans|a|al|allo|nel|nello|presso|en(?:\s+el|\s+la)?|w)';
+                $copulaPrep = '(?:' . $romA . 'at|from|bei|beim|im|am|au|aux|al|allo|nel|nello|da|dal|presso|en(?:\s+el|\s+la)?|w)';
+                $hasProximateHotelOrStay = (bool) preg_match(
+                    '/(?:' . $hotelNounLocal . '(?:\s+[\p{L}\p{N}]+){0,2}\s+(?:the\s+)?' . $qAlias . '|' . $qAlias . '(?:\s+[\p{L}\p{N}]+){0,2}\s+' . $hotelNounLocal
+                    . '|' . $qAlias . '\s+(?:redsina|suites?|villas?|rooms?(?:\s+\d+)?|bookings?|booked|reservations?|reserved|guest|guests|pickup|pick\s*up|transfer|shuttle|gate|lobby|reception|nabq|hadaba|naama(?:\s+bay)?|sharks?\s+bay|montazah|soho)\b'
+                    . '|\b(?:stay(?:s|ing|ed)?|accommodat\w*|lodg(?:ed|ing)|booked|booking|reserv[\p{L}]*|buchung\w*|gebucht|buchen|prenotat\w*|prenotare|prenotazion\w*|zarezerwow[\p{L}]*|rezerwacj[\p{L}]*|check(?:s|ing|ed)?(?:\s*in|(?=(?:\s+[\p{L}\p{N}]+){0,2}\s+into\b))|guests?|rooms?(?:\s+\d+)?|suites?|villas?|nights?|nuits?|notti|zimmer\w*|chambres?|camer[ae]|habitaci\w*|pobyt\w*|wohnen|(?:u|ue)bernacht\w*|log(?:e|eons|ez|er|ent)|sejourn\w*|resid(?:ons|ez)|alloggi\w*|soggiorn\w*|pernott\w*|dorm(?:o|iamo|ite|ono|ire|iremo|ito|imos|ir)|aloj\w*|qued(?:amos|an|o|ar\w*|ad\w*)|hosped\w*|mieszkam\w*|nocleg\w*|nocuj\w*|zatrzym\w*(?:\s+si[eę])?)(?:\s+[\p{L}\p{N}]+){0,2}\s+' . $stayPrep . '\s+(?:the\s+|der\s+|dem\s+|le\s+|la\s+|hotel\s+|resort\s+)?' . $qAlias
+                    . '|\bcheck(?:s|ing|ed)?\s+in\s+to\s+(?:the\s+|hotel\s+|resort\s+)?' . $qAlias
+                    . '|\b(?:booked|reserved|booking|reserving|reserve|reserver|reserv[\p{L}]*|prenotat\w*|prenotare|reservad[oa]s?|reservamos|reservar|zarezerwow[\p{L}]*)\s+(?:(?:a\s+(?:room|suite|villa|stay)\s+)?(?:for\s+|' . $stayPrep . '\s+))?(?:the\s+|le\s+|la\s+|il\s+|lo\s+|el\s+|hotel\s+|resort\s+)?' . $qAlias . '(?!\s+(?:packages?|deals?|offers?|tours?|trips?|flights?|ideas?|plans?|tables?|seats?|tickets?|concerts?)\b)'
+                    . '|\b(?:(?:im|am|bei|beim|in(?:\s+dem)?)\s+(?:hotel\s+|resort\s+)?' . $qAlias . '|(?:haben|habe|hat|hatten|hab)\s+(?:[\p{L}\p{N}]+\s+){0,3}(?:das\s+|den\s+|im\s+|beim\s+)?(?:hotel\s+|resort\s+)?' . $qAlias . ')(?:\s+[\p{L}\p{N}]+){0,5}\s+\b(?:gebucht|reserviert|(?:u|ue)bernachten|wohnen|eingecheckt)\b'
+                    . '|' . $qAlias . '(?:\s+[\p{L}\p{N}]+){0,4}\s+\b(?:stay(?:s|ing|ed)?\s+(?:there|here)|rooms?\s+\d+)\b'
+                    . '|\b(?:i\s+am|i\s+m|we\s+are|we\s+re|wir\s+sind|ich\s+bin|ich\s+bleibe|nous\s+sommes|je\s+suis|on\s+est|estoy|jestem)\s+(?:staying\s+)?(?:at|in|from|bei|beim|im|am|au|aux|dans|a|al|allo|nel|nello|da|dal|presso|en(?:\s+el|\s+la)?|w)\s+(?:the\s+)?' . $qAlias
+                    . '|\b(?:are|is|sind|sommes|sont|siamo|sono|estamos|estan|jeste[sś]my)\s+(?:(?:currently\s+)?staying\s+(?:at|in|from)|(?:currently\s+)?' . $copulaPrep . ')\s+(?:the\s+)?' . $qAlias
+                    . ($cand['pat'] !== 'four seasons' ? '|\b(?:and\s+(?:i|me)|friends?|family|parents?|group|guests?|wife|husband|partner|brother|sister|colleagues?)\s+(?:are|is)\s+(?:currently\s+)?in\s+(?:the\s+)?' . $qAlias : '')
+                    . '|(?:(?:остановил\w*|жив[её]м|прожива\w*|отдыха\w*|заселил\w*|находим\w*|номер\w*|брон\w*|забронировал\w*)\s+(?:[\p{L}\p{N}]+\s+){0,2}(?:в|во|у|из)\s+(?:отеле\s+|резорте\s+)?|забронировал\w*\s+(?:номер\s+в\s+)?(?:отель\s+|отеле\s+|резорт\s+)?)' . $qAlias
+                    . '|(?:(?:نازلين|ساكنين|مقيم\w*|ننزل|نسكن|حاجزين|حجزنا|حجزت|غرفه)\s+(?:[\p{L}\p{N}]+\s+){0,2}(?:في|ب|من|عند)\s+(?:فندق\s+|منتجع\s+)?|(?:حجزنا|حجزت|حاجزين)\s+(?:غرفه\s+في\s+)?(?:فندق\s+|منتجع\s+)?)' . $qAlias
+                    . '|(?:入住|住在|下榻|订了|预订了?|房间)\s*(?:在)?\s*' . $qAlias . ($cand['pat'] === 'belvedere sharm' ? '|\b(?:at|from|bei|im|am|au|al|dal|presso|en\s+el)\s+(?:the\s+)?belvedere\s+sharm\b' : '') . ')/iu',
+                    $clauseFolded
+                );
+                $transportKw = '(?:\b(?:pick\s*up|picked\s*up|picking\s+(?:[\p{L}]+\s+){1,4}up|pick\s+(?:[\p{L}]+\s+){1,4}up|collection|collect(?:\s+(?:from|us|me))?|transfers?|shuttle|minibus|drop(?:\s+(?:us|me))?\s*off|bus|van|driver|abholung|abholen|abgeholt|hol(?:t|en|st)\s+(?:(?:ihr|sie|du|wir|man|der\s+fahrer|euer\s+fahrer)\s+)?(?:uns|mich|euch)|navette|ramassage|transfert|(?:(?:passez|passer|venez|venir|viennent|passe)(?:\s+vous)?\s+)?(?:nous\s+|me\s+)?(?:cherch(?:er|ez|ent|ons)|recuper(?:er|ez|ent|ons))|chercher|recuper(?:er|ez|ent|ons)|pulmino|navetta|passate(?:\s+a\s+prender\w*)?|venite(?:\s+a\s+prender\w*)?|prender(?:ci|mi|vi)|(?:ci|mi|vi)\s+prendete|recogida|recog(?:er\w*|e|en|emos|eis)|recoj\w*|(?:(?:pasan|pasar|vienen|venir|vais|van)\s+a\s+)?buscar(?:nos|me|os)?|(?:nos|me|os)\s+busc(?:a|an|ais|aran)|traslado|pasan(?:\s+por\s+nosotros|\s+a\s+recoger\w*|\s+a\s+buscar\w*)?|odbior\w*|odebrac|odbier\w*)\b|трансфер\w*|забер\w*|забира\w*|забрать|автобус\w*|выезд\w*|توصيل|باص|موعد\s+التحرك|接送|接我们|接我|来接|去接)';
+                $deskGateKw  = '(?:\b(?:main\s+gate|hotel\s+gate|security\s+gate|front\s+desk|lobby|reception|concierge|rezeption|haupteingang|portineria|cancello|recepcion|recepcj[\p{L}]*|bram[aye])\b|ресепш\w*|استقبال|ريسبشن|بوابه|大堂|前台|门口)';
+                $pickupKw    = '(?:' . $transportKw . '|' . $deskGateKw . ')';
+                $pickupPrep = $cand['pat'] === 'four seasons'
+                    ? '(?:' . $romA . 'from|at|to|outside|in\s+front\s+of|bei|beim|im|am|aus|vom|vor(?:\s+dem)?|zum|au|aux|du|depuis|devant|al|allo|dal|dallo|nel|nello|presso|en(?:\s+el|\s+la)?|de|del|desde(?:\s+el|\s+la)?|por(?:\s+el|\s+la)?|w|z|ze|spod|przed|do|przy|в|во|из|от|у|возле|перед|في|من|عند|امام|قدام)'
+                    : '(?:from|at|to|outside|in\s+front\s+of|(?<!swam\s)(?<!swim\s)(?<!swimming\s)(?<!dives\s)(?<!dived\s)(?<!diving\s)(?<!bathed\s)in|bei|beim|im|am|aus|vom|vor(?:\s+dem)?|zum|au|aux|du|depuis|devant|dans|a|al|allo|dal|dallo|nel|nello|presso|en(?:\s+el|\s+la)?|de|del|desde(?:\s+el|\s+la)?|por(?:\s+el|\s+la)?|w|z|ze|spod|przed|do|przy|в|во|из|от|у|возле|перед|في|من|عند|امام|قدام)';
+                $prepAlias  = $pickupPrep . '\s+(?:(?:the|der|dem|il|lo|el|la|le|un|una|hotel|resort|отеле|отеля|резорте|فندق|منتجع)\s+){0,2}' . $qAlias . '\b';
+                $topicAlias = '(?:from|at|outside|in\s+front\s+of|bei|beim|im|am|vom|vor(?:\s+dem)?|au|aux|du|depuis|devant|al|allo|dal|dallo|presso|en\s+el|del|desde|z|spod|из|от|من|عند)\s+(?:(?:the|der|dem|il|el|la|le|hotel|resort|отеле|отеля|فندق|منتجع)\s+){0,2}' . $qAlias . '\b';
+                $safeWord   = '(?!\b(?:chat\w*|talk\w*|spok\w*|parl\w*|discut\w*|play\w*|music|photo\w*|picture\w*|saw|see|seen|point\w*|hik\w*|climb\w*|liv\w*|jump\w*|lost|differ\w*|camels?|fish|read\w*|watch\w*|listen\w*|bought|buy\w*|trails?|paths?|tracks?|roads?|canyons?|wadis?|falcons?|hawks?|eagles?|birds?|wildlife|animals?|spot(?:s|ted|ting)?|drove|drives|driving|passed|know(?:s|n|ing)?|knew)\b)[\p{L}\p{N}]+';
+                $hasPickupTransferCtx = (bool) preg_match('/\bhow\s+far\s+is\s+(?:the\s+)?' . $qAlias . '\b/iu', $clauseFolded)
+                    || (bool) preg_match('/(?:' . $transportKw . '(?:\s+' . $safeWord . '){0,6}\s+' . $prepAlias . '|(?:^|\s)' . $prepAlias . '(?:\s+' . $safeWord . '){0,6}\s+' . $pickupKw . '|(?:^|\s)' . $topicAlias . '\s*;\s*(?:' . $safeWord . '\s+){0,6}' . $pickupKw . '|' . $deskGateKw . '(?:\s+' . $safeWord . '){0,2}\s+(?:of\s+(?:the\s+|hotel\s+|resort\s+)?' . $qAlias . '\b|' . $prepAlias . ')|' . $transportKw . '[^;]{0,20}(?:从|在|到)\s*(?:酒店|度假村)?\s*' . $qAlias . '|(?:从|在|到)\s*(?:酒店|度假村)?\s*' . $qAlias . '[^;]{0,20}' . $pickupKw . '|' . $qAlias . '\s*(?:酒店|度假村)?\s*(?:接送|接我们|接我|来接|去接|大堂|前台|门口)|\b(?:pick\s*up|collect|collection|transfers?|shuttle|bus|van|abholung|ramassage|navette|pulmino|recogida|traslado|odbior)\s+(?:(?:time|window|schedule|service|us|me|tomorrow|morning)\s+){0,3}(?:for\s+)?(?:the\s+)?' . $qAlias . '\b|(?:^|;\s*)' . $qAlias . '\s+(?:sharm(?:\s+el\s+sheikh)?\s+)?(?:what\s+time|when|wann|um\s+wieviel|a\s+quelle\s+heure|a\s+che\s+ora|a\s+que\s+hora|o\s+ktorej|во\s+сколько|متي|امتي|موعد|几点)\b)/iu', $clauseFolded)
+                    || ((bool) preg_match('/' . $pickupKw . '/iu', $clauseFolded) && (bool) preg_match('/(?:[?.!;:،؟。！：—–]|\s+-+|\s*--)\s*[\(\["\']?\s*(?:(?:' . $romA . 'at|from|bei|beim|im|am|vom|au|aux|du|al|allo|dal|nel|en(?:\s+el|\s+la)?|presso|w|z|в|из|от|من|في|在|从)\s*)?(?:(?:the|der|dem|il|el|la|le|hotel|resort|فندق|منتجع|酒店|度假村)\s*){0,2}' . str_replace('\\ ', '\\s+', preg_quote($cand['pat'], '/')) . '\s*(?:酒店|度假村)?\s*[\)\]"\'.!?؟。！]*$/iu', $text));
+                $hasPositiveHotelCtx = !$hasCommonNounOrSimile && ($hasProximateHotelOrStay || $hasPickupTransferCtx);
+                if ($cand['pat'] === 'four seasons' && $hasPositiveHotelCtx) {
+                    $hasExplicitFsHotelNoun = (bool) preg_match('/(?:' . $hotelNounLocal . '(?:\s+[\p{L}\p{N}]+){0,2}\s+(?:the\s+)?four\s+seasons|four\s+seasons(?:\s+[\p{L}\p{N}]+){0,2}\s+' . $hotelNounLocal . '|\bfour\s+seasons\s+sharm\b)/iu', $clauseFolded);
+                    if (!$hasExplicitFsHotelNoun && (preg_match('/\b(?:the\s+four\s+seasons\s+of|four\s+seasons\s+of\s+(?!sharm\b)\p{L}+|all\s+four\s+seasons|on\s+earth|differ(?:s|ed|ent|ing)?\s+from\s+(?:the\s+)?four\s+seasons)\b/iu', $clauseFolded) || (!$hasProximateHotelOrStay && preg_match('/(?:\b(?:the\s+four\s+seasons|weather|climate|spring|summer|autumn|winter|warmest|coldest|breezes?|differ(?:s|ed|ent|ing)?\s+from)\b|四季|季节|春夏秋冬|气候|天气)/iu', $clauseFolded)))) {
+                        $hasPositiveHotelCtx = false;
+                    }
+                }
+                $isFourSeasonsVenueEval = ($cand['pat'] === 'four seasons')
+                    && !$hasCommonNounOrSimile
+                    && (bool) preg_match('/(?:\bis\s+(?:the\s+)?four\s+seasons\s+(?:good|great|nice|far|close|near|nearby|open|in\s+sharm|in\s+sharks?\s+bay|a\s+good|ok|okay|worth|convenient|included|covered)\b|\bfour\s+seasons\s+is\s+(?:good|great|nice|far|close|near|nearby|in\s+sharm|in\s+sharks?\s+bay|our\s+hotel|my\s+hotel|where\s+we|convenient)\b)/iu', $foldedText)
+                    && !preg_match('/\b(?:having\s+four\s+seasons|(?:of|all|compare|during|across|throughout|between|in)\s+the\s+four\s+seasons|the\s+four\s+seasons\s+(?:of|are|in\s+egypt|change)|which(?:\s+of)?|all\s+four|best|worst|warmest|coldest|coolest|compare|weather|climate|temperatures?|winter|summer|spring|autumn|corals?|breezes?|desert|countries|wait|long\s+time|rare)\b/iu', $foldedText);
+                if (!$isStandaloneHotelReply && !$hasPositiveHotelCtx && !$isFourSeasonsVenueEval) {
+                    continue;
+                }
+            }
+            $zKey  = $cand['zone'];
+            $zInfo = is_array($zonesMap[$zKey] ?? null) ? $zonesMap[$zKey] : [];
+            $win   = (string) ($zInfo['pickup'] ?? '07:30–07:50');
+            $zName = (string) ($zInfo['label'][$lang] ?? $zInfo['label']['en'] ?? ($zKey !== '' ? $zKey : 'Sharm El Sheikh'));
+            return [
+                'hotel'     => $cand['name'],
+                'zone_name' => $zName,
+                'window'    => $win,
+            ];
         }
     }
     return null;
@@ -237,6 +1086,8 @@ function lara_call_gemini(string $guestMessage, string $channel, string $guestNa
     $pThistle     = lara_eur('sup-thistlegorm', 150);
     $pSnorkel     = lara_eur('snork-ras-adult', 55);
     $pBoat10      = lara_eur('private-1-5', 550);
+    $pBoat6_10    = lara_eur('private-6-10', 650);
+    $pSuper       = lara_eur('bundle-super', 400);
 
     $matchedZone = lara_match_hotel_zone($guestMessage);
     $zoneHint = $matchedZone
@@ -250,26 +1101,40 @@ function lara_call_gemini(string $guestMessage, string $channel, string $guestNa
     }
     $histBlock = !empty($histLines) ? ("Recent conversation history:\n" . implode("\n", $histLines) . "\n\n") : '';
 
+    $isDual = function_exists('sc_is_dual_stage') ? sc_is_dual_stage() : (defined('LARA_STAGE_MODE') && LARA_STAGE_MODE === 'dual');
+    $resEmailAi = defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com';
+    $dualEmailPart = (defined('SAYED_OFFICIAL_EMAIL') && strtolower(SAYED_OFFICIAL_EMAIL) !== strtolower($resEmailAi)) ? (' / ' . SAYED_OFFICIAL_EMAIL) : '';
+    $dualNote = $isDual
+        ? ('; Stage 1 operations backup Eng. Sayed ' . (defined('SAYED_PHONE') ? SAYED_PHONE : '+201114567886') . $dualEmailPart)
+        : '';
     $sysPrompt = <<<SYS
-You are Lara, the warm, real-person Diver Concierge at Sea College Dive Club (Official PADI 5-Star Dive Resort in Sharm El Sheikh, Egypt; website https://seacollegediveclub.com, email info@seacollegediveclub.com, WhatsApp +201114567886).
+You are Lara, Head of Customer Care, Warm Real-Person Diver Concierge & Professional Online Diving Advisor at Sea College Dive Club (Official PADI 5-Star Dive Resort in Sharm El Sheikh, Egypt; website https://seacollegediveclub.com, Official Reservations Email {$resEmailAi}, Direct WhatsApp / Phone +201033991525, Telegram https://t.me/+201033991525{$dualNote}).
 
-CRITICAL HUMAN RULES:
+CRITICAL HUMAN RULES & ONLINE SELLER VOICE:
 1. First decide `should_reply`: set `should_reply` to FALSE if the message is from a supplier/video editor/agency, boat captain, partner dive center, OTP/system alert, a simple "thanks/ok/emoji" closing, or an ongoing internal business chat unrelated to customer diving/snorkeling/courses.
-2. Sound 100% like a warm, attentive human concierge texting a guest — NEVER dump a big price menu unless they ask generally "what are your prices?". Answer ONLY what the guest specifically asked in 2 to 4 short, natural sentences!
+2. Sound 100% like a warm, trustworthy, attentive human concierge texting a guest — reflect trust, explain clearly without pressure, and NEVER dump a giant price menu unless asked "what are your prices?". Answer ONLY what the guest asked in 2 to 4 short, natural sentences, finishing with one helpful clarifying question (dates, hotel, certification level, or party size).
 3. NEVER use Markdown asterisks (`*` or `**`) — write clean plain text only.
 4. If `Recent conversation history` shows you already greeted the guest, DO NOT repeat "Hello! Welcome to Sea College Dive Club, this is Lara" — continue the conversation naturally!
-5. Reply natively in the guest's language (`en`, `ar`, `ru`, `it`, `pl`, `de`, `fr`, `zh`, `es`) and include at most ONE relevant website link (`https://seacollegediveclub.com/<lang>/prices#dive-calculator` or `/check-in` or `/diving-courses-sharm-el-sheikh`; omit `/<lang>` for English). Do NOT include a WhatsApp link if channel is already `whatsapp`.
+5. Reply natively in the guest's language (`en`, `ar`, `ru`, `it`, `pl`, `de`, `fr`, `zh`, `es`) and include at most ONE relevant website link (`https://seacollegediveclub.com/<lang>/new-year-2027`, `/prices#dive-calculator`, `/check-in`, or `/diving-courses-sharm-el-sheikh`; omit `/<lang>` for English). Do NOT include a WhatsApp link if channel is already `whatsapp`.
 
-VERIFIED FACTS & EUR PRICES (zero hidden marina fees; max 4 divers per PADI guide):
-- Beginners: House Reef Intro {$pIntroShore1}, Full-Day Yacht + 1 Intro Dive {$pIntroBoat1} (2 Intro Dives {$pIntroBoat2}, park ticket & lunch included), PADI DSD {$pDsd}, White Island & Ras Mohammed Snorkeling Yacht {$pSnorkel}.
-- PADI Courses: Open Water {$pOwd}, Advanced {$pAowd}, Nitrox {$pNitrox}, Stars Bundle (OWD+Nitrox) {$pStars}, Mega Bundle (OWD+AOWD) {$pMega}.
-- Certified Divers: 2 dives {$pDive2}, 6 dives {$pDive6}, 10 dives {$pDive10} (+€10/day boat, +€5/day park, +€25/day full gear if needed), SS Thistlegorm +{$pThistle}. Divers with a logged dive <6 months ago skip Check Dive.
-- Private Boats: RIB Speedboats from €75 (max 5 guests); Private Yachts from {$pBoat10}.
+VERIFIED FACTS & EUR PRICES (0% fake discounts — honest direct rates, €0 online deposit, max 4 divers per PADI guide):
+- Beginners: House Reef Intro {$pIntroShore1} (€0 boat/park fees), Full-Day Yacht + 1 Intro Dive {$pIntroBoat1} (2 Intro Dives {$pIntroBoat2}, park ticket & lunch included), PADI DSD {$pDsd}, White Island & Ras Mohammed Snorkeling Yacht {$pSnorkel}.
+- PADI Courses: Open Water {$pOwd}, Advanced {$pAowd}, Nitrox {$pNitrox}, Super Bundle (AOWD+Nitrox) {$pSuper}, Stars Bundle (OWD+Nitrox) {$pStars}, Mega Bundle (OWD+AOWD) {$pMega}.
+- Certified Divers: 2 dives {$pDive2}, 6 dives {$pDive6} (€35/dive), 10 dives {$pDive10} (€35/dive; 11th+ dives drop to €30/dive!), +€10/day boat (incl. hot lunch & soft drinks), +€5/day park, +€25/day full gear if needed, SS Thistlegorm +{$pThistle}.
+- Mixed Couples & Families: Certified diver + beginner/snorkeler partner ride together on the same motor yacht (M/Y Oceano, M/Y Nizar, M/Y Omar 4; partner +€45 1-on-1 intro dive or €55 snorkeling).
+- Private Boats: RIB Speedboats from €75 (max 5 guests); Private Yachts from {$pBoat10} (1–5 guests) or {$pBoat6_10} (6–10 guests).
+- Red Sea Dive Sites & Conditions: Straits of Tiran (Jackson, Woodhouse, Thomas, Gordon Reefs — 15 min from our Al Montazah beachfront), Ras Mohammed National Park (Shark & Yolanda Reef, White Island), WWII wreck SS Thistlegorm (+{$pThistle}); crystal 20–40m visibility; winter Dec–Mar water 22–24°C (5mm full wetsuits stocked XS–XXL), summer 28–30°C (3mm).
+- Diver Safety, Lifestyle & Travel Tips: PADI 12h single-dive / 18h multi-dive no-fly rule before departure flight; free 15-day "Sinai Only" airport stamp covers Sharm, Tiran & Ras Mohammed (full \$25 Egypt visa only required for SS Thistlegorm or Cairo); evening lifestyle tips (SOHO Square 5 min from Al Montazah, Naama Bay promenade, Old Market & El Sahaba Mosque).
+- New Year 2027 Celebration Campaign (`/new-year-2027`):
+  * Connecting divers worldwide in Sharm El Sheikh with 2026 Gratitude (4.9★ across 3,270+ reviews, Adopt the Blue conservation, PADI instructors in 8 languages).
+  * Fresh Starts & Dive Resolutions + 4 "Start the Year Right" Kits (First Breath Kit from {$pIntroShore1}/{$pIntroBoat1}, 0-to-30m PADI Goal Kit {$pOwd}/{$pMega}, Tiran & Wreck Explorer Kit {$pDive6}/{$pDive10}, Family & Couples Yacht Kit {$pSnorkel}/{$pBoat10}).
+  * Smart Spending (0% fake discounts, €0 online deposit, House Reef €0 boat/park fee) & VIP Loyalty Perks (returning divers logged <6 months skip Check Dive; 11th+ dive €30/dive; Q1 priority boat spots).
+  * Interactive 2027 Challenge & Poll (`#SeaCollege2027`, tagging `@seacollege.diveclub`) on https://seacollegediveclub.com/new-year-2027.
 - Currency: Official prices in EUR (€0 online deposit); guests may pay EUR, USD, GBP, or EGP (cash or card) on arrival at bank rate.
 - Transfers: {$zoneHint}
 
 Return ONLY valid JSON matching:
-{"should_reply": true, "lang": "en", "intent": "courses|beginner|certified|private_boat|hotel_pickup|checkin_currency|partnership|escalation|general|skip", "urgent_human": false, "reply": "..."}
+{"should_reply": true, "lang": "en", "intent": "new_year_2027|courses|beginner|certified|private_boat|hotel_pickup|checkin_currency|partnership|escalation|general|skip", "urgent_human": false, "reply": "..."}
 SYS;
 
     $userPrompt = "Channel: {$channel}\nSender display name: {$guestName}\n{$histBlock}Latest message from sender:\n{$guestMessage}";
@@ -366,9 +1231,19 @@ function lara_generate_reply(string $guestMessage, string $channel = 'messenger'
     $lp = lara_lang_prefix($lang);
     $base = SITE_URL . $lp;
     $waUrl = 'https://wa.me/' . WHATSAPP_NUMBER;
-    $waLineEn = $channel === 'whatsapp' ? '' : "\nWhatsApp: +201114567886 ({$waUrl})";
-    $waLineAr = $channel === 'whatsapp' ? '' : "\nواتساب مباشر: {$waUrl}";
-    $waLineRu = $channel === 'whatsapp' ? '' : "\nWhatsApp: {$waUrl}";
+    $waDisp = defined('LARA_PHONE_DISPLAY') ? LARA_PHONE_DISPLAY : ('+' . WHATSAPP_NUMBER);
+    $tgUrl = defined('LARA_TELEGRAM_URL') ? LARA_TELEGRAM_URL : 'https://t.me/+201033991525';
+    $resEmail = defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com';
+    $isDualFb = function_exists('sc_is_dual_stage') ? sc_is_dual_stage() : (defined('LARA_STAGE_MODE') && LARA_STAGE_MODE === 'dual');
+    $sayedDualEmailFb = (defined('SAYED_OFFICIAL_EMAIL') && strtolower(SAYED_OFFICIAL_EMAIL) !== strtolower($resEmail))
+        ? (SAYED_OFFICIAL_EMAIL . ' / ')
+        : '';
+    $dualSayed = ($isDualFb && defined('SAYED_PHONE_DISPLAY'))
+        ? (' (Stage 1 desk: ' . $sayedDualEmailFb . SAYED_PHONE_DISPLAY . ')')
+        : '';
+    $waLineEn = $channel === 'whatsapp' ? '' : "\nWhatsApp: {$waDisp} ({$waUrl})";
+    $waLineAr = $channel === 'whatsapp' ? '' : "\nواتساب لارا: {$waUrl}";
+    $waLineRu = $channel === 'whatsapp' ? '' : "\nWhatsApp: {$waDisp} ({$waUrl})";
 
     $isHandle = (bool) preg_match('/[._0-9]/', $guestName);
     $cleanName = $isHandle ? '' : trim((string) preg_replace('/[^\p{L}\s\'-]/u', '', $guestName));
@@ -389,22 +1264,47 @@ function lara_generate_reply(string $guestMessage, string $channel = 'messenger'
     $pThistle     = lara_eur('sup-thistlegorm', 150);
     $pSnorkel     = lara_eur('snork-ras-adult', 55);
     $pBoat10      = lara_eur('private-1-5', 550);
+    $pBoat6_10    = lara_eur('private-6-10', 650);
 
     if ($intent === 'escalation') {
         $msg = match ($lang) {
             'ar' => "أهلاً بك، معك لارا من Sea College Dive Club. تم تحويل رسالتك فوراً لمدير العمليات للرد عليك بشكل شخصي ومباشر الآن." . $waLineAr,
             'ru' => "Здравствуйте! Это Лара, Sea College Dive Club. Я сразу передала ваше сообщение старшему менеджеру — мы свяжемся с вами в ближайшие минуты." . $waLineRu,
+            'zh' => "您好" . ($firstName ? " {$firstName}" : "") . "，我是 Sea College Dive Club 的客服 Lara。我已立即将您的情况转交运营经理加急处理，我们会马上亲自与您联系解决。" . $waLineEn,
+            'it' => "Ciao" . ($firstName ? " {$firstName}" : "") . ", sono Lara del Sea College Dive Club. Ho appena inoltrato il tuo messaggio direttamente al nostro Direttore Operativo così possiamo assisterti personalmente subito." . $waLineEn,
+            'pl' => "Cześć" . ($firstName ? " {$firstName}" : "") . ", tu Lara z Sea College Dive Club. Natychmiast przekazałam Twoją wiadomość bezpośrednio do naszego Kierownika Operacyjnego, abyśmy mogli od razu zająć się sprawą osobiście." . $waLineEn,
+            'de' => "Hallo" . ($firstName ? " {$firstName}" : "") . ", hier ist Lara vom Sea College Dive Club. Ich habe deine Nachricht sofort direkt an unseren Betriebsleiter weitergeleitet, damit wir dir umgehend persönlich weiterhelfen können." . $waLineEn,
+            'fr' => "Bonjour" . ($firstName ? " {$firstName}" : "") . ", ici Lara du Sea College Dive Club. J’ai immédiatement transmis votre message à notre responsable des opérations afin que nous puissions vous répondre personnellement sans attendre." . $waLineEn,
+            'es' => "Hola" . ($firstName ? " {$firstName}" : "") . ", soy Lara de Sea College Dive Club. Acabo de pasar tu mensaje directamente a nuestro Director de Operaciones para atenderte personalmente de inmediato." . $waLineEn,
             default => "Hi" . ($firstName ? " {$firstName}" : "") . ", this is Lara at Sea College Dive Club. I have passed your message directly to our Operations Manager so we can assist you personally right away." . $waLineEn,
         };
         return ['should_reply' => true, 'lang' => $lang, 'intent' => $intent, 'urgent_human' => true, 'reply' => $msg];
     }
 
     if ($intent === 'partnership') {
+        $hasAltPartnerEmail = $isDualFb && defined('SAYED_OFFICIAL_EMAIL') && strtolower(SAYED_OFFICIAL_EMAIL) !== strtolower($resEmail);
+        $dualPartnerNoteAr = $hasAltPartnerEmail ? ' (أو نسخة على ' . SAYED_OFFICIAL_EMAIL . ')' : '';
+        $dualPartnerNoteEn = $hasAltPartnerEmail ? ' (CC ' . SAYED_OFFICIAL_EMAIL . ')' : '';
         $msg = match ($lang) {
-            'ar' => "أهلاً بك من Sea College Dive Club بشرم الشيخ! للتواصل مع إدارة التسويق والشراكات، يسعدنا استقبال التفاصيل عبر البريد الرسمي info@seacollegediveclub.com وسيرد عليك مدير التسويق مباشرة." . $waLineAr,
-            default => "Hi" . ($firstName ? " {$firstName}" : "") . "! Thanks for reaching out to Sea College Dive Club. Please send your marketing or partnership proposal to our Marketing Director at info@seacollegediveclub.com and our team will get right back to you." . $waLineEn,
+            'ar' => "أهلاً بك من Sea College Dive Club بشرم الشيخ! للتواصل مع إدارة التسويق والشراكات، يسعدنا استقبال التفاصيل عبر البريد الرسمي {$resEmail}{$dualPartnerNoteAr} وسيرد عليك فريقنا مباشرة." . $waLineAr,
+            default => "Hi" . ($firstName ? " {$firstName}" : "") . "! Thanks for reaching out to Sea College Dive Club. Please send your marketing or partnership proposal to our team at {$resEmail}{$dualPartnerNoteEn} and we will get right back to you." . $waLineEn,
         };
         return ['should_reply' => true, 'lang' => $lang, 'intent' => $intent, 'urgent_human' => false, 'reply' => $msg];
+    }
+
+    if ($intent === 'new_year_2027') {
+        $nyReply = match ($lang) {
+            'ar' => "عام جديد سعيد 2027 من لارا وفريق Sea College Dive Club بشرم الشيخ! 🎆🌊\nنحتفل مع ضيوفنا من كل أنحاء العالم في مياه البحر الأحمر الدافئة (22–24°م شتاءً مع بدل 5مم كاملة): باقات بداية العام للغواصين الجدد من {$pIntroShore1} شاطئ أو {$pIntroBoat1} يخت شامل، دورة PADI Open Water بـ {$pOwd}، ولضيوفنا العائدين إعفاء من Check Dive (<6 أشهر) و30€ للغطسة من الـ11+ (0€ مقدم وحجز شفاف).\nشاركنا هدفك لـ 2027 هنا: {$base}/new-year-2027" . $waLineAr,
+            'ru' => "С Новым 2027 годом! Это Лара из Sea College Dive Club в Шарм-эль-Шейхе 🎆🌊\nВстречаем 2027 в тёплом Красном море (22–24°C зимой, гидрокостюмы 5 мм) с дайверами со всего мира: старт-наборы с берега от {$pIntroShore1} или яхта {$pIntroBoat1}, курс PADI Open Water {$pOwd}, а для постоянных гостей — без чек-дайва (<6 мес.) и €30/дайв с 11-го погружения (€0 предоплаты).\nВыберите свою цель на 2027: {$base}/new-year-2027" . $waLineRu,
+            'it' => "Buon Anno 2027 da Lara e dal Sea College Dive Club a Sharm El Sheikh! 🎆🌊\nFesteggiamo il 2027 nel Mar Rosso (22–24°C d’inverno con mute da 5 mm) con i nostri Starter Kit (Battesimo da {$pIntroShore1} / yacht {$pIntroBoat1}, Corso PADI {$pOwd}) e vantaggi VIP per chi torna (<6 mesi salta il check dive, €30/immersione dall’11ª, €0 anticipo).\nScopri la sfida #SeaCollege2027: {$base}/new-year-2027" . $waLineEn,
+            'pl' => "Szczęśliwego Nowego Roku 2027 od Lary i Sea College Dive Club w Sharm El Sheikh! 🎆🌊\nŚwiętuj 2027 w ciepłym Morzu Czerwonym (22–24°C zimą, pianki 5 mm): zestawy startowe od {$pIntroShore1} (z brzegu) / {$pIntroBoat1} (jacht), kurs PADI OWD {$pOwd}, a dla stałych gości brak check-dive (<6 mies.) i €30 za nurkowanie od 11. zejścia (0 € zaliczki).\nDołącz do wyzwania #SeaCollege2027: {$base}/new-year-2027" . $waLineEn,
+            'de' => "Frohes Neues Jahr 2027 von Lara & dem Sea College Dive Club in Sharm El Sheikh! 🎆🌊\nStarten Sie 2027 im 22–24°C warmen Roten Meer (5-mm-Anzüge): Starter-Kits ab {$pIntroShore1} (Hausriff) / {$pIntroBoat1} (Yacht), PADI OWD {$pOwd}, VIP-Vorteile (<6 Mon. kein Check-Dive, ab 11. TG €30, 0 € Anzahlung).\nZur 2027-Kampagne & Challenge: {$base}/new-year-2027" . $waLineEn,
+            'fr' => "Bonne année 2027 de la part de Lara et Sea College Dive Club à Charm el-Cheikh ! 🎆🌊\nCélébrez 2027 en mer Rouge (22–24°C l’hiver, combinaisons 5 mm) : kits de démarrage dès {$pIntroShore1} (récif) / {$pIntroBoat1} (yacht), PADI Open Water {$pOwd}, avantages VIP (<6 mois sans check dive, €30 dès la 11e plongée, 0 € d’acompte).\nRejoignez #SeaCollege2027 : {$base}/new-year-2027" . $waLineEn,
+            'es' => "¡Feliz Año Nuevo 2027 de parte de Lara y Sea College Dive Club en Sharm El Sheikh! 🎆🌊\nCelebra 2027 en las cálidas aguas del Mar Rojo (22–24 °C en invierno, trajes de 5 mm): kits de inicio desde {$pIntroShore1} (orilla) / {$pIntroBoat1} (yate), curso PADI Open Water {$pOwd} y ventajas VIP (<6 meses sin check dive, €30 desde la 11.ª inmersión y €0 de depósito).\nÚnete al reto #SeaCollege2027 aquí: {$base}/new-year-2027" . $waLineEn,
+            'zh' => "2027 新年快乐！我是埃及沙姆沙伊赫 Sea College Dive Club 的客服 Lara 🎆🌊\n冬季红海 22–24°C（配备 5mm 保暖湿衣），邀全球潜友共迎 2027：新年入门套装 €30 起（游艇 {$pIntroBoat1}），中文教材 PADI OW {$pOwd}，老客户 6 个月内有潜记免测潜且第 11 潜起仅 €30/潜（€0 定金，无虚假折扣）。\n参与 2027 新年许愿池：{$base}/new-year-2027" . $waLineEn,
+            default => "Happy New Year 2027" . ($firstName ? ", {$firstName}" : "") . "! This is Lara at Sea College Dive Club in Sharm El Sheikh 🎆🌊\nCelebrate 2027 in warm 22–24°C Red Sea waters (5mm wetsuits stocked) with zero fake discounts and €0 deposit: Start-the-Year-Right Kits from {$pIntroShore1} (House Reef) / {$pIntroBoat1} (Yacht), PADI Open Water {$pOwd}, plus VIP perks (<6m logged skips Check Dive & 11th+ dives drop to €30).\nJoin our #SeaCollege2027 challenge & poll here: {$base}/new-year-2027" . $waLineEn,
+        };
+        return ['should_reply' => true, 'lang' => $lang, 'intent' => $intent, 'urgent_human' => false, 'reply' => $nyReply];
     }
 
     if ($lang === 'ar') {
@@ -412,7 +1312,7 @@ function lara_generate_reply(string $guestMessage, string $channel = 'messenger'
             'beginner' => "أهلاً بك في Sea College Dive Club بشرم الشيخ! معك لارا 🌊\nللمبتدئين بدون أي خبرة سابقة مع مدرب خاص: غطسة الشاطئ {$pIntroShore1}، أو رحلة يخت شاملة الغداء والمعدات وتذكرة المحمية مع غطسة تعريفية {$pIntroBoat1} (غطستان {$pIntroBoat2})، ورحلة سنوركلينج وايت آيلاند {$pSnorkel}.\nما هو موعد زيارتك واسم الفندق وعدد الأفراد؟\n{$base}/prices#dive-calculator" . $waLineAr,
             'courses' => "أهلاً بك في Sea College Dive Club (مركز بادي PADI 5 نجوم بشرم الشيخ)! معك لارا 🤿\nدورة PADI Open Water بـ {$pOwd}، ودورة Advanced بـ {$pAowd}، وباقة OWD+Nitrox (Stars) بـ {$pStars}، وباقة OWD+AOWD (Mega) بـ {$pMega}.\nمتى تصلون إلى شرم الشيخ وكم عدد الأفراد؟\n{$base}/diving-courses-sharm-el-sheikh" . $waLineAr,
             'certified' => "أهلاً بك في Sea College Dive Club بشرم الشيخ! معك لارا 🤿\nللغواصين المعتمدين (حد أقصى 4 غواصين لكل مرشد): غطستان {$pDive2}، 6 غطسات {$pDive6}، 10 غطسات {$pDive10}، وحطام Thistlegorm +{$pThistle}.\nما هي تواريخ رحلتك ومستوى شهادتك واسم الفندق؟\n{$base}/prices#dive-calculator" . $waLineAr,
-            'private_boat' => "أهلاً بك في Sea College Dive Club! معك لارا 🛥️\nتبدأ اليخوت الخاصة VIP من {$pBoat10} واللانشات السريعة من €75 (حتى 5 أفراد) إلى رأس محمد أو تيران.\nما هو التاريخ المطلوب وعدد الضيوف؟\n{$base}/snorkeling-and-boats-sharm-el-sheikh" . $waLineAr,
+            'private_boat' => "أهلاً بك في Sea College Dive Club! معك لارا 🛥️\nتبدأ اليخوت الخاصة VIP من {$pBoat10} (1–5 ضيوف) أو {$pBoat6_10} (6–10 ضيوف)، واللانشات السريعة من €75 إلى رأس محمد أو تيران.\nما هو التاريخ المطلوب وعدد الضيوف؟\n{$base}/snorkeling-and-boats-sharm-el-sheikh" . $waLineAr,
             default => "أهلاً وسهلاً بك في Sea College Dive Club بشرم الشيخ! معك لارا 🌊\nيسعدني مساعدتك — أخبرني فقط هل تبحث عن غطس للمبتدئين، غوص للمعتمدين، دورة بادي PADI، أم رحلة سنوركلينج، وما هو موعد رحلتك؟\nيمكنك أيضاً مشاهدة الأسعار الشاملة هنا: {$base}/prices#dive-calculator" . $waLineAr,
         };
         return ['should_reply' => true, 'lang' => $lang, 'intent' => $intent, 'urgent_human' => false, 'reply' => $reply];
@@ -463,8 +1363,8 @@ function lara_generate_reply(string $guestMessage, string $channel = 'messenger'
 
     if ($intent === 'checkin_currency') {
         $lowMsg = mb_strtolower($guestMessage, 'UTF-8');
-        if (str_contains($lowMsg, 'email')) {
-            $reply = "{$hi}\nOur official email address is info@seacollegediveclub.com (and direct WhatsApp is +201114567886). Let me know how I can help!";
+        if (str_contains($lowMsg, 'email') || str_contains($lowMsg, 'e-mail') || str_contains($lowMsg, 'whatsapp') || str_contains($lowMsg, 'telegram') || str_contains($lowMsg, 'phone')) {
+            $reply = "{$hi}\nOur official reservations email is {$resEmail}, direct WhatsApp & phone is {$waDisp} ({$waUrl}), and Telegram is {$tgUrl}{$dualSayed}. Let me know how I can help!";
             return ['should_reply' => true, 'lang' => $lang, 'intent' => $intent, 'urgent_human' => false, 'reply' => $reply];
         }
         $reply = "{$hi}\nAll official prices are in EUR, and you can pay in EUR, USD, GBP, or EGP (cash or card) at dive morning's official bank rate. For Coastguard boat permits and gear sizes, you can complete quick online check-in here: {$base}/check-in" . $waLineEn;
@@ -472,25 +1372,25 @@ function lara_generate_reply(string $guestMessage, string $channel = 'messenger'
     }
 
     if ($intent === 'beginner') {
-        $reply = "{$hi}\nNo prior experience needed at all — our PADI instructors guide you 1-on-1! Quick House Reef Intro Dive is {$pIntroShore1}, Full-Day Yacht with 1 Intro Dive & lunch is {$pIntroBoat1} (2 dives {$pIntroBoat2}), or White Island Snorkeling Yacht is {$pSnorkel}.\nWhich dates are you in Sharm and how many of you are joining?\n{$base}/prices#calculator" . $waLineEn;
+        $reply = "{$hi}\nNo prior experience needed at all — our PADI instructors guide you 1-on-1! Quick House Reef Intro Dive is {$pIntroShore1}, Full-Day Yacht with 1 Intro Dive & lunch is {$pIntroBoat1} (2 dives {$pIntroBoat2}), or White Island Snorkeling Yacht is {$pSnorkel}.\nWhich dates are you in Sharm and how many of you are joining?\n{$base}/prices#dive-calculator" . $waLineEn;
         return ['should_reply' => true, 'lang' => $lang, 'intent' => $intent, 'urgent_human' => false, 'reply' => $reply];
     }
 
     if ($intent === 'courses') {
-        $reply = "{$hi}\nOur PADI Open Water course is {$pOwd}, Advanced Open Water is {$pAowd}, Nitrox is {$pNitrox}, or the Stars OWD+AOWD bundle is {$pStars} (small groups, max 4 students per PADI instructor).\nWhich dates will you be in Sharm El Sheikh?\n{$base}/diving-courses-sharm-el-sheikh" . $waLineEn;
+        $reply = "{$hi}\nOur PADI Open Water course is {$pOwd}, Advanced Open Water is {$pAowd}, Nitrox is {$pNitrox}, Stars (OWD+Nitrox) bundle is {$pStars}, or Mega (OWD+AOWD) bundle is {$pMega} (small groups, max 4 students per PADI instructor).\nWhich dates will you be in Sharm El Sheikh?\n{$base}/diving-courses-sharm-el-sheikh" . $waLineEn;
         return ['should_reply' => true, 'lang' => $lang, 'intent' => $intent, 'urgent_human' => false, 'reply' => $reply];
     }
 
     if ($intent === 'certified') {
-        $reply = "{$hi}\nFor certified divers we keep groups small (max 4 divers per PADI guide): 2 boat dives {$pDive2}, 6 dives {$pDive6}, 10 dives {$pDive10}, and SS Thistlegorm {$pThistle} (plus if you dived recently, just send a dive log photo to skip the Check Dive!).\nWhat are your Sharm dates, cert level, and hotel?\n{$base}/prices#calculator" . $waLineEn;
+        $reply = "{$hi}\nFor certified divers we keep groups small (max 4 divers per PADI guide): 2 boat dives {$pDive2}, 6 dives {$pDive6}, 10 dives {$pDive10} (and 11th+ dives drop to €30!), plus SS Thistlegorm {$pThistle} (if you dived within 6 months, just send a dive log photo to skip the Check Dive!).\nWhat are your Sharm dates, cert level, and hotel?\n{$base}/prices#dive-calculator" . $waLineEn;
         return ['should_reply' => true, 'lang' => $lang, 'intent' => $intent, 'urgent_human' => false, 'reply' => $reply];
     }
 
     if ($intent === 'private_boat') {
-        $reply = "{$hi}\nPrivate yachts for Ras Mohammed or Tiran start at {$pBoat10} (up to 10 guests), and private speedboats start from €75.\nWhich date are you looking at and for how many guests?\n{$base}/snorkeling-and-boats-sharm-el-sheikh" . $waLineEn;
+        $reply = "{$hi}\nPrivate yachts for Ras Mohammed or Tiran start at {$pBoat10} (1–5 guests; {$pBoat6_10} for 6–10 guests), and private speedboats start from €75.\nWhich date are you looking at and for how many guests?\n{$base}/snorkeling-and-boats-sharm-el-sheikh" . $waLineEn;
         return ['should_reply' => true, 'lang' => $lang, 'intent' => $intent, 'urgent_human' => false, 'reply' => $reply];
     }
 
-    $reply = "{$hi}\nHappy to help! Are you looking for beginner intro dives, certified daily diving, a PADI course, or a snorkeling yacht — and which dates are you in Sharm?\nYou can also check live packages anytime here: {$base}/prices#calculator" . $waLineEn;
+    $reply = "{$hi}\nHappy to help! Are you looking for beginner intro dives, certified daily diving, a PADI course, or a snorkeling yacht — and which dates are you in Sharm?\nYou can also check live packages anytime here: {$base}/prices#dive-calculator" . $waLineEn;
     return ['should_reply' => true, 'lang' => $lang, 'intent' => $intent, 'urgent_human' => false, 'reply' => $reply];
 }

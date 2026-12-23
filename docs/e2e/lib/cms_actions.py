@@ -285,13 +285,7 @@ def save_guide(
 
 def _read_php_data_json(harness: E2EHarness, rel_php_path: str) -> dict[str, Any]:
     """Read-only baseline PHP data loader (with hermetic CMS env) for non-destructive collection/FAQ merges."""
-    env = {
-        **dict(os.environ),
-        "SC_CMS_STORAGE_DIR": str(harness.cms_dir),
-        "SC_SECRETS_FILE": str(harness.secrets_file),
-        "LEADS_STORAGE_DIR": str(harness.storage_dir),
-        "GOOGLE_REVIEWS_CACHE_FILE": str(harness.gbp_cache_file),
-    }
+    env = harness.clean_php_env()
     target = str(harness.repo_root / rel_php_path)
     code = (
         f"require_once {json.dumps(str(harness.repo_root / 'includes' / 'bootstrap.php'))}; "

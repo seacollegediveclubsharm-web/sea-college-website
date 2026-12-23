@@ -1,6 +1,6 @@
 <?php
 /**
- * Lara — Direct Email Inbox CLI (`info@seacollegediveclub.com`).
+ * Lara — Direct Email Inbox CLI (`info@seacollegediveclub.com` / `LARA_RESERVATION_EMAIL`).
  *
  * Usage:
  *   php docs/lara_email_inbox.php status

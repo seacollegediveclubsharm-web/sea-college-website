@@ -501,13 +501,14 @@ def test_t3_12(h: E2EHarness) -> None:
     assert "3,380" in pub.get("/feeds/meta-catalog.xml").text
     assert "3,380" in pub.get("/llms.txt").text
 
-    env = {
-        **dict(os.environ),
-        "SC_CMS_STORAGE_DIR": str(h.cms_dir),
-        "SC_SECRETS_FILE": str(h.secrets_file),
-        "LEADS_STORAGE_DIR": str(h.storage_dir),
-        "GOOGLE_REVIEWS_CACHE_FILE": str(h.gbp_cache_file),
-    }
+    env = h.clean_php_env(
+        {
+            "SC_CMS_STORAGE_DIR": str(h.cms_dir),
+            "SC_SECRETS_FILE": str(h.secrets_file),
+            "LEADS_STORAGE_DIR": str(h.storage_dir),
+            "GOOGLE_REVIEWS_CACHE_FILE": str(h.gbp_cache_file),
+        }
+    )
     php_code = (
         f"require {json.dumps(str(h.repo_root / 'includes' / 'bootstrap.php'))}; "
         f"require_once {json.dumps(str(h.repo_root / 'includes' / 'lara_email_concierge.php'))}; "

@@ -29,17 +29,27 @@ from lib.tier2_f1_f5 import TIER2_F1_F5_TESTS
 from lib.tier2_f6_f11 import TIER2_F6_F11_TESTS
 from lib.tier3_pairwise import TIER3_PAIRWISE_TESTS
 from lib.tier4_scenarios import TIER4_SCENARIO_TESTS
+from lib.f12_ny2027_lara import (
+    TIER1_F12_TESTS,
+    TIER2_F12_TESTS,
+    TIER3_F12_TESTS,
+    TIER4_F12_TESTS,
+)
 
 ALL_TESTS: list[TestSpec] = [
     *TIER1_F1_F5_TESTS,
     *TIER1_F6_F11_TESTS,
+    *TIER1_F12_TESTS,
     *TIER2_F1_F5_TESTS,
     *TIER2_F6_F11_TESTS,
+    *TIER2_F12_TESTS,
     *TIER3_PAIRWISE_TESTS,
+    *TIER3_F12_TESTS,
     *TIER4_SCENARIO_TESTS,
+    *TIER4_F12_TESTS,
 ]
 
-FEATURE_ORDER = [f"F{i}" for i in range(1, 12)]
+FEATURE_ORDER = [f"F{i}" for i in range(1, 13)]
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -221,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  Tier {tier_num}: total={len(tr):3d} | PASS={tp:3d} | ASSERTION_FAIL={tf:3d} | HARNESS_ERROR={te:3d}")
 
     print("-" * 86)
-    print("PER-FEATURE SUMMARY (F1–F11)")
+    print("PER-FEATURE SUMMARY (F1–F12)")
     print("-" * 86)
     feature_summary: dict[str, dict[str, int]] = {}
     for feat in FEATURE_ORDER:

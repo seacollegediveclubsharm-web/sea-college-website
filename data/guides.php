@@ -1392,7 +1392,7 @@ return sc_cms_apply_guides([
                 ],
                 [
                     'q' => 'How do we make sure we are placed on the exact same yacht?',
-                    'a' => 'Submit both guests inside a single reservation on our website or WhatsApp (+201114567886). Our operations desk links your names under one cabin/manifest group on Oceano, Nizar or Omar 4.',
+                    'a' => 'Submit both guests inside a single reservation on our website or WhatsApp (+201033991525). Our operations desk links your names under one cabin/manifest group on Oceano, Nizar or Omar 4.',
                 ],
             ],
         ],
@@ -1451,7 +1451,7 @@ return sc_cms_apply_guides([
                 ],
                 [
                     'q' => 'كيف نضمن وضعنا على نفس القارب عند الحجز؟',
-                    'a' => 'احجز للاثنين في طلب واحد عبر موقعنا أو أرسل رسالة واتساب واحدة (+201114567886) وسيسجلكما فريق العمليات معًا في نفس قائمة اليخت وسيارة التوصيل.',
+                    'a' => 'احجز للاثنين في طلب واحد عبر موقعنا أو أرسل رسالة واتساب واحدة (+201033991525) وسيسجلكما فريق العمليات معًا في نفس قائمة اليخت وسيارة التوصيل.',
                 ],
             ],
         ],
@@ -1521,7 +1521,7 @@ return sc_cms_apply_guides([
                 ],
                 [
                     'q' => 'What if we are only 2 divers who want to book the Dahab day trip?',
-                    'a' => 'Message our team on WhatsApp (+201114567886) with your holiday dates! We run scheduled weekly Dahab groups so couples and solo divers can join other Advanced divers to meet the 4-diver minimum.',
+                    'a' => 'Message our team on WhatsApp (+201033991525) with your holiday dates! We run scheduled weekly Dahab groups so couples and solo divers can join other Advanced divers to meet the 4-diver minimum.',
                 ],
             ],
         ],
@@ -1580,7 +1580,7 @@ return sc_cms_apply_guides([
                 ],
                 [
                     'q' => 'نحن غواصان فقط، كيف يمكننا الانضمام لرحلة دهب التي تشترط 4 غواصين؟',
-                    'a' => 'تواصل معنا عبر واتساب (+201114567886) بتواريخ إقامتك، حيث ننسق رحلات أسبوعية مجمعة لضم الأزواج والغواصين المنفردين معًا لاستكمال الحد الأدنى (4 غواصين).',
+                    'a' => 'تواصل معنا عبر واتساب (+201033991525) بتواريخ إقامتك، حيث ننسق رحلات أسبوعية مجمعة لضم الأزواج والغواصين المنفردين معًا لاستكمال الحد الأدنى (4 غواصين).',
                 ],
             ],
         ],

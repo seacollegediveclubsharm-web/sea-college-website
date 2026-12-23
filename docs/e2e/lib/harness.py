@@ -45,6 +45,37 @@ HARDCODED_STORAGE_REL_PATHS = (
     "storage/lara_email_log.jsonl",
 )
 
+HERMETIC_SCRUBBED_SECRET_ENV_KEYS: tuple[str, ...] = (
+    "META_ACCESS_TOKEN",
+    "META_PAGE_ACCESS_TOKEN",
+    "META_CAPI_TOKEN",
+    "META_APP_SECRET",
+    "META_WEBHOOK_VERIFY_TOKEN",
+    "GEMINI_API_KEY",
+    "GOOGLE_PLACES_API_KEY",
+    "TRIPADVISOR_API_KEY",
+    "SMTP_USER",
+    "SMTP_PASS",
+    "MAIL_FROM",
+    "CRM_API_SECRET",
+    "CRM_API_TOKEN_SHA256",
+    "GBP_CLIENT_ID",
+    "GBP_CLIENT_SECRET",
+    "GBP_REFRESH_TOKEN",
+    "GBP_ACCOUNT_ID",
+    "SEMRUSH_API_KEY",
+    "GSC_SERVICE_ACCOUNT_JSON",
+    "CRM_AGENT_KEY_LARA",
+    "CRM_AGENT_KEY_HOSSAM",
+    "CRM_AGENT_KEY_AYMAN",
+    "CRM_AGENT_KEY_KARIM",
+    "CRM_AGENT_KEY_NADIA",
+    "CRM_AGENT_KEY_TAREK",
+    "CRM_AGENT_KEY_HADEER",
+    "CRM_AGENT_KEY_VIDEO_DIRECTOR",
+    "CRM_AGENT_KEY_SALES_TEAM",
+)
+
 
 @dataclass(frozen=True)
 class TestSpec:
@@ -286,6 +317,7 @@ class PageDiagnostics:
     page_errors: list[str] = field(default_factory=list)
     csp_violations: list[str] = field(default_factory=list)
     failed_assets: list[str] = field(default_factory=list)
+    console_errors: list[str] = field(default_factory=list)
 
 
 def php_var_export(val: Any) -> str:
@@ -400,6 +432,26 @@ def _find_free_port() -> int:
         return int(sock.getsockname()[1])
 
 
+DEFAULT_SCRATCH_BASE = Path("/home/antigravity/.gemini/jetski/scratch/teamwork_tmp/e2e_harness_default")
+
+
+def _resolve_scratch_base() -> tuple[Path, bool]:
+    raw = (os.environ.get("TMPDIR") or "").strip()
+    if raw:
+        cand = Path(raw).resolve()
+        if cand != Path("/tmp") and not str(cand).startswith("/tmp/"):
+            cand.mkdir(parents=True, exist_ok=True)
+            return cand, False
+    if Path("/home/antigravity/.gemini/jetski/scratch").exists():
+        fallback = DEFAULT_SCRATCH_BASE
+    else:
+        cache_root = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache"))
+        fallback = (cache_root / "e2e_harness_default").resolve()
+    fallback.mkdir(parents=True, exist_ok=True)
+    os.environ["TMPDIR"] = str(fallback)
+    return fallback, True
+
+
 class E2EHarness:
     """Manages ephemeral PHP cli-server, temp directories, Playwright browser, and zero-residue cleanup."""
 
@@ -413,18 +465,27 @@ class E2EHarness:
         self.base_url = f"http://127.0.0.1:{self.port}"
         self.http = HttpClient(self.base_url)
 
-        self.tmp_root = Path(tempfile.mkdtemp(prefix="sc_e2e_"))
+        self._scratch_base, self._used_default_scratch = _resolve_scratch_base()
+        self.tmp_root = Path(tempfile.mkdtemp(prefix="sc_e2e_", dir=str(self._scratch_base)))
         os.chmod(self.tmp_root, 0o700)
         self.cms_dir = self.tmp_root / "cms"
         self.storage_dir = self.tmp_root / "storage"
         self.erp_dir = self.tmp_root / "erp"
         self.sessions_dir = self.tmp_root / "sessions"
         self.fixtures_dir = self.tmp_root / "fixtures"
+        self.php_tmp_dir = self.tmp_root / "php_tmp"
         self.secrets_file = self.tmp_root / "secrets.php"
         self.gbp_cache_file = self.storage_dir / "google_reviews_cache.json"
         self.erp_db_file = self.erp_dir / "sea_college_bigdata.sqlite3"
 
-        for d in (self.cms_dir, self.storage_dir, self.erp_dir, self.sessions_dir, self.fixtures_dir):
+        for d in (
+            self.cms_dir,
+            self.storage_dir,
+            self.erp_dir,
+            self.sessions_dir,
+            self.fixtures_dir,
+            self.php_tmp_dir,
+        ):
             d.mkdir(parents=True, exist_ok=True)
 
         self._uploads_dir = self.repo_root / "assets" / "images" / "uploads"
@@ -600,7 +661,7 @@ class E2EHarness:
         """Reset all mutable CMS, storage, session, secret, and upload artifacts between tests."""
         self.close_active_contexts()
 
-        for d in (self.cms_dir, self.sessions_dir):
+        for d in (self.cms_dir, self.sessions_dir, self.php_tmp_dir):
             if d.is_dir():
                 for child in list(d.iterdir()):
                     if child.is_dir():
@@ -637,6 +698,34 @@ class E2EHarness:
         self._cleanup_test_uploads()
         self._restore_hardcoded_storage()
 
+    def clean_php_env(self, extra_env: dict[str, str] | None = None) -> dict[str, str]:
+        """Build a hermetic environment dict for PHP processes with host external API credentials scrubbed."""
+        env = os.environ.copy()
+        for key in HERMETIC_SCRUBBED_SECRET_ENV_KEYS:
+            env.pop(key, None)
+        env.update(
+            {
+                "TMPDIR": str(self.php_tmp_dir),
+                "SITE_ENV": "production",
+                "SITE_URL": self.base_url,
+                "SC_CMS_STORAGE_DIR": str(self.cms_dir),
+                "SC_SECRETS_FILE": str(self.secrets_file),
+                "LEADS_STORAGE_DIR": str(self.storage_dir),
+                "GOOGLE_REVIEWS_CACHE_FILE": str(self.gbp_cache_file),
+                "SC_ERP_DB_PATH": str(self.erp_db_file),
+                "CRM_WEBHOOK_URL": CRM_DISABLED_SENTINEL,
+                "LARA_EMAIL_AUTOREPLY": "0",
+                "LARA_WHATSAPP_AUTOREPLY": "0",
+                "PRICE_SYNC_SECRET": PRICE_SYNC_TEST_SECRET,
+                "PLAYWRIGHT_BROWSERS_PATH": os.environ.get(
+                    "PLAYWRIGHT_BROWSERS_PATH", "/opt/ms-playwright"
+                ),
+            }
+        )
+        if extra_env:
+            env.update(extra_env)
+        return env
+
     def start(self) -> None:
         self.reset_state()
         server_log = self.tmp_root / "php_server.log"
@@ -656,31 +745,15 @@ class E2EHarness:
                     pass
             self._server_log_fh = open(server_log, "wb")
 
-            env = os.environ.copy()
-            env.update(
-                {
-                    "PHP_CLI_SERVER_WORKERS": "4",
-                    "SITE_ENV": "production",
-                    "SITE_URL": self.base_url,
-                    "SC_CMS_STORAGE_DIR": str(self.cms_dir),
-                    "SC_SECRETS_FILE": str(self.secrets_file),
-                    "LEADS_STORAGE_DIR": str(self.storage_dir),
-                    "GOOGLE_REVIEWS_CACHE_FILE": str(self.gbp_cache_file),
-                    "SC_ERP_DB_PATH": str(self.erp_db_file),
-                    "CRM_WEBHOOK_URL": CRM_DISABLED_SENTINEL,
-                    "LARA_EMAIL_AUTOREPLY": "0",
-                    "LARA_WHATSAPP_AUTOREPLY": "0",
-                    "PRICE_SYNC_SECRET": PRICE_SYNC_TEST_SECRET,
-                    "PLAYWRIGHT_BROWSERS_PATH": os.environ.get(
-                        "PLAYWRIGHT_BROWSERS_PATH", "/opt/ms-playwright"
-                    ),
-                }
-            )
+            env = self.clean_php_env({"PHP_CLI_SERVER_WORKERS": "4"})
 
             cmd = [
                 "php",
                 f"-d=session.save_path={self.sessions_dir}",
+                f"-d=sys_temp_dir={self.php_tmp_dir}",
+                f"-d=upload_tmp_dir={self.php_tmp_dir}",
                 "-d=sendmail_path=/bin/true",
+                "-d=opcache.enable=0",
                 "-d=opcache.enable_cli=0",
                 "-d=upload_max_filesize=20M",
                 "-d=post_max_size=25M",
@@ -787,13 +860,32 @@ class E2EHarness:
         page = ctx.new_page()
         diag = PageDiagnostics()
 
-        page.on("pageerror", lambda err: diag.page_errors.append(str(err)))
-        page.on(
-            "console",
-            lambda msg: diag.csp_violations.append(msg.text)
-            if "content security policy" in msg.text.lower()
-            else None,
+        page.add_init_script(
+            """
+            window.__scCspViolations = [];
+            document.addEventListener('securitypolicyviolation', function(e) {
+                var entry = (e.violatedDirective || e.effectiveDirective || 'csp') + ' -> ' + (e.blockedURI || '');
+                window.__scCspViolations.push(entry);
+                console.error('[CSP_VIOLATION] ' + entry);
+            });
+            """
         )
+
+        page.on("pageerror", lambda err: diag.page_errors.append(str(err)))
+
+        def _on_console(msg: Any) -> None:
+            txt = msg.text or ""
+            low = txt.lower()
+            if (
+                "content security policy" in low
+                or "refused to frame" in low
+                or "[csp_violation]" in low
+            ):
+                diag.csp_violations.append(txt)
+            elif msg.type == "error" and "net::err_failed" not in low and "net::err_aborted" not in low:
+                diag.console_errors.append(txt)
+
+        page.on("console", _on_console)
 
         def _on_response(resp: Any) -> None:
             u = resp.url
@@ -1047,3 +1139,8 @@ class E2EHarness:
                     self._teardown_playwright()
                 finally:
                     shutil.rmtree(self.tmp_root, ignore_errors=True)
+                    if self._used_default_scratch and self._scratch_base.is_dir():
+                        try:
+                            self._scratch_base.rmdir()
+                        except OSError:
+                            pass

@@ -5,8 +5,26 @@
 #   ./docs/pre_cutover_check.sh https://127.0.0.1:8080 seacollegediveclub.com
 set -euo pipefail
 
+if [[ -z "${TMPDIR:-}" || "${TMPDIR}" == "/tmp" || "${TMPDIR}" == /tmp/* ]]; then
+  if [[ -d "/home/antigravity/.gemini/jetski/scratch" ]]; then
+    TMPDIR="/home/antigravity/.gemini/jetski/scratch/teamwork_tmp/sc_pre_cutover_$$"
+  else
+    TMPDIR="${XDG_CACHE_HOME:-$HOME/.cache}/sc_pre_cutover_$$"
+  fi
+  mkdir -p "$TMPDIR"
+  export TMPDIR
+  trap 'rm -rf "$TMPDIR"' EXIT
+fi
+
 BASE_URL="${1:-https://seacollegediveclub.com}"
+BASE_URL="${BASE_URL%/}"
 HOST_HEADER="${2:-}"
+STAGE_MODE="${LARA_STAGE_MODE:-lara_only}"
+EXPECTED_EMAIL="${LARA_RESERVATION_EMAIL:-info@seacollegediveclub.com}"
+IS_LOOPBACK=0
+if [[ "$BASE_URL" =~ ^https?://(127\.0\.0\.1|localhost|\[::1\])(:[0-9]+)?$ ]]; then
+  IS_LOOPBACK=1
+fi
 CURL_ARGS=(-sS --max-time 12 -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 if [[ -n "$HOST_HEADER" ]]; then
   CURL_ARGS+=(-H "Host: $HOST_HEADER")
@@ -82,6 +100,9 @@ for p in \
   "/courses/mega-bundle-open-water-advanced-sharm" \
   "/dive-sites-sharm-el-sheikh" \
   "/gallery" \
+  "/creatives" \
+  "/new-year-2027" \
+  "/ar/new-year-2027" \
   "/ar/" "/ru/" "/de/" "/it/" "/fr/" "/pl/" "/zh/" \
   "/ru/courses/padi-open-water-diver-sharm-el-sheikh?gclid=EAIaIQobChMI_test_ru" \
   "/it/diving-trips-sharm-el-sheikh" \
@@ -106,6 +127,7 @@ for r301 in \
   "/services.php" "/prices.php" "/about.php" "/contact.php" "/privacy-policy.php" "/terms.php" \
   "/sitemap.php" "/robots.php" "/llms.php" \
   "/de/prices.php" "/zh/prices.php" "/en/" "/en/prices" "/ru" "/prices/" \
+  "/en/new-year-2027" "/new-year-2027.php" "/ar/new-year-2027.php" "/new-year-2027/" \
   "/st_tour/private-boat-snorkeling/" "/st_tour/ras-mohammed-diving/" \
   "/product/open-water-diver/" "/product/thistlegorm-wreck/" "/product/million-hope-jackson-reef/" \
   "/about-us/" "/checkout/" "/tours/padi-open-water-diver-sharm-el-sheikh"; do
@@ -116,6 +138,8 @@ check_code "/tours/non-existent-slug-xyz" "404"
 # Verify ?gclid= survives 301 redirects (.htaccess + PHP item.php) for active Google Ads continuity
 for legacy_gclid in \
   "/de/prices.php?gclid=EAIaIQobChMI_test_de" \
+  "/en/new-year-2027?gclid=EAIaIQobChMI_test_ny2027" \
+  "/new-year-2027.php?gclid=EAIaIQobChMI_test_ny2027_php" \
   "/product/open-water-diver/?gclid=EAIaIQobChMI_test_legacy" \
   "/about-us/?gclid=EAIaIQobChMI_test_legacy"; do
   expected_qs="${legacy_gclid#*\?}"
@@ -303,21 +327,30 @@ else
 fi
 
 echo "=== 5. M1 Feeds, 8-Language AEO /llms.txt, Clean Canonicals & 7 Legacy Draft Slugs ==="
-if grep -q '<link rel="canonical" href="'"${BASE_URL}"'/prices">' <<<"$prices_html"; then
-  echo "PASS [clean canonical] /prices"
-  pass=$((pass + 1))
-else
-  echo "FAIL [clean canonical] /prices missing"
-  fail=$((fail + 1))
-fi
-
-if grep -q '<link rel="canonical" href="'"${BASE_URL}"'/check-in">' <<<"$checkin_html"; then
-  echo "PASS [clean canonical] /check-in"
-  pass=$((pass + 1))
-else
-  echo "FAIL [clean canonical] /check-in missing"
-  fail=$((fail + 1))
-fi
+check_clean_canonical() {
+  local route="$1" body="$2" matched=0 origin
+  local -a origins=("$BASE_URL")
+  if [[ -n "$HOST_HEADER" ]]; then
+    origins=("https://${HOST_HEADER}" "http://${HOST_HEADER}" "$BASE_URL")
+  elif [[ "$IS_LOOPBACK" -eq 1 ]]; then
+    origins=("$BASE_URL" "https://seacollegediveclub.com")
+  fi
+  for origin in "${origins[@]}"; do
+    if grep -qF '<link rel="canonical" href="'"${origin}${route}"'">' <<<"$body"; then
+      matched=1
+      break
+    fi
+  done
+  if [[ "$matched" -eq 1 ]]; then
+    echo "PASS [clean canonical] $route"
+    pass=$((pass + 1))
+  else
+    echo "FAIL [clean canonical] $route missing"
+    fail=$((fail + 1))
+  fi
+}
+check_clean_canonical "/prices" "$prices_html"
+check_clean_canonical "/check-in" "$checkin_html"
 
 for m1_ep in \
   "/llms.txt" \
@@ -367,6 +400,72 @@ for draft_slug in \
     fail=$((fail + 1))
   fi
 done
+
+echo "=== 6. New Year 2027 Campaign & Lara Routing Smoke (${STAGE_MODE}) ==="
+ny_html=$(fetch_body "/new-year-2027")
+for needle in "ny2027-" 'id="lara-drawer"' "+201033991525" "$EXPECTED_EMAIL"; do
+  if grep -qF "$needle" <<<"$html"; then
+    echo "PASS [home NY2027/Lara] $needle"
+    pass=$((pass + 1))
+  else
+    echo "FAIL [home NY2027/Lara missing] $needle"
+    fail=$((fail + 1))
+  fi
+  if grep -qF "$needle" <<<"$ny_html"; then
+    echo "PASS [/new-year-2027] $needle"
+    pass=$((pass + 1))
+  else
+    echo "FAIL [/new-year-2027 missing] $needle"
+    fail=$((fail + 1))
+  fi
+done
+
+ar_ny_html=$(fetch_body "/ar/new-year-2027")
+for needle in 'dir="rtl"' "ny2027-"; do
+  if grep -qF "$needle" <<<"$ar_ny_html"; then
+    echo "PASS [/ar/new-year-2027 RTL] $needle"
+    pass=$((pass + 1))
+  else
+    echo "FAIL [/ar/new-year-2027 RTL missing] $needle"
+    fail=$((fail + 1))
+  fi
+done
+
+if [[ "$STAGE_MODE" == "dual" ]]; then
+  for needle in "+201114567886" "info@seacollegediveclub.com"; do
+    if grep -qF "$needle" <<<"$html"; then
+      echo "PASS [home Stage 1 Sayed coexistence] $needle"
+      pass=$((pass + 1))
+    else
+      echo "FAIL [home Stage 1 Sayed coexistence missing] $needle"
+      fail=$((fail + 1))
+    fi
+    if grep -qF "$needle" <<<"$ny_html"; then
+      echo "PASS [/new-year-2027 Stage 1 Sayed coexistence] $needle"
+      pass=$((pass + 1))
+    else
+      echo "FAIL [/new-year-2027 Stage 1 Sayed coexistence missing] $needle"
+      fail=$((fail + 1))
+    fi
+  done
+else
+  for needle in "201114567886" "reservation@seacollegediveclub.com"; do
+    if ! grep -qF "$needle" <<<"$html"; then
+      echo "PASS [home lara_only clean] absent: $needle"
+      pass=$((pass + 1))
+    else
+      echo "FAIL [home lara_only leak] found: $needle"
+      fail=$((fail + 1))
+    fi
+    if ! grep -qF "$needle" <<<"$ny_html"; then
+      echo "PASS [/new-year-2027 lara_only clean] absent: $needle"
+      pass=$((pass + 1))
+    else
+      echo "FAIL [/new-year-2027 lara_only leak] found: $needle"
+      fail=$((fail + 1))
+    fi
+  done
+fi
 
 echo "Summary: $pass passed, $fail failed"
 [[ "$fail" -eq 0 ]]

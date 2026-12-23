@@ -13,14 +13,34 @@ $sc_nav = [
     ['about', '/about', 'nav_about'],
     ['contact', '/contact', 'nav_contact'],
 ];
+$sc_navbar_icons_loaded = false;
+if (is_file(ROOT_DIR . '/includes/icons.php')) {
+    require_once ROOT_DIR . '/includes/icons.php';
+    $sc_navbar_icons_loaded = true;
+}
+require_once ROOT_DIR . '/includes/ny2027_campaign.php';
 ?>
+<div class="ny2027-bar no-print" role="region" aria-label="<?= te('ny2027_badge') ?>">
+  <div class="container ny2027-bar__inner">
+    <a class="ny2027-bar__badge" href="<?= e(page_link('/new-year-2027')) ?>" data-track="cta_click" data-placement="ny2027_bar_badge"><?= ny2027_rtl_html(t('ny2027_badge')) ?></a>
+    <span class="ny2027-bar__msg"><?= ny2027_rtl_html(t('ny2027_ribbon_msg')) ?></span>
+    <div class="ny2027-bar__actions">
+      <?= ny2027_countdown_html('mini', 'bar') ?>
+      <a class="ny2027-bar__link" href="<?= e(page_link('/new-year-2027')) ?>" data-track="cta_click" data-placement="ny2027_bar_explore"><?= te('ny2027_bar_explore') ?> <?= e(sc_arrow_next()) ?></a>
+      <button type="button" class="ny2027-bar__cta" data-lara-toggle aria-controls="lara-drawer" aria-expanded="false"><?= te('ny2027_talk_lara_chip') ?></button>
+    </div>
+  </div>
+</div>
 <div class="topbar">
   <div class="container topbar__inner">
     <span class="topbar__msg">🚐 <?= te('topbar_pickup') ?></span>
     <span class="topbar__links">
-      <a href="<?= e(whatsapp_link('', 'topbar')) ?>" target="_blank" rel="noopener" data-track="whatsapp_click" data-placement="topbar">💬 WhatsApp: <bdi dir="ltr"><?= e(BUSINESS['phone_display']) ?></bdi></a>
+      <a href="<?= e(lara_whatsapp_link('', 'topbar_lara')) ?>" target="_blank" rel="noopener" data-track="whatsapp_click" data-placement="topbar_lara">💬 <?= te('lara_btn_label') ?>: <bdi dir="ltr"><?= e(BUSINESS['phone_display']) ?></bdi></a>
       <a href="tel:<?= e(BUSINESS['phone']) ?>" data-track="phone_click" class="hide-sm">📞 <bdi dir="ltr"><?= e(BUSINESS['phone_display']) ?></bdi></a>
-      <a href="mailto:<?= e(BUSINESS['email']) ?>" data-track="email_click" class="hide-sm"><?= e(BUSINESS['email']) ?></a>
+      <a href="mailto:<?= e(BUSINESS['email']) ?>" data-track="email_click" class="hide-sm">✉️ <bdi dir="ltr"><?= e(BUSINESS['email']) ?></bdi></a>
+      <?php if (function_exists('sc_is_dual_stage') && sc_is_dual_stage() && !(defined('SC_HAS_CMS_WA_OVERRIDE') && SC_HAS_CMS_WA_OVERRIDE)): ?>
+        <a href="<?= e(sayed_whatsapp_link('', 'topbar_sayed')) ?>" target="_blank" rel="noopener" data-track="whatsapp_click" data-placement="topbar_sayed" class="hide-sm">💬 <bdi dir="ltr"><?= e(SAYED_PHONE_DISPLAY) ?></bdi></a>
+      <?php endif; ?>
     </span>
   </div>
 </div>
@@ -32,7 +52,7 @@ $sc_nav = [
     </a>
 
     <div class="header-mobile-actions">
-      <a class="btn btn--wa btn--sm header-wa-mobile" href="<?= e(whatsapp_link('', 'mobile_header')) ?>" target="_blank" rel="noopener" data-track="whatsapp_click" data-placement="mobile_header" aria-label="<?= te('cta_whatsapp') ?>">
+      <a class="btn btn--wa btn--sm header-wa-mobile" href="<?= e(lara_whatsapp_link('', 'mobile_header')) ?>" target="_blank" rel="noopener" data-track="whatsapp_click" data-placement="mobile_header" aria-label="<?= te('cta_whatsapp') ?>">
         <?php include ROOT_DIR . '/assets/images/icon-whatsapp.svg'; ?><span>WhatsApp</span>
       </a>
       <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false">
@@ -60,7 +80,7 @@ $sc_nav = [
             <option value="<?= e($code) ?>"><?= e($sym . ' ' . $code) ?></option>
           <?php endforeach; ?>
         </select>
-        <a class="btn btn--wa btn--sm" href="<?= e(whatsapp_link('', 'header')) ?>" target="_blank" rel="noopener" data-track="whatsapp_click" data-placement="header">
+        <a class="btn btn--wa btn--sm" href="<?= e(lara_whatsapp_link('', 'header')) ?>" target="_blank" rel="noopener" data-track="whatsapp_click" data-placement="header">
           <?php include ROOT_DIR . '/assets/images/icon-whatsapp.svg'; ?><span><?= te('cta_whatsapp') ?></span>
         </a>
       </div>

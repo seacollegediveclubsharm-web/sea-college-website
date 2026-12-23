@@ -198,7 +198,7 @@ function strip_lang_prefix(string $path): string
     if ($p === '/dive-sites.php') {
         return '/dive-sites-sharm-el-sheikh';
     }
-    $p = (string) preg_replace('#^/(services|prices|about|contact|faq|privacy-policy|terms|check-in|guides|gallery|creatives|thank-you)\.php$#i', '/$1', $p);
+    $p = (string) preg_replace('#^/(services|prices|about|contact|faq|privacy-policy|terms|check-in|guides|gallery|creatives|new-year-2027|thank-you)\.php$#i', '/$1', $p);
     return str_starts_with($p, '/') ? $p : '/' . $p;
 }
 
@@ -746,6 +746,11 @@ function attribution_fields(): string
 }
 
 /* ---------------- WhatsApp link builder ---------------- */
+function sc_is_dual_stage(): bool
+{
+    return (defined('LARA_STAGE_MODE') ? LARA_STAGE_MODE : 'lara_only') === 'dual';
+}
+
 function whatsapp_link(string $topic = '', string $placement = 'general'): string
 {
     $a = attribution();
@@ -759,6 +764,41 @@ function whatsapp_link(string $topic = '', string $placement = 'general'): strin
     $sellerSuffix = $seller !== '' ? (' | seller: ' . $seller) : '';
     $msg .= "\n\n[ref: " . $src . ' / ' . $camp . ' / ' . LANG . $sellerSuffix . ']';
     return 'https://wa.me/' . preg_replace('/\D/', '', WHATSAPP_NUMBER) . '?text=' . rawurlencode($msg);
+}
+
+function lara_whatsapp_link(string $topic = '', string $placement = 'talk_with_lara'): string
+{
+    $a = attribution();
+    $greet = t('lara_wa_greeting');
+    $msg = ($greet !== '' && $greet !== 'lara_wa_greeting') ? $greet : t('wa_greeting');
+    if ($topic !== '') {
+        $msg .= ' ' . t('wa_interest', ['topic' => $topic]);
+    }
+    $src = !empty($a['utm_source']) && is_scalar($a['utm_source']) && !is_bool($a['utm_source']) ? (string) $a['utm_source'] : 'website';
+    $camp = !empty($a['utm_campaign']) && is_scalar($a['utm_campaign']) && !is_bool($a['utm_campaign']) ? (string) $a['utm_campaign'] : $placement;
+    $seller = is_scalar($a['seller'] ?? null) && !is_bool($a['seller']) ? trim((string) $a['seller']) : '';
+    $sellerSuffix = $seller !== '' ? (' | seller: ' . $seller) : '';
+    $msg .= "\n\n[ref: " . $src . ' / ' . $camp . ' / ' . LANG . $sellerSuffix . ']';
+    $targetWa = (defined('SC_HAS_CMS_WA_OVERRIDE') && SC_HAS_CMS_WA_OVERRIDE)
+        ? WHATSAPP_NUMBER
+        : (defined('LARA_WHATSAPP_NUMBER') ? LARA_WHATSAPP_NUMBER : WHATSAPP_NUMBER);
+    return 'https://wa.me/' . preg_replace('/\D/', '', $targetWa) . '?text=' . rawurlencode($msg);
+}
+
+function sayed_whatsapp_link(string $topic = '', string $placement = 'eng_sayed_coexistence'): string
+{
+    $a = attribution();
+    $msg = t('wa_greeting');
+    if ($topic !== '') {
+        $msg .= ' ' . t('wa_interest', ['topic' => $topic]);
+    }
+    $src = !empty($a['utm_source']) && is_scalar($a['utm_source']) && !is_bool($a['utm_source']) ? (string) $a['utm_source'] : 'website';
+    $camp = !empty($a['utm_campaign']) && is_scalar($a['utm_campaign']) && !is_bool($a['utm_campaign']) ? (string) $a['utm_campaign'] : $placement;
+    $seller = is_scalar($a['seller'] ?? null) && !is_bool($a['seller']) ? trim((string) $a['seller']) : '';
+    $sellerSuffix = $seller !== '' ? (' | seller: ' . $seller) : '';
+    $msg .= "\n\n[ref: " . $src . ' / ' . $camp . ' / ' . LANG . $sellerSuffix . ']';
+    $sayedWa = defined('SAYED_WHATSAPP_NUMBER') ? SAYED_WHATSAPP_NUMBER : '201114567886';
+    return 'https://wa.me/' . preg_replace('/\D/', '', $sayedWa) . '?text=' . rawurlencode($msg);
 }
 
 /* ---------------- Verified Seller / Concierge Referral Pill ---------------- */

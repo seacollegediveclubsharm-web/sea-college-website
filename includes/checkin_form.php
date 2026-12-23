@@ -382,7 +382,7 @@ $ciHotelsJson = e((string) json_encode($ciHotelsLookup, JSON_UNESCAPED_UNICODE))
   </div>
   <p class="form-status" role="status" aria-live="polite"></p>
 
-  <!-- Instant Post-Submit Confirmed Booking Card + 1-Tap Eng. Sayed WhatsApp Launch -->
+  <!-- Instant Post-Submit Confirmed Booking Card + 1-Tap Lara WhatsApp Launch -->
   <div class="ci27-confirmed" data-ci-confirmed-box hidden role="region" aria-live="polite">
     <h3 class="ci27-confirmed__title" data-ci-confirmed-title><?= te('ci_confirmed_title') ?></h3>
     <pre class="ci27-confirmed__summary allow-select" data-ci-confirmed-summary dir="auto"></pre>
@@ -391,7 +391,13 @@ $ciHotelsJson = e((string) json_encode($ciHotelsLookup, JSON_UNESCAPED_UNICODE))
         <?php include ROOT_DIR . '/assets/images/icon-whatsapp.svg'; ?>
         <span><?= te('ci_open_sayed_wa') ?></span>
       </a>
+      <?php if (function_exists('sc_is_dual_stage') && sc_is_dual_stage()): ?>
+      <a class="btn btn--ghost" href="#" target="_blank" rel="noopener" data-ci-sayed-backup-link hidden>
+        <span>💬 <?= te('ci_also_sayed_wa') ?></span>
+      </a>
+      <?php endif; ?>
     </div>
+    <p style="margin:.6rem 0 0;font-size:.82rem;color:var(--muted)">✉️ <?= te('lara_res_email_lbl') ?>: <bdi dir="ltr"><?= e(defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com') ?></bdi></p>
   </div>
 
   <!-- Desktop / WebRTC Live Camera Capture Modal (Fallback when not using mobile native capture="environment") -->
