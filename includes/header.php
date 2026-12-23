@@ -145,19 +145,14 @@ $sc_og_meta = sc_og_image_meta($sc_og_img);
 <link rel="preload" as="image" href="<?= e((string) $page['preload_image']) ?>" fetchpriority="high">
 <?php endif; ?>
 <?php if (is_file($sc_css_file)): ?>
-<style><?= file_get_contents($sc_css_file) ?>main>.section{content-visibility:auto;contain-intrinsic-size:auto 600px}</style>
+<style><?= file_get_contents($sc_css_file) ?></style>
 <?php else: ?>
 <link rel="stylesheet" href="<?= e(asset('css/main.min.css')) ?>">
-<style>main>.section{content-visibility:auto;contain-intrinsic-size:auto 600px}</style>
 <?php endif; ?>
 
 <?php require ROOT_DIR . '/includes/tracking_head.php'; ?>
 <?php require ROOT_DIR . '/includes/schema.php'; ?>
-<?php if ($sc_pid === 'home'): ?>
-<script>(function(w,d){var loaded=false,u=<?= json_encode(asset('js/dist/' . $sc_js_key . '.min.js'), JSON_UNESCAPED_SLASHES) ?>;function go(){if(loaded)return;loaded=true;var s=d.createElement('script');s.src=u;s.defer=true;d.head.appendChild(s);}var evs=['pointerdown','touchstart','keydown','scroll'];function onInt(){evs.forEach(function(e){w.removeEventListener(e,onInt,{passive:true});});go();}evs.forEach(function(e){w.addEventListener(e,onInt,{once:true,passive:true});});w.addEventListener('load',function(){if(w.requestIdleCallback){w.requestIdleCallback(go,{timeout:2500});}else{setTimeout(go,2000);}},{once:true});})(window,document);</script>
-<?php else: ?>
 <script src="<?= e(asset('js/dist/' . $sc_js_key . '.min.js')) ?>" defer></script>
-<?php endif; ?>
 <script>if(typeof navigator!=='undefined'&&navigator.modelContext&&typeof navigator.modelContext.registerTool==='function'){var s=document.createElement('script');s.src=<?= json_encode(asset('js/webmcp.js'), JSON_UNESCAPED_SLASHES) ?>;s.defer=true;document.head.appendChild(s);}</script>
 </head>
 <body class="page-<?= e($page['id']) ?><?= !empty($page['body_class']) ? ' ' . e((string) $page['body_class']) : '' ?>">
