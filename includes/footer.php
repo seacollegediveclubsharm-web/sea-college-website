@@ -186,6 +186,7 @@ $sc_footer_ta = ta_reviews_data();
     </div>
   </div>
 </div>
+<script src="/assets/js/phone-code-picker.js?v=1" defer></script>
 </body>
 </html>
 <?php

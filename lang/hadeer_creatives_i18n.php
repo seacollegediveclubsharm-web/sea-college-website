@@ -31,7 +31,7 @@ return [
         'hb_bot_all_inclusive_promise_title' => 'Plan Your Dive Budget in EUR — €0 Upfront',
         'hb_bot_all_inclusive_promise_desc'  => 'Gear, transfers and tax included. Use our calculator and confirm on WhatsApp in seconds.',
         'hb_bot_express_checkin_skip_checkdive_badge' => '60-Second Express Check-In',
-        'hb_bot_express_checkin_skip_checkdive_title' => 'Send Passport & License Before You Arrive',
+        'hb_bot_express_checkin_skip_checkdive_title' => 'Send Passport & Scuba Diving certificate Before You Arrive',
         'hb_bot_express_checkin_skip_checkdive_desc'  => 'Snap your documents, gear sizes and hotel room — your boat permit and gear are ready on day one.',
         'hb_bot_vip_private_yacht_charter_badge' => 'VIP Private Yacht',
         'hb_bot_vip_private_yacht_charter_title' => 'Your Own Yacht for the Day',

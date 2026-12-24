@@ -218,7 +218,7 @@ function sc_push_whatsapp_cloud_to_sayed(string $summaryText, string $passportUr
         if ($ok) {
             $anyOk = true;
             if (SITE_ENV === 'production') {
-                foreach (['Passport' => $passportUrl, 'Diving License' => $licenseUrl] as $caption => $docUrl) {
+                foreach (['Passport' => $passportUrl, 'Scuba Diving certificate' => $licenseUrl] as $caption => $docUrl) {
                     if ($docUrl !== '' && str_starts_with($docUrl, 'https://')) {
                         $sendGraph([
                             'messaging_product' => 'whatsapp',
@@ -335,7 +335,7 @@ $passportLine = $passportUrl !== ''
     : ($passportLater ? 'Sending on WhatsApp tonight' : 'Pending photo');
 
 if ($isBeginner || $agency === 'None / Beginner') {
-    $licenseLine  = 'Beginner / First-Time Diver (No license needed)';
+    $licenseLine  = 'Beginner / First-Time Diver (No Scuba Diving certificate needed)';
     $lastDiveLine = 'Beginner (N/A)';
     $divesLine    = '0 (Beginner)';
 } else {
@@ -385,7 +385,7 @@ if ($arrivalDate !== '') {
 }
 $waLines[] = '';
 $waLines[] = '🛂 *1. Passport:* ' . $passportLine;
-$waLines[] = '🪪 *2. Diving License:* ' . $licenseLine;
+$waLines[] = '🪪 *2. Scuba Diving certificate:* ' . $licenseLine;
 $waLines[] = '📆 *3. Last Dive Date:* ' . $lastDiveLine;
 $waLines[] = '🎽 *4. Equipment Size:* ' . $gearLine;
 $waLines[] = '📊 *5. Logged Dives:* ' . $divesLine;

@@ -92,13 +92,33 @@ gtag('event', 'conversion', {
 <?php endif; ?>
 <section class="section section--center">
   <div class="container container--narrow center">
+    <nav class="ci27-steps" aria-label="Checkout steps" style="margin-bottom:1.5rem">
+      <span class="ci27-step is-done">
+        <span class="ci27-step__dot">✓</span>
+        <span>Guest &amp; Trip Details</span>
+      </span>
+      <a href="#confirm-booking" class="ci27-step <?= $isDiver ? 'is-active' : 'is-done' ?>" aria-current="<?= $isDiver ? 'step' : 'false' ?>">
+        <span class="ci27-step__dot">2</span>
+        <span>Diver Check-In Portal</span>
+      </a>
+    </nav>
     <p class="big-emoji" aria-hidden="true">🐠</p>
     <h1><?= te('thanks_title') ?></h1>
     <p><?= te('thanks_text') ?></p>
+    <?php if (!empty($checkin_prefill['name']) || !empty($checkin_prefill['interest'])): ?>
+    <div class="card" style="text-align:start;margin:1.25rem auto;padding:1rem 1.25rem">
+      <h2 style="font-size:1.05rem;margin:0 0 .5rem">Step 1 Summary — Guest &amp; Trip Details</h2>
+      <p style="margin:.25rem 0"><strong>Guest:</strong> <?= e((string) ($checkin_prefill['name'] ?? '')) ?><?= !empty($checkin_prefill['nationality']) ? ' (' . e((string) $checkin_prefill['nationality']) . ')' : '' ?> · <?= e((string) ($checkin_prefill['phone'] ?? '')) ?></p>
+      <?php if (!empty($checkin_prefill['hotel'])): ?>
+      <p style="margin:.25rem 0"><strong>Hotel:</strong> <?= e((string) $checkin_prefill['hotel']) ?><?= !empty($checkin_prefill['room_number']) ? ' · Room ' . e((string) $checkin_prefill['room_number']) : '' ?></p>
+      <?php endif; ?>
+      <p style="margin:.25rem 0"><strong>Trip:</strong> <?= e((string) ($checkin_prefill['interest'] ?? '')) ?><?= !empty($checkin_prefill['date']) ? ' · ' . e((string) $checkin_prefill['date']) : '' ?> · <?= (int) ($checkin_prefill['people'] ?? 1) ?> pax</p>
+    </div>
+    <?php endif; ?>
     <p class="hero__ctas hero__ctas--center">
       <a class="btn btn--primary btn--lg" href="<?= e((string) $primaryCta['url']) ?>" data-cta-order="1" data-cta-role="booking-details">🎫 <span><?= e((string) $primaryCta['label']) ?></span></a>
       <?php if ($isDiver && $secondaryCta !== null && !empty($secondaryCta['url'])): ?>
-        <a class="btn btn--add btn--lg" href="<?= e((string) $secondaryCta['url']) ?>" data-cta-order="2" data-cta-role="diver-checkin">🤿 <span><?= e((string) $secondaryCta['label']) ?></span></a>
+        <a class="btn btn--add btn--lg" href="#confirm-booking" data-cta-order="2" data-cta-role="diver-checkin">🤿 <span>Step 2: <?= e((string) $secondaryCta['label']) ?></span></a>
       <?php endif; ?>
       <a class="btn btn--wa btn--lg" href="<?= e($laraWaUrl) ?>" target="_blank" rel="noopener" data-track="whatsapp_click" data-placement="thank_you"><?php include ROOT_DIR . '/assets/images/icon-whatsapp.svg'; ?><span><?= te('cta_whatsapp') ?></span></a>
       <a class="btn btn--ghost btn--lg" href="<?= e(page_link('/')) ?>"><?= te('thanks_back') ?></a>

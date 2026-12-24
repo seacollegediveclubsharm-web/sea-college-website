@@ -61,7 +61,7 @@ $scCatalog = sc_overlay_catalog([
                         'name_ar' => 'غطسة تجريبية سريعة — بالقارب',
                         'desc' => 'Briefing + 1 boat dive (10 min). Food, soft drinks, transfers, park fees & equipment included.',
                         'desc_ar' => 'شرح سلامة + غطسة واحدة بالقارب (10 دقائق). شاملة الغداء والمشروبات والانتقالات ورسوم المحمية والمعدات.',
-                        'price' => 70, 'duration' => '8h',
+                        'price' => 60, 'duration' => '8h',
                         'img' => 'items/sea-college-sharm-quick-discover-scuba-diving-boat-sharm.jpg',
                     ],
                     [

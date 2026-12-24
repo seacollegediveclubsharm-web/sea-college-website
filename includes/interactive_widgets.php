@@ -65,8 +65,7 @@ function render_budget_calculator(array $catalog, string $bookingHref = '#bookin
         ],
     ], JSON_UNESCAPED_UNICODE));
 
-    $courses = ['dsd-quick-reef', 'dsd-2-boat', 'owd', 'aowd', 'bundle-stars', 'bundle-super', 'bundle-mega', 'bundle-heros', 'rescue'];
-    $sups = ['sup-thistlegorm', 'sup-dunraven', 'sup-millionhope', 'sup-night', 'sup-zodiac', 'sup-dahab'];
+    $courses = ['dsd-quick-boat', 'dsd-2-boat', 'dsd-quick-reef', 'dsd-2-reef', 'owd', 'aowd', 'bundle-stars', 'bundle-super', 'bundle-mega', 'bundle-heros', 'rescue'];
 
     ob_start();
     ?>
@@ -99,69 +98,13 @@ function render_budget_calculator(array $catalog, string $bookingHref = '#bookin
               <label for="calc-course"><?= te('calc_course_select') ?></label>
               <select id="calc-course" data-calc-course>
                 <?php foreach ($courses as $cid): if (!isset($itemsMap[$cid])) { continue; } $ci = $itemsMap[$cid]; ?>
-                  <option value="<?= e($cid) ?>"<?= $cid === 'owd' ? ' selected' : '' ?>><?= e($ci['name']) ?> (<?= e(money($ci['price'])) ?>)</option>
+                  <option value="<?= e($cid) ?>"<?= $cid === 'dsd-quick-boat' ? ' selected' : '' ?>><?= e($ci['name']) ?> (<?= e(money($ci['price'])) ?>)</option>
                 <?php endforeach; ?>
               </select>
             </div>
           </div>
 
-          <div class="dcalc__row dcalc__row--two">
-            <div class="dcalc__field">
-              <label for="calc-boat-days"><?= te('calc_boat_days') ?>: <strong data-calc-boat-val>3</strong></label>
-              <input type="range" id="calc-boat-days" min="0" max="8" value="3" data-calc-boat-days>
-              <small class="dcalc__hint"><?= te('calc_boat_hint') ?></small>
-            </div>
-            <div class="dcalc__field">
-              <span class="dcalc__lbl"><?= te('calc_daily_fees') ?></span>
-              <label class="dcalc__check"><input type="checkbox" data-calc-fee-boat checked> <span><?= e($itemsMap['fee-boat']['name']) ?> (<bdi dir="ltr"><?= e(money($itemsMap['fee-boat']['price'])) ?></bdi><?= te('per_day') ?>)</span></label>
-              <label class="dcalc__check"><input type="checkbox" data-calc-fee-park checked> <span><?= e($itemsMap['fee-park']['name']) ?> (<bdi dir="ltr"><?= e(money($itemsMap['fee-park']['price'])) ?></bdi><?= te('per_day') ?>)</span></label>
-            </div>
-          </div>
-
-          <div class="dcalc__row dcalc__row--two" data-calc-only="dives">
-            <div class="dcalc__field">
-              <label for="calc-refresh"><?= te('calc_refresher_label') ?></label>
-              <select id="calc-refresh" data-calc-refresh>
-                <option value="none"><?= te('calc_refresher_none') ?> (€0)</option>
-                <option value="check-dive"><?= e($itemsMap['check-dive']['name']) ?> (+<?= e(money($itemsMap['check-dive']['price'])) ?>)</option>
-                <option value="scuba-review"><?= e($itemsMap['scuba-review']['name']) ?> (+<?= e(money($itemsMap['scuba-review']['price'])) ?>)</option>
-              </select>
-            </div>
-            <div class="dcalc__field">
-              <label for="calc-gas"><?= te('calc_gas_label') ?></label>
-              <select id="calc-gas" data-calc-gas>
-                <option value="air12"><?= te('calc_gas_12air') ?> (€0)</option>
-                <option value="eq-12nx"><?= e($itemsMap['eq-12nx']['name']) ?> (+<?= e(money($itemsMap['eq-12nx']['price'])) ?><?= te('per_day') ?>)</option>
-                <option value="eq-15air"><?= e($itemsMap['eq-15air']['name']) ?> (+<?= e(money($itemsMap['eq-15air']['price'])) ?><?= te('per_day') ?>)</option>
-                <option value="eq-15nx"><?= e($itemsMap['eq-15nx']['name']) ?> (+<?= e(money($itemsMap['eq-15nx']['price'])) ?><?= te('per_day') ?>)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="dcalc__field" data-calc-only="dives">
-            <span class="dcalc__lbl"><?= te('calc_gear_label') ?></span>
-            <div class="dcalc__pills">
-              <label class="dcalc__pill"><input type="checkbox" data-calc-gear="eq-full"> <span>🤿 <?= e($itemsMap['eq-full']['name']) ?> (+<?= e(money($itemsMap['eq-full']['price'])) ?><?= te('per_day') ?>)</span></label>
-              <label class="dcalc__pill"><input type="checkbox" data-calc-gear="eq-computer"> <span>⌚ <?= e($itemsMap['eq-computer']['name']) ?> (+<?= e(money($itemsMap['eq-computer']['price'])) ?><?= te('per_day') ?>)</span></label>
-              <label class="dcalc__pill"><input type="checkbox" data-calc-gear="eq-torch"> <span>🔦 <?= e($itemsMap['eq-torch']['name']) ?> (+<?= e(money($itemsMap['eq-torch']['price'])) ?><?= te('per_day') ?>)</span></label>
-            </div>
-          </div>
-
-          <div class="dcalc__field" data-calc-only="course" hidden>
-            <span class="dcalc__lbl"><?= te('calc_course_extras') ?></span>
-            <label class="dcalc__check"><input type="checkbox" data-calc-padi-fee checked> <span><?= te('calc_padi_fee_toggle') ?></span></label>
-            <small class="dcalc__hint"><?= te('calc_course_gear_note') ?></small>
-          </div>
-
-          <div class="dcalc__field">
-            <span class="dcalc__lbl"><?= te('calc_supplements_label') ?></span>
-            <div class="dcalc__pills">
-              <?php foreach ($sups as $sid): if (!isset($itemsMap[$sid])) { continue; } $si = $itemsMap[$sid]; ?>
-                <label class="dcalc__pill"><input type="checkbox" data-calc-sup="<?= e($sid) ?>"> <span><?= e($si['name']) ?> (+<bdi dir="ltr"><?= e(money($si['price'])) ?></bdi>)</span></label>
-              <?php endforeach; ?>
-              <label class="dcalc__pill"><input type="checkbox" data-calc-private-guide> <span>🧭 <?= e($itemsMap['private-guide']['name']) ?> (+<bdi dir="ltr"><?= e(money($itemsMap['private-guide']['price'])) ?></bdi><?= te('per_day') ?>)</span></label>
-            </div>
-          </div>
+          <p class="dcalc__hint">✓ All prices match the exact final website trip prices — no extra fees added for diving equipment, lunch, boat, or marine park.</p>
         </div>
 
         <aside class="dcalc__summary" aria-live="polite">

@@ -1854,7 +1854,6 @@
 
     function computeLines() {
       var divers = Math.max(1, parseInt(elDivers.value, 10) || 1);
-      var boatDays = Math.max(0, parseInt(elBoat.value, 10) || 0);
       var lines = [];
       var addLine = function (id, qty, customLabel, unitEur, cartable) {
         if (qty <= 0) { return; }
@@ -1871,44 +1870,19 @@
         });
       };
 
-      var diveDays = Math.max(1, boatDays);
       if (mode === 'dives') {
         var n = Math.max(1, parseInt(elDives.value, 10) || 1);
-        diveDays = Math.max(1, boatDays || Math.ceil(n / 2));
         if (n <= 10) {
           addLine('dive-' + n, divers);
         } else {
           addLine('dive-10', divers);
           addLine('dive-extra', (n - 10) * divers);
         }
-        if (elRefresh && elRefresh.value !== 'none') {
-          addLine(elRefresh.value, divers);
-        }
-        if (elGas && elGas.value !== 'air12') {
-          addLine(elGas.value, diveDays * divers);
-        }
-        $$('[data-calc-gear]:checked', root).forEach(function (chk) {
-          addLine(chk.getAttribute('data-calc-gear'), diveDays * divers);
-        });
       } else {
-        var cid = elCourse ? elCourse.value : 'owd';
+        var cid = elCourse ? elCourse.value : 'dsd-quick-boat';
         addLine(cid, divers);
-        var pCount = padiCourseCount(cid);
-        if (elPadiFee && elPadiFee.checked && pCount > 0) {
-          addLine('padi-cert-fee', pCount * divers, L.padiFeeName || 'PADI Manual & Cert Fee', 85, false);
-        }
       }
 
-      if (boatDays > 0) {
-        if (elFeeBoat && elFeeBoat.checked) { addLine('fee-boat', boatDays * divers); }
-        if (elFeePark && elFeePark.checked) { addLine('fee-park', boatDays * divers); }
-      }
-      $$('[data-calc-sup]:checked', root).forEach(function (chk) {
-        addLine(chk.getAttribute('data-calc-sup'), divers);
-      });
-      if (elPrivGuide && elPrivGuide.checked) {
-        addLine('private-guide', diveDays);
-      }
       return { divers: divers, lines: lines };
     }
 
@@ -3118,7 +3092,7 @@
         if (g('booking_summary')) { out.push('🚤 Booking: ' + g('booking_summary')); }
         if (g('arrival_date')) { out.push('📅 ' + (T.date || 'Date') + ': ' + g('arrival_date') + ' (' + (g('divers_count') || '1') + ' PAX)'); }
         out.push('🛂 1. Passport: ' + (form._scDocFiles.passport ? 'Ready (tap Confirm button to attach link)' : 'Sending photo in chat'));
-        out.push('🪪 2. Diving License: ' + (isBeg ? 'Beginner (No license needed)' : ((g('cert_agency') || 'Certified') + (g('cert_number') ? ' #' + g('cert_number') : ''))));
+        out.push('🪪 2. Scuba Diving certificate: ' + (isBeg ? 'Beginner (No Scuba Diving certificate needed)' : ((g('cert_agency') || 'Certified') + (g('cert_number') ? ' #' + g('cert_number') : ''))));
         out.push('📆 3. Last Dive Date: ' + (isBeg ? 'Beginner (N/A)' : (g('last_dive_date') || '—')));
         var gearParts = [];
         if (isOwn) {

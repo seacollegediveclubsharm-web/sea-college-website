@@ -97,7 +97,7 @@ $ciHotelsJson = e((string) json_encode($ciHotelsLookup, JSON_UNESCAPED_UNICODE))
       </div>
       <div class="field">
         <label for="ci-phone"><?= te('form_phone') ?> *</label>
-        <input id="ci-phone" name="phone" type="tel" required pattern="\+?[0-9 ()\-]{6,24}" maxlength="30" autocomplete="tel" dir="ltr" placeholder="+44 7700 900000" value="<?= e($pfPhone) ?>">
+        <input id="ci-phone" name="phone" type="tel" data-phone-code-picker required pattern="\+?[0-9 ()\-]{6,24}" maxlength="30" autocomplete="tel" dir="ltr" placeholder="+44 7700 900000" value="<?= e($pfPhone) ?>">
       </div>
       <div class="field">
         <label for="ci-trip"><?= te('ci_trip_label') ?></label>

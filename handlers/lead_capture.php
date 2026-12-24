@@ -20,6 +20,14 @@ $interest= clean_line($_POST['interest'] ?? '', 200);
 $people  = (is_scalar($_POST['people'] ?? null) && !is_bool($_POST['people'])) ? (int) $_POST['people'] : 1;
 $date    = clean_line($_POST['date'] ?? '', 10);
 $hotel   = clean_line($_POST['hotel'] ?? '', 120);
+$room_number = clean_line($_POST['room_number'] ?? '', 30);
+$nationality = clean_line($_POST['nationality'] ?? '', 60);
+$adults = max(0, min(60, (int) ($_POST['adults'] ?? 0)));
+$children = max(0, min(30, (int) ($_POST['children'] ?? 0)));
+$infants = max(0, min(20, (int) ($_POST['infants'] ?? 0)));
+$licensed_divers = max(0, min(60, (int) ($_POST['licensed_divers'] ?? 0)));
+$intro_divers = max(0, min(60, (int) ($_POST['intro_divers'] ?? 0)));
+$snorkelers = max(0, min(60, (int) ($_POST['snorkelers'] ?? 0)));
 $level   = clean_line($_POST['level'] ?? '', 20);
 $message = clean($_POST['message'] ?? '', 2000);
 $consent = !empty($_POST['consent']);
@@ -291,19 +299,27 @@ $_SESSION['conversion'] = [
     'ph_sha256' => strlen($normDigits) >= 8 ? hash('sha256', '+' . $normDigits) : '',
 ] + $ctaSessionExtras;
 $_SESSION['checkin_prefill'] = [
-    'event_id' => $eventId,
-    'name'     => $name,
-    'phone'    => $phone,
-    'email'    => $email,
-    'interest' => $interest . ($total > 0 ? ' (€' . number_format($total, 0) . ')' : ''),
-    'people'   => max(1, min(60, $people)),
-    'date'     => $date,
-    'hotel'    => $hotel,
-    'level'    => $level,
+    'event_id'        => $eventId,
+    'name'            => $name,
+    'phone'           => $phone,
+    'email'           => $email,
+    'nationality'     => $nationality,
+    'interest'        => $interest . ($total > 0 ? ' (€' . number_format($total, 0) . ')' : ''),
+    'people'          => max(1, min(60, $people)),
+    'adults'          => $adults,
+    'children'        => $children,
+    'infants'         => $infants,
+    'licensed_divers' => $licensed_divers,
+    'intro_divers'    => $intro_divers,
+    'snorkelers'      => $snorkelers,
+    'date'            => $date,
+    'hotel'           => $hotel,
+    'room_number'     => $room_number,
+    'level'           => $level,
 ] + $ctaSessionExtras;
 unset($_SESSION['form_old'], $_SESSION['form_error']);
 
-$tyUrl = page_link('/thank-you') . ($sellerInfo['seller'] !== '' ? '?seller=' . rawurlencode($sellerInfo['seller']) : '');
+$tyUrl = page_link('/thank-you') . ($sellerInfo['seller'] !== '' ? '?seller=' . rawurlencode($sellerInfo['seller']) : '') . (!empty($clientCtas['is_diver_trip']) ? '#confirm-booking' : '');
 respond(true, [
     'redirect'             => $tyUrl,
     'event_id'             => $eventId,

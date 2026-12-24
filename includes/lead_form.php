@@ -23,6 +23,19 @@ $today = date('Y-m-d');
   <input type="hidden" name="cart" value="[]" data-cart-input>
   <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
+  <?php if ($form_id === 'booking'): ?>
+  <nav class="ci27-steps" aria-label="Checkout steps" style="margin-bottom:1.25rem">
+    <span class="ci27-step is-active" aria-current="step">
+      <span class="ci27-step__dot">1</span>
+      <span>Guest &amp; Trip Details</span>
+    </span>
+    <span class="ci27-step">
+      <span class="ci27-step__dot">2</span>
+      <span>Diver Check-In Portal</span>
+    </span>
+  </nav>
+  <?php endif; ?>
+
   <?php if ($err !== ''): ?><p class="alert alert--error" role="alert"><?= e($err) ?></p><?php endif; ?>
 
   <div class="form-grid">
@@ -32,12 +45,18 @@ $today = date('Y-m-d');
     </div>
     <div class="field">
       <label for="<?= e($form_id) ?>-phone"><?= te('form_phone') ?> *</label>
-      <input id="<?= e($form_id) ?>-phone" name="phone" type="tel" required pattern="\+?[0-9 ()\-]{6,24}" maxlength="30" autocomplete="tel" dir="ltr" placeholder="<?= e(t('form_phone_ph') !== 'form_phone_ph' ? t('form_phone_ph') : '+44 7700 900000') ?>" value="<?= $val('phone') ?>">
+      <input id="<?= e($form_id) ?>-phone" name="phone" type="tel" data-phone-code-picker required pattern="\+?[0-9 ()\-]{6,24}" maxlength="30" autocomplete="tel" dir="ltr" placeholder="<?= e(t('form_phone_ph') !== 'form_phone_ph' ? t('form_phone_ph') : '+44 7700 900000') ?>" value="<?= $val('phone') ?>">
     </div>
     <div class="field">
       <label for="<?= e($form_id) ?>-email"><?= te('form_email') ?></label>
       <input id="<?= e($form_id) ?>-email" name="email" type="email" maxlength="160" autocomplete="email" dir="ltr" value="<?= $val('email') ?>">
     </div>
+    <?php if ($form_id === 'booking'): ?>
+    <div class="field">
+      <label for="<?= e($form_id) ?>-nationality">Nationality</label>
+      <input id="<?= e($form_id) ?>-nationality" name="nationality" maxlength="60" autocomplete="country-name" placeholder="e.g. British, Italian, Egyptian" value="<?= $val('nationality') ?>">
+    </div>
+    <?php endif; ?>
     <div class="field">
       <label for="<?= e($form_id) ?>-interest"><?= te('form_interest') ?></label>
       <select id="<?= e($form_id) ?>-interest" name="interest" data-interest-select>
@@ -69,6 +88,12 @@ $today = date('Y-m-d');
       <label for="<?= e($form_id) ?>-hotel"><?= te('form_hotel') ?></label>
       <input id="<?= e($form_id) ?>-hotel" name="hotel" maxlength="120" autocomplete="off" value="<?= $val('hotel') ?>">
     </div>
+    <?php if ($form_id === 'booking'): ?>
+    <div class="field field--sm">
+      <label for="<?= e($form_id) ?>-room">Room Number</label>
+      <input id="<?= e($form_id) ?>-room" name="room_number" maxlength="30" autocomplete="off" placeholder="e.g. 204" value="<?= $val('room_number') ?>">
+    </div>
+    <?php endif; ?>
     <div class="field">
       <label for="<?= e($form_id) ?>-level"><?= te('form_level') ?></label>
       <select id="<?= e($form_id) ?>-level" name="level">
@@ -78,6 +103,32 @@ $today = date('Y-m-d');
         <?php endforeach; ?>
       </select>
     </div>
+    <?php if ($form_id === 'booking'): ?>
+    <div class="field field--sm">
+      <label for="<?= e($form_id) ?>-adults">Adults</label>
+      <input id="<?= e($form_id) ?>-adults" name="adults" type="number" min="0" max="60" value="<?= $val('adults', '2') ?>">
+    </div>
+    <div class="field field--sm">
+      <label for="<?= e($form_id) ?>-children">Children (5–12)</label>
+      <input id="<?= e($form_id) ?>-children" name="children" type="number" min="0" max="30" value="<?= $val('children', '0') ?>">
+    </div>
+    <div class="field field--sm">
+      <label for="<?= e($form_id) ?>-infants">Infants (&lt;5)</label>
+      <input id="<?= e($form_id) ?>-infants" name="infants" type="number" min="0" max="20" value="<?= $val('infants', '0') ?>">
+    </div>
+    <div class="field field--sm">
+      <label for="<?= e($form_id) ?>-licensed">Licensed Divers</label>
+      <input id="<?= e($form_id) ?>-licensed" name="licensed_divers" type="number" min="0" max="60" value="<?= $val('licensed_divers', '0') ?>">
+    </div>
+    <div class="field field--sm">
+      <label for="<?= e($form_id) ?>-intro">Intro Divers</label>
+      <input id="<?= e($form_id) ?>-intro" name="intro_divers" type="number" min="0" max="60" value="<?= $val('intro_divers', '0') ?>">
+    </div>
+    <div class="field field--sm">
+      <label for="<?= e($form_id) ?>-snorkelers">Snorkelers</label>
+      <input id="<?= e($form_id) ?>-snorkelers" name="snorkelers" type="number" min="0" max="60" value="<?= $val('snorkelers', '0') ?>">
+    </div>
+    <?php endif; ?>
     <div class="field field--full">
       <label for="<?= e($form_id) ?>-message"><?= te('form_message') ?></label>
       <textarea id="<?= e($form_id) ?>-message" name="message" rows="4" maxlength="2000"><?= $val('message') ?></textarea>
