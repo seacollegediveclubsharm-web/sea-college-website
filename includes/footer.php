@@ -13,8 +13,9 @@ $sc_footer_ta = ta_reviews_data();
 <footer class="site-footer">
   <div class="container footer-grid">
     <div class="footer-col footer-col--brand">
-      <a class="brand brand--light" href="<?= e(page_link('/')) ?>">
-        <?= sc_picture('images/logo.jpg', SITE_NAME, 48, 48, ['loading' => 'lazy', 'sizes' => '48px']) ?>
+      <?php $sc_footer_ny = ny2027_season_active(); ?>
+      <a class="brand brand--light<?= $sc_footer_ny ? ' brand--ny2027' : '' ?>" href="<?= e(page_link('/')) ?>">
+        <?= sc_picture(ny2027_site_logo_rel(), ny2027_site_logo_alt(), 60, 60, ['loading' => 'lazy', 'sizes' => '60px']) ?>
         <span class="brand__text"><strong>Sea College</strong><small>Dive Club · Sharm</small></span>
       </a>
       <p><?= te('footer_about') ?></p>

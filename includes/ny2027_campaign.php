@@ -13,6 +13,82 @@ require_once __DIR__ . '/components.php';
 require_once __DIR__ . '/google_reviews.php';
 require_once __DIR__ . '/tripadvisor_reviews.php';
 
+if (!function_exists('ny2027_season_active')) {
+    /**
+     * Cairo-timezone date gate for New Year 2027 visual celebrations (Baba Noel cap logo,
+     * evergreen/poinsettia greenery, festive ribbon, and ny2027-festive.css).
+     * Active through 2027-01-15T23:59:59+02:00 (Africa/Cairo) by default.
+     * Supports env overrides: NY2027_FESTIVE_MODE ('on'|'off'), NY2027_FESTIVE_NOW, NY2027_FESTIVE_UNTIL.
+     */
+    function ny2027_season_active(): bool
+    {
+        $modeRaw = getenv('NY2027_FESTIVE_MODE');
+        $mode = strtolower(trim($modeRaw === false ? '' : $modeRaw));
+        if (in_array($mode, ['on', '1', 'true', 'yes'], true)) {
+            return true;
+        }
+        if (in_array($mode, ['off', '0', 'false', 'no'], true)) {
+            return false;
+        }
+        $tz = new \DateTimeZone('Africa/Cairo');
+        $untilRaw = trim((string) (getenv('NY2027_FESTIVE_UNTIL') ?: '2027-01-15T23:59:59+02:00'));
+        $nowRaw = trim((string) (getenv('NY2027_FESTIVE_NOW') ?: ''));
+        try {
+            $untilDt = new \DateTimeImmutable($untilRaw, $tz);
+            $nowDt = $nowRaw !== '' ? new \DateTimeImmutable($nowRaw, $tz) : new \DateTimeImmutable('now', $tz);
+            return $nowDt->getTimestamp() <= $untilDt->getTimestamp();
+        } catch (\Throwable $e) {
+            return time() <= 1800050399; // 2027-01-15T23:59:59+02:00 fallback
+        }
+    }
+}
+
+if (!function_exists('ny2027_site_logo_rel')) {
+    /** Returns seasonal transparent Baba Noel cap logo path while active, else canonical logo.jpg. */
+    function ny2027_site_logo_rel(): string
+    {
+        if (ny2027_season_active() && is_file(ROOT_DIR . '/assets/images/logo-ny2027.png')) {
+            return 'images/logo-ny2027.png';
+        }
+        return 'images/logo.jpg';
+    }
+}
+
+if (!function_exists('ny2027_site_logo_alt')) {
+    /** Returns 8-language localized logo alt text (seasonal suffix only while ny2027_season_active() is true). */
+    function ny2027_site_logo_alt(): string
+    {
+        if (!ny2027_season_active()) {
+            return SITE_NAME;
+        }
+        $suffix = loc([
+            'en' => 'New Year 2027',
+            'ru' => 'Новый год 2027',
+            'it' => 'Capodanno 2027',
+            'pl' => 'Nowy Rok 2027',
+            'de' => 'Neujahr 2027',
+            'fr' => 'Nouvel An 2027',
+            'ar' => 'رأس السنة 2027',
+            'zh' => '2027新年',
+        ]);
+        return SITE_NAME . ' — ' . $suffix;
+    }
+}
+
+if (!function_exists('ny2027_render_festive_divider')) {
+    /** Decorative pine & poinsettia garland divider rendered only while ny2027_season_active() is true. */
+    function ny2027_render_festive_divider(): string
+    {
+        if (!ny2027_season_active()) {
+            return '';
+        }
+        $src = e(asset('images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-garland-pine-poinsettia-01.webp'));
+        return '<div class="ny2027-divider no-print" aria-hidden="true">'
+            . '<img src="' . $src . '" alt="" width="1600" height="220" loading="lazy" decoding="async" aria-hidden="true">'
+            . '</div>' . "\n";
+    }
+}
+
 if (!function_exists('ny2027_rtl_html')) {
     /**
      * Escape plain text with `e()` and isolate LTR tokens (prices, ratings, temps, depths,
@@ -230,13 +306,30 @@ if (!function_exists('ny2027_render_homepage_spotlight')) {
         $megaPrice = $mega ? (float) $mega['price'] : 600.0;
         $megaSave = $mega ? (float) ($mega['save'] ?? 90) : 90.0;
 
+        $isFestive = ny2027_season_active();
         ob_start(); ?>
-        <section class="section ny2027-spot" id="ny2027-spotlight" aria-labelledby="ny2027-spot-h">
+        <section class="section ny2027-spot<?= $isFestive ? ' ny2027-spot--festive' : '' ?>" id="ny2027-spotlight" aria-labelledby="ny2027-spot-h">
           <div class="container">
             <div class="ny2027-spot__shell">
+              <?php if ($isFestive): ?>
+                <img class="ny2027-garland-top no-print" src="<?= e(asset('images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-garland-pine-poinsettia-01.webp')) ?>" alt="" width="1600" height="220" loading="lazy" decoding="async" aria-hidden="true">
+                <img class="ny2027-corner-decor ny2027-corner-decor--tl no-print" src="<?= e(asset('images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-corner-poinsettia-left-01.webp')) ?>" alt="" width="520" height="420" loading="lazy" decoding="async" aria-hidden="true">
+                <img class="ny2027-corner-decor ny2027-corner-decor--tr no-print" src="<?= e(asset('images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-corner-poinsettia-right-01.webp')) ?>" alt="" width="520" height="420" loading="lazy" decoding="async" aria-hidden="true">
+                <img class="ny2027-spot__tree no-print" src="<?= e(asset('images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-evergreen-tree-01.webp')) ?>" alt="" width="420" height="620" loading="lazy" decoding="async" aria-hidden="true">
+              <?php endif; ?>
               <div class="ny2027-spot__top">
                 <div class="ny2027-spot__intro">
-                  <p class="eyebrow ny2027-eyebrow"><?= ny2027_rtl_html(t('ny2027_spot_eyebrow')) ?></p>
+                  <?php if ($isFestive): ?>
+                    <div class="ny2027-hub-wreath-row">
+                      <span class="ny2027-wreath-badge no-print" aria-hidden="true">
+                        <img class="ny2027-wreath-badge__ring" src="<?= e(asset('images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-wreath-evergreen-holly-01.webp')) ?>" alt="" width="560" height="560" loading="lazy" decoding="async" aria-hidden="true">
+                        <img class="ny2027-wreath-badge__logo" src="<?= e(asset('images/logo-ny2027.png')) ?>" alt="" width="512" height="512" loading="lazy" decoding="async" aria-hidden="true">
+                      </span>
+                      <p class="eyebrow ny2027-eyebrow"><?= ny2027_rtl_html(t('ny2027_spot_eyebrow')) ?></p>
+                    </div>
+                  <?php else: ?>
+                    <p class="eyebrow ny2027-eyebrow"><?= ny2027_rtl_html(t('ny2027_spot_eyebrow')) ?></p>
+                  <?php endif; ?>
                   <h2 id="ny2027-spot-h" dir="auto"><?= ny2027_rtl_html(t('ny2027_spot_title')) ?></h2>
                   <p dir="auto"><?= ny2027_rtl_html(t('ny2027_spot_sub')) ?></p>
                   <div class="ny2027-spot__chips">
@@ -247,7 +340,16 @@ if (!function_exists('ny2027_render_homepage_spotlight')) {
                 </div>
                 <div class="ny2027-spot__media">
                   <figure class="ny2027-spot__photo">
-                    <?= sc_picture('images/clients/sea-college-real-guests-boat-group-red-sea.jpg', t('ny2027_spot_title') . ' — ' . SITE_NAME, 640, 460, ['loading' => 'lazy', 'sizes' => '(max-width: 899px) 90vw, 420px']) ?>
+                    <?= sc_picture('images/clients/sea-college-dive-club-sharm-el-sheikh-clients-couple-heart-reef-dec2026-01.jpg', loc([
+                        'en' => 'Two smiling divers holding hands in a heart gesture above Red Sea coral reef with Sea College Dive Club, Sharm El Sheikh',
+                        'ru' => 'Два улыбающихся дайвера держатся за руки над коралловым рифом Красного моря с Sea College Dive Club, Шарм-эль-Шейх',
+                        'it' => 'Due subacquei sorridenti fanno il segno del cuore sopra la barriera corallina del Mar Rosso — Sea College Dive Club, Sharm El Sheikh',
+                        'pl' => 'Dwoje uśmiechniętych nurków tworzących serce nad rafą Morza Czerwonego — Sea College Dive Club, Szarm el-Szejk',
+                        'de' => 'Zwei lächelnde Taucher formen ein Herz über dem Korallenriff im Roten Meer — Sea College Dive Club, Scharm El-Scheich',
+                        'fr' => 'Deux plongeurs souriants formant un cœur au-dessus du récif de Mer Rouge — Sea College Dive Club, Charm el-Cheikh',
+                        'ar' => 'غواصان مبتسمان يشكلان قلباً بأيديهما فوق شعاب البحر الأحمر المرجانية — Sea College Dive Club، شرم الشيخ',
+                        'zh' => '两位微笑潜水员在红海珊瑚礁上方比心 — 沙姆沙伊赫 Sea College Dive Club',
+                    ]), 1400, 788, ['loading' => 'lazy', 'sizes' => '(max-width: 899px) 90vw, 420px']) ?>
                     <figcaption><bdi dir="ltr">#SeaCollege2027</bdi> · <?= te('location_sharm') ?></figcaption>
                   </figure>
                   <?= ny2027_countdown_html('full', 'home') ?>
@@ -419,15 +521,33 @@ if (!function_exists('ny2027_render_hub')) {
             [t('ny2027_faq_4_q'), t('ny2027_faq_4_a')],
         ];
 
+        $isFestive = ny2027_season_active();
         ob_start();
         ?>
         <!-- HERO + LIVE COUNTDOWN -->
-        <section class="page-hero ny2027-hub-hero" id="ny2027-top">
+        <section class="page-hero ny2027-hub-hero<?= $isFestive ? ' ny2027-hub-hero--festive' : '' ?>" id="ny2027-top">
+          <?php if ($isFestive): ?>
+            <img class="ny2027-hub-hero__garland no-print" src="<?= e(asset('images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-garland-pine-poinsettia-01.webp')) ?>" alt="" width="1600" height="220" loading="eager" decoding="async" aria-hidden="true">
+            <img class="ny2027-hub-hero__corner ny2027-hub-hero__corner--tl no-print" src="<?= e(asset('images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-corner-poinsettia-left-01.webp')) ?>" alt="" width="520" height="420" loading="lazy" decoding="async" aria-hidden="true">
+            <img class="ny2027-hub-hero__corner ny2027-hub-hero__corner--tr no-print" src="<?= e(asset('images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-corner-poinsettia-right-01.webp')) ?>" alt="" width="520" height="420" loading="lazy" decoding="async" aria-hidden="true">
+            <img class="ny2027-hub-hero__tree ny2027-hub-hero__tree--left no-print" src="<?= e(asset('images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-evergreen-tree-01.webp')) ?>" alt="" width="420" height="620" loading="lazy" decoding="async" aria-hidden="true">
+            <img class="ny2027-hub-hero__tree ny2027-hub-hero__tree--right no-print" src="<?= e(asset('images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-evergreen-tree-01.webp')) ?>" alt="" width="420" height="620" loading="lazy" decoding="async" aria-hidden="true">
+          <?php endif; ?>
           <div class="container">
             <?= breadcrumbs_html($breadcrumbs, true) ?>
             <div class="ny2027-hub-hero__grid">
               <div class="ny2027-hub-hero__copy">
-                <p class="eyebrow ny2027-eyebrow"><?= ny2027_rtl_html(t('ny2027_hub_eyebrow')) ?></p>
+                <?php if ($isFestive): ?>
+                  <div class="ny2027-hub-wreath-row">
+                    <span class="ny2027-wreath-badge no-print" aria-hidden="true">
+                      <img class="ny2027-wreath-badge__ring" src="<?= e(asset('images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-wreath-evergreen-holly-01.webp')) ?>" alt="" width="560" height="560" loading="eager" decoding="async" aria-hidden="true">
+                      <img class="ny2027-wreath-badge__logo" src="<?= e(asset('images/logo-ny2027.png')) ?>" alt="" width="512" height="512" loading="eager" decoding="async" aria-hidden="true">
+                    </span>
+                    <p class="eyebrow ny2027-eyebrow"><?= ny2027_rtl_html(t('ny2027_hub_eyebrow')) ?></p>
+                  </div>
+                <?php else: ?>
+                  <p class="eyebrow ny2027-eyebrow"><?= ny2027_rtl_html(t('ny2027_hub_eyebrow')) ?></p>
+                <?php endif; ?>
                 <h1 dir="auto"><?= ny2027_rtl_html(t('ny2027_hub_title')) ?></h1>
                 <p class="hero__sub" dir="auto"><?= ny2027_rtl_html(t('ny2027_hub_sub')) ?></p>
 
@@ -468,6 +588,8 @@ if (!function_exists('ny2027_render_hub')) {
             </div>
           </div>
         </section>
+
+        <?= ny2027_render_festive_divider() ?>
 
         <!-- THEME 1: 2026 YEAR-IN-REVIEW & GLOBAL GRATITUDE (BEFORE HARD SALES) -->
         <section class="section ny2027-rev" id="ny2027-review">
@@ -512,19 +634,96 @@ if (!function_exists('ny2027_render_hub')) {
             <div class="ny2027-moments">
               <?php
               $moments = [
-                  ['img' => 'images/clients/sea-college-real-guests-padi-certificates-sharm.jpg', 'w' => 675, 'h' => 900, 'cap' => t('real_guest_1_t'), 'href' => page_link('/courses/padi-advanced-open-water-diver-sharm-el-sheikh')],
-                  ['img' => 'images/clients/sea-college-real-guests-wetsuits-al-montazah-beach.jpg', 'w' => 675, 'h' => 900, 'cap' => t('real_guest_3_t'), 'href' => page_link('/tours/quick-discover-scuba-diving-house-reef')],
-                  ['img' => 'images/clients/sea-college-real-guests-sunset-speedboat-sharm.jpg', 'w' => 900, 'h' => 1200, 'cap' => t('real_guest_4_t'), 'href' => page_link('/tours/tiran-island-private-speedboat-2-hours')],
+                  [
+                      'img' => 'images/clients/sea-college-dive-club-sharm-el-sheikh-clients-couple-heart-reef-dec2026-01.jpg',
+                      'w' => 1400,
+                      'h' => 788,
+                      'cap' => loc([
+                          'en' => 'Recent couple dive in the crystal-clear Red Sea',
+                          'ru' => 'Недавнее парное погружение в кристально чистом Красном море',
+                          'it' => 'Recente immersione di coppia nel Mar Rosso cristallino',
+                          'pl' => 'Niedawne nurkowanie dla par w krystalicznym Morzu Czerwonym',
+                          'de' => 'Aktueller Paartauchgang im kristallklaren Roten Meer',
+                          'fr' => 'Plongée en couple récente dans une Mer Rouge cristalline',
+                          'ar' => 'غوصة زوجية حديثة في مياه البحر الأحمر الصافية',
+                          'zh' => '近期双人清澈红海珊瑚潜',
+                      ]),
+                      'alt' => loc([
+                          'en' => 'Two smiling divers holding hands in a heart gesture above Red Sea coral reef with Sea College Dive Club, Sharm El Sheikh',
+                          'ru' => 'Два улыбающихся дайвера держатся за руки над коралловым рифом Красного моря с Sea College Dive Club, Шарм-эль-Шейх',
+                          'it' => 'Due subacquei sorridenti fanno il segno del cuore sopra la barriera corallina del Mar Rosso — Sea College Dive Club, Sharm El Sheikh',
+                          'pl' => 'Dwoje uśmiechniętych nurków tworzących serce nad rafą Morza Czerwonego — Sea College Dive Club, Szarm el-Szejk',
+                          'de' => 'Zwei lächelnde Taucher formen ein Herz über dem Korallenriff im Roten Meer — Sea College Dive Club, Scharm El-Scheich',
+                          'fr' => 'Deux plongeurs souriants formant un cœur au-dessus du récif de Mer Rouge — Sea College Dive Club, Charm el-Cheikh',
+                          'ar' => 'غواصان مبتسمان يشكلان قلباً بأيديهما فوق شعاب البحر الأحمر المرجانية — Sea College Dive Club، شرم الشيخ',
+                          'zh' => '两位微笑潜水员在红海珊瑚礁上方比心 — 沙姆沙伊赫 Sea College Dive Club',
+                      ]),
+                      'href' => page_link('/gallery', 'dec2026-clients'),
+                  ],
+                  [
+                      'img' => 'images/clients/sea-college-dive-club-sharm-el-sheikh-clients-diver-sea-college-anthias-dec2026-14.jpg',
+                      'w' => 1400,
+                      'h' => 788,
+                      'cap' => loc([
+                          'en' => 'Guided small-group Red Sea reef diving with Sea College Dive Club',
+                          'ru' => 'Погружения в малых группах на рифах Красного моря с Sea College Dive Club',
+                          'it' => 'Immersioni guidate in piccoli gruppi sul reef del Mar Rosso con Sea College Dive Club',
+                          'pl' => 'Nurkowania z przewodnikiem w małych grupach nad rafami Morza Czerwonego z Sea College Dive Club',
+                          'de' => 'Geführtes Riff-Tauchen in kleinen Gruppen im Roten Meer mit Sea College Dive Club',
+                          'fr' => 'Plongée guidée en petit groupe en Mer Rouge avec Sea College Dive Club',
+                          'ar' => 'غوص في مجموعات صغيرة فوق شعاب البحر الأحمر مع Sea College Dive Club',
+                          'zh' => '随 Sea College Dive Club 小团导潜红海珊瑚礁',
+                      ]),
+                      'alt' => loc([
+                          'en' => 'Diver wearing Sea College Dive Club shirt hovering among orange anthias school — Sea College Dive Club, Sharm El Sheikh',
+                          'ru' => 'Дайвер в футболке Sea College Dive Club среди стаи оранжевых антиасов — Шарм-эль-Шейх',
+                          'it' => 'Subacqueo con maglia Sea College Dive Club tra un banco di anthias arancioni — Sharm El Sheikh',
+                          'pl' => 'Nurek w koszulce Sea College Dive Club wśród ławicy pomarańczowych antiasów — Szarm el-Szejk',
+                          'de' => 'Taucher im Sea College Dive Club Shirt inmitten orangefarbener Anthias — Scharm El-Scheich',
+                          'fr' => 'Plongeur portant le t-shirt Sea College Dive Club parmi des anthias orange — Charm el-Cheikh',
+                          'ar' => 'غواص يرتدي قميص Sea College Dive Club وسط سرب أسماك الأنثياس البرتقالية — شرم الشيخ',
+                          'zh' => '身穿 Sea College Dive Club 上衣的潜水员置身橙色金花鲈鱼群中 — 沙姆沙伊赫',
+                      ]),
+                      'href' => page_link('/gallery', 'dec2026-clients'),
+                  ],
+                  [
+                      'img' => 'images/clients/sea-college-dive-club-sharm-el-sheikh-clients-diver-table-coral-fish-dec2026-10.jpg',
+                      'w' => 1400,
+                      'h' => 788,
+                      'cap' => loc([
+                          'en' => 'Colorful reef shelf and clear visibility with our PADI guides',
+                          'ru' => 'Яркий рифовый склон и отличная видимость с нашими гидами PADI',
+                          'it' => 'Parete di corallo colorata e visibilità limpida con le nostre guide PADI',
+                          'pl' => 'Kolorowa półka rafowa i czysta widoczność z naszymi przewodnikami PADI',
+                          'de' => 'Buntes Riffplateau und klare Sicht mit unseren PADI-Guides',
+                          'fr' => 'Plateau corallien coloré et visibilité limpide avec nos guides PADI',
+                          'ar' => 'رف مرجاني ملون ورؤية صافية برفقة مرشدي الـPADI المعتمدين',
+                          'zh' => '随我们的 PADI 教练探索缤纷珊瑚台地与澄澈能见度',
+                      ]),
+                      'alt' => loc([
+                          'en' => 'Scuba diver floating above golden table coral with darting red fish — Sea College Dive Club, Sharm El Sheikh',
+                          'ru' => 'Дайвер парит над золотым столовым кораллом с красными рыбками — Sea College Dive Club, Шарм-эль-Шейх',
+                          'it' => 'Subacqueo sopra un corallo a tavola dorato con pesci rossi — Sea College Dive Club, Sharm El Sheikh',
+                          'pl' => 'Nurek unoszący się nad złotym koralowcem stołowym z czerwonymi rybami — Sea College Dive Club, Szarm el-Szejk',
+                          'de' => 'Taucher schwebt über goldener Tischkoralle mit roten Fischen — Sea College Dive Club, Scharm El-Scheich',
+                          'fr' => 'Plongeur flottant au-dessus d’un corail table doré avec des poissons rouges — Sea College Dive Club, Charm el-Cheikh',
+                          'ar' => 'غواص يطفو فوق مرجان منضدي ذهبي مع أسماك حمراء — Sea College Dive Club، شرم الشيخ',
+                          'zh' => '潜水员悬浮于金色桌形珊瑚与红鱼群上方 — 沙姆沙伊赫 Sea College Dive Club',
+                      ]),
+                      'href' => page_link('/gallery', 'dec2026-clients'),
+                  ],
               ];
               foreach ($moments as $mm): ?>
               <a class="ny2027-moment card" href="<?= e($mm['href']) ?>">
-                <?= sc_picture($mm['img'], $mm['cap'] . ' — ' . SITE_NAME, $mm['w'], $mm['h'], ['loading' => 'lazy', 'sizes' => '(max-width: 699px) 90vw, 340px']) ?>
+                <?= sc_picture($mm['img'], $mm['alt'], $mm['w'], $mm['h'], ['loading' => 'lazy', 'sizes' => '(max-width: 699px) 90vw, 340px']) ?>
                 <span class="ny2027-moment__cap" dir="auto"><?= ny2027_rtl_html($mm['cap']) ?></span>
               </a>
               <?php endforeach; ?>
             </div>
           </div>
         </section>
+
+        <?= ny2027_render_festive_divider() ?>
 
         <!-- THEME 2: FRESH STARTS & 2027 RESOLUTIONS -->
         <section class="section section--tint ny2027-res" id="ny2027-resolutions">

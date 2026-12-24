@@ -19,7 +19,9 @@ if (is_file(ROOT_DIR . '/includes/icons.php')) {
     $sc_navbar_icons_loaded = true;
 }
 require_once ROOT_DIR . '/includes/ny2027_campaign.php';
+$sc_ny2027_on = ny2027_season_active();
 ?>
+<?php if ($sc_ny2027_on): ?>
 <div class="ny2027-bar no-print" role="region" aria-label="<?= te('ny2027_badge') ?>">
   <div class="container ny2027-bar__inner">
     <a class="ny2027-bar__badge" href="<?= e(page_link('/new-year-2027')) ?>" data-track="cta_click" data-placement="ny2027_bar_badge"><?= ny2027_rtl_html(t('ny2027_badge')) ?></a>
@@ -31,6 +33,7 @@ require_once ROOT_DIR . '/includes/ny2027_campaign.php';
     </div>
   </div>
 </div>
+<?php endif; ?>
 <div class="topbar">
   <div class="container topbar__inner">
     <span class="topbar__msg">🚐 <?= te('topbar_pickup') ?></span>
@@ -46,8 +49,8 @@ require_once ROOT_DIR . '/includes/ny2027_campaign.php';
 </div>
 <header class="site-header" id="top">
   <div class="container site-header__inner">
-    <a class="brand" href="<?= e(page_link('/')) ?>" aria-label="<?= e(SITE_NAME) ?>">
-      <?= sc_picture('images/logo.jpg', SITE_NAME, 48, 48, ['loading' => 'eager', 'sizes' => '48px']) ?>
+    <a class="brand<?= $sc_ny2027_on ? ' brand--ny2027' : '' ?>" href="<?= e(page_link('/')) ?>" aria-label="<?= e(SITE_NAME) ?>">
+      <?= sc_picture(ny2027_site_logo_rel(), ny2027_site_logo_alt(), 56, 56, ['loading' => 'eager', 'sizes' => '56px']) ?>
       <span class="brand__text"><strong>Sea College</strong><small>Dive Club · Sharm</small></span>
     </a>
 

@@ -78,9 +78,9 @@ return sc_cms_apply_item_galleries([
   ],
   'dive-1' => [
     'photos' => [
-      'images/items/gallery/sea-college-sharm-dives-gallery-01.jpg',
-      'images/items/gallery/sea-college-sharm-dives-gallery-02.jpg',
-      'images/items/gallery/sea-college-sharm-dives-gallery-03.jpg'
+      'images/clients/sea-college-dive-club-sharm-el-sheikh-clients-couple-heart-reef-dec2026-01.jpg',
+      'images/clients/sea-college-dive-club-sharm-el-sheikh-clients-diver-sea-college-anthias-dec2026-14.jpg',
+      'images/items/gallery/sea-college-sharm-dives-gallery-01.jpg'
     ],
     'video' => [
       'src' => 'videos/sea-college-sharm-red-sea-overview.mp4',
@@ -90,9 +90,9 @@ return sc_cms_apply_item_galleries([
   ],
   'dive-2' => [
     'photos' => [
-      'images/items/gallery/sea-college-sharm-dives-gallery-03.jpg',
-      'images/items/gallery/sea-college-sharm-dives-gallery-04.jpg',
-      'images/items/gallery/sea-college-sharm-dives-gallery-05.jpg'
+      'images/clients/sea-college-dive-club-sharm-el-sheikh-clients-diver-table-coral-fish-dec2026-10.jpg',
+      'images/clients/sea-college-dive-club-sharm-el-sheikh-clients-diver-soft-coral-closeup-dec2026-06.jpg',
+      'images/items/gallery/sea-college-sharm-dives-gallery-03.jpg'
     ],
     'video' => [
       'src' => 'videos/sea-college-sharm-red-sea-overview.mp4',
@@ -330,9 +330,10 @@ return sc_cms_apply_item_galleries([
   ],
   'eq-full' => [
     'photos' => [
-      'images/center/sea-college-dive-club-center-07-scuba-rigs-wall-nov2026.jpg',
-      'images/center/sea-college-dive-club-center-05-branded-wetsuits-nov2026.jpg',
-      'images/center/sea-college-dive-club-center-06-regulators-fins-nov2026.jpg'
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-assembled-scuba-rigs-dec2026-09.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-branded-wetsuits-dec2026-05.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-scuba-regulators-rack-dec2026-06.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-equipment-room-overview-dec2026-04.jpg'
     ],
     'video' => [
       'src' => 'videos/sea-college-sharm-red-sea-overview.mp4',
@@ -342,7 +343,7 @@ return sc_cms_apply_item_galleries([
   ],
   'eq-mask' => [
     'photos' => [
-      'images/center/sea-college-dive-club-center-04-equipment-room-lockers-nov2026.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-equipment-room-overview-dec2026-04.jpg',
       'images/center/sea-college-dive-club-center-06-regulators-fins-nov2026.jpg',
       'images/items/gallery/sea-college-sharm-dives-gallery-03.jpg'
     ],
@@ -354,8 +355,8 @@ return sc_cms_apply_item_galleries([
   ],
   'eq-fins' => [
     'photos' => [
-      'images/center/sea-college-dive-club-center-04-equipment-room-lockers-nov2026.jpg',
-      'images/center/sea-college-dive-club-center-07-scuba-rigs-wall-nov2026.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-equipment-room-overview-dec2026-04.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-assembled-scuba-rigs-dec2026-09.jpg',
       'images/items/gallery/sea-college-sharm-dives-gallery-01.jpg'
     ],
     'video' => [
@@ -366,9 +367,9 @@ return sc_cms_apply_item_galleries([
   ],
   'eq-bcd' => [
     'photos' => [
-      'images/center/sea-college-dive-club-center-07-scuba-rigs-wall-nov2026.jpg',
-      'images/center/sea-college-dive-club-center-04-equipment-room-lockers-nov2026.jpg',
-      'images/center/sea-college-dive-club-center-05-branded-wetsuits-nov2026.jpg'
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-bcd-jackets-wall-dec2026-07.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-assembled-scuba-rigs-dec2026-09.jpg',
+      'images/center/sea-college-dive-club-center-08-seac-bcds-rack-nov2026.jpg'
     ],
     'video' => [
       'src' => 'videos/sea-college-sharm-red-sea-overview.mp4',
@@ -378,9 +379,9 @@ return sc_cms_apply_item_galleries([
   ],
   'eq-reg' => [
     'photos' => [
-      'images/center/sea-college-dive-club-center-07-scuba-rigs-wall-nov2026.jpg',
-      'images/center/sea-college-dive-club-center-04-equipment-room-lockers-nov2026.jpg',
-      'images/center/sea-college-dive-club-center-08-seac-bcds-rack-nov2026.jpg'
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-scuba-regulators-rack-dec2026-06.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-assembled-scuba-rigs-dec2026-09.jpg',
+      'images/center/sea-college-dive-club-center-06-regulators-fins-nov2026.jpg'
     ],
     'video' => [
       'src' => 'videos/sea-college-sharm-red-sea-overview.mp4',
@@ -390,8 +391,8 @@ return sc_cms_apply_item_galleries([
   ],
   'eq-wetsuit' => [
     'photos' => [
-      'images/center/sea-college-dive-club-center-04-equipment-room-lockers-nov2026.jpg',
-      'images/center/sea-college-dive-club-center-08-seac-bcds-rack-nov2026.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-branded-wetsuits-dec2026-05.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-safety-vests-rack-dec2026-08.jpg',
       'images/clients/sea-college-real-guests-wetsuits-al-montazah-beach.jpg'
     ],
     'video' => [
@@ -402,8 +403,8 @@ return sc_cms_apply_item_galleries([
   ],
   'eq-boots' => [
     'photos' => [
-      'images/center/sea-college-dive-club-center-04-equipment-room-lockers-nov2026.jpg',
-      'images/center/sea-college-dive-club-center-06-regulators-fins-nov2026.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-diving-boots-shelves-dec2026-12.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-equipment-room-overview-dec2026-04.jpg',
       'images/items/gallery/sea-college-sharm-dives-gallery-01.jpg'
     ],
     'video' => [
@@ -415,7 +416,7 @@ return sc_cms_apply_item_galleries([
   'eq-computer' => [
     'photos' => [
       'images/items/sea-college-sharm-dive-computer-rental-sharm-el-sheikh.jpg',
-      'images/center/sea-college-dive-club-center-07-scuba-rigs-wall-nov2026.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-assembled-scuba-rigs-dec2026-09.jpg',
       'images/center/sea-college-dive-club-center-04-equipment-room-lockers-nov2026.jpg'
     ],
     'video' => [
@@ -428,7 +429,7 @@ return sc_cms_apply_item_galleries([
     'photos' => [
       'images/items/sea-college-sharm-underwater-dive-torch-rental-sharm.jpg',
       'images/items/sea-college-sharm-padi-night-diver-course-sharm-el-sheikh.jpg',
-      'images/center/sea-college-dive-club-center-04-equipment-room-lockers-nov2026.jpg'
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-equipment-room-overview-dec2026-04.jpg'
     ],
     'video' => [
       'src' => 'videos/sea-college-sharm-red-sea-overview.mp4',
@@ -438,9 +439,9 @@ return sc_cms_apply_item_galleries([
   ],
   'eq-15air' => [
     'photos' => [
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-branded-air-tanks-dec2026-10.jpg',
       'images/items/sea-college-sharm-15l-air-tank-upgrade-sharm.jpg',
-      'images/center/sea-college-dive-club-center-07-scuba-rigs-wall-nov2026.jpg',
-      'images/center/sea-college-dive-club-center-08-seac-bcds-rack-nov2026.jpg'
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-assembled-scuba-rigs-dec2026-09.jpg'
     ],
     'video' => [
       'src' => 'videos/sea-college-sharm-red-sea-overview.mp4',
@@ -450,9 +451,9 @@ return sc_cms_apply_item_galleries([
   ],
   'eq-15nx' => [
     'photos' => [
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-oxygen-nitrox-cylinders-dec2026-11.jpg',
       'images/items/sea-college-sharm-15l-nitrox-tank-upgrade-sharm.jpg',
-      'images/items/sea-college-sharm-15l-air-tank-upgrade-sharm.jpg',
-      'images/center/sea-college-dive-club-center-07-scuba-rigs-wall-nov2026.jpg'
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-branded-air-tanks-dec2026-10.jpg'
     ],
     'video' => [
       'src' => 'videos/sea-college-sharm-red-sea-overview.mp4',
@@ -462,9 +463,9 @@ return sc_cms_apply_item_galleries([
   ],
   'eq-12nx' => [
     'photos' => [
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-oxygen-nitrox-cylinders-dec2026-11.jpg',
       'images/items/sea-college-sharm-12l-nitrox-tank-fill-sharm.jpg',
-      'images/items/sea-college-sharm-15l-air-tank-upgrade-sharm.jpg',
-      'images/center/sea-college-dive-club-center-07-scuba-rigs-wall-nov2026.jpg'
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-branded-air-tanks-dec2026-10.jpg'
     ],
     'video' => [
       'src' => 'videos/sea-college-sharm-red-sea-overview.mp4',
@@ -606,9 +607,9 @@ return sc_cms_apply_item_galleries([
   ],
   'owd' => [
     'photos' => [
-      'images/items/gallery/sea-college-sharm-courses-gallery-05.jpg',
-      'images/items/gallery/sea-college-sharm-courses-gallery-06.jpg',
-      'images/items/gallery/sea-college-sharm-courses-gallery-01.jpg'
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-entrance-facade-dec2026-01.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-reception-desk-dec2026-02.jpg',
+      'images/items/gallery/sea-college-sharm-courses-gallery-05.jpg'
     ],
     'video' => [
       'src' => 'videos/sea-college-boat-dive-entry-red-sea.mp4',
@@ -618,9 +619,9 @@ return sc_cms_apply_item_galleries([
   ],
   'aowd' => [
     'photos' => [
-      'images/items/gallery/sea-college-sharm-courses-gallery-01.jpg',
-      'images/items/gallery/sea-college-sharm-courses-gallery-02.jpg',
-      'images/items/gallery/sea-college-sharm-courses-gallery-03.jpg'
+      'images/clients/sea-college-dive-club-sharm-el-sheikh-clients-diver-ok-sign-reef-crest-dec2026-11.jpg',
+      'images/clients/sea-college-dive-club-sharm-el-sheikh-clients-diver-neutral-buoyancy-dec2026-12.jpg',
+      'images/items/gallery/sea-college-sharm-courses-gallery-01.jpg'
     ],
     'video' => [
       'src' => 'videos/sea-college-boat-dive-entry-red-sea.mp4',
@@ -666,9 +667,9 @@ return sc_cms_apply_item_galleries([
   ],
   'nitrox' => [
     'photos' => [
-      'images/items/gallery/sea-college-sharm-courses-gallery-03.jpg',
-      'images/items/gallery/sea-college-sharm-courses-gallery-04.jpg',
-      'images/items/gallery/sea-college-sharm-courses-gallery-05.jpg'
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-oxygen-nitrox-cylinders-dec2026-11.jpg',
+      'images/center/sea-college-dive-club-sharm-el-sheikh-center-branded-air-tanks-dec2026-10.jpg',
+      'images/items/gallery/sea-college-sharm-courses-gallery-03.jpg'
     ],
     'video' => [
       'src' => 'videos/sea-college-boat-dive-entry-red-sea.mp4',

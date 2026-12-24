@@ -150,12 +150,19 @@ $sc_og_meta = sc_og_image_meta($sc_og_img);
 <link rel="stylesheet" href="<?= e(asset('css/main.min.css')) ?>">
 <?php endif; ?>
 
+<?php
+require_once ROOT_DIR . '/includes/ny2027_campaign.php';
+$sc_ny2027_festive = ny2027_season_active();
+if ($sc_ny2027_festive && is_file(ROOT_DIR . '/assets/css/ny2027-festive.css')): ?>
+<link rel="stylesheet" href="<?= e(asset('css/ny2027-festive.css')) ?>">
+<?php endif; ?>
+
 <?php require ROOT_DIR . '/includes/tracking_head.php'; ?>
 <?php require ROOT_DIR . '/includes/schema.php'; ?>
 <script src="<?= e(asset('js/dist/' . $sc_js_key . '.min.js')) ?>" defer></script>
 <script>if(typeof navigator!=='undefined'&&navigator.modelContext&&typeof navigator.modelContext.registerTool==='function'){var s=document.createElement('script');s.src=<?= json_encode(asset('js/webmcp.js'), JSON_UNESCAPED_SLASHES) ?>;s.defer=true;document.head.appendChild(s);}</script>
 </head>
-<body class="page-<?= e($page['id']) ?><?= !empty($page['body_class']) ? ' ' . e((string) $page['body_class']) : '' ?>">
+<body class="page-<?= e($page['id']) ?><?= !empty($page['body_class']) ? ' ' . e((string) $page['body_class']) : '' ?><?= $sc_ny2027_festive ? ' ny2027-season-active' : '' ?>">
 <?php require ROOT_DIR . '/includes/tracking_body.php'; ?>
 <a class="skip-link" href="#main"><?= te('skip_to_content') ?></a>
 <?php require ROOT_DIR . '/includes/navbar.php'; ?>

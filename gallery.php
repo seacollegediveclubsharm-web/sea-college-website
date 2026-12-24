@@ -49,11 +49,23 @@ foreach ($galData['media'] as $m) {
         ];
     }
 }
+$collectionImagesSchema = [];
+foreach ($galData['collections'] as $col) {
+    foreach ($col['photos'] as $ph) {
+        $collectionImagesSchema[] = [
+            '@type'       => 'ImageObject',
+            'contentUrl'  => url('assets/' . $ph['src']),
+            'name'        => loc($ph['title']),
+            'description' => loc($ph['caption']),
+        ];
+    }
+}
 $page['schema'][] = [
     '@type'       => 'ImageGallery',
     'name'        => t('gallery_title'),
     'description' => t('gallery_sub'),
     'about'       => ['@id' => SITE_URL . '/#organization'],
+    'image'       => $collectionImagesSchema,
     'hasPart'     => $videosSchema,
 ];
 
@@ -129,15 +141,16 @@ require ROOT_DIR . '/includes/header.php';
       $fleetIntroShown = false;
       foreach ($galData['collections'] as $col):
           $isCenter  = $col['cat'] === 'center';
+          $isGuests  = $col['cat'] === 'guests';
           $colLinked = isset($col['item_id'], $flat[$col['item_id']]) ? $flat[$col['item_id']] : null;
-          $colHref   = $isCenter ? page_link('/about', 'dive-center') : ($colLinked ? item_url($colLinked) : page_link('/snorkeling-and-boats-sharm-el-sheikh'));
-          $colBtnTxt = $isCenter ? t('nav_about') : ($colLinked ? (item_name($colLinked) . ' · ' . money($colLinked['price'])) : t('cta_details'));
-          $anchorId  = $isCenter ? 'dive-center' : (!$fleetIntroShown ? 'fleet' : 'boat-' . $col['id']);
-          if (!$isCenter) {
+          $colHref   = $isCenter ? page_link('/about', 'dive-center') : ($isGuests ? page_link('/diving-trips-sharm-el-sheikh') : ($colLinked ? item_url($colLinked) : page_link('/snorkeling-and-boats-sharm-el-sheikh')));
+          $colBtnTxt = $isCenter ? t('nav_about') : ($isGuests ? t('cta_view_prices') : ($colLinked ? (item_name($colLinked) . ' · ' . money($colLinked['price'])) : t('cta_details')));
+          $anchorId  = $isCenter ? 'dive-center' : ($isGuests ? $col['id'] : (!$fleetIntroShown ? 'fleet' : 'boat-' . $col['id']));
+          if (!$isCenter && !$isGuests) {
               $fleetIntroShown = true;
           }
           $pCount = count($col['photos']);
-          $gridMod = ($pCount === 4 || $pCount === 8) ? ' gal-grid--4' : '';
+          $gridMod = ($pCount === 4 || $pCount === 8 || $pCount === 16) ? ' gal-grid--4' : '';
       ?>
         <article class="fleet-group<?= $isCenter ? ' fleet-group--center' : '' ?>" id="<?= e($anchorId) ?>" data-gal-group>
           <header class="fleet-group__head">

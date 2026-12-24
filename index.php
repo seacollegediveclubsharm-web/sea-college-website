@@ -52,7 +52,12 @@ require ROOT_DIR . '/includes/header.php';
     <ul class="trust">
       <?php for ($i = 1; $i <= 4; $i++): ?><li>✓ <?= te("trust_$i") ?></li><?php endfor; ?>
     </ul>
-    <aside class="ny2027-hero no-print" aria-label="<?= te('ny2027_hero_kicker') ?>">
+    <?php $sc_home_festive = ny2027_season_active(); ?>
+    <aside class="ny2027-hero<?= $sc_home_festive ? ' ny2027-hero--festive' : '' ?> no-print" aria-label="<?= te('ny2027_hero_kicker') ?>">
+      <?php if ($sc_home_festive): ?>
+        <img class="ny2027-hero__corner ny2027-hero__corner--left" src="<?= e(asset('images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-corner-poinsettia-left-01.webp')) ?>" alt="" width="520" height="420" loading="eager" decoding="async" aria-hidden="true">
+        <img class="ny2027-hero__corner ny2027-hero__corner--right" src="<?= e(asset('images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-corner-poinsettia-right-01.webp')) ?>" alt="" width="520" height="420" loading="eager" decoding="async" aria-hidden="true">
+      <?php endif; ?>
       <div class="ny2027-hero__content">
         <span class="ny2027-hero__kicker"><?= ny2027_rtl_html(t('ny2027_hero_kicker')) ?></span>
         <h2 class="ny2027-hero__title"><?= ny2027_rtl_html(t('ny2027_hero_title')) ?></h2>
@@ -281,7 +286,16 @@ if ($scHomeGuidePicks): ?>
   <div class="container split">
     <div>
       <a class="center-preview-img" href="<?= e(page_link('/about', 'dive-center')) ?>" aria-label="<?= e(SITE_NAME) ?>">
-        <?= sc_picture('images/center/sea-college-dive-club-center-01-entrance-al-montazah-nov2026.jpg', SITE_NAME . ' — ' . BUSINESS['street'] . ', ' . BUSINESS['city'], 960, 720, ['sizes' => '(max-width: 899px) 92vw, 45vw']) ?>
+        <?= sc_picture('images/center/sea-college-dive-club-sharm-el-sheikh-center-entrance-facade-dec2026-01.jpg', loc([
+            'en' => 'Sea College Dive Club entrance facade and signboard surrounded by flowering shrubs in Sharm El Sheikh',
+            'ru' => 'Фасад входа и вывеска Sea College Dive Club в окружении цветущих кустов в Шарм-эль-Шейхе',
+            'it' => 'Facciata d’ingresso e insegna del Sea College Dive Club circondata da arbusti fioriti a Sharm El Sheikh',
+            'pl' => 'Fasada wejściowa i szyld Sea College Dive Club otoczone kwitnącymi krzewami w Szarm el-Szejk',
+            'de' => 'Eingangsfassade und Schild des Sea College Dive Club umgeben von blühenden Sträuchern in Scharm El-Scheich',
+            'fr' => 'Façade d’entrée et enseigne du Sea College Dive Club entourées d’arbustes fleuris à Charm el-Cheikh',
+            'ar' => 'واجهة مدخل ولافتة مركز Sea College Dive Club محاطة بالشجيرات المزهرة في شرم الشيخ',
+            'zh' => '沙姆沙伊赫 Sea College Dive Club 入口立面与招牌及周边花木',
+        ]), 1400, 809, ['sizes' => '(max-width: 899px) 92vw, 45vw']) ?>
       </a>
       <h2><?= te('map_title') ?> — <?= te('location_sharm') ?></h2>
       <p><?= e(t('business_address_val') !== 'business_address_val' ? t('business_address_val') : (BUSINESS['street'] . ', ' . BUSINESS['city'])) ?></p>

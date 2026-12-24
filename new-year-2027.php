@@ -27,8 +27,13 @@ $page['nav_active']     = 'home';
 $page['canonical_path'] = '/new-year-2027';
 $page['title']          = t('ny2027_meta_title');
 $page['description']    = t('ny2027_meta_desc');
-$page['image']          = url('assets/images/hero.jpg');
-$page['preload_rel']    = 'images/clients/sea-college-real-guests-boat-group-red-sea.jpg';
+$sc_ny_festive = ny2027_season_active();
+$page['image']          = $sc_ny_festive
+    ? url('assets/images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-hero-banner-01.jpg')
+    : url('assets/images/hero.jpg');
+$page['preload_rel']    = $sc_ny_festive
+    ? 'images/creatives/sea-college-dive-club-sharm-el-sheikh-ny2027-hero-banner-01.jpg'
+    : 'images/clients/sea-college-real-guests-boat-group-red-sea.jpg';
 $page['breadcrumbs']    = [
     [t('breadcrumb_home'), '/'],
     [t('ny2027_nav_title'), '/new-year-2027'],
