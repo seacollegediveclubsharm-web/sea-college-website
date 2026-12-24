@@ -172,6 +172,6 @@ Pre-save these shortcuts inside WhatsApp Business (*Settings -> Business tools -
 3. **Swap Google Business Profile (`Place ID ChIJ75cBQp5LUxQRMjrNYQx93g0`) Primary Phone:**
    - In GBP Manager, promote **`+20 10 3399 1525`** to **Primary Phone** (after it has sat cleanly as Additional Phone), then remove `+20 11 1456 7886` once verified live.
 4. **Confirm Meta Business Suite, WABA & Paid Ads Routing:**
-   - Verify `META_WABA_ID` (`1466166818696930`), `/webhooks/meta-inbox`, and `docs/meta_ads_campaigns.php` (`WHATSAPP_NUMBER`) route exclusively to `+201033991525`.
+   - Verify `META_WABA_ID` (`1838209064064576`), `META_WABA_PHONE_ID` (`1596950653490892`), `/webhooks/meta-inbox`, and `docs/meta_ads_campaigns.php` (`WHATSAPP_NUMBER`) route exclusively to `+201033991525`.
 5. **Run Automated Verification:**
    - Execute `bash docs/pre_cutover_check.sh https://seacollegediveclub.com` (defaults to `lara_only` + `info@seacollegediveclub.com`) confirming neither `201114567886` nor `reservation@seacollegediveclub.com` appears on public pages.
