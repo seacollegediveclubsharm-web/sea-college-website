@@ -51,16 +51,46 @@ function escapeNonFormulaLeadRow_(row, maxCol) {
   return row;
 }
 
+function ensureSheetColumns_(sh, minCols) {
+  if (!sh || typeof sh.getMaxColumns !== 'function' || typeof sh.insertColumnsAfter !== 'function') return;
+  const maxCols = sh.getMaxColumns();
+  if (maxCols < minCols) {
+    sh.insertColumnsAfter(maxCols, minCols - maxCols);
+  }
+}
+
+function buildConciergeCell_(data) {
+  const laraUrl = String(data.lara_wa_url || '').trim();
+  const sayedUrl = String(data.eng_sayed_wa_url || '').trim();
+  const isDual = String(data.stage_mode || '').toLowerCase() === 'dual';
+  if (laraUrl && /^https:\/\//i.test(laraUrl)) {
+    return '=HYPERLINK("' + laraUrl.replace(/"/g, '""') + '", "📲 Send to Lara (+20 10 3399 1525)")';
+  }
+  if ((isDual || !laraUrl) && sayedUrl && /^https:\/\//i.test(sayedUrl)) {
+    return '=HYPERLINK("' + sayedUrl.replace(/"/g, '""') + '", "📲 Send to Eng. Sayed (+20 11 1456 7886)")';
+  }
+  return 'https://wa.me/201033991525';
+}
+
+function buildWaClickNote_(data) {
+  const isDual = String(data.stage_mode || '').toLowerCase() === 'dual' || Boolean(String(data.eng_sayed_wa_url || '').trim());
+  return isDual
+    ? 'WhatsApp Click — Lara (+20 10 33991525) / Ops (+20 11 1456 7886) ✅'
+    : 'WhatsApp Click — Lara (+20 10 3399 1525) ✅';
+}
+
 /**
  * Deduplicate Leads!B2:B (`Event_ID`): if `eventId` already exists in `Leads`,
  * update non-empty fields in place (preserving existing Paid/Confirmed Status,
- * Final_Paid_EUR, OCT_Exported, First_Touch_Channel, Done Sayed status, real guest/cart/Sayed link
- * against late `whatsapp_click` placeholders, and sheet formulas in Col AD & Cols AE:AG)
- * while re-escaping any non-formula leading `[=+\-@]` strings stripped by `getValues()`.
+ * Final_Paid_EUR, OCT_Exported, First_Touch_Channel, Done status, real guest/cart/link,
+ * live staff cols AE:AG [Client_FollowUp_Link, Lead_Final_Status, Lara_Last_Update],
+ * and sheet formulas in Col AD & Cols AE:AK) while re-escaping any non-formula leading
+ * `[=+\-@]` strings stripped by `getValues()`.
  * Returns `{ inserted: boolean, row: number }`.
  */
 function upsertLeadRowByEventId_(sh, eventId, newRow) {
   if (!sh) return { inserted: false, row: 0 };
+  ensureSheetColumns_(sh, newRow.length);
   const ev = String(eventId || '').trim();
   const lastRow = sh.getLastRow();
   const isWaClickRow = String(newRow[2] || '').trim() === 'WhatsApp_Clicked';
@@ -69,7 +99,8 @@ function upsertLeadRowByEventId_(sh, eventId, newRow) {
     for (let i = evCol.length - 1; i >= 0; i--) {
       if (String(evCol[i][0] || '').trim() === ev) {
         const targetRow = i + 2;
-        const width = Math.max(newRow.length, sh.getLastColumn(), 30);
+        const width = Math.max(newRow.length, sh.getLastColumn(), 37);
+        ensureSheetColumns_(sh, width);
         const range = sh.getRange(targetRow, 1, 1, width);
         const existing = range.getValues()[0];
         const existingFormulas = (typeof range.getFormulas === 'function')
@@ -90,7 +121,8 @@ function upsertLeadRowByEventId_(sh, eventId, newRow) {
           const curTrim = String(cur === null || cur === undefined ? '' : cur).trim();
           const incTrim = String(incoming === null || incoming === undefined ? '' : incoming).trim();
           // Preserve Received_At (A=0), Paid/Confirmed status (C=2), Final_Paid_EUR (D=3),
-          // OCT_Exported (U=20), First_Touch_Channel (AA=26), and 'Done' Sayed status (AC=28)
+          // OCT_Exported (U=20), First_Touch_Channel (AA=26), 'Done' status (AC=28),
+          // and live CRM workflow cols AE=30 (Client_FollowUp_Link), AF=31 (Lead_Final_Status), AG=32 (Lara_Last_Update)
           if (c === 0 && curTrim !== '') continue;
           if (c === 2 && /^(Paid|Confirmed)$/i.test(curTrim)) continue;
           if (c === 2 && incTrim === 'WhatsApp_Clicked' && curTrim !== '') continue;
@@ -101,6 +133,7 @@ function upsertLeadRowByEventId_(sh, eventId, newRow) {
           if (c === 26 && curTrim !== '') continue;
           if (c === 28 && (curTrim === 'Done' || (isWaClickRow && curTrim !== ''))) continue;
           if (c === 29 && (isWaClickRow || incTrim.indexOf('WhatsApp Click —') === 0) && curTrim !== '') continue;
+          if ((c === 30 || c === 31 || c === 32) && curTrim !== '' && incTrim === '') continue;
           if (incoming !== '' && incoming !== null && incoming !== undefined && incoming !== '[]') {
             merged[c] = incoming;
           }
@@ -116,6 +149,18 @@ function upsertLeadRowByEventId_(sh, eventId, newRow) {
   const safeNewRow = escapeNonFormulaLeadRow_(newRow.slice(), 30);
   sh.appendRow(safeNewRow);
   return { inserted: true, row: sh.getLastRow() };
+}
+
+function doGet(e) {
+  return ContentService.createTextOutput(JSON.stringify({
+    ok: true,
+    version: 'v4-lara-only-safe-cols',
+    stage_default: 'lara_only',
+    lara_whatsapp: '201033991525',
+    preserved_cols: 'AE:AG (Client_FollowUp_Link, Lead_Final_Status, Lara_Last_Update)',
+    meta_cols: 'AH:AK (Seller_Tag, Form_ID, NY2027_Goal, Seller_Branch)',
+    ts: new Date().toISOString()
+  })).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
@@ -241,7 +286,10 @@ function doPost(e) {
           firstCh,
           journey,
           'Done',
-          'WhatsApp Click — Lara (+20 10 33991525) / Ops (+20 11 1456 7886) ✅',
+          buildWaClickNote_(data),
+          '',
+          '',
+          '',
           sanitizeSheetText_(sellerTag),
           sanitizeSheetText_(formId),
           sanitizeSheetText_(ny2027Goal),
@@ -327,10 +375,7 @@ function doPost(e) {
           metaOct.appendRow([convTime, sanitizeSheetText_(targetEv), 'Purchase', effEur, 'EUR', fbId, fbcV, fbpV, safePaidEm, safePaidPh, safePaidInt, 'READY_FOR_CAPI']);
           tags.push('META');
         }
-        const paidSayedUrl = String(data.eng_sayed_wa_url || '').trim();
-        const paidSayedCell = paidSayedUrl
-          ? '=HYPERLINK("' + paidSayedUrl.replace(/"/g, '""') + '", "📲 Send to Eng. Sayed (+20 11 1456 7886)")'
-          : 'https://wa.me/201114567886';
+        const paidConciergeCell = buildConciergeCell_(data);
         upsertLeadRowByEventId_(sh, targetEv, [
           data.queued_at || new Date().toISOString(),
           sanitizeSheetText_(targetEv),
@@ -361,7 +406,10 @@ function doPost(e) {
           firstCh,
           journey,
           'Pending',
-          paidSayedCell,
+          paidConciergeCell,
+          '',
+          '',
+          '',
           sanitizeSheetText_(sellerTag),
           sanitizeSheetText_(formId),
           sanitizeSheetText_(ny2027Goal),
@@ -371,10 +419,7 @@ function doPost(e) {
     } else {
       const sh = ss.getSheetByName('Leads');
       const safePh = sanitizeSheetPhone_(data.phone);
-      const sayedUrl = String(data.eng_sayed_wa_url || '').trim();
-      const sayedCell = sayedUrl
-        ? '=HYPERLINK("' + sayedUrl.replace(/"/g, '""') + '", "📲 Send to Eng. Sayed (+20 11 1456 7886)")'
-        : 'https://wa.me/201114567886';
+      const conciergeCell = buildConciergeCell_(data);
       leadWrite = upsertLeadRowByEventId_(sh, data.event_id, [
         data.received_at || new Date().toISOString(),
         sanitizeSheetText_(data.event_id),
@@ -405,7 +450,10 @@ function doPost(e) {
         firstCh,
         journey,
         'Pending',
-        sayedCell,
+        conciergeCell,
+        '',
+        '',
+        '',
         sanitizeSheetText_(sellerTag),
         sanitizeSheetText_(formId),
         sanitizeSheetText_(ny2027Goal),
