@@ -485,17 +485,17 @@ form.is-loading button[type="submit"] { opacity: .6; pointer-events: none; }
   .site-nav__tools .btn--sm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (min-width: 1420px) {
-  .site-header__inner { width: min(100% - 2.5rem, 1400px); gap: .7rem; }
-  .site-header .brand { gap: .5rem; }
+  .site-header__inner { width: min(100% - 2rem, 1408px); gap: .55rem; }
+  .site-header .brand { gap: .46rem; }
   .site-header .brand img { width: 42px; height: 42px; }
-  .site-header .brand__text strong { font-size: 1rem; }
-  .site-header .brand__text small { font-size: .72rem; }
-  .site-nav { gap: .55rem; }
-  .site-nav__list { gap: 2px .12rem; }
-  .site-nav__list a { padding: .36rem .42rem; font-size: .84rem; }
-  .switcher { padding: .4rem .45rem; font-size: .84rem; }
-  [data-lang-switch] { max-width: 132px; }
-  .site-nav__tools .btn--sm { padding: .44rem .8rem; font-size: .85rem; max-width: 215px; }
+  .site-header .brand__text strong { font-size: .98rem; }
+  .site-header .brand__text small { font-size: .7rem; }
+  .site-nav { gap: .42rem; }
+  .site-nav__list { gap: 2px .08rem; }
+  .site-nav__list a { padding: .34rem .34rem; font-size: .81rem; }
+  .switcher { padding: .38rem .4rem; font-size: .81rem; }
+  [data-lang-switch] { max-width: 122px; }
+  .site-nav__tools .btn--sm { padding: .4rem .68rem; font-size: .82rem; max-width: 196px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }

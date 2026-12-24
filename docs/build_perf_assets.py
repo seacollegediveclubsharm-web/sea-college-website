@@ -103,14 +103,18 @@ def build_css() -> None:
         "/* === END === */",
     )
 
+    media_split_marker = "@media (min-width: 700px) {"
+    mi = work.index(media_split_marker)
+    work_before_media, work_media_and_after = work[:mi], work[mi:]
+
     bundles = {
         "home": work + "\n" + quiz_sec,
         "hub": work + "\n" + hub_filter_sec + "\n" + quiz_sec + "\n" + prices_sec,
         "prices": work + "\n" + hub_filter_sec + "\n" + hcheck_sec + "\n" + prices_sec + "\n" + calc_sec + "\n" + quiz_sec + "\n" + print_sec,
         "item": work + "\n" + hub_filter_sec + "\n" + hcheck_sec + "\n" + prices_sec + "\n" + item_sec + "\n" + item_media_sec + "\n" + qbook_sec + "\n" + print_sec,
         "sites": work + "\n" + hub_filter_sec + "\n" + hcheck_sec + "\n" + prices_sec + "\n" + sites_sec,
-        "gallery": work + "\n" + gallery_sec + "\n" + fleet_sec,
-        "about": work + "\n" + gallery_sec + "\n" + fleet_sec,
+        "gallery": work_before_media + "\n" + gallery_sec + "\n" + work_media_and_after + "\n" + fleet_sec,
+        "about": work_before_media + "\n" + gallery_sec + "\n" + work_media_and_after + "\n" + fleet_sec,
         "base": work + "\n" + hub_filter_sec + "\n" + hcheck_sec + "\n" + prices_sec + "\n" + journey_sec + "\n" + checkin_sec,
     }
     print("=== CSS BUNDLES ===")

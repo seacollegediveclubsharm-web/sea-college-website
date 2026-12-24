@@ -43,6 +43,29 @@ if (!function_exists('ny2027_season_active')) {
     }
 }
 
+if (!function_exists('ny2027_peak_boat_active')) {
+    /**
+     * Cairo-timezone date gate for peak holiday private boat pricing:
+     * 2026-12-24T00:00:00+02:00 through 2027-01-10T23:59:59+02:00 inclusive.
+     * During this window, only M/Y Nizar (€850 full day) is offered for private boat charters.
+     */
+    function ny2027_peak_boat_active(): bool
+    {
+        $tz = new \DateTimeZone('Africa/Cairo');
+        $nowRaw = trim((string) (getenv('NY2027_FESTIVE_NOW') ?: ''));
+        try {
+            $startDt = new \DateTimeImmutable('2026-12-24T00:00:00+02:00', $tz);
+            $endDt = new \DateTimeImmutable('2027-01-10T23:59:59+02:00', $tz);
+            $nowDt = $nowRaw !== '' ? new \DateTimeImmutable($nowRaw, $tz) : new \DateTimeImmutable('now', $tz);
+            $ts = $nowDt->getTimestamp();
+            return $ts >= $startDt->getTimestamp() && $ts <= $endDt->getTimestamp();
+        } catch (\Throwable $e) {
+            $ts = time();
+            return $ts >= 1798063200 && $ts <= 1799618399;
+        }
+    }
+}
+
 if (!function_exists('ny2027_site_logo_rel')) {
     /** Returns seasonal transparent Baba Noel cap logo path while active, else canonical logo.jpg. */
     function ny2027_site_logo_rel(): string

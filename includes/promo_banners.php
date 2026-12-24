@@ -40,7 +40,18 @@ function sc_promo_banner_config(string $theme): array
             'theme'   => 'boats',
             'enabled' => true,
             'badge'   => t('banner_boats_badge'),
-            'title'   => t('banner_boats_title'),
+            'title'   => (function_exists('ny2027_peak_boat_active') && ny2027_peak_boat_active())
+                ? loc([
+                    'en' => 'Peak Holiday Private Charter: M/Y Nizar Only (€850 Full Day · 24 Dec – 10 Jan)',
+                    'ar' => 'إيجار اليخت الخاص في ذروة الأعياد: M/Y Nizar فقط (€850 يوم كامل · 24 ديسمبر – 10 يناير)',
+                    'ru' => 'Частная яхта на праздники: только M/Y Nizar (€850 полный день · 24 дек – 10 янв)',
+                    'it' => 'Charter Privato Feste: solo M/Y Nizar (€850 intera giornata · 24 dic – 10 gen)',
+                    'pl' => 'Prywatny Czarter Świąteczny: tylko M/Y Nizar (€850 cały dzień · 24 gru – 10 sty)',
+                    'de' => 'Feiertags-Privatcharter: nur M/Y Nizar (€850 ganzer Tag · 24. Dez. – 10. Jan.)',
+                    'fr' => 'Charter Privé Fêtes : M/Y Nizar uniquement (€850 journée complète · 24 déc. – 10 janv.)',
+                    'zh' => '节日高峰私人包船：仅限 M/Y Nizar（€850 全天 · 12月24日–1月10日）',
+                ])
+                : t('banner_boats_title'),
             'desc'    => t('banner_boats_desc'),
             'cta'     => t('banner_boats_cta'),
             'href'    => page_link('/snorkeling-and-boats-sharm-el-sheikh'),
