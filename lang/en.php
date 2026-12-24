@@ -492,7 +492,7 @@ return array_replace([
     'real_guest_4_t' => 'Golden-Hour Tiran Speedboat Return',
     'real_guest_4_d' => 'Post-dive smiles on our private speedboat returning across glassy Red Sea waters at sunset.',
     'checkin_none' => 'None / Beginner',
-    'checkin_other' => 'NAUI / BSAC / Other',
+    'checkin_other' => 'Other',
     'checkin_child' => 'Child',
 
     // ---------- Item Multi-Photo & Underwater Video Gallery ----------

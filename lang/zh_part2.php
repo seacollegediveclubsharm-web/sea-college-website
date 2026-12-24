@@ -182,7 +182,7 @@ return [
     'real_guest_4_t' => '蒂朗海峡日落黄金时刻快艇返航',
     'real_guest_4_d' => '结束下午两潜后，搭乘私人快艇在如镜面般绚丽的红海晚霞中满载笑容返航。',
     'checkin_none' => '无证书 / 零基础初学者',
-    'checkin_other' => 'NAUI / BSAC / CMAS / 其他国际机构',
+    'checkin_other' => '其他',
     'checkin_child' => '儿童尺码',
 
     // ---------- Item Multi-Photo & Underwater Video Gallery ----------

@@ -232,7 +232,7 @@ return [
     'real_guest_4_t' => 'Retour de Tiran en speedboat au coucher du soleil',
     'real_guest_4_d' => 'Sourires d’après-plongée à bord de notre speedboat privé glissant sur une Mer Rouge d’huile à l’heure dorée.',
     'checkin_none' => 'Aucun / Débutant',
-    'checkin_other' => 'FFESSM / CMAS / ANMP / Autre',
+    'checkin_other' => 'Autre',
     'checkin_child' => 'Enfant',
 
     // ---------- Interactive SVG Dive Map Labels ----------

@@ -223,7 +223,7 @@ return [
     'real_guest_4_t' => 'Rückkehr im Abendlicht per Schnellboot aus Tiran',
     'real_guest_4_d' => 'Strahlende Gesichter nach dem Nachmittagstauchgang auf unserem privaten Schnellboot bei spiegelglattem Roten Meer.',
     'checkin_none' => 'Keines / Einsteiger',
-    'checkin_other' => 'CMAS /VDST / SSI / Andere',
+    'checkin_other' => 'Andere',
     'checkin_child' => 'Kindergröße',
 
     // ---------- Interactive SVG Dive Map Labels ----------

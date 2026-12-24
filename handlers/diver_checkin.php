@@ -254,10 +254,35 @@ $lastDiveDate   = $isBeginner ? '' : clean_line($_POST['last_dive_date'] ?? '', 
 $ownGear        = !empty($_POST['own_gear']);
 $heightCm       = isset($_POST['height_cm']) && $_POST['height_cm'] !== '' ? (string) max(90, min(230, (int) $_POST['height_cm'])) : '';
 $weightKg       = isset($_POST['weight_kg']) && $_POST['weight_kg'] !== '' ? (string) max(20, min(200, (int) $_POST['weight_kg'])) : '';
-$wetsuit        = $ownGear ? 'Own' : clean_line($_POST['wetsuit_size'] ?? '', 16);
-$finSize        = $ownGear ? 'Own' : clean_line($_POST['fin_size'] ?? '', 16);
+$wetsuitBase    = $ownGear ? 'Own' : clean_line($_POST['wetsuit_size'] ?? '', 16);
+$wetsuitStyle   = $ownGear ? '' : clean_line($_POST['wetsuit_style'] ?? '', 16);
+$wetsuitMm      = $ownGear ? '' : clean_line($_POST['wetsuit_thickness'] ?? '', 10);
+$suitExtras     = array_values(array_filter([$wetsuitStyle, $wetsuitMm], static fn($v): bool => $v !== ''));
+$wetsuit        = $ownGear
+    ? 'Own'
+    : trim($wetsuitBase . ($suitExtras ? ($wetsuitBase !== '' ? ' (' . implode(', ', $suitExtras) . ')' : implode(', ', $suitExtras)) : ''));
+
+$finBase        = $ownGear ? 'Own' : clean_line($_POST['fin_size'] ?? '', 16);
+$finType        = $ownGear ? '' : clean_line($_POST['fin_type'] ?? '', 20);
+$finSize        = $ownGear
+    ? 'Own'
+    : trim($finBase . ($finType !== '' ? ($finBase !== '' ? ' (' . $finType . ')' : $finType) : ''));
+
 $bcdSize        = $ownGear ? 'Own' : clean_line($_POST['bcd_size'] ?? '', 16);
-$gearNotes      = clean($_POST['gear_notes'] ?? '', 1000);
+$diveComputer   = clean_line($_POST['dive_computer'] ?? '', 24);
+$tankSize       = clean_line($_POST['tank_size'] ?? '', 40);
+$rawGearNotes   = clean($_POST['gear_notes'] ?? '', 900);
+$extraNoteParts = [];
+if ($diveComputer !== '') {
+    $extraNoteParts[] = 'Diving Computer: ' . $diveComputer;
+}
+if ($tankSize !== '') {
+    $extraNoteParts[] = 'Tanks: ' . $tankSize;
+}
+if ($rawGearNotes !== '') {
+    $extraNoteParts[] = $rawGearNotes;
+}
+$gearNotes      = implode(' | ', $extraNoteParts);
 $nitroxReq      = !empty($_POST['nitrox_request']) ? 'yes' : 'no';
 $passportLater  = !empty($_POST['passport_later']);
 $waiverAck      = !empty($_POST['medical_waiver']);
@@ -335,9 +360,9 @@ $passportLine = $passportUrl !== ''
     : ($passportLater ? 'Sending on WhatsApp tonight' : 'Pending photo');
 
 if ($isBeginner || $agency === 'None / Beginner') {
-    $licenseLine  = 'Beginner / First-Time Diver (No Scuba Diving certificate needed)';
-    $lastDiveLine = 'Beginner (N/A)';
-    $divesLine    = '0 (Beginner)';
+    $licenseLine  = 'First-Time Diver (Introductory Dive)';
+    $lastDiveLine = 'First-Time Diver (N/A)';
+    $divesLine    = '0 (First-Time Diver)';
 } else {
     $certLabel = trim($agency . ($certNo !== '' ? ' #' . $certNo : ''));
     $licenseLine = ($certLabel !== '' ? $certLabel : 'Certified Diver') . ($licenseUrl !== '' ? ' — ' . $licenseUrl : '');
@@ -346,7 +371,7 @@ if ($isBeginner || $agency === 'None / Beginner') {
 }
 
 if ($ownGear) {
-    $gearLine = 'Own Full Scuba Equipment (Tank & weights only)';
+    $gParts = ['Own Full Scuba Equipment (Tank & weights only)'];
 } else {
     $gParts = [];
     if ($wetsuit !== '') {
@@ -356,13 +381,19 @@ if ($ownGear) {
         $gParts[] = 'BCD ' . $bcdSize;
     }
     if ($finSize !== '') {
-        $gParts[] = 'Fins EU ' . $finSize;
+        $gParts[] = 'Fins ' . ($finBase !== '' ? 'EU ' . $finSize : $finSize);
     }
     if ($heightCm !== '' || $weightKg !== '') {
         $gParts[] = trim(($heightCm !== '' ? $heightCm . 'cm' : '') . ($heightCm !== '' && $weightKg !== '' ? '/' : '') . ($weightKg !== '' ? $weightKg . 'kg' : ''));
     }
-    $gearLine = $gParts ? implode(' · ', $gParts) : 'Standard rental (size at center)';
 }
+if ($diveComputer !== '') {
+    $gParts[] = 'Diving Computer: ' . $diveComputer;
+}
+if ($tankSize !== '') {
+    $gParts[] = 'Tanks: ' . $tankSize;
+}
+$gearLine = $gParts ? implode(' · ', $gParts) : 'Standard rental (size at center)';
 if ($nitroxReq === 'yes') {
     $gearLine .= ' + Nitrox 32%';
 }
@@ -395,8 +426,8 @@ $waLines[] = '🚪 *7. Room Number:* ' . ($roomNo !== '' ? $roomNo : '—');
 if ($medSummary !== 'all_no') {
     $waLines[] = '🩺 *Medical Alert:* ' . $medSummary;
 }
-if ($gearNotes !== '') {
-    $waLines[] = '📝 *Notes:* ' . $gearNotes;
+if ($rawGearNotes !== '') {
+    $waLines[] = '📝 *Notes:* ' . $rawGearNotes;
 }
 $sellerCode = (string) ($attr['seller'] ?? '');
 $waLines[] = '';

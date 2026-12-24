@@ -223,7 +223,7 @@ return [
     'real_guest_4_t' => 'Powrót motorówką z Tiran o zachodzie słońca',
     'real_guest_4_d' => 'Uśmiechy po popołudniowym nurkowaniu na pokładzie prywatnej motorówki wracającej po gładkiej tafli Morza Czerwonego.',
     'checkin_none' => 'Brak / Początkujący',
-    'checkin_other' => 'CMAS / SSI / NAUI / Inna',
+    'checkin_other' => 'Inna',
     'checkin_child' => 'Dziecięcy',
 
     // ---------- Interactive SVG Dive Map Labels ----------

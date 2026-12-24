@@ -180,7 +180,7 @@ $ciHotelsJson = e((string) json_encode($ciHotelsLookup, JSON_UNESCAPED_UNICODE))
           <div class="field">
             <label for="ci-agency"><?= te('checkin_agency') ?></label>
             <div class="ci27-chips" data-select-chips="ci-agency">
-              <?php foreach (['PADI', 'SSI', 'CMAS', 'BSAC', 'NAUI', 'Other'] as $ag): ?>
+              <?php foreach (['PADI', 'SSI', 'CMAS', 'BSAC', 'NAUI', 'SDI', 'NDL', 'SNSI', 'NAD', 'Other'] as $ag): ?>
                 <button type="button" class="ci27-chip<?= (!$isBeginnerDefault && $ag === 'PADI') ? ' is-active' : '' ?>" data-chip-val="<?= e($ag) ?>"><?= e($ag === 'Other' ? t('checkin_other') : $ag) ?></button>
               <?php endforeach; ?>
             </div>
@@ -191,6 +191,10 @@ $ciHotelsJson = e((string) json_encode($ciHotelsLookup, JSON_UNESCAPED_UNICODE))
               <option value="CMAS">CMAS</option>
               <option value="BSAC">BSAC</option>
               <option value="NAUI">NAUI</option>
+              <option value="SDI">SDI</option>
+              <option value="NDL">NDL</option>
+              <option value="SNSI">SNSI</option>
+              <option value="NAD">NAD</option>
               <option value="Other"><?= te('checkin_other') ?></option>
             </select>
           </div>
@@ -280,6 +284,34 @@ $ciHotelsJson = e((string) json_encode($ciHotelsLookup, JSON_UNESCAPED_UNICODE))
             </select>
           </div>
 
+          <div class="form-grid">
+            <div class="field">
+              <label for="ci-suit-style"><?= te('ci_suit_style_lbl') ?></label>
+              <div class="ci27-chips" data-select-chips="ci-suit-style">
+                <button type="button" class="ci27-chip" data-chip-val="Short"><?= te('ci_suit_short') ?></button>
+                <button type="button" class="ci27-chip" data-chip-val="Long"><?= te('ci_suit_long') ?></button>
+              </div>
+              <select id="ci-suit-style" name="wetsuit_style" class="ci27-sr-select">
+                <option value="">—</option>
+                <option value="Short"><?= te('ci_suit_short') ?></option>
+                <option value="Long"><?= te('ci_suit_long') ?></option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="ci-suit-mm"><?= te('ci_suit_mm_lbl') ?></label>
+              <div class="ci27-chips" data-select-chips="ci-suit-mm">
+                <button type="button" class="ci27-chip" data-chip-val="3mm">3mm</button>
+                <button type="button" class="ci27-chip" data-chip-val="5mm">5mm</button>
+              </div>
+              <select id="ci-suit-mm" name="wetsuit_thickness" class="ci27-sr-select">
+                <option value="">—</option>
+                <option value="3mm">3mm</option>
+                <option value="5mm">5mm</option>
+              </select>
+            </div>
+          </div>
+
           <div class="field">
             <label for="ci-bcd"><?= te('checkin_bcd') ?></label>
             <div class="ci27-chips" data-select-chips="ci-bcd">
@@ -311,9 +343,58 @@ $ciHotelsJson = e((string) json_encode($ciHotelsLookup, JSON_UNESCAPED_UNICODE))
               <?php endforeach; ?>
             </select>
           </div>
+
+          <div class="field">
+            <label for="ci-fin-type"><?= te('ci_fin_type_lbl') ?></label>
+            <div class="ci27-chips" data-select-chips="ci-fin-type">
+              <button type="button" class="ci27-chip" data-chip-val="Open Heel"><?= te('ci_fin_open') ?></button>
+              <button type="button" class="ci27-chip" data-chip-val="Closed Heel"><?= te('ci_fin_closed') ?></button>
+            </div>
+            <select id="ci-fin-type" name="fin_type" class="ci27-sr-select">
+              <option value="">—</option>
+              <option value="Open Heel"><?= te('ci_fin_open') ?></option>
+              <option value="Closed Heel"><?= te('ci_fin_closed') ?></option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="ci27-size-rows" style="margin-top:.75rem">
+        <div class="field">
+          <label for="ci-computer">⌚ <?= te('ci_computer_lbl') ?></label>
+          <div class="ci27-chips" data-select-chips="ci-computer">
+            <button type="button" class="ci27-chip" data-chip-val="Yes"><?= te('ci_computer_yes') ?></button>
+            <button type="button" class="ci27-chip" data-chip-val="Own"><?= te('ci_computer_own') ?></button>
+            <button type="button" class="ci27-chip" data-chip-val="No"><?= te('ci_computer_no') ?></button>
+          </div>
+          <select id="ci-computer" name="dive_computer" class="ci27-sr-select">
+            <option value="">—</option>
+            <option value="Yes"><?= te('ci_computer_yes') ?></option>
+            <option value="Own"><?= te('ci_computer_own') ?></option>
+            <option value="No"><?= te('ci_computer_no') ?></option>
+          </select>
         </div>
 
-        <div class="field field--full field--check" style="margin-top:.65rem">
+        <div class="field">
+          <label for="ci-tank">🧪 <?= te('ci_tank_lbl') ?></label>
+          <div class="ci27-chips" data-select-chips="ci-tank">
+            <button type="button" class="ci27-chip" data-chip-val="8L"><?= te('ci_tank_8l') ?></button>
+            <button type="button" class="ci27-chip" data-chip-val="10L"><?= te('ci_tank_10l') ?></button>
+            <button type="button" class="ci27-chip" data-chip-val="12L"><?= te('ci_tank_12l') ?></button>
+            <button type="button" class="ci27-chip" data-chip-val="15L (Extra charge)"><?= te('ci_tank_15l') ?></button>
+            <button type="button" class="ci27-chip" data-chip-val="Sidemount tanks (Extra charge)"><?= te('ci_tank_sidemount') ?></button>
+          </div>
+          <select id="ci-tank" name="tank_size" class="ci27-sr-select">
+            <option value="">—</option>
+            <option value="8L"><?= te('ci_tank_8l') ?></option>
+            <option value="10L"><?= te('ci_tank_10l') ?></option>
+            <option value="12L"><?= te('ci_tank_12l') ?></option>
+            <option value="15L (Extra charge)"><?= te('ci_tank_15l') ?></option>
+            <option value="Sidemount tanks (Extra charge)"><?= te('ci_tank_sidemount') ?></option>
+          </select>
+        </div>
+
+        <div class="field field--full field--check" style="margin-top:.25rem">
           <label><input type="checkbox" name="nitrox_request" value="1"> <span>🫧 <?= te('checkin_nitrox') ?></span></label>
         </div>
       </div>

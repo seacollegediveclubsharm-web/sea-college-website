@@ -223,7 +223,7 @@ return [
     'real_guest_4_t' => 'Rientro al Tramonto in Motoscafo da Tiran',
     'real_guest_4_d' => 'Sorrisi post-immersione sul nostro motoscafo privato scivolando sul Mar Rosso liscio come l’olio al tramonto.',
     'checkin_none' => 'Nessuno / Principiante',
-    'checkin_other' => 'FIPSAS / CMAS / ANIS / Altro',
+    'checkin_other' => 'Altro',
     'checkin_child' => 'Bambino',
     'map_south_sinai' => 'SUD SINAI',
     'map_gulf_suez' => 'GOLFO DI SUEZ',

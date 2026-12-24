@@ -3092,17 +3092,21 @@
         if (g('booking_summary')) { out.push('🚤 Booking: ' + g('booking_summary')); }
         if (g('arrival_date')) { out.push('📅 ' + (T.date || 'Date') + ': ' + g('arrival_date') + ' (' + (g('divers_count') || '1') + ' PAX)'); }
         out.push('🛂 1. Passport: ' + (form._scDocFiles.passport ? 'Ready (tap Confirm button to attach link)' : 'Sending photo in chat'));
-        out.push('🪪 2. Scuba Diving certificate: ' + (isBeg ? 'Beginner (No Scuba Diving certificate needed)' : ((g('cert_agency') || 'Certified') + (g('cert_number') ? ' #' + g('cert_number') : ''))));
-        out.push('📆 3. Last Dive Date: ' + (isBeg ? 'Beginner (N/A)' : (g('last_dive_date') || '—')));
+        out.push('🪪 2. Scuba Diving certificate: ' + (isBeg ? 'First-Time Diver (Introductory Dive)' : ((g('cert_agency') || 'Certified') + (g('cert_number') ? ' #' + g('cert_number') : ''))));
+        out.push('📆 3. Last Dive Date: ' + (isBeg ? 'First-Time Diver (N/A)' : (g('last_dive_date') || '—')));
         var gearParts = [];
         if (isOwn) {
           gearParts.push('Own Full Gear');
         } else {
-          if (g('wetsuit_size')) { gearParts.push('Suit ' + g('wetsuit_size')); }
+          var suitDesc = [g('wetsuit_size'), g('wetsuit_style'), g('wetsuit_thickness')].filter(Boolean).join(' ');
+          if (suitDesc) { gearParts.push('Suit ' + suitDesc); }
           if (g('bcd_size')) { gearParts.push('BCD ' + g('bcd_size')); }
-          if (g('fin_size')) { gearParts.push('Fins EU ' + g('fin_size')); }
+          var finDesc = [g('fin_size') ? 'EU ' + g('fin_size') : '', g('fin_type')].filter(Boolean).join(' ');
+          if (finDesc) { gearParts.push('Fins ' + finDesc); }
           if (g('height_cm') || g('weight_kg')) { gearParts.push((g('height_cm') ? g('height_cm') + 'cm' : '') + (g('weight_kg') ? '/' + g('weight_kg') + 'kg' : '')); }
         }
+        if (g('dive_computer')) { gearParts.push('Diving Computer: ' + g('dive_computer')); }
+        if (g('tank_size')) { gearParts.push('Tanks: ' + g('tank_size')); }
         out.push('🎽 4. Equipment Size: ' + (gearParts.join(' · ') || '—'));
         out.push('📊 5. Logged Dives: ' + (isBeg ? '0 (Beginner)' : (g('logged_dives') || '—')));
         out.push('🏨 6. Hotel: ' + (g('hotel') || '—') + (g('pickup_window') ? ' [Pickup ' + g('pickup_window') + ']' : ''));
