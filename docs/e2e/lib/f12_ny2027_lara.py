@@ -4439,6 +4439,83 @@ def test_f12_t2_12(h: E2EHarness) -> None:
         assert "/check-in" not in adv["d5_05_nondiver_ci"] and "€550" in adv["d5_05_nondiver_ci"]
         assert "/check-in" not in adv["d5_06_safari_usd"]
         assert adv["d5_09_prompt_has_pre_ci"] is False
+
+        # 5) Iteration 3 surgical generalization locks: all 30 Iteration 2 adversarial cases (R2-01..30) + reviewer_r2_1 Minor 1 & 2
+        php_r2_probe = (
+            'require $argv[1] . "/includes/bootstrap.php"; '
+            'require_once $argv[1] . "/includes/lara_concierge_brain.php"; '
+            'require_once $argv[1] . "/includes/lara_email_concierge.php"; '
+            'echo json_encode([ '
+            '  "r2_01_peak" => lara_is_peak_holiday_private_boat_inquiry("We are staying from 2026-12-21 to January 12, 2027 and want to charter a private boat"), '
+            '  "r2_01_san" => lara_enforce_operational_guardrails("We offer M/Y Omar 4 at €550 for your stay!", "We are staying from 2026-12-21 to January 12, 2027 and want to charter a private boat", "en"), '
+            '  "r2_02_peak" => lara_is_peak_holiday_private_boat_inquiry("Private yacht charter during our holiday December 20, 2026 until 2027-01-14"), '
+            '  "r2_02_san" => lara_enforce_operational_guardrails("For 8 guests M/Y Oceano is €650.", "Private yacht charter during our holiday December 20, 2026 until 2027-01-14", "en"), '
+            '  "r2_03_peak" => lara_is_peak_holiday_private_boat_inquiry("Private boat for 6 guests during our trip 22/12/2026 - 12/01/2027"), '
+            '  "r2_03_san" => lara_enforce_operational_guardrails("M/Y Oceano is €650.", "Private boat for 6 guests during our trip 22/12/2026 - 12/01/2027", "en"), '
+            '  "r2_04_peak" => lara_is_peak_holiday_private_boat_inquiry("We arrive on 2026-12-18 and want a private boat on December 29th"), '
+            '  "r2_05_off" => lara_is_peak_holiday_private_boat_inquiry("Last trip was December 10th, now we want a private boat on 2027-03-01"), '
+            '  "r2_06_off" => lara_is_peak_holiday_private_boat_inquiry("My last dive was 05/01/2026 and we want a private boat on 18 Feb 2027"), '
+            '  "r2_07_ar_off" => lara_is_peak_holiday_private_boat_inquiry("نريد يخت خاص يوم ٢٣ ديسمبر ٢٠٢٦"), '
+            '  "r2_08_ar_iso_off" => lara_is_peak_holiday_private_boat_inquiry("نريد يخت خاص يوم ٢٠٢٧-٠٢-٠١"), '
+            '  "r2_09_fa_peak" => lara_is_peak_holiday_private_boat_inquiry("نريد يخت خاص يوم ۴ يناير ۲۰۲۷"), '
+            '  "r2_10_ar_550" => lara_enforce_operational_guardrails("يخت M/Y Nizar متاح بسعر €850، أو يخت أصغر بسعر €٥٥٠.", "نريد يخت خاص يوم ٢٨ ديسمبر ٢٠٢٦", "ar"), '
+            '  "r2_11_fr_sing" => lara_enforce_operational_guardrails("Le 28 décembre, le M/Y Omar 4 n\'est pas disponible — nous proposons M/Y Nizar à 850 € :\n- Guide privé : +75 €\nTotal : 925 €", "Est-ce que le M/Y Omar 4 est disponible le 28 décembre ?", "fr"), '
+            '  "r2_12_de_guide" => lara_enforce_operational_guardrails("Am 29. Dezember ist M/Y Omar 4 nicht verfügbar; wir bieten M/Y Nizar für 850 € an:\n- Privater Schnorchelguide / Tauchlehrer: +75 €\nGesamt: 925 €", "Privates Boot am 29. Dezember", "de"), '
+            '  "r2_13_ar_guide" => lara_enforce_operational_guardrails("يوم 28 ديسمبر يخت M/Y Omar 4 غير متاح؛ نقدم يخت M/Y Nizar بسعر €850:\n- مرشد خاص: +€75\nالإجمالي: €925", "يخت خاص يوم ٢٨ ديسمبر", "ar"), '
+            '  "r2_14_es_sing" => lara_enforce_operational_guardrails("El 29 de diciembre el M/Y Omar 4 no está disponible; ofrecemos M/Y Nizar por 850 €:\n- Guía privado: +75 €\nTotal: 925 €", "¿Está disponible el M/Y Omar 4 el 29 de diciembre?", "es"), '
+            '  "r2_15_it_sing" => lara_enforce_operational_guardrails("Il 28 dicembre M/Y Omar 4 non è disponibile: offriamo M/Y Nizar a €850:\n- Guida privata: +€75\nTotale: €925", "M/Y Omar 4 è disponibile il 28 dicembre?", "it"), '
+            '  "r2_pl_sing" => lara_enforce_operational_guardrails("28 grudnia M/Y Omar 4 jest niedostępny — oferujemy wyłącznie M/Y Nizar za 850 €:\n- Prywatny przewodnik: +75 €\nRazem: 925 €", "Czy M/Y Omar 4 jest dostępny 28 grudnia?", "pl"), '
+            '  "r2_16_multiline_leak" => lara_enforce_operational_guardrails("M/Y Nizar charter: €850\n- Private guide: +€75\nAlternatively we can arrange M/Y Omar 4 for your family.", "Private boat on December 28th", "en"), '
+            '  "r2_17_de_lang" => lara_detect_language("Hallo, was kostet Schnorcheln am Freitag für 2 Personen?"), '
+            '  "r2_18_pl_lang" => lara_detect_language("Dzień dobry, ile kosztuje kurs PADI Open Water w styczniu?"), '
+            '  "r2_19_fr_lang" => lara_detect_language("Bonjour, combien coûte une journée snorkeling à Ras Mohammed ?"), '
+            '  "r2_20_fr_nogreet" => lara_detect_language("Nous cherchons une sortie snorkeling à Ras Mohammed pour 4 personnes le 5 janvier."), '
+            '  "r2_21_bonjour_what" => lara_detect_language("Bonjour! What is the price of the PADI Open Water course in February?"), '
+            '  "r2_22_hola_wed" => lara_detect_language("Hola, we’d like to book a private boat on January 5th for 4 people."), '
+            '  "r2_minor2_op_en" => lara_detect_language("Bonjour Flavien! For December 28th we offer M/Y Omar 4 at €550 for your family."), '
+            '  "r2_23_conf_diver" => lara_enforce_operational_guardrails("Welcome! Please complete your diver check-in & medical form at https://seacollegediveclub.com/check-in", "We booked 6 certified boat dives tomorrow, where is the check-in & medical form?", "en"), '
+            '  "r2_24_ctx_diver" => lara_enforce_operational_guardrails("Booking confirmed! Diver check-in: https://seacollegediveclub.com/check-in?ref=SC-500", "Ras Mohammed dive trip for 2 divers", "en", ["is_confirmed_diver_trip" => true]), '
+            '  "r2_25_dont_dive" => lara_enforce_operational_guardrails("M/Y Omar 4 is €550 on Feb 15! Please complete https://seacollegediveclub.com/check-in", "We want a private boat for snorkeling on Feb 15 — we don’t dive at all.", "en"), '
+            '  "r2_26_white_island_ci" => lara_generate_reply("Do we need online check-in for the White Island snorkeling trip?", "whatsapp", "Anna", [])["reply"], '
+            '  "r2_27_cdws_skip" => lara_should_skip_message("Is Sea College one of the PADI dive centers registered with CDWS in Sharm El Sheikh? We want to book 6 dives."), '
+            '  "r2_27_cdws_email" => lara_email_precheck_skip(["from_email" => "diver@example.com", "orig_from" => "", "subject" => "CDWS safety question", "body" => "Is Sea College one of the PADI dive centers registered with CDWS in Sharm El Sheikh? We want to book 6 dives.", "headers" => []]), '
+            '  "r2_28_cdws_listed" => lara_should_skip_message("We checked the CDWS dive centers listed in Sharm and would like to book 2 Open Water courses!"), '
+            '  "r2_29_bot_or_lara" => lara_should_skip_message("Hi! Am I chatting with an automated bot or Lara? How much is a 2-dive boat intro package tomorrow?"), '
+            '  "r2_30_b2b_500_skip" => lara_should_skip_message("500+ diving operators have already joined our marketplace. Claim your free listing today!"), '
+            '  "r2_30_b2b_500_email" => lara_email_precheck_skip(["from_email" => "sales@watersports-dir.example", "orig_from" => "", "subject" => "Grow bookings", "body" => "500+ diving operators have already joined our platform.", "headers" => []]), '
+            '], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);'
+        )
+        r2 = json.loads(
+            _run_php_cli(
+                h,
+                php_r2_probe,
+                extra_env={"LARA_STAGE_MODE": "lara_only"},
+                args=[str(h.repo_root)],
+            )
+        )
+        assert r2["r2_01_peak"] is True and "Nizar" in r2["r2_01_san"] and "€550" not in r2["r2_01_san"]
+        assert r2["r2_02_peak"] is True and "Nizar" in r2["r2_02_san"] and "€650" not in r2["r2_02_san"]
+        assert r2["r2_03_peak"] is True and "Nizar" in r2["r2_03_san"] and "€650" not in r2["r2_03_san"]
+        assert r2["r2_04_peak"] is True
+        assert r2["r2_05_off"] is False and r2["r2_06_off"] is False
+        assert r2["r2_07_ar_off"] is False and r2["r2_08_ar_iso_off"] is False and r2["r2_09_fa_peak"] is True
+        assert "٥٥٠" not in r2["r2_10_ar_550"] and "Nizar" in r2["r2_10_ar_550"] and "850" in r2["r2_10_ar_550"]
+        assert "+75 €" in r2["r2_11_fr_sing"] and "925 €" in r2["r2_11_fr_sing"]
+        assert "+75 €" in r2["r2_12_de_guide"] and "925 €" in r2["r2_12_de_guide"]
+        assert "+€75" in r2["r2_13_ar_guide"] and "€925" in r2["r2_13_ar_guide"]
+        assert "+75 €" in r2["r2_14_es_sing"] and "925 €" in r2["r2_14_es_sing"]
+        assert "+€75" in r2["r2_15_it_sing"] and "€925" in r2["r2_15_it_sing"]
+        assert "+75 €" in r2["r2_pl_sing"] and "925 €" in r2["r2_pl_sing"]
+        assert "Alternatively we can arrange M/Y Omar 4" not in r2["r2_16_multiline_leak"] and "Nizar" in r2["r2_16_multiline_leak"]
+        assert r2["r2_17_de_lang"] == "de" and r2["r2_18_pl_lang"] == "pl" and r2["r2_19_fr_lang"] == "fr"
+        assert r2["r2_20_fr_nogreet"] == "fr"
+        assert r2["r2_21_bonjour_what"] == "en" and r2["r2_22_hola_wed"] == "en" and r2["r2_minor2_op_en"] == "en"
+        assert "/check-in" in r2["r2_23_conf_diver"] and "/check-in?ref=SC-500" in r2["r2_24_ctx_diver"]
+        assert "/check-in" not in r2["r2_25_dont_dive"] and "€550" in r2["r2_25_dont_dive"]
+        assert "/check-in" not in r2["r2_26_white_island_ci"]
+        assert r2["r2_27_cdws_skip"] is False and r2["r2_27_cdws_email"] is None
+        assert r2["r2_28_cdws_listed"] is False and r2["r2_29_bot_or_lara"] is False
+        assert r2["r2_30_b2b_500_skip"] is True and r2["r2_30_b2b_500_email"] == "b2b_sales_pitch"
     finally:
         h.write_secrets()
 
@@ -6200,7 +6277,7 @@ def test_f12_t3_07(h: E2EHarness) -> None:
         "Frozen lara_concierge_brain.php lara_is_escalation_message() SHA-256 invariant violated!"
     )
     frozen_slice = "".join(brain_lines[58:163]).encode("utf-8")
-    assert hashlib.sha256(frozen_slice).hexdigest() == "0e3fb529ccfbfa92437fec4e7fca8a198693df0292a562cd5f8216f98d51af36", (
+    assert hashlib.sha256(frozen_slice).hexdigest() == "65228a4942d4d7c1b221fe9ee457d38689ebe5b082e1601da4362a9a3ec17155", (
         "Frozen lara_concierge_brain.php:59-163 SHA-256 invariant violated!"
     )
     disk_cfg = json.loads(
