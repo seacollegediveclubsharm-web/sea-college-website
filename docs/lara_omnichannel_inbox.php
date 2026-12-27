@@ -823,25 +823,29 @@ function omni_execute_sweep(bool $doSend, string $channelsArg, string $seenFile)
                 continue;
             }
 
-            $bodyPlain = omni_extract_gmail_text($last);
-            $subject   = lara_mime_decode_header($hdrMap['subject'] ?? '');
+            $bodyPlain     = omni_extract_gmail_text($last);
+            $unquotedPlain = trim(lara_strip_quoted_reply_history($bodyPlain));
+            $subject       = lara_mime_decode_header($hdrMap['subject'] ?? '');
+            if ($unquotedPlain === '') {
+                continue;
+            }
 
             $skipReason = lara_email_precheck_skip([
                 'from_email' => $fromEmail,
                 'orig_from'  => $fromEmail,
                 'subject'    => $subject,
-                'body'       => $bodyPlain,
+                'body'       => $unquotedPlain,
                 'headers'    => $hdrMap,
             ]);
             if ($skipReason !== null) {
                 continue;
             }
             // Extra B2B / cold-outreach / partnership platform filter so cold pitches in Gmail never auto-reply
-            $b2bBlob = mb_strtolower($subject . "\n" . $bodyPlain, 'UTF-8');
+            $b2bBlob = mb_strtolower($subject . "\n" . $unquotedPlain, 'UTF-8');
             if (preg_match('/\b(partnership\s+details|we\s+take\s+\d+%|commission\s+only|list\s+your\s+dive|complimentary\s+account|safe\s+bay\s+finder|develop\s+wetsuits|reference\s+photo\s+or\s+specification|property\s+registration|partner\s+hub|ai\s+citations)\b|منصة\s+المتكاملة|إدارة\s+مراكز\s+الغوص|سيستم\s+جديد\s+للمطاعم|أغلب\s+مراكز\s+الغوص/iu', $b2bBlob)) {
                 continue;
             }
-            if (lara_should_skip_message($subject . ' ' . $bodyPlain)) {
+            if (lara_should_skip_message($unquotedPlain)) {
                 continue;
             }
 
@@ -850,14 +854,14 @@ function omni_execute_sweep(bool $doSend, string $channelsArg, string $seenFile)
                 continue;
             }
 
-            $plan = lara_generate_reply($subject . "\n" . $bodyPlain, 'email', $parsedAddr['name'] ?: 'Guest', []);
+            $plan = lara_generate_reply($unquotedPlain, 'email', $parsedAddr['name'] ?: 'Guest', []);
             if (empty($plan['should_reply']) || ($plan['intent'] ?? '') === 'partnership') {
                 continue;
             }
-            $lang     = (string) ($plan['lang'] ?? lara_detect_language($subject . ' ' . $bodyPlain));
+            $lang     = (string) ($plan['lang'] ?? lara_detect_language($unquotedPlain));
             $replyTxt = lara_enforce_operational_guardrails(
                 (string) ($plan['reply'] ?: 'Thank you for contacting Sea College Dive Club!'),
-                $subject . "\n" . $bodyPlain,
+                $unquotedPlain,
                 $lang,
                 ['subject' => $subject]
             );
@@ -870,20 +874,21 @@ function omni_execute_sweep(bool $doSend, string $channelsArg, string $seenFile)
             if ($doSend) {
                 $tmpBody  = sys_get_temp_dir() . '/lara_gm_' . bin2hex(random_bytes(6)) . '.md';
                 $waDisp   = defined('WHATSAPP_DISPLAY') ? WHATSAPP_DISPLAY : '+20 10 33991525';
+                $ccEmail  = defined('LARA_RESERVATION_EMAIL') ? LARA_RESERVATION_EMAIL : 'info@seacollegediveclub.com';
                 $fullBody = $replyTxt . "\n\nWarm regards,\nLara — Sea College Dive Club (Official PADI 5★ Dive Resort, Sharm El Sheikh)\nWhatsApp: {$waDisp} (https://wa.me/" . WHATSAPP_NUMBER . ")";
                 @file_put_contents($tmpBody, $fullBody);
                 $repCmd = omni_run_cmd([
                     'gmail', 'mutate', 'reply',
                     '--message', $lastMid,
-                    '--cc', 'info@seacollegediveclub.com,reservation@seacollegediveclub.com',
+                    '--cc', $ccEmail,
                     '--md',
                     '--body-file', $tmpBody,
                 ]);
                 @unlink($tmpBody);
 
                 if ($repCmd['code'] === 0) {
-                    preg_match('/\+?[0-9][0-9 \-]{7,18}[0-9]/', $bodyPlain, $phM);
-                    omni_sync_sheet_row('gmail_' . $tid, $parsedAddr['name'] ?: 'Email Guest', $phM[0] ?? '', $fromEmail, $subject !== '' ? $subject : $bodyPlain, 'Email (Gmail)', $lang);
+                    preg_match('/\+?[0-9][0-9 \-]{7,18}[0-9]/', $unquotedPlain, $phM);
+                    omni_sync_sheet_row('gmail_' . $tid, $parsedAddr['name'] ?: 'Email Guest', $phM[0] ?? '', $fromEmail, $subject !== '' ? $subject : $unquotedPlain, 'Email (Gmail)', $lang);
                     $seen['mids']['gm_' . $lastMid] = $now;
                     $sentCount++;
                 }
@@ -891,8 +896,30 @@ function omni_execute_sweep(bool $doSend, string $channelsArg, string $seenFile)
         }
     }
 
-    if ($doSend) {
-        @file_put_contents($seenFile, json_encode($seen, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX);
+    if ($doSend && $sentCount > 0) {
+        $seenLockFile = dirname($seenFile) . '/lara_inbox_seen.lock';
+        $lfp = @fopen($seenLockFile, 'c+');
+        if ($lfp !== false) {
+            @flock($lfp, LOCK_EX);
+        }
+        if (is_file($seenFile)) {
+            $diskSeen = json_decode((string) @file_get_contents($seenFile), true);
+            if (is_array($diskSeen)) {
+                $diskMids     = is_array($diskSeen['mids'] ?? null) ? $diskSeen['mids'] : [];
+                $diskLaraSent = is_array($diskSeen['lara_sent_mids'] ?? null) ? $diskSeen['lara_sent_mids'] : [];
+                $diskSeen['mids']           = array_replace($diskMids, is_array($seen['mids'] ?? null) ? $seen['mids'] : []);
+                $diskSeen['lara_sent_mids'] = array_replace($diskLaraSent, is_array($seen['lara_sent_mids'] ?? null) ? $seen['lara_sent_mids'] : []);
+                $seen = $diskSeen;
+            }
+        }
+        $tmpSeen = $seenFile . '.tmp.' . getmypid() . '.' . bin2hex(random_bytes(3));
+        if (@file_put_contents($tmpSeen, json_encode($seen, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) !== false) {
+            @rename($tmpSeen, $seenFile);
+        }
+        if ($lfp !== false) {
+            @flock($lfp, LOCK_UN);
+            @fclose($lfp);
+        }
     }
 
     return [

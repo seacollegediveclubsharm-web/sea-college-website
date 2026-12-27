@@ -137,6 +137,7 @@ $commentsEnabled = defined('LARA_COMMENTS_AUTOREPLY') ? LARA_COMMENTS_AUTOREPLY 
 
 if ($object === 'whatsapp_business_account') {
     $hasWaMsgOrEcho = false;
+    $hasWaEcho      = false;
     $hasWaAdRef     = false;
     foreach (($payload['entry'] ?? []) as $wEntry) {
         foreach (($wEntry['changes'] ?? []) as $wChg) {
@@ -144,6 +145,7 @@ if ($object === 'whatsapp_business_account') {
             $wVal   = is_array($wChg['value'] ?? null) ? $wChg['value'] : [];
             if ($wField === 'smb_message_echoes' || !empty($wVal['message_echoes'])) {
                 $hasWaMsgOrEcho = true;
+                $hasWaEcho      = true;
             }
             if (!empty($wVal['messages']) && is_array($wVal['messages'])) {
                 $hasWaMsgOrEcho = true;
@@ -173,8 +175,8 @@ if ($object === 'whatsapp_business_account') {
             exit;
         }
     }
-    // Preserve F12-T3-07 contract when general WA autoreply is OFF, while allowing CTWA Ad referral messages when $waAdEnabled is true
-    if (!LARA_WHATSAPP_AUTOREPLY && !($waAdEnabled && $hasWaAdRef)) {
+    // Preserve F12-T3-07 contract when general WA autoreply is OFF, while allowing CTWA Ad referrals & human echoes when $waAdEnabled is true
+    if (!LARA_WHATSAPP_AUTOREPLY && !($waAdEnabled && ($hasWaAdRef || $hasWaEcho))) {
         header('Content-Type: application/json; charset=utf-8');
         http_response_code(200);
         echo json_encode(['ok' => true, 'whatsapp_autoreply' => false]);
@@ -238,21 +240,26 @@ function lara_wh_graph(string $httpMethod, string $path, array $params, string $
     return ['status' => $code, 'data' => is_array($dec) ? $dec : ['http_status' => $code]];
 }
 
-// Disk-cached derived Page tokens (`0600`, TTL 1800s, keyed by sha256(rawToken|META_PAGE_ID)) to avoid 2–4 Graph calls per webhook
+// Disk-cached derived Page tokens (`0600` via umask(0077), flock-merged, TTL 1800s, keyed by sha256(rawToken|META_PAGE_ID))
 $exchangePageToken = static function (string $rawTok) use ($tokenCacheFile): string {
     if ($rawTok === '') {
         return '';
     }
     $cacheKey = hash('sha256', $rawTok . '|' . META_PAGE_ID);
     $nowTs = time();
-    $diskMap = [];
     if (is_file($tokenCacheFile)) {
-        $decCache = json_decode((string) @file_get_contents($tokenCacheFile), true);
-        if (is_array($decCache)) {
-            $diskMap = $decCache;
-            $entry = $diskMap[$cacheKey] ?? null;
-            if (is_array($entry) && !empty($entry['token']) && ($nowTs - (int) ($entry['ts'] ?? 0)) < 1800) {
-                return (string) $entry['token'];
+        $rfp = @fopen($tokenCacheFile, 'r');
+        if ($rfp !== false) {
+            @flock($rfp, LOCK_SH);
+            $rawCache = (string) stream_get_contents($rfp);
+            @flock($rfp, LOCK_UN);
+            @fclose($rfp);
+            $decCache = json_decode($rawCache, true);
+            if (is_array($decCache)) {
+                $entry = $decCache[$cacheKey] ?? null;
+                if (is_array($entry) && !empty($entry['token']) && ($nowTs - (int) ($entry['ts'] ?? 0)) < 1800) {
+                    return (string) $entry['token'];
+                }
             }
         }
     }
@@ -272,15 +279,32 @@ $exchangePageToken = static function (string $rawTok) use ($tokenCacheFile): str
         }
     }
     if ($derived !== '') {
-        foreach ($diskMap as $k => $v) {
-            if (!is_array($v) || ($nowTs - (int) ($v['ts'] ?? 0)) >= 1800) {
-                unset($diskMap[$k]);
-            }
-        }
-        $diskMap[$cacheKey] = ['token' => $derived, 'ts' => $nowTs];
-        if (@file_put_contents($tokenCacheFile, json_encode($diskMap, JSON_UNESCAPED_SLASHES), LOCK_EX) !== false) {
+        $oldUmask = umask(0077);
+        $tfp = @fopen($tokenCacheFile, 'c+');
+        if ($tfp !== false) {
             @chmod($tokenCacheFile, 0600);
+            if (@flock($tfp, LOCK_EX)) {
+                rewind($tfp);
+                $curJson = (string) stream_get_contents($tfp);
+                $diskMap = json_decode($curJson, true);
+                if (!is_array($diskMap)) {
+                    $diskMap = [];
+                }
+                foreach ($diskMap as $k => $v) {
+                    if (!is_array($v) || ($nowTs - (int) ($v['ts'] ?? 0)) >= 1800) {
+                        unset($diskMap[$k]);
+                    }
+                }
+                $diskMap[$cacheKey] = ['token' => $derived, 'ts' => $nowTs];
+                ftruncate($tfp, 0);
+                rewind($tfp);
+                fwrite($tfp, (string) json_encode($diskMap, JSON_UNESCAPED_SLASHES));
+                fflush($tfp);
+                @flock($tfp, LOCK_UN);
+            }
+            @fclose($tfp);
         }
+        umask($oldUmask);
         return $derived;
     }
     return $rawTok;
@@ -349,7 +373,10 @@ $withSeenLock = static function (callable $mutator) use ($lockFile, $seenFile) {
     $dirty = false;
     $result = $mutator($state, $nowTs, $dirty);
     if ($dirty) {
-        @file_put_contents($seenFile, json_encode($state, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $tmpSeen = $seenFile . '.tmp.' . getmypid() . '.' . bin2hex(random_bytes(3));
+        if (@file_put_contents($tmpSeen, json_encode($state, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) !== false) {
+            @rename($tmpSeen, $seenFile);
+        }
     }
     if ($lfp !== false) {
         @flock($lfp, LOCK_UN);
@@ -602,7 +629,7 @@ foreach (($payload['entry'] ?? []) as $entry) {
             // Detect WhatsApp Coexistence human outbound messages (`smb_message_echoes`) and pause Lara 30m
             if ($field === 'smb_message_echoes' || !empty($val['message_echoes'])) {
                 foreach (($val['message_echoes'] ?? []) as $echoMsg) {
-                    $toPhone  = (string) ($echoMsg['to'] ?? '');
+                    $toPhone  = preg_replace('/\D+/', '', (string) ($echoMsg['to'] ?? '')) ?: '';
                     $echoId   = (string) ($echoMsg['id'] ?? '');
                     $echoText = trim((string) ($echoMsg['text']['body'] ?? ''));
                     if ($toPhone !== '') {

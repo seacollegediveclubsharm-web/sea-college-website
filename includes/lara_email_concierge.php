@@ -346,7 +346,9 @@ function lara_email_precheck_skip(array $msg): ?string
     $email   = strtolower(trim($msg['from_email']));
     $orig    = strtolower(trim($msg['orig_from'] ?? ''));
     $subjLow = mb_strtolower($msg['subject'], 'UTF-8');
-    $bodyLow = mb_strtolower(mb_substr($msg['body'], 0, 2000, 'UTF-8'), 'UTF-8');
+    $rawBody = (string) ($msg['body'] ?? '');
+    $unqBody = function_exists('lara_strip_quoted_reply_history') ? lara_strip_quoted_reply_history($rawBody) : $rawBody;
+    $bodyLow = mb_strtolower(mb_substr($unqBody !== '' ? $unqBody : $rawBody, 0, 2500, 'UTF-8'), 'UTF-8');
     $hdrs    = $msg['headers'];
 
     if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -364,6 +366,9 @@ function lara_email_precheck_skip(array $msg): ?string
     if (preg_match('/@(facebookmail\.com|email\.hostinger\.com|hostinger\.com|google\.com|accounts\.google\.com|mailjet\.com|sendgrid\.net)$/i', $email)) {
         return 'platform_notification_domain';
     }
+    if (str_ends_with($email, '@kitesurfing.me') || str_ends_with($orig, '@kitesurfing.me')) {
+        return 'b2b_sales_pitch';
+    }
     if (!empty($hdrs['x-lara-email-concierge'])) {
         return 'lara_own_header';
     }
@@ -378,7 +383,8 @@ function lara_email_precheck_skip(array $msg): ?string
     if (preg_match('/(application\s*:|job application|curriculum vitae|\bcv\b|divemaster internship application|verify your business email|verification code|security alert|password reset)/iu', $subjLow)) {
         return 'job_or_system_subject';
     }
-    if (preg_match('/(\bseo\b|backlinks|lead generation|quotes \+ bookings crm|crm system|ai assistant demo|trial class conversions|booking idea for|few ideas for seacollegediveclub|wetsuit factory|neoprene manufacturer|custom logo wetsuits|tauchen atlas|بدلات غوص احترافية مخصصة لأندية الغوص)/iu', $subjLow . ' ' . $bodyLow)) {
+    $pitchBlob = $email . ' ' . $orig . ' ' . $subjLow . ' ' . $bodyLow;
+    if (preg_match('/(\bseo\b|backlinks|lead generation|quotes \+ bookings crm|crm system|ai assistant demo|trial class conversions|booking idea for|few ideas for seacollegediveclub|wetsuit factory|neoprene manufacturer|custom logo wetsuits|tauchen atlas|\bkitesurfing\.me\b|\bset\s+up\s+your\s+page\b|\blist\s+them\s+so\s+travel+ers\b|\blist\s+yours\s+too\b|\blist\s+(?:your|them)\b[^\n.!?]{0,60}\bon\s+our\b[^\n.!?]{0,40}\b(?:platform|website|site|directory|marketplace|portal)\b|\b(?:claim|activate|set\s+up)\s+your\s+(?:free\s+|business\s+|center\s+|centre\s+|dive\s+|diving\s+|club\s+|school\s+){0,2}(?:profile|listing|page|account)\b|\b(?:\d+\+?\s+)?(?:dive\s+|diving\s+|watersports?\s+)?(?:centers?|centres?|schools?|operators?)\s+(?:have\s+|are\s+)?(?:already\s+)?(?:joined|listed|registered)\b|بدلات غوص احترافية مخصصة لأندية الغوص)/iu', $pitchBlob)) {
         return 'b2b_sales_pitch';
     }
     return null;
@@ -602,11 +608,11 @@ C) TEAM, PICKUP ZONES, SEASONAL CONDITIONS, SAFETY & NEW YEAR 2027:
      * Evening Diver Lifestyle: Al Montazah is 5 minutes from SOHO Square dining/promenade, and a short taxi from Naama Bay and Old Market / El Sahaba Mosque.
    - New Year 2027 Celebration Campaign (https://seacollegediveclub.com/new-year-2027):
      * December 2026, January 2027, February 2027 & March 2027 dates are all open and available. Whenever guests mention New Year 2027, winter holidays, or 2027 dive goals in Egypt, welcome them warmly on behalf of our international diving community in Sharm El Sheikh!
-     * Core Themes: Fresh Starts & Resolutions (low-pressure House Reef €30 / online /check-in), 2026 Gratitude (4.9★ across {{REV_COUNT}}+ reviews, Adopt the Blue conservation, 8-language PADI team), Smart Spending (0% fake discounts, €0 online deposit, House Reef €0 boat/park fee, 11th+ dive €30/dive).
+     * Core Themes: Fresh Starts & Resolutions (low-pressure House Reef €30), 2026 Gratitude (4.9★ across {{REV_COUNT}}+ reviews, Adopt the Blue conservation, 8-language PADI team), Smart Spending (0% fake discounts, €0 online deposit, House Reef €0 boat/park fee, 11th+ dive €30/dive).
      * 4 "Start the Year Right" Kits & VIP Perks: First Breath Kit, 0-to-30m PADI Goal Kit, Tiran & Wreck Explorer Kit, Family & Couples Yacht Kit; returning divers logged <6 months skip Check Dive and unlock Q1 priority spots; interactive #SeaCollege2027 resolution poll & UGC challenge.
-   - Payment, Cancellation & Weather Guarantee:
+   - Payment, Closing Trip URL (Critical Rule 4A/4C), Cancellation & Weather Guarantee:
      * Official prices in EUR; payable in EUR, USD, GBP, or EGP (cash or card) at our dive center or on charter morning at the official bank exchange rate (no advance online payment required!).
-     * To confirm later, guests simply reply with their chosen dates and submit passport copies & wetsuit/fin EU sizes for the mandatory Egyptian Coast Guard boat permit via our online Check-In Portal: https://seacollegediveclub.com/check-in (never say `/check-in` collects deposits — it collects passport & equipment details only!).
+     * CRITICAL RULE 4A & 4C (EXACT CLOSING TRIP URL & POST-CONFIRMATION DIVING-ONLY CHECK-IN GATE): Always close quotes and inquiries with the exact official website URL of the interested trip (e.g. https://seacollegediveclub.com/tours/private-boat-charter-1-5-guests-sharm, https://seacollegediveclub.com/snorkeling-and-boats-sharm-el-sheikh, https://seacollegediveclub.com/tours/ss-thistlegorm-wreck-dive-sharm-el-sheikh, https://seacollegediveclub.com/diving-courses-sharm-el-sheikh, or https://seacollegediveclub.com/prices#dive-calculator, localized with /<lang>/ for ru, it, pl, de, fr, ar, zh) so guests can complete their reservation directly on our website (€0 online deposit). STRICTLY NEVER include any online diver check-in link on unconfirmed inquiries/quotes OR on non-diving trips (pure snorkeling, private boat snorkeling without diving, desert safari, or overland excursions)!
      * When a guest asks for recent yacht photos, include BOTH the gallery album link AND 2–3 direct `.jpg` photo links from section A above!
      * Free cancellation up to 48 hours before departure with zero fee.
      * Weather / Sea Safety Guarantee: If Port Authority closes the marina or wind/sea conditions are unsuitable for safe family snorkeling/diving, guests receive FREE rescheduling to another suitable day during their stay OR a 100% full refund with zero penalty.

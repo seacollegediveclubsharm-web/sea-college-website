@@ -4352,7 +4352,9 @@ def test_f12_t2_12(h: E2EHarness) -> None:
         assert reg["flav_intent"] == "private_boat", f"Expected private_boat intent for Flavien, got {reg['flav_intent']!r}"
         assert reg["flav_plan"]["lang"] == "en"
         assert "Nizar" in reg["flav_plan"]["reply"] and "€850" in reg["flav_plan"]["reply"]
+        assert f"{h.base_url}/tours/private-boat-charter-1-5-guests-sharm" in reg["flav_plan"]["reply"]
         assert "Nizar" in reg["flav_sanitized"] and "€850" in reg["flav_sanitized"]
+        assert f"{h.base_url}/tours/private-boat-charter-1-5-guests-sharm" in reg["flav_sanitized"]
         assert "€550" not in reg["flav_sanitized"] and "€75" not in reg["flav_sanitized"]
         assert reg["paulo_is_peak"] is False, f"Quoted Private Charter Concierge false-triggered Rule 2: {reg}"
         assert "Room 15220" in reg["paulo_sanitized"] and "€850" not in reg["paulo_sanitized"]
@@ -4360,6 +4362,83 @@ def test_f12_t2_12(h: E2EHarness) -> None:
         assert "cargo holds" in reg["michele_sanitized"] and "€850" not in reg["michele_sanitized"]
         assert reg["kitesurf_skip"] is True and reg["kitesurf_intent"] == "skip", f"@kitesurfing.me cold B2B pitch was not skipped: {reg}"
         assert reg["ext_ord"]["date"] == "2026-12-28" and reg["ext_ord"]["people"] == 4 and float(reg["ext_ord"]["estimated_eur"]) == 850.0
+
+        # 4) Iteration 2 adversarial matrix locks: D1-02/03/07/08/20..22, D2-04/05/12/13, Polish Apple Mail quote header,
+        #    Rule 4A URL preservation, D3-04..06 language disentanglement, D4-02/03/07..10 B2B vs real customer skip,
+        #    and D5-03..06/09 Rule 4C /check-in & scratchpad sanitization
+        php_adv_probe = (
+            'require $argv[1] . "/includes/bootstrap.php"; '
+            'require_once $argv[1] . "/includes/lara_concierge_brain.php"; '
+            'require_once $argv[1] . "/includes/lara_email_concierge.php"; '
+            '$flavGood = "Bonjour Flavien! For December 28–31 we offer exclusively our 28m luxury motor yacht M/Y Nizar at €850:\n- M/Y Nizar full-day private charter: €850\n- Dedicated French-speaking private snorkeling guide: +€75\n- Ras Mohammed Marine Park fees (4 × €5): €20\n- Hot buffet lunch (4 × €10): €40\nTotal: €985 all-inclusive.\nhttps://seacollegediveclub.com/tours/private-boat-charter-1-5-guests-sharm"; '
+            '$flavGoodSan = lara_enforce_operational_guardrails($flavGood, "Private boat between December 28th and 31st with a French-speaking guide", "en"); '
+            '$deGuideSan = lara_enforce_operational_guardrails("Für den 29. Dezember bieten wir exklusiv M/Y Nizar für €850 an:\n- Privater Schnorchelguide: +€75\nhttps://seacollegediveclub.com/de/tours/private-boat-charter-1-5-guests-sharm", "Privates Boot am 29. Dezember", "de"); '
+            '$deOutlookBody = "Hallo Lara,\nunser Zimmer ist 15220 im Rixos Radamis.\n\nVon: Lara — Sea College Dive Club <info@seacollegediveclub.com>\nGesendet: Samstag, 19. Dezember 2026 10:00\nAn: Gast <gast@example.de>\nBetreff: Buchung 27. Dezember 2026\n\nWir fahren täglich mit M/Y Omar 4 und M/Y Oceano."; '
+            '$romanPlQuote = "This is AI answer, wrongly calculated diving package.\nCould you please do this manualy. Thank you.\n\nWiadomość napisana przez Lara — Sea College Dive Club <info@seacollegediveclub.com> w dniu 26 gru 2026, o godz. 14:41:\nDear Roman!"; '
+            '$thanksQuoted = "Thanks so much Lara, see you soon!\n\nOn Sat, Dec 26, 2026 at 10:00 AM Lara <info@seacollegediveclub.com> wrote:\nYour scuba diving booking for Dec 28 is confirmed!"; '
+            '$emailSrc = (string) file_get_contents($argv[1] . "/includes/lara_email_concierge.php"); '
+            'echo json_encode([ '
+            '  "d1_02_peak" => lara_is_peak_holiday_private_boat_inquiry("we want our own boat for 4 pax on Jan 1st"), '
+            '  "d1_02_san" => lara_enforce_operational_guardrails("We offer M/Y Omar 4 for €550 for 4 pax on Jan 1st.", "we want our own boat for 4 pax on Jan 1st", "en"), '
+            '  "d1_03_peak" => lara_is_peak_holiday_private_boat_inquiry("charter a yacht on 24th Dec"), '
+            '  "d1_03_san" => lara_enforce_operational_guardrails("For 24th Dec, you can charter M/Y Oceano for €650.", "charter a yacht on 24th Dec", "en"), '
+            '  "d1_07_peak" => lara_is_peak_holiday_private_boat_inquiry("Private boat charter from December 22, 2026 to January 12, 2027"), '
+            '  "d1_08_flav_kept" => $flavGoodSan, '
+            '  "d1_08_de_kept" => $deGuideSan, '
+            '  "d1_20_fr_peak" => lara_is_peak_holiday_private_boat_inquiry("Bonjour, nous cherchons un bateau privé pour 4 personnes du 8 au 14 janvier 2027"), '
+            '  "d1_21_de_peak" => lara_is_peak_holiday_private_boat_inquiry("Hallo, wir suchen ein privates Boot vom 8. bis 14. Januar 2027"), '
+            '  "d1_22_ar_peak" => lara_is_peak_holiday_private_boat_inquiry("نريد يخت فاخر خاص لعائلتنا يوم ٢٨ ديسمبر"), '
+            '  "d2_04_iso_feb1" => lara_is_peak_holiday_private_boat_inquiry("Private boat for 4 guests on 2027-02-01"), '
+            '  "d2_05_iso_oct1" => lara_is_peak_holiday_private_boat_inquiry("Private boat for 5 guests on 2026-10-01"), '
+            '  "d2_discrete_and" => lara_is_peak_holiday_private_boat_inquiry("Compare private boat prices on December 15th and January 15th"), '
+            '  "d2_between_and" => lara_is_peak_holiday_private_boat_inquiry("Private boat between December 28th and January 2nd"), '
+            '  "d2_12_shared_fleet" => lara_is_peak_holiday_private_boat_inquiry("For the €55 shared-boat snorkeling trip on December 29th, do we go on M/Y Omar 4 or M/Y Oceano?"), '
+            '  "d2_13_de_outlook" => lara_is_peak_holiday_private_boat_inquiry($deOutlookBody, "Danke! Zimmer 15220 ist notiert."), '
+            '  "pl_apple_lang" => lara_detect_language(lara_strip_quoted_reply_history($romanPlQuote)), '
+            '  "email_thanks_skip" => lara_generate_reply($thanksQuoted, "email", "Paulo", [])["should_reply"], '
+            '  "d3_04_bonjour_en" => lara_detect_language("Bonjour, we are a family of 4 staying at Four Seasons Sharm El Sheikh and looking for a snorkeling trip."), '
+            '  "d3_05_movenpick_en" => lara_detect_language("Hello, we are staying at Mövenpick Resort Sharm El Sheikh in Naama Bay and would like to book 4 dives in English."), '
+            '  "d3_06_lukasz_en" => lara_detect_language("Hi Lara, my buddy Łukasz and I are visiting from London and want to book 6 guided boat dives."), '
+            '  "d4_02_b2b_dir" => lara_should_skip_message("Hello! List your dive center on our global diving directory so travelers can discover you."), '
+            '  "d4_03_b2b_200" => lara_should_skip_message("200+ dive centers are already listed. Want us to activate your listing today?"), '
+            '  "d4_07_ig_reel" => lara_should_skip_message("Hi! I just saw your Instagram reel about White Island snorkeling — how much is it for 2 adults tomorrow?"), '
+            '  "d4_08_no_rush" => lara_should_skip_message("Could you send a quote for 2 PADI Advanced Open Water courses in March? No rush at all, thank you!"), '
+            '  "d4_09_dive_reel" => lara_should_skip_message("Can I bring my own SMB and dive reel for SS Thistlegorm, and am I on tomorrow\'s boat manifest?"), '
+            '  "d4_10_email_b2b" => lara_email_precheck_skip(["from_email" => "hello@kitesurfing.me", "orig_from" => "hello@kitesurfing.me", "subject" => "List your courses", "body" => "Want me to set up your page?", "headers" => []]), '
+            '  "d5_03_bold_wait" => lara_enforce_operational_guardrails("(Wait, Feb 15 is off-peak so 550 + 20 = 570) M/Y Omar 4 is €550.", "Private boat on Feb 15", "en"), '
+            '  "d5_04_trunc_think" => lara_enforce_operational_guardrails("M/Y Omar 4 is €550. <think>Wait let me recalculate 550 + 20", "Private boat on Feb 15", "en"), '
+            '  "d5_05_nondiver_ci" => lara_enforce_operational_guardrails("M/Y Omar 4 is €550! Submit passports at https://seacollegediveclub.com/check-in", "Private boat for snorkeling (no diving) on Feb 15", "en"), '
+            '  "d5_06_safari_usd" => lara_generate_reply("Can we pay in USD cash on arrival for our desert safari trip?", "whatsapp", "Sam", [])["reply"], '
+            '  "d5_09_prompt_has_pre_ci" => str_contains($emailSrc, "To confirm later, guests simply reply with their chosen dates and submit passport copies"), '
+            '], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);'
+        )
+        adv = json.loads(
+            _run_php_cli(
+                h,
+                php_adv_probe,
+                extra_env={"LARA_STAGE_MODE": "lara_only"},
+                args=[str(h.repo_root)],
+            )
+        )
+        assert adv["d1_02_peak"] is True and "Nizar" in adv["d1_02_san"] and "€550" not in adv["d1_02_san"]
+        assert adv["d1_03_peak"] is True and "Nizar" in adv["d1_03_san"] and "€650" not in adv["d1_03_san"]
+        assert adv["d1_07_peak"] is True
+        assert "+€75" in adv["d1_08_flav_kept"] and "€985" in adv["d1_08_flav_kept"] and "private-boat-charter" in adv["d1_08_flav_kept"]
+        assert "+€75" in adv["d1_08_de_kept"] and "Schnorchelguide" in adv["d1_08_de_kept"]
+        assert adv["d1_20_fr_peak"] is True and adv["d1_21_de_peak"] is True and adv["d1_22_ar_peak"] is True
+        assert adv["d2_04_iso_feb1"] is False and adv["d2_05_iso_oct1"] is False
+        assert adv["d2_discrete_and"] is False and adv["d2_between_and"] is True
+        assert adv["d2_12_shared_fleet"] is False and adv["d2_13_de_outlook"] is False
+        assert adv["pl_apple_lang"] == "en" and adv["email_thanks_skip"] is False
+        assert adv["d3_04_bonjour_en"] == "en" and adv["d3_05_movenpick_en"] == "en" and adv["d3_06_lukasz_en"] == "en"
+        assert adv["d4_02_b2b_dir"] is True and adv["d4_03_b2b_200"] is True
+        assert adv["d4_07_ig_reel"] is False and adv["d4_08_no_rush"] is False and adv["d4_09_dive_reel"] is False
+        assert adv["d4_10_email_b2b"] == "b2b_sales_pitch"
+        assert "Wait," not in adv["d5_03_bold_wait"] and "€550" in adv["d5_03_bold_wait"]
+        assert "<think" not in adv["d5_04_trunc_think"] and "€550" in adv["d5_04_trunc_think"]
+        assert "/check-in" not in adv["d5_05_nondiver_ci"] and "€550" in adv["d5_05_nondiver_ci"]
+        assert "/check-in" not in adv["d5_06_safari_usd"]
+        assert adv["d5_09_prompt_has_pre_ci"] is False
     finally:
         h.write_secrets()
 
@@ -5386,6 +5465,59 @@ def test_f12_t3_07(h: E2EHarness) -> None:
             )
             assert r_muted_in.status == 200 and r_muted_in.json() == {"ok": True, "replied": 0}
 
+            # WABA smb_message_echoes under LARA_WHATSAPP_AUTOREPLY=0 (CTWA-only mode) with '+E.164' normalizes digits & mutes CTWA ad reply for 30m
+            r_wa_echo = _post_meta_signed(
+                {
+                    "object": "whatsapp_business_account",
+                    "entry": [
+                        {
+                            "changes": [
+                                {
+                                    "field": "smb_message_echoes",
+                                    "value": {
+                                        "message_echoes": [
+                                            {
+                                                "to": "+491709998877",
+                                                "id": f"wamid.echo.{uid}",
+                                                "type": "text",
+                                                "text": {"body": "Manual staff phone reply"},
+                                            }
+                                        ]
+                                    },
+                                }
+                            ]
+                        }
+                    ],
+                }
+            )
+            assert r_wa_echo.status == 200 and r_wa_echo.json() == {"ok": True, "replied": 0}
+            r_wa_ctwa_muted = _post_meta_signed(
+                {
+                    "object": "whatsapp_business_account",
+                    "entry": [
+                        {
+                            "changes": [
+                                {
+                                    "field": "messages",
+                                    "value": {
+                                        "messages": [
+                                            {
+                                                "from": "491709998877",
+                                                "id": f"wamid.ctwa.muted.{uid}",
+                                                "type": "text",
+                                                "text": {"body": "How much is Open Water?"},
+                                                "referral": {"source_type": "ad", "ctwa_clid": "ctwa_test_1"},
+                                            }
+                                        ]
+                                    },
+                                }
+                            ]
+                        }
+                    ],
+                }
+            )
+            assert r_wa_ctwa_muted.status == 200 and r_wa_ctwa_muted.json() == {"ok": True, "replied": 0}
+
             # 2) /api/omnichannel-crm health & RBAC + ingest_lead self-phone scrub + lara stage cap
             c_api = h.new_client()
             r_api_h = c_api.get("/api/omnichannel-crm?action=health")
@@ -6061,11 +6193,15 @@ def test_f12_t3_07(h: E2EHarness) -> None:
         finally:
             conn_b2.close()
 
-    # 4) Ecosystem invariants: frozen brain lines 59-135 SHA-256, disk lara_only + info@seacollegediveclub.com, Apps Script doPost(), ERP demo & SKILL.md guards
+    # 4) Ecosystem invariants: frozen lara_is_escalation_message + lara_detect_language SHA-256, disk lara_only + info@seacollegediveclub.com, Apps Script doPost(), ERP demo & SKILL.md guards
     brain_lines = (h.repo_root / "includes" / "lara_concierge_brain.php").read_text(encoding="utf-8").splitlines(keepends=True)
-    frozen_slice = "".join(brain_lines[58:135]).encode("utf-8")
-    assert hashlib.sha256(frozen_slice).hexdigest() == "3e86bc1319794e10feea7cbf54d6631c2c1f67d733b2c122e9e5e0d4a675448b", (
-        "Frozen lara_concierge_brain.php:59-135 SHA-256 invariant violated!"
+    frozen_esc_slice = "".join(brain_lines[147:163]).encode("utf-8")
+    assert hashlib.sha256(frozen_esc_slice).hexdigest() == "e205a347df83ba2542d6ff7264a514ab4fd32d68ca2171b348afa5e8caf1de2d", (
+        "Frozen lara_concierge_brain.php lara_is_escalation_message() SHA-256 invariant violated!"
+    )
+    frozen_slice = "".join(brain_lines[58:163]).encode("utf-8")
+    assert hashlib.sha256(frozen_slice).hexdigest() == "0e3fb529ccfbfa92437fec4e7fca8a198693df0292a562cd5f8216f98d51af36", (
+        "Frozen lara_concierge_brain.php:59-163 SHA-256 invariant violated!"
     )
     disk_cfg = json.loads(
         _run_php_cli(
