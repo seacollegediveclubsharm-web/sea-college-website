@@ -643,11 +643,11 @@ SYS;
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
     $baseApi = rtrim((string) sc_env('GEMINI_API_BASE_URL', 'https://generativelanguage.googleapis.com'), '/');
-    $models = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
+    $models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
     $parsed = null;
     foreach ($models as $idx => $model) {
         if ($idx > 0) {
-            usleep(600000);
+            usleep(200000);
         }
         $url = $baseApi . '/v1beta/models/' . $model . ':generateContent?key=' . rawurlencode(GEMINI_API_KEY);
         $ch = curl_init($url);
@@ -656,7 +656,8 @@ SYS;
             CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
             CURLOPT_POSTFIELDS     => $payloadJson,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT        => 25,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT        => 15,
         ]);
         $raw = (string) curl_exec($ch);
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -688,9 +689,13 @@ SYS;
     $md = trim((string) ($parsed['reply_markdown'] ?? $parsed['reply_text'] ?? ''));
     $lang = (string) ($parsed['lang'] ?? 'en');
     if ($md !== '' && function_exists('lara_enforce_operational_guardrails')) {
+        $rawBodyForGuard = (string) ($msg['body'] ?? '');
+        $unquotedBodyForGuard = function_exists('lara_strip_quoted_reply_history')
+            ? lara_strip_quoted_reply_history($rawBodyForGuard)
+            : $rawBodyForGuard;
         $md = lara_enforce_operational_guardrails(
             $md,
-            (string) ($msg['subject'] ?? '') . "\n" . (string) ($msg['body'] ?? ''),
+            (string) ($msg['subject'] ?? '') . "\n" . $unquotedBodyForGuard,
             $lang,
             ['subject' => (string) ($msg['subject'] ?? '')]
         );
@@ -891,7 +896,7 @@ function lara_extract_email_lead_fields(array $parsed, float $aiEur = 0.0, strin
         }
     }
 
-    // 5. Preferred date (YYYY-MM-DD)
+    // 5. Preferred date (YYYY-MM-DD) — scan unquoted guest body + subject first so old quoted dates don't override!
     $prefDate = '';
     $months = [
         'jan' => 1, 'january' => 1, 'feb' => 2, 'february' => 2, 'mar' => 3, 'march' => 3,
@@ -899,49 +904,63 @@ function lara_extract_email_lead_fields(array $parsed, float $aiEur = 0.0, strin
         'aug' => 8, 'august' => 8, 'sep' => 9, 'sept' => 9, 'september' => 9,
         'oct' => 10, 'october' => 10, 'nov' => 11, 'november' => 11, 'dec' => 12, 'december' => 12,
     ];
-    $defaultYear = (int) gmdate('Y', strtotime((string) ($parsed['date'] ?? '')) ?: time());
-    if (preg_match('/\b(\d{1,2})(?:\s*(?:to|–|-)\s*\d{1,2})?\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+(202\d))?/iu', $full, $dm)) {
+    $monRe = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+    $ordRe = '(?:st|nd|rd|th|\.)?';
+    $dateScan = $subject . "\n" . $unquotedBody;
+    $baseTs = strtotime((string) ($parsed['date'] ?? '')) ?: time();
+    $defaultYear = (int) gmdate('Y', $baseTs);
+    $defaultMon  = (int) gmdate('n', $baseTs);
+    if (preg_match('/\b(\d{1,2})' . $ordRe . '(?:\s*(?:to|and|–|-)\s*\d{1,2}' . $ordRe . ')?(?:\s+of)?\s+' . $monRe . '(?:[,\s]+(202\d))?/iu', $dateScan, $dm)) {
         $day = (int) $dm[1];
         $mon = $months[strtolower($dm[2])] ?? 1;
-        $yr  = !empty($dm[3]) ? (int) $dm[3] : ($mon < (int) gmdate('n') ? $defaultYear + 1 : $defaultYear);
+        $yr  = !empty($dm[3]) ? (int) $dm[3] : ($mon < $defaultMon ? $defaultYear + 1 : $defaultYear);
         if (checkdate($mon, $day, $yr)) {
             $prefDate = sprintf('%04d-%02d-%02d', $yr, $mon, $day);
         }
-    } elseif (preg_match('/\b(202\d-\d{2}-\d{2})\b/', $full, $dm)) {
+    } elseif (preg_match('/\b' . $monRe . '\s+(?:the\s+)?(\d{1,2})' . $ordRe . '(?!\d)(?:\s*(?:to|and|–|-)\s*(?:the\s+)?\d{1,2}' . $ordRe . ')?(?:[,\s]+(202\d))?/iu', $dateScan, $dm)) {
+        $mon = $months[strtolower($dm[1])] ?? 1;
+        $day = (int) $dm[2];
+        $yr  = !empty($dm[3]) ? (int) $dm[3] : ($mon < $defaultMon ? $defaultYear + 1 : $defaultYear);
+        if (checkdate($mon, $day, $yr)) {
+            $prefDate = sprintf('%04d-%02d-%02d', $yr, $mon, $day);
+        }
+    } elseif (preg_match('/\b(202\d-\d{2}-\d{2})\b/', $dateScan, $dm)) {
         $prefDate = $dm[1];
     }
 
     // 6. Diving certification level
     $level = '';
-    if (preg_match('/\b(cmas r3|dive leader|divemaster)\b/iu', $low)) {
+    $unquotedLow = mb_strtolower($dateScan, 'UTF-8');
+    if (preg_match('/\b(cmas r3|dive leader|divemaster)\b/iu', $unquotedLow)) {
         $level = 'dm';
-    } elseif (preg_match('/\b(rescue diver)\b/iu', $low)) {
+    } elseif (preg_match('/\b(rescue diver)\b/iu', $unquotedLow)) {
         $level = 'rescue';
-    } elseif (preg_match('/\b(advanced open water|aowd)\b/iu', $low) && preg_match('/\b(have|certified|we have)\b/iu', $low)) {
+    } elseif (preg_match('/\b(advanced open water|aowd)\b/iu', $unquotedLow) && preg_match('/\b(have|certified|we have)\b/iu', $unquotedLow)) {
         $level = 'aowd';
-    } elseif (preg_match('/\b(certified open water|padi open water|\bowd\b)\b/iu', $low)) {
+    } elseif (preg_match('/\b(certified open water|padi open water|\bowd\b)\b/iu', $unquotedLow)) {
         $level = 'owd';
-    } elseif (preg_match('/\b(beginner|first time|never dived|snorkeling)\b/iu', $low)) {
+    } elseif (preg_match('/\b(beginner|first time|never dived|snorkeling|snorkelling)\b/iu', $unquotedLow)) {
         $level = 'none';
     }
 
     // 7. Language
-    $lang = $aiLang !== '' ? $aiLang : (preg_match('/\p{Arabic}/u', $body) ? 'ar' : (preg_match('/\p{Cyrillic}/u', $body) ? 'ru' : 'en'));
+    $lang = $aiLang !== '' ? $aiLang : (preg_match('/\p{Arabic}/u', $unquotedBody) ? 'ar' : (preg_match('/\p{Cyrillic}/u', $unquotedBody) ? 'ru' : 'en'));
 
     // 8. Estimated EUR (use AI figure if > 0, else smart catalog estimate)
     $eur = $aiEur;
     if ($eur <= 0) {
-        if (preg_match('/private.*(yacht|boat|charter)/iu', $low)) {
+        if (preg_match('/private[^\n.!?]{0,110}\b(yacht|boat|charter|snorkel\w*)\b|\b(yacht|boat|charter)\b[^\n.!?]{0,80}\bprivate\b/iu', $unquotedLow)) {
             $isPeakPrivateWindow = ($prefDate >= '2026-12-24' && $prefDate <= '2027-01-10')
-                || (bool) preg_match('/\b(2[4-9]|3[01])\s*(dec|december)|dec(?:ember)?\s*(2[4-9]|3[01])|\b(0?[1-9]|10)\s*(jan|january)|jan(?:uary)?\s*(0?[1-9]|10)\b|\bnizar\b/iu', $low);
+                || (function_exists('lara_is_peak_holiday_private_boat_inquiry') && lara_is_peak_holiday_private_boat_inquiry($dateScan, '', []))
+                || (bool) preg_match('/\b(2[4-9]|3[01])(?:st|nd|rd|th|\.)?\s*(dec|december)|dec(?:ember)?\s*(?:the\s+)?(2[4-9]|3[01])(?:st|nd|rd|th|\.)?(?!\d)|\b(0?[1-9]|10)(?:st|nd|rd|th|\.)?\s*(jan|january)|jan(?:uary)?\s*(?:the\s+)?(0?[1-9]|10)(?:st|nd|rd|th|\.)?(?!\d)|\bnizar\b/iu', $unquotedLow);
             $eur = $isPeakPrivateWindow ? 850.0 : ($people <= 5 ? 550.0 : ($people <= 10 ? 650.0 : 900.0));
-        } elseif (preg_match('/20[- ]dive/iu', $low)) {
+        } elseif (preg_match('/20[- ]dive/iu', $unquotedLow)) {
             $eur = 950.0;
-        } elseif (preg_match('/10[- ]dive/iu', $low)) {
+        } elseif (preg_match('/10[- ]dive/iu', $unquotedLow)) {
             $eur = 350.0;
-        } elseif (preg_match('/advanced open water/iu', $low)) {
+        } elseif (preg_match('/advanced open water/iu', $unquotedLow)) {
             $eur = 350.0;
-        } elseif (preg_match('/open water/iu', $low)) {
+        } elseif (preg_match('/open water/iu', $unquotedLow)) {
             $eur = 400.0;
         }
     }

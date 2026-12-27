@@ -152,9 +152,16 @@ if ($cmd === 'status') {
     exit(0);
 }
 
+$ensureCliLaraSignature = static function (string $body): string {
+    if ($body === '' || preg_match('/(?:—\s*Lara\b|\bLara\s*[—\-,]\s*Sea\s*College|\bLara\b.{0,45}\bSea\s*College\s*Dive\s*Club)/isu', $body)) {
+        return $body;
+    }
+    return rtrim($body) . "\n— Lara, Sea College Dive Club";
+};
+
 if ($cmd === 'whatsapp-status') {
-    $wabaRes  = lara_graph('GET', META_WABA_ID, ['fields' => 'id,name,currency,timezone_id'], $rawA ?: $pageTokenA);
-    $phoneRes = lara_graph('GET', META_WABA_PHONE_ID, ['fields' => 'id,display_phone_number,verified_name,quality_rating,code_verification_status'], $rawA ?: $pageTokenA);
+    $wabaRes  = lara_graph('GET', META_WABA_ID, ['fields' => 'id,name,currency,timezone_id,health_status'], $rawA ?: $pageTokenA);
+    $phoneRes = lara_graph('GET', META_WABA_PHONE_ID, ['fields' => 'id,display_phone_number,verified_name,quality_rating,code_verification_status,name_status,is_on_biz_app,messaging_limit_tier,health_status'], $rawA ?: $pageTokenA);
     $subsRes  = lara_graph('GET', META_WABA_ID . '/subscribed_apps', [], $rawA ?: $pageTokenA);
     echo json_encode([
         'waba_id'       => META_WABA_ID,
@@ -273,14 +280,16 @@ if ($cmd === 'sweep-unanswered') {
                 }
             }
             $guestText = !empty($guestChunks) ? implode(' ', $guestChunks) : '';
-            if ($guestText === '') {
+            if ($guestText === '' || lara_should_skip_message($guestText)) {
                 continue;
             }
             $plan = lara_generate_reply($guestText, $platform, $fromName);
             if (empty($plan['should_reply']) || trim((string) ($plan['reply'] ?? '')) === '') {
                 continue;
             }
-            $replyTxt = lara_enforce_operational_guardrails((string) $plan['reply'], $guestText, (string) ($plan['lang'] ?? 'en'));
+            $replyTxt = $ensureCliLaraSignature(
+                lara_enforce_operational_guardrails((string) $plan['reply'], $guestText, (string) ($plan['lang'] ?? 'en'))
+            );
 
             $createdTs = strtotime((string) ($latest['created_time'] ?? '')) ?: 0;
             $ageSec = $createdTs > 0 ? max(0, time() - $createdTs) : 999999;
@@ -394,7 +403,7 @@ if ($cmd === 'reply-message') {
     if ($recipientId === '' || $text === '') {
         exit("Usage: php docs/lara_meta_inbox.php reply-message <recipient_id> \"<text>\"\n");
     }
-    $safeText = lara_enforce_operational_guardrails($text, $text, lara_detect_language($text));
+    $safeText = $ensureCliLaraSignature(lara_enforce_operational_guardrails($text, $text, lara_detect_language($text)));
     $res = lara_graph('POST', META_PAGE_ID . '/messages', [
         'recipient'      => ['id' => $recipientId],
         'messaging_type' => 'RESPONSE',
@@ -402,6 +411,38 @@ if ($cmd === 'reply-message') {
     ], $pageTokenA, true);
     echo "HTTP {$res['status']} " . json_encode($res['data'], JSON_UNESCAPED_UNICODE) . "\n";
     exit($res['status'] === 200 ? 0 : 1);
+}
+
+if ($cmd === 'reply-whatsapp') {
+    $rawTo = trim((string) ($argv[2] ?? ''));
+    $toDigits = (string) preg_replace('/\D+/', '', $rawTo);
+    if (str_starts_with($toDigits, '00')) {
+        $toDigits = substr($toDigits, 2);
+    }
+    $text = trim((string) ($argv[3] ?? ''));
+    if ($toDigits === '' || strlen($toDigits) < 8 || $text === '') {
+        exit("Usage: php docs/lara_meta_inbox.php reply-whatsapp <e164_digits> \"<reply_text>\"\n");
+    }
+    $waTok = $rawA !== '' ? $rawA : $pageTokenA;
+    $safeText = $ensureCliLaraSignature(lara_enforce_operational_guardrails($text, $text, lara_detect_language($text)));
+    $res = lara_graph('POST', META_WABA_PHONE_ID . '/messages', [
+        'messaging_product' => 'whatsapp',
+        'recipient_type'    => 'individual',
+        'to'                => $toDigits,
+        'type'              => 'text',
+        'text'              => ['preview_url' => true, 'body' => $safeText],
+    ], $waTok, true);
+    if ($res['status'] < 200 || $res['status'] >= 300) {
+        $res = lara_graph('POST', META_WABA_PHONE_ID . '/messages', [
+            'messaging_product' => 'whatsapp',
+            'recipient_type'    => 'individual',
+            'to'                => $toDigits,
+            'type'              => 'text',
+            'text'              => ['preview_url' => false, 'body' => $safeText],
+        ], $waTok, true);
+    }
+    echo "HTTP {$res['status']} " . json_encode($res['data'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+    exit(($res['status'] >= 200 && $res['status'] < 300) ? 0 : 1);
 }
 
 if ($cmd === 'reply-comment') {
@@ -414,6 +455,12 @@ if ($cmd === 'reply-comment') {
     // FB comments contain '_' (<post>_<comment>) -> /{id}/comments; IG comments are numeric -> /{id}/replies
     $endpoint = str_contains($commentId, '_') ? ($commentId . '/comments') : ($commentId . '/replies');
     $res = lara_graph('POST', $endpoint, ['message' => $safeText], $pageTokenB, true);
+    if ($res['status'] !== 200 && $pageTokenA !== '' && $pageTokenA !== $pageTokenB) {
+        $resA = lara_graph('POST', $endpoint, ['message' => $safeText], $pageTokenA, true);
+        if ($resA['status'] === 200) {
+            $res = $resA;
+        }
+    }
     if ($res['status'] !== 200) {
         $alt = str_contains($commentId, '_') ? ($commentId . '/replies') : ($commentId . '/comments');
         $res = lara_graph('POST', $alt, ['message' => $safeText], $pageTokenB, true);
@@ -422,5 +469,5 @@ if ($cmd === 'reply-comment') {
     exit($res['status'] === 200 ? 0 : 1);
 }
 
-echo "Unknown command '{$cmd}'. Use: status | whatsapp-status | conversations | thread | comments | sweep-unanswered | subscribe-webhooks | simulate | reply-message | reply-comment\n";
+echo "Unknown command '{$cmd}'. Use: status | whatsapp-status | conversations | thread | comments | sweep-unanswered | subscribe-webhooks | simulate | reply-message | reply-whatsapp | reply-comment\n";
 exit(1);

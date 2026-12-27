@@ -379,6 +379,56 @@ function omni_comment_draft_reply(string $commentText, string $platform, string 
     return lara_enforce_operational_guardrails($praise, $trim, $lang);
 }
 
+if ($cmd === 'reply-whatsapp') {
+    $rawTo = trim((string) ($argv[2] ?? ''));
+    $toDigits = (string) preg_replace('/\D+/', '', $rawTo);
+    if (str_starts_with($toDigits, '00')) {
+        $toDigits = substr($toDigits, 2);
+    }
+    $text = trim((string) ($argv[3] ?? ''));
+    if ($toDigits === '' || strlen($toDigits) < 8 || $text === '') {
+        echo "Usage: php docs/lara_omnichannel_inbox.php reply-whatsapp <e164_digits> \"<reply_text>\" [--json]\n";
+        exit(1);
+    }
+    if (META_ACCESS_TOKEN === '') {
+        echo "META_ACCESS_TOKEN is empty.\n";
+        exit(1);
+    }
+    $safeText = lara_enforce_operational_guardrails($text, $text, lara_detect_language($text));
+    if (!preg_match('/(?:—\s*Lara\b|\bLara\s*[—\-,]\s*Sea\s*College|\bLara\b.{0,45}\bSea\s*College\s*Dive\s*Club)/isu', $safeText)) {
+        $safeText = rtrim($safeText) . "\n— Lara, Sea College Dive Club";
+    }
+    $res = omni_graph_bearer('POST', META_WABA_PHONE_ID . '/messages', [
+        'messaging_product' => 'whatsapp',
+        'recipient_type'    => 'individual',
+        'to'                => $toDigits,
+        'type'              => 'text',
+        'text'              => ['preview_url' => true, 'body' => $safeText],
+    ], META_ACCESS_TOKEN);
+    if ($res['status'] < 200 || $res['status'] >= 300) {
+        $res = omni_graph_bearer('POST', META_WABA_PHONE_ID . '/messages', [
+            'messaging_product' => 'whatsapp',
+            'recipient_type'    => 'individual',
+            'to'                => $toDigits,
+            'type'              => 'text',
+            'text'              => ['preview_url' => false, 'body' => $safeText],
+        ], META_ACCESS_TOKEN);
+    }
+    $out = [
+        'ok'          => ($res['status'] >= 200 && $res['status'] < 300),
+        'http_status' => $res['status'],
+        'to'          => $toDigits,
+        'wamid'       => (string) ($res['data']['messages'][0]['id'] ?? ''),
+        'response'    => $res['data'],
+    ];
+    if ($asJson) {
+        echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+    } else {
+        echo "HTTP {$res['status']} wamid=" . ($out['wamid'] !== '' ? $out['wamid'] : 'NONE') . ' ' . json_encode($res['data'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n";
+    }
+    exit($out['ok'] ? 0 : 1);
+}
+
 // =========================================================================
 // 1. STATUS COMMAND (Read-Only Health Across Meta, WABA, Email & CRM Sheet)
 // =========================================================================
@@ -390,8 +440,27 @@ if ($cmd === 'status') {
 
     $igDm   = $tokA !== '' ? omni_graph_bearer('GET', META_PAGE_ID . '/conversations', ['platform' => 'instagram', 'limit' => 5], $tokA) : ['status' => 0];
     $fbMsg  = $tokA !== '' ? omni_graph_bearer('GET', META_PAGE_ID . '/conversations', ['platform' => 'messenger', 'limit' => 3], $tokA) : ['status' => 0];
-    $waba   = META_ACCESS_TOKEN !== '' ? omni_graph_bearer('GET', META_WABA_ID, ['fields' => 'id,name'], META_ACCESS_TOKEN) : ['status' => 0];
-    $wabaPh = META_ACCESS_TOKEN !== '' ? omni_graph_bearer('GET', META_WABA_PHONE_ID, ['fields' => 'id,display_phone_number'], META_ACCESS_TOKEN) : ['status' => 0];
+    $waba   = META_ACCESS_TOKEN !== '' ? omni_graph_bearer('GET', META_WABA_ID, ['fields' => 'id,name,health_status'], META_ACCESS_TOKEN) : ['status' => 0, 'data' => []];
+    $wabaPh = META_ACCESS_TOKEN !== '' ? omni_graph_bearer('GET', META_WABA_PHONE_ID, ['fields' => 'id,display_phone_number,name_status,is_on_biz_app,quality_rating,messaging_limit_tier,health_status'], META_ACCESS_TOKEN) : ['status' => 0, 'data' => []];
+
+    $phHealth   = is_array($wabaPh['data']['health_status'] ?? null) ? $wabaPh['data']['health_status'] : (is_array($waba['data']['health_status'] ?? null) ? $waba['data']['health_status'] : []);
+    $canSendMsg = (string) ($phHealth['can_send_message'] ?? 'UNKNOWN');
+    $nameStatus = (string) ($wabaPh['data']['name_status'] ?? '');
+    $isCoexist  = !empty($wabaPh['data']['is_on_biz_app']);
+    $wabaErrCodes = [];
+    $wabaErrDescs = [];
+    foreach (($phHealth['entities'] ?? []) as $ent) {
+        foreach (($ent['errors'] ?? []) as $errObj) {
+            if (!empty($errObj['error_code'])) {
+                $wabaErrCodes[] = (int) $errObj['error_code'];
+            }
+            if (!empty($errObj['error_description'])) {
+                $wabaErrDescs[] = (string) $errObj['error_description'];
+            }
+        }
+    }
+    $wabaErrCodes = array_values(array_unique($wabaErrCodes));
+    $wabaErrDescs = array_values(array_unique($wabaErrDescs));
 
     $gm = omni_run_cmd(['gmail', 'readonly', 'search', 'in:inbox newer_than:7d', '--max', '10', '--json']);
     $sh = omni_run_cmd(['gsheets', 'readonly', 'read', '1ItvQGWnrHwnSbyGDoGNtV2CkVwNJXIyU_aaIFxIOGbc', 'Leads!A1:AG1', '--json']);
@@ -400,18 +469,23 @@ if ($cmd === 'status') {
         'ok'            => true,
         'token_present' => $hasAnyToken,
         'meta'          => [
-            'page_id'            => META_PAGE_ID,
-            'page_name'          => $tokens['page_name'],
-            'ig_id'              => $tokens['ig_id'],
-            'dual_token_a_ready' => ($tokA !== ''),
-            'dual_token_b_ready' => ($tokB !== ''),
-            'instagram_dms_http' => $igDm['status'],
-            'messenger_http'     => $fbMsg['status'],
-            'messenger_note'     => $fbMsg['status'] === 200 ? 'ok' : 'pages_messaging_scope_pending',
-            'waba_id'            => META_WABA_ID,
-            'waba_phone_id'      => META_WABA_PHONE_ID,
-            'waba_http'          => $waba['status'],
-            'waba_phone_http'    => $wabaPh['status'],
+            'page_id'               => META_PAGE_ID,
+            'page_name'             => $tokens['page_name'],
+            'ig_id'                 => $tokens['ig_id'],
+            'dual_token_a_ready'    => ($tokA !== ''),
+            'dual_token_b_ready'    => ($tokB !== ''),
+            'instagram_dms_http'    => $igDm['status'],
+            'messenger_http'        => $fbMsg['status'],
+            'messenger_note'        => $fbMsg['status'] === 200 ? 'ok' : 'pages_messaging_scope_pending',
+            'waba_id'               => META_WABA_ID,
+            'waba_phone_id'         => META_WABA_PHONE_ID,
+            'waba_http'             => $waba['status'],
+            'waba_phone_http'       => $wabaPh['status'],
+            'waba_can_send_message' => $canSendMsg,
+            'waba_error_codes'      => $wabaErrCodes,
+            'waba_error_notes'      => $wabaErrDescs,
+            'waba_name_status'      => $nameStatus,
+            'waba_coexistence'      => $isCoexist,
         ],
         'email'         => [
             'gmail_cli_ok'   => ($gm['code'] === 0),
@@ -429,7 +503,10 @@ if ($cmd === 'status') {
         echo "=== Lara Unified Omnichannel Status ===\n";
         echo "Token Present : " . ($hasAnyToken ? 'YES' : 'NO') . " (TokenA=" . ($tokA !== '' ? 'OK' : 'NO') . ", TokenB=" . ($tokB !== '' ? 'OK' : 'NO') . ")\n";
         echo "Instagram DMs : HTTP {$igDm['status']} | Messenger: HTTP {$fbMsg['status']} ({$report['meta']['messenger_note']})\n";
-        echo "WhatsApp WABA : " . META_WABA_ID . " (HTTP {$waba['status']}) | Phone " . META_WABA_PHONE_ID . " (HTTP {$wabaPh['status']})\n";
+        echo "WhatsApp WABA : " . META_WABA_ID . " (HTTP {$waba['status']}) | Phone " . META_WABA_PHONE_ID . " (HTTP {$wabaPh['status']}) | can_send_message={$canSendMsg} | name_status=" . ($nameStatus ?: 'N/A') . ($isCoexist ? ' | Coexistence=ON' : '') . "\n";
+        if ($wabaErrCodes !== [] || ($canSendMsg !== 'AVAILABLE' && $canSendMsg !== 'UNKNOWN')) {
+            echo "WABA Health   : WARNING error_codes=[" . implode(',', $wabaErrCodes) . "] " . implode(' | ', $wabaErrDescs) . "\n";
+        }
         echo "Gmail CLI     : " . ($report['email']['gmail_cli_ok'] ? 'OK' : 'ERR') . " ({$report['email']['recent_threads']} recent messages)\n";
         echo "Google Sheets : " . ($report['crm']['gsheets_cli_ok'] ? 'OK' : 'ERR') . " (1ItvQGWnrHwnSbyGDoGNtV2CkVwNJXIyU_aaIFxIOGbc)\n";
     }
@@ -875,5 +952,5 @@ if ($cmd === 'daemon') {
     }
 }
 
-echo json_encode(['ok' => false, 'error' => 'unknown_command', 'usage' => 'status | sweep [--dry-run|--send] | daemon [--interval=180]']) . "\n";
+echo json_encode(['ok' => false, 'error' => 'unknown_command', 'usage' => 'status | sweep [--dry-run|--send] | reply-whatsapp <e164> "<text>" | daemon [--interval=180]']) . "\n";
 exit(1);

@@ -4301,6 +4301,65 @@ def test_f12_t2_12(h: E2EHarness) -> None:
             rep_txt = str(plan.get("reply", ""))
             assert rep_txt.strip() != "" and "**" not in rep_txt
             _assert_no_sayed_markers(rep_txt, f"lara_generate_reply({lg}, lara_only)")
+
+        # 3) Regression locks: (a) Flavien non-adjacent "private ... boat" + ordinal "December 28th and 31st" -> Rule 2 M/Y Nizar €850,
+        #    (b) quoted "Private Charter Concierge" signature & shared-boat fleet names on room-number / Thistlegorm diving threads -> NOT overwritten,
+        #    (c) @kitesurfing.me B2B cold listing pitch -> lara_should_skip_message() === True
+        php_reg_probe = (
+            'require $argv[1] . "/includes/bootstrap.php"; '
+            'require_once $argv[1] . "/includes/lara_concierge_brain.php"; '
+            'require_once $argv[1] . "/includes/lara_email_concierge.php"; '
+            '$flavien = "Hello,\n\nWe are a family of four (two adults and two 8-year-old children), currently staying at the Four Seasons Sharm El Sheikh.\n\nWe are looking for a private half-day snorkelling trip to Ras Mohammed, ideally with a comfortable boat and an experienced private guide.\n\nCould you please send us your availability between December 28th and 31st, pictures of the boat and your best all-inclusive price?\n\nA French-speaking guide would be appreciated, if available.\n\nThank you,\nFlavien"; '
+            '$flavPlan = lara_generate_reply($flavien, "whatsapp", "flavien", []); '
+            '$flavBadDraft = "For 4 guests we can offer M/Y Omar 4 at €550 or a private speedboat from €75!"; '
+            '$flavSanitized = lara_enforce_operational_guardrails($flavBadDraft, $flavien, "en", []); '
+            '$pauloBody = "Hi Lara,\nOur room number is 15220 - Rixos Radamis. See you tom!\n\nSent from Yahoo Mail for iPhone\n\nOn Saturday, December 19, 2026, 2:37 AM, Lara — Sea College Dive Club <info@seacollegediveclub.com> wrote:\nDear Paulo, everything is in order for December 27, 2026.\n--\nLara — Diver & Private Charter Concierge\nSea College Dive Club"; '
+            '$pauloSubj = "Re: Inquiry - Scuba Diving - Dec 27, 2026"; '
+            '$pauloDraft = "Thank you Paulo! We have logged Rixos Radamis Room 15220 for your December 27 dive trip."; '
+            '$pauloSanitized = lara_enforce_operational_guardrails($pauloDraft, $pauloSubj . "\n" . lara_strip_quoted_reply_history($pauloBody), "en", ["subject" => $pauloSubj]); '
+            '$micheleBody = "Dear Lara,\nOne more question before we decide: on the Thistlegorm, would it be possible for us to do wreck penetration (going inside the holds), even though we do not have a Wreck Diver specialty yet? I am a PADI Divemaster with 100+ logged dives, and Zsófi is SSI Advanced.\n\nOn Fri, 18 Dec 2026 12:13:37 +0000, Lara — Sea College Dive Club <info@seacollegediveclub.com> wrote:\nWe run daily trips on M/Y Omar 4 and M/Y Oceano."; '
+            '$micheleSubj = "Re: Two dives at Ras Mohammed for 2, Saturday 9 January 2027"; '
+            '$micheleDraft = "Yes Michele! On Dive 2 at SS Thistlegorm our PADI guide leads you through the spacious open cargo holds on our shared daily yacht (such as M/Y Omar 4 or M/Y Oceano)."; '
+            '$micheleSanitized = lara_enforce_operational_guardrails($micheleDraft, $micheleSubj . "\n" . lara_strip_quoted_reply_history($micheleBody), "en", ["subject" => $micheleSubj]); '
+            '$kitesurf = "no problem at all 🙂 kitesurfing.me isn\'t only for kitesurfing, dive courses and dive trips are very welcome too. we\'d list them so travelers in Sharm El Sheikh can find them and send you a booking request. want me to go ahead and set up your page?"; '
+            '$extOrd = lara_extract_email_lead_fields(["from_name" => "Flavien", "from_email" => "flavien@example.com", "subject" => "Private trip", "date" => "Sat, 26 Dec 2026 21:27:46 +0000", "body" => $flavien]); '
+            'echo json_encode([ '
+            '  "flav_is_peak" => lara_is_peak_holiday_private_boat_inquiry($flavien, "", []), '
+            '  "ord_dec28_is_peak" => lara_is_peak_holiday_private_boat_inquiry("Private boat on December 28th", "", []), '
+            '  "ord_jan3_is_peak" => lara_is_peak_holiday_private_boat_inquiry("Private yacht between January 1st and 10th", "", []), '
+            '  "flav_intent" => lara_classify_intent($flavien), '
+            '  "flav_plan" => $flavPlan, '
+            '  "flav_sanitized" => $flavSanitized, '
+            '  "paulo_is_peak" => lara_is_peak_holiday_private_boat_inquiry($pauloSubj . "\n" . $pauloBody, $pauloDraft, ["subject" => $pauloSubj]), '
+            '  "paulo_sanitized" => $pauloSanitized, '
+            '  "michele_is_peak" => lara_is_peak_holiday_private_boat_inquiry($micheleSubj . "\n" . $micheleBody, $micheleDraft, ["subject" => $micheleSubj]), '
+            '  "michele_sanitized" => $micheleSanitized, '
+            '  "kitesurf_skip" => lara_should_skip_message($kitesurf), '
+            '  "kitesurf_intent" => lara_classify_intent($kitesurf), '
+            '  "ext_ord" => $extOrd, '
+            '], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);'
+        )
+        reg = json.loads(
+            _run_php_cli(
+                h,
+                php_reg_probe,
+                extra_env={"LARA_STAGE_MODE": "lara_only"},
+                args=[str(h.repo_root)],
+            )
+        )
+        assert reg["flav_is_peak"] is True, f"Flavien non-adjacent/ordinal inquiry bypassed Rule 2: {reg}"
+        assert reg["ord_dec28_is_peak"] is True and reg["ord_jan3_is_peak"] is True
+        assert reg["flav_intent"] == "private_boat", f"Expected private_boat intent for Flavien, got {reg['flav_intent']!r}"
+        assert reg["flav_plan"]["lang"] == "en"
+        assert "Nizar" in reg["flav_plan"]["reply"] and "€850" in reg["flav_plan"]["reply"]
+        assert "Nizar" in reg["flav_sanitized"] and "€850" in reg["flav_sanitized"]
+        assert "€550" not in reg["flav_sanitized"] and "€75" not in reg["flav_sanitized"]
+        assert reg["paulo_is_peak"] is False, f"Quoted Private Charter Concierge false-triggered Rule 2: {reg}"
+        assert "Room 15220" in reg["paulo_sanitized"] and "€850" not in reg["paulo_sanitized"]
+        assert reg["michele_is_peak"] is False, f"Shared-boat Thistlegorm diving thread false-triggered Rule 2: {reg}"
+        assert "cargo holds" in reg["michele_sanitized"] and "€850" not in reg["michele_sanitized"]
+        assert reg["kitesurf_skip"] is True and reg["kitesurf_intent"] == "skip", f"@kitesurfing.me cold B2B pitch was not skipped: {reg}"
+        assert reg["ext_ord"]["date"] == "2026-12-28" and reg["ext_ord"]["people"] == 4 and float(reg["ext_ord"]["estimated_eur"]) == 850.0
     finally:
         h.write_secrets()
 
@@ -4992,6 +5051,27 @@ def test_f12_t3_07(h: E2EHarness) -> None:
                 }
             )
             assert r_waba.status == 200 and r_waba.json() == {"ok": True, "whatsapp_autoreply": False}
+
+            r_waba_st = _post_meta_signed(
+                {
+                    "object": "whatsapp_business_account",
+                    "entry": [
+                        {
+                            "changes": [
+                                {
+                                    "field": "messages",
+                                    "value": {
+                                        "statuses": [
+                                            {"id": f"wamid.st.{uid}", "status": "delivered", "timestamp": str(int(time.time()))}
+                                        ]
+                                    },
+                                }
+                            ]
+                        }
+                    ],
+                }
+            )
+            assert r_waba_st.status == 200 and r_waba_st.json() == {"ok": True, "statuses_only": True}
 
             ig_sender = f"ig_guest_{uid}"
             ig_mid = f"mid_ig_1_{uid}"

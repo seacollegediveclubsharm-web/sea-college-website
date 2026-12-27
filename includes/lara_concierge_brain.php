@@ -156,8 +156,11 @@ function lara_should_skip_message(string $text): bool
         return false;
     }
 
-    // 1. Internal operations, creative/video agencies, boat captains, partner dive centers, OTPs, bot meta-comments
+    // 1. Internal operations, creative/video agencies, boat captains, partner dive centers, OTPs, bot meta-comments, cold B2B listing pitches
     if (preg_match('/\b(reels?|redo the videos?|competitor\'?s|auto-greeting|no rush|verification code|security reminder|captn|boat list|manifest|scubadreamer|willy diving|social media manager|content plans|automated bot|instagram more effectively)\b/u', $low)) {
+        return true;
+    }
+    if (preg_match('/\bkitesurfing\.me\b|\b(?:set\s+up\s+your\s+page|list\s+them\s+so\s+travel+ers|schools?\s+have\s+already\s+joined|list\s+yours\s+too|list\s+your\s+(?:business|courses?|trips?|dive\s*(?:center|club|school|courses?|trips?)|school)\s+on\s+our\s+(?:platform|website|site|directory))\b/u', $low)) {
         return true;
     }
     if (preg_match('/\binvoice\b/u', $low)
@@ -220,7 +223,12 @@ function lara_classify_intent(string $text): string
     if (preg_match('/(#seacollege2027|\bnew year\s*2027\b|\b2027\b.*?\b(celebrat\w*|theme|starter[- ]?kits?|kits?|vip|poll|challenge|resolution\w*|holiday|campaign|d[ée]marrage|startow\w*)\b|\b(starter[- ]?kits?|start[- ]the[- ]year|dive resolution|year[- ]in[- ]review|smart spending|capodanno|buon anno|nowy rok|nowego roku|zestaw\w*\s+startow\w*|neujahr|frohes neues|neues jahr|silvester|nouvel an|bonne ann[ée]e|kits? de d[ée]marrage|feliz a[ñn]o|a[ñn]o nuevo|nochevieja)\b|عام\s*2027|عام جديد|سنة جديدة|ر[أا]س السنة|بداية العام|باقة البداية|новый год|нового года|новым годом|с новым|старт[- ]?набор|新年快乐|2027\s*新年|跨年|元旦|新年套餐|入门套装)/u', $low)) {
         return 'new_year_2027';
     }
-    if (preg_match('/(\b(private boat|private yacht|yacht|speedboat|vip|charter|barca privata|yacht privato|privatboot|bateau privé|yacht privé|prywatn\w*\s+(?:łódź|lodz|jacht)|barco privado|yate privado|omar\s*4|oceano|nizar)\b|مركب خاص|يخت خاص|لانش|لنش خاص|قارب خاص|яхт|частн|私人游艇|包船)/iu', $low)) {
+    $asksSharedInClassify = (bool) preg_match('/\b(shared[- ]+boat|shared[- ]+yacht)\b/iu', $low)
+        && !preg_match('/\b(private[- ]+boat|private[- ]+yacht|private[- ]+charter|vs\s+private)\b/iu', $low);
+    if (!$asksSharedInClassify && (
+        preg_match('/(\b(private boat|private yacht|yacht|speedboat|vip|charter|barca privata|yacht privato|privatboot|bateau priv[ée]|yacht priv[ée]|prywatn\w*\s+(?:łódź|lodz|jacht)|barco privado|yate privado|omar\s*4|oceano|nizar)\b|مركب خاص|يخت خاص|لانش|لنش خاص|قارب خاص|яхт|частн|私人游艇|包船)/iu', $low)
+        || preg_match('/\bprivate\b[^.!?]{0,110}\b(?:boat|yacht|charter|catamaran|vessel|speedboat)\b|\b(?:boat|yacht|charter|catamaran)\b[^.!?]{0,80}\bprivate\b|\bprivate\s+(?:half[- ]?day\s+|full[- ]?day\s+)?snorkel\w*\s+(?:trip|tour|excursion)\b|\b(?:priv[ée]e?s?|privat\w*|privad[oa]s?|prywatn\w*)\b[^.!?]{0,90}\b(?:bateau|yacht|boot|barca|łódź|lodz|jacht|barco|yate)\b|\b(?:bateau|yacht|boot|barca|łódź|lodz|jacht|barco|yate)\b[^.!?]{0,90}\b(?:priv[ée]e?s?|privat\w*|privad[oa]s?|prywatn\w*)\b/iu', $low)
+    )) {
         return 'private_boat';
     }
     // NY2027 handled above; legacy charter check preserved below
@@ -1064,6 +1072,34 @@ function lara_lang_prefix(string $lang): string
 }
 
 /**
+ * Strip quoted email reply history (`> ...`, `On ... wrote:`, `Le ... a écrit :`, `Am ... schrieb:`,
+ * `Il giorno ... ha scritto:`, `El ... escribió:`, `-----Original Message-----`, `From:/Sent:/To:` blocks,
+ * and `-- \nLara — ...` / `Private Charter Concierge` signatures) so prior quoted emails never pollute
+ * intent or Critical Rule 2 guardrail checks on follow-up replies.
+ */
+function lara_strip_quoted_reply_history(string $text): string
+{
+    if ($text === '') {
+        return '';
+    }
+    $unquoted = preg_replace('/^\h*>.*$/m', '', $text) ?? $text;
+    $splitRe = '/(?:\r?\n|\A)\h*(?:'
+        . 'On\s+(?=[^\r\n]{1,220}(?:\d{4}|\d{1,2}:\d{2}|<[^>\r\n]+@|@|\b(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*))(?![^\r\n]{0,200}\b(?:I|we|(?:my|our|his|her|their)\h+\p{L}+)\h+wrote\h*:)[^\r\n]{1,220}(?:\r?\n\h*[^\r\n]{1,180}){0,2}\s+\bwrote\h*:'
+        . '|Le\s+(?=[^\r\n]{1,220}(?:\d{4}|\d{1,2}:\d{2}|<[^>\r\n]+@|\b\d{1,2}[\/\.]\d{1,2}))[^\r\n]{1,220}(?:\r?\n\h*[^\r\n]{1,160}){0,2}\s+a\s+[ée]crit\h*:'
+        . '|Am\s+(?:\d{1,2}\.|[^\r\n]{0,180}(?:\d{4}|<[^>]+@|@))[^\r\n]{0,180}(?:\r?\n\h*[^\r\n]{0,140})?\s*\bschrieb\b[^:\r\n]{0,160}:'
+        . '|Il\s+giorno\s+(?=[^\r\n]{1,220}(?:\d{4}|\d{1,2}:\d{2}|<[^>\r\n]+@|@))[^\r\n]{1,220}(?:\r?\n\h*[^\r\n]{1,160}){0,2}\s+ha\s+scritto\h*:'
+        . '|El\s+(?=[^\r\n]{1,220}(?:\d{4}|\d{1,2}:\d{2}|<[^>\r\n]+@|@))[^\r\n]{1,220}(?:\r?\n\h*[^\r\n]{1,160}){0,2}\s+escribi[óo]\h*:'
+        . '|[^\r\n]{2,180}(?:\d{4}|\d{1,2}:\d{2}|<[^>\r\n]+@)[^\r\n]{0,160}(?:\r?\n\h*<[^>\r\n]+@[^>\r\n]+>)?\s+(?:написал(?:\(а\)|а)?|napisa[łl](?:\(a\)|a)?)\h*:'
+        . '|-{3,}\s*(?:Original Message|Ursprüngliche Nachricht|Forwarded message|Message transf[ée]r[ée])\s*-{3,}'
+        . '|From:\h+[^\r\n]+\r?\n\h*(?:Sent|Date):\h+[^\r\n]+\r?\n\h*(?:To|Subject):'
+        . '|--\h*\r?\n\h*Lara\s*[—–\-,]'
+        . '|Lara\s*[—–\-]\s*(?:Diver(?:\s*&\s*Private\s*Charter)?\s*Concierge|Private\s*Charter(?:\s*\/?\s*Diving)?\s*Concierge|Head\s+of\s+Customer\s+Care|Sea\s+College\s+Dive\s+Club)\b'
+        . ')/iu';
+    $head = preg_split($splitRe, $unquoted, 2)[0] ?? $unquoted;
+    return trim($head);
+}
+
+/**
  * Determine whether an inquiry + reply touches a private boat / yacht charter in the
  * Critical Rule 2 Peak Holiday window (`24 Dec 2026 – 10 Jan 2027` inclusive).
  *
@@ -1071,58 +1107,90 @@ function lara_lang_prefix(string $lang): string
  */
 function lara_is_peak_holiday_private_boat_inquiry(string $userMessage, string $replyText = '', array $context = []): bool
 {
-    $ctxBlob = $userMessage
-        . "\n" . (string) ($context['subject'] ?? '')
-        . "\n" . (string) ($context['history_text'] ?? '');
-    $combined = mb_strtolower($ctxBlob, 'UTF-8');
-    $fullText = mb_strtolower($ctxBlob . "\n" . $replyText, 'UTF-8');
+    $cleanUser = lara_strip_quoted_reply_history($userMessage);
+    $cleanSubj = lara_strip_quoted_reply_history((string) ($context['subject'] ?? ''));
+    $cleanHist = lara_strip_quoted_reply_history((string) ($context['history_text'] ?? ''));
+    $ctxBlob   = trim($cleanUser . "\n" . $cleanSubj . "\n" . $cleanHist);
+    $combined  = mb_strtolower($ctxBlob, 'UTF-8');
+    $replyLow  = mb_strtolower($replyText, 'UTF-8');
 
-    // Must actually be asking about a private boat / yacht / charter (NOT shared boat snorkeling or PADI course)
-    $asksSharedOnly = (bool) preg_match('/\b(shared[- ]+boat|shared[- ]+yacht|open\s+water\s+diver|padi\s+course|padi\s+open\s+water|aowd)\b/iu', $combined)
-        && !preg_match('/\b(private[- ]+boat|private[- ]+yacht|private[- ]+charter|vs\s+private)\b/iu', $combined);
+    $privateRegexGuest = '/(?:'
+        . 'private\s*(?:boat|yacht|charter|speedboat|catamaran)'
+        . '|\bprivate\b[^\n.!?]{0,115}\b(?:boat|yacht|charter|catamaran|vessel|speedboat)\b'
+        . '|\b(?:boat|yacht|charter|catamaran)\b[^\n.!?]{0,85}\bprivate\b'
+        . '|\bprivate\s+(?:half[- ]?day\s+|full[- ]?day\s+)?snorkel\w*\s+(?:trip|tour|excursion)\b'
+        . '|\b(?:omar\s*4|oceano|nizar)\b'
+        . '|barca\s+privata|yacht\s+privato|privates?\s+boot|privatboot|bateau\s+priv[eé]|yacht\s+priv[eé]'
+        . '|prywatn\w*\s+(?:łódź|lodz|jacht)|barco\s+privado|yate\s+privado'
+        . '|\b(?:priv[ée]e?s?|privat\w*|privad[oa]s?|prywatn\w*)\b[^\n.!?]{0,95}\b(?:bateau|yacht|boot|barca|łódź|lodz|jacht|barco|yate)\b'
+        . '|\b(?:bateau|yacht|boot|barca|łódź|lodz|jacht|barco|yate)\b[^\n.!?]{0,95}\b(?:priv[ée]e?s?|privat\w*|privad[oa]s?|prywatn\w*)\b'
+        . '|частн\w*\s+(?:яхт|лодк|катер)|арендовать\s+.*?(?:яхт|лодк|катер|omar|oceano)'
+        . '|يخت\s*خاص|مركب\s*خاص|لنش\s*خاص|قارب\s*خاص|عمر\s*4|أوشيانو|نيزار'
+        . '|私人(?:游艇|包船|船)|游艇包船|包船'
+        . ')/iu';
+
+    $guestAsksPrivate = (bool) preg_match($privateRegexGuest, $combined);
+
+    // Must actually be asking about a private boat / yacht / charter (NOT shared boat snorkeling, PADI course, or wreck scuba diving)
+    $asksSharedOnly = (bool) preg_match('/\b(shared[- ]+boat|shared[- ]+yacht|open\s+water\s+diver|padi\s+course|padi\s+open\s+water|aowd|thistlegorm|divemaster)\b/iu', $combined)
+        && !$guestAsksPrivate
+        && !preg_match('/\bvs\s+private\b/iu', $combined);
     if ($asksSharedOnly) {
         return false;
     }
 
-    $isPrivateBoatTopic = (bool) preg_match(
-        '/(?:private\s*(?:boat|yacht|charter)|omar\s*4|oceano|nizar|barca\s+privata|yacht\s+privato|privates?\s+boot|privatboot|private\s+yacht|bateau\s+priv[eé]|yacht\s+priv[eé]|prywatn\w*\s+(?:łódź|lodz|jacht)|barco\s+privado|yate\s+privado|частн\w*\s+(?:яхт|лодк|катер)|арендовать\s+.*?(?:яхт|omar|oceano)|يخت\s*خاص|مركب\s*خاص|لنش\s*خاص|قارب\s*خاص|عمر\s*4|أوشيانو|نيزار|私人(?:游艇|包船)|游艇包船|包船)/iu',
-        $fullText
+    // Do NOT trigger merely because $replyText mentions shared daily fleet names ("shared daily yacht such as M/Y Omar 4 or M/Y Oceano"):
+    // check $replyLow ONLY if it explicitly quotes an unauthorized private charter boat or off-peak private charter price.
+    $replyQuotesUnauthorizedPrivate = $replyLow !== '' && (bool) preg_match(
+        '/(?:\bprivate\s+(?:boat|yacht|charter)[^\n]{0,110}\b(?:omar\s*4|oceano|speed\s*-?\s*boat|€\s*(?:550|650|900|1[.,]?100|75|150|225))\b|\b(?:omar\s*4|oceano)\b[^\n]{0,90}\b(?:private\s+(?:boat|yacht|charter)|€\s*(?:550|650))\b)/iu',
+        $replyLow
     );
-    if (!$isPrivateBoatTopic) {
+
+    if (!$guestAsksPrivate && !$replyQuotesUnauthorizedPrivate) {
         return false;
     }
 
+    // Evaluate dates primarily on unquoted guest context (plus $replyLow only if reply itself proposed a private charter)
+    $dateBlob = $guestAsksPrivate ? $combined : ($combined . "\n" . $replyLow);
+
     // Explicit holiday keywords
-    if (preg_match('/(?:\bchristmas\b|\bxmas\b|\bnew\s+year|\bnye\b|\bny2027\b|\bcapodanno\b|\bnatale\b|\bsilvester\b|\bweihnacht\w*\b|\bsylwest\w*\b|\bnouvel\s+an\b|\bno[eë]l\b|новый\s+год|новогод\w*|рождеств\w*|رأس\s*السنة|راس\s*السنة|الكريسماس|عيد\s*الميلاد|圣诞|新年|元旦|navidad|año\s+nuevo|nochevieja)/iu', $fullText)) {
+    if (preg_match('/(?:\bchristmas\b|\bxmas\b|\bnew\s+year|\bnye\b|\bny2027\b|\bcapodanno\b|\bnatale\b|\bsilvester\b|\bweihnacht\w*\b|\bsylwest\w*\b|\bnouvel\s+an\b|\bno[eë]l\b|новый\s+год|новогод\w*|рождеств\w*|رأس\s*السنة|راس\s*السنة|الكريسماس|عيد\s*الميلاد|圣诞|新年|元旦|navidad|año\s+nuevo|nochevieja)/iu', $dateBlob)) {
         return true;
     }
 
     // ISO or numeric dates: Dec 24..31 or Jan 1..10
-    if (preg_match('/\b2026[-\/.]12[-\/.](2[4-9]|3[01])\b/', $fullText)) {
+    if (preg_match('/\b2026[-\/.]12[-\/.](2[4-9]|3[01])\b/', $dateBlob)) {
         return true;
     }
-    if (preg_match('/\b2027[-\/.]0?1[-\/.](0?[1-9]|10)\b/', $fullText)) {
+    if (preg_match('/\b2027[-\/.]0?1[-\/.](0?[1-9]|10)\b/', $dateBlob)) {
         return true;
     }
-    if (preg_match('/\b(2[4-9]|3[01])[-\/.]12(?:[-\/.]2026)?\b/', $fullText)) {
+    if (preg_match('/\b(2[4-9]|3[01])[-\/.]12(?:[-\/.]2026)?\b/', $dateBlob)) {
         return true;
     }
-    if (preg_match('/\b(0?[1-9]|10)[-\/.]0?1(?:[-\/.]2027)?\b/', $fullText)) {
+    if (preg_match('/\b(0?[1-9]|10)[-\/.]0?1(?:[-\/.]2027)?\b/', $dateBlob)) {
         return true;
     }
 
     $decNames = '(?:dec(?:ember)?|dic(?:embre)?|dez(?:ember)?|d[eé]c(?:embre)?|gru(?:dnia|dzień|dzien)|dic(?:iembre)?|декабр\w*|ديسمبر)';
     $janNames = '(?:jan(?:uary)?|gen(?:naio)?|jan(?:uar)?|janv(?:ier)?|sty(?:cznia|czeń|czen)|ene(?:ro)?|январ\w*|يناير)';
+    $ordOpt   = '(?:\s*(?:st|nd|rd|th|\.|de|er|º|ª|e|ème))?';
 
-    if (preg_match('/(?:\b(2[4-9]|3[01])(?:\s*(?:st|nd|rd|th|\.|de|er))?\s+' . $decNames . '|' . $decNames . '\s+(2[4-9]|3[01])\b)/iu', $fullText)) {
+    // Dec 24..31 (day-first, month-first with ordinals, and Dec ranges ending in 24..31 like "December 20th to 28th" / "between December 28th and 31st")
+    if (preg_match('/(?:\b(2[4-9]|3[01])' . $ordOpt . '(?:\s+(?:of|de|di))?\s+' . $decNames . '|' . $decNames . '\s+(?:the\s+)?(2[4-9]|3[01])' . $ordOpt . '(?!\d)|' . $decNames . '\s+(?:the\s+)?\d{1,2}' . $ordOpt . '\s*(?:to|and|through|until|[-–—])\s*(?:the\s+)?(2[4-9]|3[01])' . $ordOpt . '(?!\d)|\b\d{1,2}' . $ordOpt . '\s*(?:to|and|through|until|[-–—])\s*(2[4-9]|3[01])' . $ordOpt . '(?:\s+(?:of|de|di))?\s+' . $decNames . ')/iu', $dateBlob)) {
         return true;
     }
-    if (preg_match('/(?:\b(10|[1-9])(?:\s*(?:st|nd|rd|th|\.|de|er))?\s+' . $janNames . '|' . $janNames . '\s+(10|[1-9])(?!\d))/iu', $fullText)) {
+    // Jan 1..10 (day-first, month-first with ordinals, and Jan ranges starting in 1..10 like "January 1st to 10th" / "5th-12th January")
+    if (preg_match('/(?:\b(10|0?[1-9])' . $ordOpt . '(?:\s+(?:of|de|di))?\s+' . $janNames . '|' . $janNames . '\s+(?:the\s+)?(10|0?[1-9])' . $ordOpt . '(?!\d)|' . $janNames . '\s+(?:the\s+)?(10|0?[1-9])' . $ordOpt . '(?!\d)\s*(?:to|and|through|until|[-–—])\s*(?:the\s+)?\d{1,2}' . $ordOpt . '|\b(10|0?[1-9])' . $ordOpt . '(?!\d)\s*(?:to|and|through|until|[-–—])\s*\d{1,2}' . $ordOpt . '(?:\s+(?:of|de|di))?\s+' . $janNames . ')/iu', $dateBlob)) {
+        return true;
+    }
+    // Cross-month Dec -> Jan span covering the holiday window (e.g. "Dec 20th - Jan 15th")
+    if (preg_match('/(?:' . $decNames . '\s+(?:the\s+)?\d{1,2}' . $ordOpt . '|\b\d{1,2}' . $ordOpt . '\s+' . $decNames . ')\s*(?:2026\s*)?(?:to|and|through|until|[-–—])\s*(?:' . $janNames . '\s+(?:the\s+)?\d{1,2}' . $ordOpt . '|\b\d{1,2}' . $ordOpt . '\s+' . $janNames . ')/iu', $dateBlob)) {
         return true;
     }
 
     // Chinese date formats: 12月24日..31日, 1月1日..10日
-    if (preg_match('/12\s*月\s*(2[4-9]|3[01])\s*[日号]?/u', $fullText) || preg_match('/(?:^|[^0-9])0?1\s*月\s*(10|[1-9])(?!\d)\s*[日号]?/u', $fullText)) {
+    if (preg_match('/12\s*月\s*(2[4-9]|3[01])\s*[日号]?/u', $dateBlob) || preg_match('/(?:^|[^0-9])0?1\s*月\s*(10|[1-9])(?!\d)\s*[日号]?/u', $dateBlob)) {
         return true;
     }
 
@@ -1187,7 +1255,8 @@ function lara_rule2_offpeak_note(string $lang, string $pBoat10 = '€550'): stri
  */
 function lara_enforce_operational_guardrails(string $replyText, string $userMessage, string $lang = 'en', array $context = []): string
 {
-    $effLang = strtolower(trim($lang !== '' ? $lang : lara_detect_language($userMessage)));
+    $unquotedUser = lara_strip_quoted_reply_history($userMessage);
+    $effLang = strtolower(trim($lang !== '' ? $lang : lara_detect_language($unquotedUser)));
     $clean = $replyText;
 
     // 1) Strip internal AI chain-of-thought / scratchpads / self-talk
@@ -1198,16 +1267,16 @@ function lara_enforce_operational_guardrails(string $replyText, string $userMess
     $clean = (string) preg_replace('/\(\s*note\s+to\s+self\s*:.*?\)/isu', '', $clean);
 
     // 2) Ensure M/Y Nizar private charter rate is always €850 (never legacy €650 / €700)
-    if (preg_match('/\bnizar\b|نيزار|نزار|низар|尼扎尔/iu', $clean . ' ' . $userMessage)) {
+    if (preg_match('/\bnizar\b|نيزار|نزار|низар|尼扎尔/iu', $clean . ' ' . $unquotedUser)) {
         $clean = (string) preg_replace('/((?:M\/Y\s*)?Nizar[^\n€]{0,60})€\s*(?:650|700)\b/iu', '${1}€850', $clean);
         $clean = (string) preg_replace('/€\s*(?:650|700)\b([^\n]{0,40}(?:M\/Y\s*)?Nizar)/iu', '€850${1}', $clean);
     }
 
     // 3) Scrub hallucinated +€10 boat lunch / +€5 park fee double-charges on all-inclusive €55/€30 snorkeling
     //    and all-inclusive boat intro-dive packages (€70 / €100), then correct any inflated "Total" line.
-    $ctxBlob = $userMessage . ' ' . $clean;
+    $ctxBlob = $unquotedUser . ' ' . $clean;
     $isAllInclusive = (bool) preg_match('/\bsnorkel|\bintro\s*dives?\b|\btry\s*scuba\b|\bdiscover\s*scuba\b/iu', $ctxBlob)
-        && !preg_match('/\b(certified\s+diver|6\s+guided|guided\s+boat\s+dives|dive\s+pack|padi\s+open\s+water|private\s+yacht|private\s+boat)\b/iu', $ctxBlob);
+        && !preg_match('/\b(certified\s+diver|6\s+guided|guided\s+boat\s+dives|dive\s+pack|padi\s+open\s+water|private\s+yacht|private\s+boat|nizar)\b/iu', $ctxBlob);
     if ($isAllInclusive) {
         $lines = preg_split("/\r?\n/", $clean) ?: [];
         $kept = [];
@@ -1246,18 +1315,18 @@ function lara_enforce_operational_guardrails(string $replyText, string $userMess
     }
 
     // 4) Enforce Critical Rule 2: 24 Dec 2026 – 10 Jan 2027 ONLY M/Y Nizar at €850
-    if (lara_is_peak_holiday_private_boat_inquiry($userMessage, $clean, $context)) {
+    if (lara_is_peak_holiday_private_boat_inquiry($unquotedUser, $clean, $context)) {
         $hasBadBoatOrPrice = (bool) preg_match(
-            '/\b(?:omar\s*4|oceano|speed\s*-?\s*boat)\b|عمر\s*4|أمار\s*4|أوشيانو|омар\s*4|океано|катер|لنش\s*سريع|قارب\s*سريع|motoscaf|schnellboot|hors-bord|motorówk|\blancha|快艇|(?:€|eur\s*)\s*(?:550|650|900|1[.,]?100|75|150|225)\b|\b(?:550|650|900|1[.,]?100|75|150|225)\s*(?:€|eur)\b/iu',
+            '/\b(?:omar\s*4|oceano|speed\s*-?\s*boat)\b|عمر\s*4|أمار\s*4|أوشيانو|омар\s*4|океано|катер|لنش\s*سريع|قارب\s*سريع|motoscaf|schnellboot|hors-bord|motorówk|\blancha|快艇|(?:€|eur\s*)\s*(?:550|650|900|1[.,]?100|150|225)\b|\b(?:550|650|900|1[.,]?100|150|225)\s*(?:€|eur)\b|(?:€\s*75\b|\b75\s*€)(?![^\n]{0,45}\b(?:guide|instructor|مرشد|مدرب|гид|guida|przewodnik)\b)/iu',
             $clean
         );
         $hasNizar850 = (bool) preg_match('/\bnizar\b|نيزار|نزار|низар|尼扎尔/iu', $clean)
             && (str_contains($clean, '850') || str_contains($clean, '٨٥٠'));
 
         if ($hasBadBoatOrPrice || !$hasNizar850) {
-            $mentionsComparison = (bool) preg_match('/shared[- ]+boat|option\s*2/iu', $clean . ' ' . $userMessage);
+            $mentionsComparison = (bool) preg_match('/shared[- ]+boat|option\s*2/iu', $clean . ' ' . $unquotedUser);
             $nizarBlock = lara_peak_holiday_nizar_message($effLang, true);
-            if ($mentionsComparison && (preg_match('/€\s*55\b/', $clean) || preg_match('/shared[- ]+boat\s+snorkel/iu', $userMessage))) {
+            if ($mentionsComparison && (preg_match('/€\s*55\b/', $clean) || preg_match('/shared[- ]+boat\s+snorkel/iu', $unquotedUser))) {
                 $clean = $nizarBlock . "\n\nShared Boat Snorkeling (all-inclusive with hot buffet lunch, transfers & Ras Mohammed / Tiran park permit): €55 per adult (2 adults = €110) / €30 per child.";
             } else {
                 $clean = $nizarBlock;
@@ -1316,9 +1385,16 @@ function lara_fetch_sheet_instructions(bool $forceRefresh = false): array
         if (is_file($cacheFile)) {
             $stale = json_decode((string) @file_get_contents($cacheFile), true);
             if (is_array($stale) && isset($stale['rules_text'])) {
+                // Extend mtime so consecutive webhooks don't stall 3s each for the next 60s (300 - 240 = 60s TTL)
+                @touch($cacheFile, time() - 240);
                 $memCache = $stale;
                 return $stale;
             }
+        }
+        // Write short negative-fallback cache entry (TTL 60s) during transient Google Sheet hiccups
+        @mkdir(dirname($cacheFile), 0775, true);
+        if (@file_put_contents($cacheFile, json_encode($fallback, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX) !== false) {
+            @touch($cacheFile, time() - 240);
         }
         $memCache = $fallback;
         return $fallback;
@@ -1458,23 +1534,23 @@ function lara_call_gemini(string $guestMessage, string $channel, string $guestNa
 You are Lara, Head of Customer Care, Warm Real-Person Diver Concierge & Professional Online Diving Advisor at Sea College Dive Club (Official PADI 5-Star Dive Resort in Sharm El Sheikh, Egypt; website https://seacollegediveclub.com, Official Reservations Email {$resEmailAi}, Direct WhatsApp / Phone +201033991525, Telegram https://t.me/+201033991525{$dualNote}).
 
 CRITICAL HUMAN RULES & ONLINE SELLER VOICE:
-1. First decide `should_reply`: set `should_reply` to FALSE if the message is from a supplier/video editor/agency, boat captain, partner dive center, OTP/system alert, a simple "thanks/ok/emoji" closing, or an ongoing internal business chat unrelated to customer diving/snorkeling/courses.
+1. First decide `should_reply`: set `should_reply` to FALSE if the message is from a supplier/video editor/agency, B2B directory/marketplace listing pitch (e.g. kitesurfing.me), boat captain, partner dive center, OTP/system alert, a simple "thanks/ok/emoji" closing, or an ongoing internal business chat unrelated to customer diving/snorkeling/courses.
 2. Sound 100% like a warm, trustworthy, attentive human concierge texting a guest — reflect trust, explain clearly without pressure, and NEVER dump a giant price menu unless asked "what are your prices?". Answer ONLY what the guest asked in 2 to 4 short, natural sentences, finishing with one helpful clarifying question (dates, hotel, certification level, or party size).
 3. NEVER use Markdown asterisks (`*` or `**`) and NEVER output internal scratchpads or self-talk (`*(Wait...)*`) — write clean plain text only.
 4. If `Recent conversation history` shows you already greeted the guest, DO NOT repeat "Hello! Welcome to Sea College Dive Club, this is Lara" — continue the conversation naturally!
-5. Reply natively in the guest's language (`en`, `ar`, `ru`, `it`, `pl`, `de`, `fr`, `zh`, `es`) and include at most ONE relevant website link (`https://seacollegediveclub.com/<lang>/new-year-2027`, `/prices#dive-calculator`, `/check-in`, or `/diving-courses-sharm-el-sheikh`; omit `/<lang>` for English). Do NOT include a WhatsApp link if channel is already `whatsapp`.
+5. Determine reply language STRICTLY from the language the guest's message is written in (`en`, `ar`, `ru`, `it`, `pl`, `de`, `fr`, `zh`, `es`) — NEVER switch reply language to French/German/etc. merely because an English message asks for a "French-speaking guide" or has a foreign sender name! Always close with the exact website URL of the interested trip (`https://seacollegediveclub.com/<lang>/tours/private-boat-charter-1-5-guests-sharm`, `/snorkeling-and-boats-sharm-el-sheikh`, `/diving-courses-sharm-el-sheikh`, `/prices#dive-calculator`, or `/new-year-2027`; omit `/<lang>` for `en` and `es`). Strictly quote official website EUR prices ONLY (0% discounts) and NEVER send `/check-in` before a trip is confirmed or for non-diving snorkeling/private boat trips! Do NOT include a WhatsApp link if channel is already `whatsapp`.
 
 VERIFIED FACTS & EUR PRICES (0% fake discounts — honest direct rates, €0 online deposit, max 4 divers per PADI guide):
-- Beginners: House Reef Intro {$pIntroShore1} (€0 boat/park fees), Full-Day Yacht + 1 Intro Dive {$pIntroBoat1} (2 Intro Dives {$pIntroBoat2}, park ticket & lunch included), PADI DSD {$pDsd}, White Island & Ras Mohammed Snorkeling Yacht {$pSnorkel}.
+- Beginners: House Reef Intro {$pIntroShore1} (€0 boat/park fees), Full-Day Yacht + 1 Intro Dive {$pIntroBoat1} (2 Intro Dives {$pIntroBoat2}, park ticket & lunch included), PADI DSD {$pDsd}, White Island & Ras Mohammed Snorkeling Yacht {$pSnorkel} (€30 child ages 5–12, 100% all-inclusive).
 - PADI Courses: Open Water {$pOwd}, Advanced {$pAowd}, Nitrox {$pNitrox}, Super Bundle (AOWD+Nitrox) {$pSuper}, Stars Bundle (OWD+Nitrox) {$pStars}, Mega Bundle (OWD+AOWD) {$pMega}.
 - Certified Divers: 2 dives {$pDive2}, 6 dives {$pDive6} (€35/dive), 10 dives {$pDive10} (€35/dive; 11th+ dives drop to €30/dive!), +€10/day boat (incl. hot lunch & soft drinks), +€5/day park, +€25/day full gear if needed, SS Thistlegorm +{$pThistle}.
-- Mixed Couples & Families: Certified diver + beginner/snorkeler partner ride together on the same motor yacht (M/Y Oceano, M/Y Nizar, M/Y Omar 4; partner +€45 1-on-1 intro dive or €55 snorkeling).
-- Private Boats: RIB Speedboats from €75 (max 5 guests); Private Yachts from {$pBoat10} (1–5 guests) or {$pBoat6_10} (6–10 guests).
+- Mixed Couples & Families: Certified diver + beginner/snorkeler partner ride together on the same shared daily motor yacht (partner +€45 1-on-1 intro dive or €55 snorkeling).
+- Private Boats & CRITICAL RULE 2 (PEAK HOLIDAY 24 Dec 2026 – 10 Jan 2027 INCLUSIVE): Our 28m luxury motor yacht M/Y Nizar full-day private charter is €850 (official photos: https://seacollegediveclub.com/gallery#fleet; itemized supplements: +€5/pax marine park fee, optional +€10/pax hot buffet lunch, optional +€75/day private in-water guide). STRICT RULE FOR ANY DATE TOUCHING 24 DEC 2026 – 10 JAN 2027 (Christmas, New Year, Dec 24–31, Jan 1–10): Offer STRICTLY AND EXCLUSIVELY M/Y Nizar at €850 for private boat/yacht/snorkeling charters (departure & return times are flexible even for half-day requests) — NEVER mention or offer M/Y Omar 4, M/Y Oceano, €550, €650, or €75–€225 RIB speedboats in that window! Standard off-peak rates (RIB Speedboats from €75 max 5 guests; Private Yachts from {$pBoat10} 1–5 guests or {$pBoat6_10} 6–10 guests) apply ONLY outside 24 Dec 2026 – 10 Jan 2027.
 - Red Sea Dive Sites & Conditions: Straits of Tiran (Jackson, Woodhouse, Thomas, Gordon Reefs — 15 min from our Al Montazah beachfront), Ras Mohammed National Park (Shark & Yolanda Reef, White Island), WWII wreck SS Thistlegorm (+{$pThistle}); crystal 20–40m visibility; winter Dec–Mar water 22–24°C (5mm full wetsuits stocked XS–XXL), summer 28–30°C (3mm).
 - Diver Safety, Lifestyle & Travel Tips: PADI 12h single-dive / 18h multi-dive no-fly rule before departure flight; free 15-day "Sinai Only" airport stamp covers Sharm, Tiran & Ras Mohammed (full \$25 Egypt visa only required for SS Thistlegorm or Cairo); evening lifestyle tips (SOHO Square 5 min from Al Montazah, Naama Bay promenade, Old Market & El Sahaba Mosque).
 - New Year 2027 Celebration Campaign (`/new-year-2027`):
   * Connecting divers worldwide in Sharm El Sheikh with 2026 Gratitude (4.9★ across 3,270+ reviews, Adopt the Blue conservation, PADI instructors in 8 languages).
-  * Fresh Starts & Dive Resolutions + 4 "Start the Year Right" Kits (First Breath Kit from {$pIntroShore1}/{$pIntroBoat1}, 0-to-30m PADI Goal Kit {$pOwd}/{$pMega}, Tiran & Wreck Explorer Kit {$pDive6}/{$pDive10}, Family & Couples Yacht Kit {$pSnorkel}/{$pBoat10}).
+  * Fresh Starts & Dive Resolutions + 4 "Start the Year Right" Kits (First Breath Kit from {$pIntroShore1}/{$pIntroBoat1}, 0-to-30m PADI Goal Kit {$pOwd}/{$pMega}, Tiran & Wreck Explorer Kit {$pDive6}/{$pDive10}, Family & Couples Yacht Kit {$pSnorkel}/€850 M/Y Nizar peak charter).
   * Smart Spending (0% fake discounts, €0 online deposit, House Reef €0 boat/park fee) & VIP Loyalty Perks (returning divers logged <6 months skip Check Dive; 11th+ dive €30/dive; Q1 priority boat spots).
   * Interactive 2027 Challenge & Poll (`#SeaCollege2027`, tagging `@seacollege.diveclub`) on https://seacollegediveclub.com/new-year-2027.
 - Currency: Official prices in EUR (€0 online deposit); guests may pay EUR, USD, GBP, or EGP (cash or card) on arrival at bank rate.
@@ -1497,7 +1573,7 @@ SYS;
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
     $baseApi = rtrim((string) sc_env('GEMINI_API_BASE_URL', 'https://generativelanguage.googleapis.com'), '/');
-    $models = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
+    $models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-lite-latest'];
     $raw = '';
     $code = 0;
     foreach ($models as $model) {
@@ -1508,8 +1584,8 @@ SYS;
             CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
             CURLOPT_POSTFIELDS     => $payloadJson,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 3,
-            CURLOPT_TIMEOUT        => 8,
+            CURLOPT_CONNECTTIMEOUT => 2,
+            CURLOPT_TIMEOUT        => 6,
         ]);
         $raw = (string) curl_exec($ch);
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -1539,9 +1615,26 @@ SYS;
     $replyClean = trim(str_replace('**', '', (string) ($parsed['reply'] ?? '')));
     $should = (bool) $parsed['should_reply'] && $replyClean !== '';
 
+    $detLang = lara_detect_language($guestMessage);
+    $aiLang  = strtolower(trim((string) ($parsed['lang'] ?? $detLang)));
+    if ($aiLang === '') {
+        $aiLang = $detLang;
+    }
+    // Deterministic post-check (G3): if guest wrote overwhelmingly in English (e.g. asking for a "French-speaking guide")
+    // while Gemini tagged `fr`/`de`/etc., force `en` (and fall back if Gemini wrote the body in a non-English language).
+    if ($detLang === 'en' && $aiLang !== 'en') {
+        $enStopMatches = preg_match_all('/\b(?:hello|we\s+are|looking\s+for|could\s+you|please|thank\s+you|staying\s+at|availability|between|would\s+be|family\s+of|how\s+much)\b/iu', $guestMessage);
+        if ($enStopMatches !== false && $enStopMatches >= 2) {
+            $aiLang = 'en';
+            if ($should && preg_match_all('/\b(?:we|our|available|for|your|from|with|the|welcome|yacht|dives?)\b/iu', $replyClean) < 2) {
+                return null;
+            }
+        }
+    }
+
     return [
         'should_reply' => $should,
-        'lang'         => (string) ($parsed['lang'] ?? lara_detect_language($guestMessage)),
+        'lang'         => $aiLang,
         'intent'       => (string) ($parsed['intent'] ?? ($should ? 'general' : 'skip')),
         'urgent_human' => (bool) ($parsed['urgent_human'] ?? false),
         'reply'        => $replyClean,
@@ -1813,20 +1906,21 @@ function lara_generate_reply_core(string $guestMessage, string $channel = 'messe
  *
  * Both `public_reply` and `private_dm` pass through `lara_enforce_operational_guardrails()` so peak-holiday
  * private yacht comments (`24 Dec – 10 Jan`) deterministically quote ONLY `M/Y Nizar` at `€850`.
+ * When `$dmDelivered === false` (or via `public_reply_no_dm`), public reply never falsely claims a DM was sent.
  *
- * @return array{should_reply:bool,lang:string,intent:string,public_reply:string,private_dm:string}
+ * @return array{should_reply:bool,lang:string,intent:string,public_reply:string,public_reply_no_dm:string,private_dm:string}
  */
-function lara_generate_comment_reply(string $commentText, string $platform = 'facebook', string $authorName = '', string $postContext = ''): array
+function lara_generate_comment_reply(string $commentText, string $platform = 'facebook', string $authorName = '', string $postContext = '', bool $dmDelivered = true): array
 {
     $trim = trim($commentText);
     if ($trim === '' || lara_should_skip_message($trim)) {
-        return ['should_reply' => false, 'lang' => 'en', 'intent' => 'skip', 'public_reply' => '', 'private_dm' => ''];
+        return ['should_reply' => false, 'lang' => 'en', 'intent' => 'skip', 'public_reply' => '', 'public_reply_no_dm' => '', 'private_dm' => ''];
     }
 
     // Ignore pure @mention tags with no question (e.g. "@friend1 @friend2" or "@followers")
     $withoutMentions = trim((string) preg_replace('/@[a-zA-Z0-9._-]+/u', '', $trim));
     if ($withoutMentions === '' || preg_replace('/[^\p{L}\p{N}]+/u', '', $withoutMentions) === '') {
-        return ['should_reply' => false, 'lang' => 'en', 'intent' => 'skip', 'public_reply' => '', 'private_dm' => ''];
+        return ['should_reply' => false, 'lang' => 'en', 'intent' => 'skip', 'public_reply' => '', 'public_reply_no_dm' => '', 'private_dm' => ''];
     }
 
     $lang   = lara_detect_language($trim);
@@ -1837,16 +1931,18 @@ function lara_generate_comment_reply(string $commentText, string $platform = 'fa
     }
     $base   = rtrim(SITE_URL, '/') . lara_lang_prefix($lang);
     $waDisp = defined('WHATSAPP_DISPLAY') ? WHATSAPP_DISPLAY : '+20 10 33991525';
+    $waUrl  = 'https://wa.me/' . (defined('WHATSAPP_NUMBER') ? WHATSAPP_NUMBER : '201033991525');
 
     // If the comment asks about a private boat in the 24 Dec – 10 Jan peak holiday window, answer directly with M/Y Nizar €850!
     if (lara_is_peak_holiday_private_boat_inquiry($trim, '', ['subject' => $postContext])) {
         $nizarMsg = lara_enforce_operational_guardrails(lara_peak_holiday_nizar_message($lang, true), $trim, $lang);
         return [
-            'should_reply' => true,
-            'lang'         => $lang,
-            'intent'       => 'private_boat',
-            'public_reply' => $nizarMsg,
-            'private_dm'   => $nizarMsg,
+            'should_reply'       => true,
+            'lang'               => $lang,
+            'intent'             => 'private_boat',
+            'public_reply'       => $nizarMsg,
+            'public_reply_no_dm' => $nizarMsg,
+            'private_dm'         => $nizarMsg,
         ];
     }
 
@@ -1856,7 +1952,7 @@ function lara_generate_comment_reply(string $commentText, string $platform = 'fa
     $pSnorkel     = lara_eur('snork-ras-adult', 55);
 
     $hi = $first !== '' ? "{$first}" : '';
-    $publicByLang = [
+    $publicByLangDm = [
         'ar' => ($hi !== '' ? "أهلاً {$hi}! " : 'أهلاً بك! ') . "🌊 منورنا في Sea College Dive Club (شرم الشيخ)! الغطسة التعريفية تبدأ من {$pIntroShore1} ورحلات يخت رأس محمد/الجزيرة البيضاء {$pSnorkel} شامل الغداء والانتقالات وتذكرة المحمية بدون أي رسوم مخفية. بعتنالك كل التفاصيل في الرسايل الخاصة، أو كلمنا واتساب مباشرة: {$waDisp} 🤿",
         'it' => ($hi !== '' ? "Ciao {$hi}! " : 'Ciao! ') . "🌊 Benvenuto a Sea College Dive Club (PADI 5★, Sharm)! Battesimo sub da {$pIntroShore1}, immersioni brevettati da {$pDive2} (max 4 sub per guida) e yacht White Island {$pSnorkel} tutto incluso. Ti abbiamo inviato i dettagli in DM — o scrivici su WhatsApp: {$waDisp} 🤿",
         'ru' => ($hi !== '' ? "Здравствуйте, {$hi}! " : 'Здравствуйте! ') . "🌊 Sea College Dive Club (PADI 5★, Шарм)! Пробное погружение от {$pIntroShore1}, дайвинг для сертифицированных от {$pDive2} (макс. 4 дайвера на гида), яхта Белый остров {$pSnorkel} всё включено. Отправили подробности в личные сообщения, или пишите в WhatsApp: {$waDisp} 🤿",
@@ -1866,22 +1962,39 @@ function lara_generate_comment_reply(string $commentText, string $platform = 'fa
         'zh' => ($hi !== '' ? "您好 {$hi}！" : '您好！') . "🌊 欢迎联系沙姆沙伊赫 Sea College Dive Club（PADI 五星度假村）！体验潜水 {$pIntroShore1} 起，持证潜水 {$pDive2} 起（每名教练最多带4人），白岛游艇一价全包 {$pSnorkel}。详情已私信发送，或直接加 WhatsApp：{$waDisp} 🤿",
         'es' => ($hi !== '' ? "¡Hola {$hi}! " : '¡Hola! ') . "🌊 ¡Bienvenido a Sea College Dive Club (PADI 5★, Sharm)! Bautizo desde {$pIntroShore1}, buceo certificado desde {$pDive2} (máx. 4 buzos/guía) y yate White Island {$pSnorkel} todo incluido. Te enviamos los detalles por mensaje privado o escríbenos por WhatsApp: {$waDisp} 🤿",
     ];
-    $publicReply = $publicByLang[$lang] ?? (
+    $publicByLangNoDm = [
+        'ar' => ($hi !== '' ? "أهلاً {$hi}! " : 'أهلاً بك! ') . "🌊 منورنا في Sea College Dive Club (شرم الشيخ)! الغطسة التعريفية تبدأ من {$pIntroShore1} ورحلات يخت رأس محمد/الجزيرة البيضاء {$pSnorkel} شامل الغداء والانتقالات وتذكرة المحمية بدون أي رسوم مخفية. احجز أو استفسر مباشرة عبر الموقع {$base}/prices#dive-calculator أو واتساب لارا: {$waUrl} 🤿",
+        'it' => ($hi !== '' ? "Ciao {$hi}! " : 'Ciao! ') . "🌊 Benvenuto a Sea College Dive Club (PADI 5★, Sharm)! Battesimo sub da {$pIntroShore1}, immersioni brevettati da {$pDive2} (max 4 sub per guida) e yacht White Island {$pSnorkel} tutto incluso. Scopri tutti i prezzi su {$base}/prices#dive-calculator o scrivici su WhatsApp: {$waUrl} 🤿",
+        'ru' => ($hi !== '' ? "Здравствуйте, {$hi}! " : 'Здравствуйте! ') . "🌊 Sea College Dive Club (PADI 5★, Шарм)! Пробное погружение от {$pIntroShore1}, дайвинг для сертифицированных от {$pDive2} (макс. 4 дайвера на гида), яхта Белый остров {$pSnorkel} всё включено. Все пакеты: {$base}/prices#dive-calculator или пишите в WhatsApp: {$waUrl} 🤿",
+        'de' => ($hi !== '' ? "Hallo {$hi}! " : 'Hallo! ') . "🌊 Willkommen beim Sea College Dive Club (PADI 5★, Sharm)! Schnuppertauchen ab {$pIntroShore1}, Tauchpakete ab {$pDive2} (max. 4 Taucher/Guide), White Island Boot {$pSnorkel} all-inclusive. Alle Preise: {$base}/prices#dive-calculator oder direkt per WhatsApp: {$waUrl} 🤿",
+        'fr' => ($hi !== '' ? "Bonjour {$hi} ! " : 'Bonjour ! ') . "🌊 Bienvenue chez Sea College Dive Club (PADI 5★, Sharm) ! Baptême dès {$pIntroShore1}, plongées certifiées dès {$pDive2} (max 4 plongeurs/guide), yacht Île Blanche {$pSnorkel} tout compris. Tarifs : {$base}/prices#dive-calculator ou WhatsApp : {$waUrl} 🤿",
+        'pl' => ($hi !== '' ? "Cześć {$hi}! " : 'Cześć! ') . "🌊 Sea College Dive Club (PADI 5★, Sharm)! Intro nurkowanie od {$pIntroShore1}, nurkowania certyfikowane od {$pDive2} (maks. 4 osoby na przewodnika), jacht White Island {$pSnorkel} all-inclusive. Cennik: {$base}/prices#dive-calculator lub WhatsApp: {$waUrl} 🤿",
+        'zh' => ($hi !== '' ? "您好 {$hi}！" : '您好！') . "🌊 欢迎联系沙姆沙伊赫 Sea College Dive Club（PADI 五星度假村）！体验潜水 {$pIntroShore1} 起，持证潜水 {$pDive2} 起（每名教练最多带4人），白岛游艇一价全包 {$pSnorkel}。官网价格：{$base}/prices#dive-calculator 或直接加 WhatsApp：{$waUrl} 🤿",
+        'es' => ($hi !== '' ? "¡Hola {$hi}! " : '¡Hola! ') . "🌊 ¡Bienvenido a Sea College Dive Club (PADI 5★, Sharm)! Bautizo desde {$pIntroShore1}, buceo certificado desde {$pDive2} (máx. 4 buzos/guía) y yate White Island {$pSnorkel} todo incluido. Precios en {$base}/prices#dive-calculator o escríbenos por WhatsApp: {$waUrl} 🤿",
+    ];
+    $publicReplyDm = $publicByLangDm[$lang] ?? (
         ($hi !== '' ? "Hi {$hi}! " : 'Hi! ')
         . "🌊 Welcome to Sea College Dive Club (PADI 5★, Sharm El Sheikh)! Intro dives start from {$pIntroShore1}, certified boat dives from {$pDive2} (max 4 divers/guide), PADI Open Water {$pOwd}, and White Island snorkeling yacht {$pSnorkel} all-inclusive — zero hidden fees! We just sent you the full details in your DMs, or message us on WhatsApp: {$waDisp} 🤿"
     );
-    $publicReply = lara_enforce_operational_guardrails($publicReply, $trim, $lang);
+    $publicReplyNoDm = $publicByLangNoDm[$lang] ?? (
+        ($hi !== '' ? "Hi {$hi}! " : 'Hi! ')
+        . "🌊 Welcome to Sea College Dive Club (PADI 5★, Sharm El Sheikh)! Intro dives start from {$pIntroShore1}, certified boat dives from {$pDive2} (max 4 divers/guide), PADI Open Water {$pOwd}, and White Island snorkeling yacht {$pSnorkel} all-inclusive — zero hidden fees! View packages at {$base}/prices#dive-calculator or message Lara on WhatsApp: {$waUrl} 🤿"
+    );
+    $publicReplyDm   = lara_enforce_operational_guardrails($publicReplyDm, $trim, $lang);
+    $publicReplyNoDm = lara_enforce_operational_guardrails($publicReplyNoDm, $trim, $lang);
+    $selectedPublic  = $dmDelivered ? $publicReplyDm : $publicReplyNoDm;
 
     $dmPrompt = $postContext !== '' ? "[Comment on {$platform} ad/post: {$postContext}] {$trim}" : $trim;
     $dmPlan   = lara_generate_reply($dmPrompt, $platform === 'instagram' ? 'instagram' : 'messenger', $authorName, []);
-    $privateDm = !empty($dmPlan['reply']) ? (string) $dmPlan['reply'] : ($publicReply . "\n{$base}/prices#dive-calculator");
+    $privateDm = !empty($dmPlan['reply']) ? (string) $dmPlan['reply'] : ($publicReplyNoDm . "\n{$base}/prices#dive-calculator");
     $privateDm = lara_enforce_operational_guardrails($privateDm, $trim, $lang);
 
     return [
-        'should_reply' => true,
-        'lang'         => $lang,
-        'intent'       => $intent,
-        'public_reply' => $publicReply,
-        'private_dm'   => $privateDm,
+        'should_reply'       => true,
+        'lang'               => $lang,
+        'intent'             => $intent,
+        'public_reply'       => $selectedPublic,
+        'public_reply_no_dm' => $publicReplyNoDm,
+        'private_dm'         => $privateDm,
     ];
 }

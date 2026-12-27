@@ -29,10 +29,13 @@ $storageDir = defined('LEADS_STORAGE_DIR') ? LEADS_STORAGE_DIR : (dirname(__DIR_
 if (!is_dir($storageDir)) {
     @mkdir($storageDir, 0775, true);
 }
-$logFile         = $storageDir . '/lara_inbox_log.jsonl';
-$seenFile        = $storageDir . '/lara_inbox_seen.json';
-$lockFile        = $storageDir . '/lara_inbox_seen.lock';
-$lastWaDebugFile = $storageDir . '/lara_wa_last_debug.json';
+$logFile           = $storageDir . '/lara_inbox_log.jsonl';
+$seenFile          = $storageDir . '/lara_inbox_seen.json';
+$lockFile          = $storageDir . '/lara_inbox_seen.lock';
+$lastWaDebugFile   = $storageDir . '/lara_wa_last_debug.json';
+$lastWaSendErrFile = $storageDir . '/lara_wa_last_send_error.json';
+$inboxErrorsFile   = $storageDir . '/lara_inbox_errors.jsonl';
+$tokenCacheFile    = $storageDir . '/.lara_page_tokens_cache.json';
 
 // 1) Meta Webhook Verification Challenge & Health Endpoint
 if ($method === 'GET') {
@@ -55,8 +58,17 @@ if ($method === 'GET') {
 
     // Read-only health status check (zero secrets exposed)
     header('Content-Type: application/json; charset=utf-8');
-    $logCount    = is_file($logFile) ? count((array) @file($logFile, FILE_SKIP_EMPTY_LINES)) : 0;
-    $lastWaDebug = is_file($lastWaDebugFile) ? json_decode((string) @file_get_contents($lastWaDebugFile), true) : null;
+    $logCount      = is_file($logFile) ? count((array) @file($logFile, FILE_SKIP_EMPTY_LINES)) : 0;
+    $lastWaDebug   = is_file($lastWaDebugFile) ? json_decode((string) @file_get_contents($lastWaDebugFile), true) : null;
+    $rawWaSendErr  = is_file($lastWaSendErrFile) ? json_decode((string) @file_get_contents($lastWaSendErrFile), true) : null;
+    $lastWaSendErr = is_array($rawWaSendErr) ? [
+        'ts'          => $rawWaSendErr['ts'] ?? null,
+        'http_status' => isset($rawWaSendErr['http_status']) ? (int) $rawWaSendErr['http_status'] : null,
+        'api_code'    => $rawWaSendErr['api_code'] ?? null,
+        'api_subcode' => $rawWaSendErr['api_subcode'] ?? null,
+        'api_type'    => $rawWaSendErr['api_type'] ?? null,
+        'api_error'   => isset($rawWaSendErr['api_error']) ? mb_substr((string) $rawWaSendErr['api_error'], 0, 200, 'UTF-8') : null,
+    ] : null;
     $waAdOn      = defined('LARA_WHATSAPP_AD_AUTOREPLY') ? LARA_WHATSAPP_AD_AUTOREPLY : true;
     $commOn      = defined('LARA_COMMENTS_AUTOREPLY') ? LARA_COMMENTS_AUTOREPLY : true;
     $channels    = ['messenger', 'instagram'];
@@ -79,7 +91,7 @@ if ($method === 'GET') {
         'whatsapp_ad_autoreply' => $waAdOn,
         'comments_autoreply'    => $commOn,
         'crm_auto_sync'         => true,
-        'ai_mode'               => (defined('GEMINI_API_KEY') && GEMINI_API_KEY !== '') ? 'gemini-2.5-flash' : 'concise-single-greeting',
+        'ai_mode'               => (defined('GEMINI_API_KEY') && GEMINI_API_KEY !== '') ? 'gemini-2.5-flash-lite' : 'concise-single-greeting',
         'channels'              => $channels,
         'page_id'               => META_PAGE_ID,
         'ig_id'                 => META_IG_ID,
@@ -88,6 +100,7 @@ if ($method === 'GET') {
         'token_present'         => (META_ACCESS_TOKEN !== '' || (defined('META_PAGE_ACCESS_TOKEN') && META_PAGE_ACCESS_TOKEN !== '')),
         'handled_events'        => $logCount,
         'last_wa_debug'         => $lastWaDebug,
+        'last_wa_send_error'    => $lastWaSendErr,
     ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -122,11 +135,67 @@ $object          = strtolower((string) $payload['object']);
 $waAdEnabled     = defined('LARA_WHATSAPP_AD_AUTOREPLY') ? LARA_WHATSAPP_AD_AUTOREPLY : true;
 $commentsEnabled = defined('LARA_COMMENTS_AUTOREPLY') ? LARA_COMMENTS_AUTOREPLY : true;
 
-if ($object === 'whatsapp_business_account' && !LARA_WHATSAPP_AUTOREPLY) {
-    header('Content-Type: application/json; charset=utf-8');
+if ($object === 'whatsapp_business_account') {
+    $hasWaMsgOrEcho = false;
+    $hasWaAdRef     = false;
+    foreach (($payload['entry'] ?? []) as $wEntry) {
+        foreach (($wEntry['changes'] ?? []) as $wChg) {
+            $wField = (string) ($wChg['field'] ?? '');
+            $wVal   = is_array($wChg['value'] ?? null) ? $wChg['value'] : [];
+            if ($wField === 'smb_message_echoes' || !empty($wVal['message_echoes'])) {
+                $hasWaMsgOrEcho = true;
+            }
+            if (!empty($wVal['messages']) && is_array($wVal['messages'])) {
+                $hasWaMsgOrEcho = true;
+                foreach ($wVal['messages'] as $wMsg) {
+                    if (!empty($wMsg['referral']) && is_array($wMsg['referral'])
+                        && (strtolower((string) ($wMsg['referral']['source_type'] ?? '')) === 'ad' || !empty($wMsg['referral']['ctwa_clid']))) {
+                        $hasWaAdRef = true;
+                    }
+                }
+            }
+        }
+    }
+    // Fast-exit delivery/read status notifications without locking or overwriting debug state
+    if (!$hasWaMsgOrEcho && !empty($payload['entry'])) {
+        $hasStatusesOnly = false;
+        foreach (($payload['entry'] ?? []) as $wEntry) {
+            foreach (($wEntry['changes'] ?? []) as $wChg) {
+                if (!empty($wChg['value']['statuses'])) {
+                    $hasStatusesOnly = true;
+                }
+            }
+        }
+        if ($hasStatusesOnly) {
+            header('Content-Type: application/json; charset=utf-8');
+            http_response_code(200);
+            echo json_encode(['ok' => true, 'statuses_only' => true]);
+            exit;
+        }
+    }
+    // Preserve F12-T3-07 contract when general WA autoreply is OFF, while allowing CTWA Ad referral messages when $waAdEnabled is true
+    if (!LARA_WHATSAPP_AUTOREPLY && !($waAdEnabled && $hasWaAdRef)) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(200);
+        echo json_encode(['ok' => true, 'whatsapp_autoreply' => false]);
+        exit;
+    }
+}
+
+// Sub-100ms Fast-ACK on production LiteSpeed / PHP-FPM (kept synchronous on `php -S` cli-server for hermetic E2E F12-T3-07)
+@ignore_user_abort(true);
+@set_time_limit(60);
+$flushedEarly = false;
+if (PHP_SAPI !== 'cli-server' && (function_exists('litespeed_finish_request') || function_exists('fastcgi_finish_request'))) {
     http_response_code(200);
-    echo json_encode(['ok' => true, 'whatsapp_autoreply' => false]);
-    exit;
+    header('Content-Type: application/json; charset=UTF-8');
+    echo json_encode(['ok' => true, 'queued' => true]);
+    if (function_exists('litespeed_finish_request')) {
+        @litespeed_finish_request();
+    } elseif (function_exists('fastcgi_finish_request')) {
+        @fastcgi_finish_request();
+    }
+    $flushedEarly = true;
 }
 
 /**
@@ -134,7 +203,7 @@ if ($object === 'whatsapp_business_account' && !LARA_WHATSAPP_AUTOREPLY) {
  *
  * @return array{status:int,data:array<string,mixed>}
  */
-function lara_wh_graph(string $httpMethod, string $path, array $params, string $token, bool $jsonBody = true): array
+function lara_wh_graph(string $httpMethod, string $path, array $params, string $token, bool $jsonBody = true, int $timeoutSec = 10): array
 {
     if ($token === '') {
         return ['status' => 0, 'data' => []];
@@ -160,7 +229,7 @@ function lara_wh_graph(string $httpMethod, string $path, array $params, string $
         CURLOPT_HTTPHEADER     => $headers,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT => 3,
-        CURLOPT_TIMEOUT        => 10,
+        CURLOPT_TIMEOUT        => $timeoutSec,
     ]);
     $raw = (string) curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -169,19 +238,50 @@ function lara_wh_graph(string $httpMethod, string $path, array $params, string $
     return ['status' => $code, 'data' => is_array($dec) ? $dec : ['http_status' => $code]];
 }
 
-$exchangePageToken = static function (string $rawTok): string {
+// Disk-cached derived Page tokens (`0600`, TTL 1800s, keyed by sha256(rawToken|META_PAGE_ID)) to avoid 2–4 Graph calls per webhook
+$exchangePageToken = static function (string $rawTok) use ($tokenCacheFile): string {
     if ($rawTok === '') {
         return '';
     }
-    $pg = lara_wh_graph('GET', META_PAGE_ID, ['fields' => 'id,name,access_token'], $rawTok);
-    if ($pg['status'] === 200 && !empty($pg['data']['access_token'])) {
-        return (string) $pg['data']['access_token'];
+    $cacheKey = hash('sha256', $rawTok . '|' . META_PAGE_ID);
+    $nowTs = time();
+    $diskMap = [];
+    if (is_file($tokenCacheFile)) {
+        $decCache = json_decode((string) @file_get_contents($tokenCacheFile), true);
+        if (is_array($decCache)) {
+            $diskMap = $decCache;
+            $entry = $diskMap[$cacheKey] ?? null;
+            if (is_array($entry) && !empty($entry['token']) && ($nowTs - (int) ($entry['ts'] ?? 0)) < 1800) {
+                return (string) $entry['token'];
+            }
+        }
     }
-    $accs = lara_wh_graph('GET', 'me/accounts', ['fields' => 'id,name,access_token'], $rawTok);
+    $derived = '';
+    // Query /me/accounts first (System User & User tokens omit access_token on direct GET /{PAGE_ID})
+    $accs = lara_wh_graph('GET', 'me/accounts', ['fields' => 'id,name,access_token'], $rawTok, true, 6);
     foreach (($accs['data']['data'] ?? []) as $acc) {
         if ((string) ($acc['id'] ?? '') === META_PAGE_ID && !empty($acc['access_token'])) {
-            return (string) $acc['access_token'];
+            $derived = (string) $acc['access_token'];
+            break;
         }
+    }
+    if ($derived === '') {
+        $pg = lara_wh_graph('GET', META_PAGE_ID, ['fields' => 'id,name,access_token'], $rawTok, true, 6);
+        if ($pg['status'] === 200 && !empty($pg['data']['access_token'])) {
+            $derived = (string) $pg['data']['access_token'];
+        }
+    }
+    if ($derived !== '') {
+        foreach ($diskMap as $k => $v) {
+            if (!is_array($v) || ($nowTs - (int) ($v['ts'] ?? 0)) >= 1800) {
+                unset($diskMap[$k]);
+            }
+        }
+        $diskMap[$cacheKey] = ['token' => $derived, 'ts' => $nowTs];
+        if (@file_put_contents($tokenCacheFile, json_encode($diskMap, JSON_UNESCAPED_SLASHES), LOCK_EX) !== false) {
+            @chmod($tokenCacheFile, 0600);
+        }
+        return $derived;
     }
     return $rawTok;
 };
@@ -205,49 +305,72 @@ $getPageTokenB = static function () use (&$pageTokenBCache, $exchangePageToken, 
     return $pageTokenBCache;
 };
 
-// Acquire exclusive mutex lock BEFORE reading $seenFile so concurrent webhooks never race or double-send
-$lockFp = @fopen($lockFile, 'c+');
-if ($lockFp !== false) {
-    @flock($lockFp, LOCK_EX);
-}
+/**
+ * Execute a short (<2ms) atomic read-modify-write transaction on `$seenFile` under `LOCK_EX`
+ * so locks are NEVER held across Gemini, Google Sheets, or Meta Graph HTTP calls.
+ */
+$withSeenLock = static function (callable $mutator) use ($lockFile, $seenFile) {
+    $lfp = @fopen($lockFile, 'c+');
+    if ($lfp !== false) {
+        @flock($lfp, LOCK_EX);
+    }
+    $nowTs = time();
+    $state = ['mids' => [], 'lara_sent_mids' => [], 'inflight_mids' => [], 'senders' => []];
+    if (is_file($seenFile)) {
+        $decSeen = json_decode((string) @file_get_contents($seenFile), true);
+        if (is_array($decSeen)) {
+            $state = array_merge($state, $decSeen);
+            $state['mids']           = is_array($decSeen['mids'] ?? null) ? $decSeen['mids'] : [];
+            $state['lara_sent_mids'] = is_array($decSeen['lara_sent_mids'] ?? null) ? $decSeen['lara_sent_mids'] : [];
+            $state['inflight_mids']  = is_array($decSeen['inflight_mids'] ?? null) ? $decSeen['inflight_mids'] : [];
+            $state['senders']        = is_array($decSeen['senders'] ?? null) ? $decSeen['senders'] : [];
+        }
+    }
+    foreach ($state['mids'] as $k => $ts) {
+        if (($nowTs - (int) $ts) > 172800) {
+            unset($state['mids'][$k]);
+        }
+    }
+    foreach ($state['lara_sent_mids'] as $k => $ts) {
+        if (($nowTs - (int) $ts) > 172800) {
+            unset($state['lara_sent_mids'][$k]);
+        }
+    }
+    foreach ($state['inflight_mids'] as $k => $ts) {
+        if (($nowTs - (int) $ts) > 90) {
+            unset($state['inflight_mids'][$k]);
+        }
+    }
+    foreach ($state['senders'] as $sId => $info) {
+        if (($nowTs - (int) ($info['window_start'] ?? 0)) > 86400 && ($nowTs > (int) ($info['human_until'] ?? 0))) {
+            unset($state['senders'][$sId]);
+        }
+    }
+    $dirty = false;
+    $result = $mutator($state, $nowTs, $dirty);
+    if ($dirty) {
+        @file_put_contents($seenFile, json_encode($state, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+    if ($lfp !== false) {
+        @flock($lfp, LOCK_UN);
+        @fclose($lfp);
+    }
+    return $result;
+};
 
-$now = time();
-$seen = ['mids' => [], 'lara_sent_mids' => [], 'senders' => []];
-if (is_file($seenFile)) {
-    $decSeen = json_decode((string) @file_get_contents($seenFile), true);
-    if (is_array($decSeen)) {
-        $seen = array_merge($seen, $decSeen);
-        $seen['mids']           = is_array($decSeen['mids'] ?? null) ? $decSeen['mids'] : [];
-        $seen['lara_sent_mids'] = is_array($decSeen['lara_sent_mids'] ?? null) ? $decSeen['lara_sent_mids'] : [];
-        $seen['senders']        = is_array($decSeen['senders'] ?? null) ? $decSeen['senders'] : [];
-    }
-}
-foreach ($seen['mids'] as $k => $ts) {
-    if (($now - (int) $ts) > 172800) {
-        unset($seen['mids'][$k]);
-    }
-}
-foreach ($seen['lara_sent_mids'] as $k => $ts) {
-    if (($now - (int) $ts) > 172800) {
-        unset($seen['lara_sent_mids'][$k]);
-    }
-}
-foreach ($seen['senders'] as $sId => $info) {
-    if (($now - (int) ($info['window_start'] ?? 0)) > 86400 && ($now > (int) ($info['human_until'] ?? 0))) {
-        unset($seen['senders'][$sId]);
-    }
-}
-
+$now              = time();
 $maxRepliesPer24h = 10;
 $replied          = 0;
 $crmDmQueue       = [];
-$crmWebhookPosts  = [];
 
-$isLaraEchoSignature = static function (string $mid, string $echoText) use (&$seen): bool {
-    if ($mid !== '' && isset($seen['lara_sent_mids'][$mid])) {
-        return true;
+$matchesLaraSignatureText = static function (string $echoText): bool {
+    return (bool) preg_match('/(?:—\s*Lara\b|\bLara\s*[—\-,]\s*Sea\s*College|\bLara\b.{0,45}\bSea\s*College\s*Dive\s*Club)/isu', $echoText);
+};
+$ensureLaraSignature = static function (string $replyBody) use ($matchesLaraSignatureText): string {
+    if ($replyBody === '' || $matchesLaraSignatureText($replyBody)) {
+        return $replyBody;
     }
-    return (bool) preg_match('/(?:—\s*Lara\b|\bLara\s*[—\-,]\s*Sea\s*College)/iu', $echoText);
+    return rtrim($replyBody) . "\n— Lara, Sea College Dive Club";
 };
 
 foreach (($payload['entry'] ?? []) as $entry) {
@@ -265,22 +388,31 @@ foreach (($payload['entry'] ?? []) as $entry) {
                 $sndId    = (string) ($ev['sender']['id'] ?? '');
                 $peerId   = ($recId !== '' && $recId !== META_PAGE_ID && $recId !== META_IG_ID) ? $recId : $sndId;
                 $echoText = trim((string) ($ev['message']['text'] ?? ''));
-                if ($mid !== '') {
-                    $seen['mids'][$mid] = $now;
-                }
-                if ($peerId !== '' && !$isLaraEchoSignature($mid, $echoText)) {
-                    $cur = $seen['senders'][$peerId] ?? ['window_start' => $now, 'count' => 0, 'last_ts' => 0, 'history' => []];
-                    $cur['human_until'] = $now + 172800; // 48h human takeover mute on IG/Messenger DMs
-                    $seen['senders'][$peerId] = $cur;
-                    $crmDmQueue[] = [
-                        'kind'               => 'human_echo',
-                        'channel'            => $object === 'instagram' ? 'instagram_dm' : 'facebook_messenger',
-                        'external_sender_id' => $peerId,
-                        'mid'                => $mid,
-                        'text'               => $echoText,
-                        'human_until'        => $now + 172800,
-                        'ts'                 => gmdate('c'),
-                    ];
+                $humanEchoEv = $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($mid, $peerId, $echoText, $object, $matchesLaraSignatureText): ?array {
+                    if ($mid !== '') {
+                        $state['mids'][$mid] = $nowTs;
+                        $dirty = true;
+                    }
+                    $isLara = ($mid !== '' && isset($state['lara_sent_mids'][$mid])) || $matchesLaraSignatureText($echoText);
+                    if ($peerId !== '' && !$isLara) {
+                        $cur = $state['senders'][$peerId] ?? ['window_start' => $nowTs, 'count' => 0, 'last_ts' => 0, 'history' => []];
+                        $cur['human_until'] = $nowTs + 172800; // 48h human takeover mute on IG/Messenger DMs
+                        $state['senders'][$peerId] = $cur;
+                        $dirty = true;
+                        return [
+                            'kind'               => 'human_echo',
+                            'channel'            => $object === 'instagram' ? 'instagram_dm' : 'facebook_messenger',
+                            'external_sender_id' => $peerId,
+                            'mid'                => $mid,
+                            'text'               => $echoText,
+                            'human_until'        => $nowTs + 172800,
+                            'ts'                 => gmdate('c'),
+                        ];
+                    }
+                    return null;
+                });
+                if (is_array($humanEchoEv)) {
+                    $crmDmQueue[] = $humanEchoEv;
                 }
                 continue;
             }
@@ -289,23 +421,51 @@ foreach (($payload['entry'] ?? []) as $entry) {
             if ($senderId === '' || $senderId === META_PAGE_ID || $senderId === META_IG_ID) {
                 continue;
             }
-            if ($mid !== '' && isset($seen['mids'][$mid])) {
-                continue;
-            }
             $text = trim((string) ($ev['message']['text'] ?? ($ev['postback']['title'] ?? '')));
             if ($text === '') {
                 if ($mid !== '') {
-                    $seen['mids'][$mid] = $now;
+                    $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($mid): void {
+                        $state['mids'][$mid] = $nowTs;
+                        $dirty = true;
+                    });
                 }
                 continue;
             }
 
-            if ($mid !== '') {
-                $seen['mids'][$mid] = $now;
-            }
+            $skipMsg = lara_should_skip_message($text);
 
+            // Step 1 (<2ms under lock): check dedup / claim inflight / read sender state, then release lock immediately
+            $claim = $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($mid, $senderId, $skipMsg, $maxRepliesPer24h): array {
+                if ($mid !== '' && (isset($state['mids'][$mid]) || isset($state['inflight_mids'][$mid]))) {
+                    return ['action' => 'already_seen'];
+                }
+                if ($skipMsg) {
+                    if ($mid !== '') {
+                        $state['mids'][$mid] = $nowTs;
+                        $dirty = true;
+                    }
+                    return ['action' => 'skipped_message'];
+                }
+                $sInfo = $state['senders'][$senderId] ?? ['window_start' => $nowTs, 'count' => 0, 'last_ts' => 0, 'last_hash' => '', 'human_until' => 0, 'history' => []];
+                if ($nowTs < (int) ($sInfo['human_until'] ?? 0) || (int) $sInfo['count'] >= $maxRepliesPer24h) {
+                    if ($mid !== '') {
+                        $state['mids'][$mid] = $nowTs;
+                        $dirty = true;
+                    }
+                    return ['action' => 'muted_or_limited'];
+                }
+                if ($mid !== '') {
+                    $state['inflight_mids'][$mid] = $nowTs;
+                    $dirty = true;
+                }
+                return ['action' => 'proceed', 'sInfo' => $sInfo];
+            });
+
+            if ($claim['action'] === 'already_seen') {
+                continue;
+            }
             $dmQueueIdx = null;
-            if (!lara_should_skip_message($text)) {
+            if (!$skipMsg) {
                 $crmDmQueue[] = [
                     'kind'               => 'inbound',
                     'channel'            => $object === 'instagram' ? 'instagram_dm' : 'facebook_messenger',
@@ -316,72 +476,93 @@ foreach (($payload['entry'] ?? []) as $entry) {
                 ];
                 $dmQueueIdx = count($crmDmQueue) - 1;
             }
-
-            $sInfo = $seen['senders'][$senderId] ?? ['window_start' => $now, 'count' => 0, 'last_ts' => 0, 'last_hash' => '', 'human_until' => 0, 'history' => []];
-            if ($now < (int) ($sInfo['human_until'] ?? 0)) {
-                continue;
-            }
-            if ((int) $sInfo['count'] >= $maxRepliesPer24h) {
+            if ($claim['action'] !== 'proceed') {
                 continue;
             }
 
+            // Step 2 (Unlocked! External AI + Graph API calls run without holding LOCK_EX)
+            $sInfo   = $claim['sInfo'];
             $history = is_array($sInfo['history'] ?? null) ? $sInfo['history'] : [];
-            $plan = lara_generate_reply($text, $object === 'instagram' ? 'instagram' : 'messenger', '', $history);
-            if (empty($plan['should_reply']) || trim((string) ($plan['reply'] ?? '')) === '') {
-                continue;
-            }
-            $replyText = lara_enforce_operational_guardrails((string) $plan['reply'], $text, (string) ($plan['lang'] ?? 'en'));
-            if ($replyText === '') {
+            $plan    = lara_generate_reply($text, $object === 'instagram' ? 'instagram' : 'messenger', '', $history);
+            $rawRep  = !empty($plan['should_reply']) ? trim((string) ($plan['reply'] ?? '')) : '';
+            $replyText = $rawRep !== '' ? lara_enforce_operational_guardrails($rawRep, $text, (string) ($plan['lang'] ?? 'en')) : '';
+
+            if ($replyText === '' || sha1($replyText) === (string) ($sInfo['last_hash'] ?? '')) {
+                $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($mid): void {
+                    if ($mid !== '') {
+                        unset($state['inflight_mids'][$mid]);
+                        $state['mids'][$mid] = $nowTs;
+                        $dirty = true;
+                    }
+                });
                 continue;
             }
 
-            $replyHash = sha1($replyText);
-            if ($replyHash === (string) ($sInfo['last_hash'] ?? '')) {
-                continue;
-            }
-
-            $pTokA = $getPageTokenA();
-            $sendStatus = 0;
-            $outMid = '';
+            $replyHash   = sha1($replyText);
+            $signedReply = $ensureLaraSignature($replyText);
+            $pTokA       = $getPageTokenA();
+            $sendStatus  = 0;
+            $outMid      = '';
             if ($pTokA !== '') {
                 $sendRes = lara_wh_graph('POST', META_PAGE_ID . '/messages', [
                     'recipient'      => ['id' => $senderId],
                     'messaging_type' => 'RESPONSE',
-                    'message'        => ['text' => $replyText],
+                    'message'        => ['text' => $signedReply],
                 ], $pTokA, true);
                 $sendStatus = $sendRes['status'];
                 $outMid = (string) ($sendRes['data']['message_id'] ?? '');
-                if ($outMid !== '') {
-                    $seen['lara_sent_mids'][$outMid] = $now;
+                if ($sendStatus < 200 || $sendStatus >= 300) {
+                    @file_put_contents($inboxErrorsFile, json_encode([
+                        'ts'          => gmdate('c'),
+                        'channel'     => $object === 'instagram' ? 'instagram_dm' : 'facebook_messenger',
+                        'http_status' => $sendStatus,
+                        'api_code'    => $sendRes['data']['error']['code'] ?? null,
+                        'api_error'   => $sendRes['data']['error']['message'] ?? null,
+                    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
                 }
             }
 
-            if ($dmQueueIdx !== null && isset($crmDmQueue[$dmQueueIdx])) {
-                $crmDmQueue[$dmQueueIdx]['lara_reply'] = $replyText;
-                $crmDmQueue[$dmQueueIdx]['out_mid']    = $outMid;
-                $crmDmQueue[$dmQueueIdx]['lang']       = $plan['lang'];
-                $crmDmQueue[$dmQueueIdx]['intent']     = $plan['intent'];
-            }
-            $crmWebhookPosts[] = [
-                'type'           => 'lead',
-                'event_id'       => 'dm_' . ($mid !== '' ? $mid : ($senderId . '_' . $now)),
-                'name'           => ($object === 'instagram' ? 'IG Guest ' : 'FB Guest ') . substr($senderId, -6),
-                'interest'       => mb_substr($text, 0, 180, 'UTF-8'),
-                'lang'           => (string) ($plan['lang'] ?? 'en'),
-                'channel_source' => $object === 'instagram' ? 'Instagram DM' : 'Facebook Messenger',
-            ];
+            $deliveredOrOffline = ($pTokA === '') || ($sendStatus >= 200 && $sendStatus < 300);
 
-            $history[] = ['role' => 'guest', 'text' => mb_substr($text, 0, 300, 'UTF-8')];
-            $history[] = ['role' => 'lara',  'text' => mb_substr($replyText, 0, 400, 'UTF-8')];
-            $seen['senders'][$senderId] = [
-                'window_start' => (int) $sInfo['window_start'],
-                'count'        => (int) $sInfo['count'] + 1,
-                'last_ts'      => $now,
-                'last_hash'    => $replyHash,
-                'human_until'  => (int) ($sInfo['human_until'] ?? 0),
-                'history'      => array_slice($history, -8),
-            ];
-            $replied++;
+            // Step 3 (<2ms under lock): commit $seen['mids'] ONLY if delivered (or offline hermetic E2E mode)
+            $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($mid, $outMid, $senderId, $text, $replyText, $replyHash, $deliveredOrOffline): void {
+                if ($mid !== '') {
+                    unset($state['inflight_mids'][$mid]);
+                    $dirty = true;
+                }
+                if ($outMid !== '') {
+                    $state['lara_sent_mids'][$outMid] = $nowTs;
+                    $dirty = true;
+                }
+                if ($deliveredOrOffline) {
+                    if ($mid !== '') {
+                        $state['mids'][$mid] = $nowTs;
+                    }
+                    $curS = $state['senders'][$senderId] ?? ['window_start' => $nowTs, 'count' => 0, 'last_ts' => 0, 'last_hash' => '', 'human_until' => 0, 'history' => []];
+                    $hist = is_array($curS['history'] ?? null) ? $curS['history'] : [];
+                    $hist[] = ['role' => 'guest', 'text' => mb_substr($text, 0, 300, 'UTF-8')];
+                    $hist[] = ['role' => 'lara',  'text' => mb_substr($replyText, 0, 400, 'UTF-8')];
+                    $state['senders'][$senderId] = [
+                        'window_start' => (int) ($curS['window_start'] ?? $nowTs),
+                        'count'        => (int) ($curS['count'] ?? 0) + 1,
+                        'last_ts'      => $nowTs,
+                        'last_hash'    => $replyHash,
+                        'human_until'  => (int) ($curS['human_until'] ?? 0),
+                        'history'      => array_slice($hist, -8),
+                    ];
+                    $dirty = true;
+                }
+            });
+
+            if ($deliveredOrOffline) {
+                if ($dmQueueIdx !== null && isset($crmDmQueue[$dmQueueIdx])) {
+                    $crmDmQueue[$dmQueueIdx]['lara_reply'] = $replyText;
+                    $crmDmQueue[$dmQueueIdx]['out_mid']    = $outMid;
+                    $crmDmQueue[$dmQueueIdx]['lang']       = $plan['lang'];
+                    $crmDmQueue[$dmQueueIdx]['intent']     = $plan['intent'];
+                }
+                $replied++;
+            }
 
             @file_put_contents($logFile, json_encode([
                 'ts'           => gmdate('c'),
@@ -405,13 +586,17 @@ foreach (($payload['entry'] ?? []) as $entry) {
             $val   = is_array($chg['value'] ?? null) ? $chg['value'] : [];
 
             if (!empty($val['messages']) && is_array($val['messages'])) {
-                @file_put_contents($lastWaDebugFile, json_encode([
-                    'ts'        => gmdate('c'),
-                    'stage'     => 'inbound_message_received',
-                    'field'     => $field,
-                    'msg_count' => count($val['messages']),
-                    'msg_type'  => (string) ($val['messages'][0]['type'] ?? ''),
-                ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX);
+                $firstType = (string) ($val['messages'][0]['type'] ?? '');
+                // Do NOT overwrite send debug state when a boat captain / guest sends a non-text document/photo/media
+                if (in_array($firstType, ['text', 'button', 'interactive'], true)) {
+                    @file_put_contents($lastWaDebugFile, json_encode([
+                        'ts'        => gmdate('c'),
+                        'stage'     => 'inbound_message_received',
+                        'field'     => $field,
+                        'msg_count' => count($val['messages']),
+                        'msg_type'  => $firstType,
+                    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX);
+                }
             }
 
             // Detect WhatsApp Coexistence human outbound messages (`smb_message_echoes`) and pause Lara 30m
@@ -420,19 +605,33 @@ foreach (($payload['entry'] ?? []) as $entry) {
                     $toPhone  = (string) ($echoMsg['to'] ?? '');
                     $echoId   = (string) ($echoMsg['id'] ?? '');
                     $echoText = trim((string) ($echoMsg['text']['body'] ?? ''));
-                    if ($toPhone !== '' && !$isLaraEchoSignature($echoId, $echoText)) {
-                        $cur = $seen['senders'][$toPhone] ?? ['window_start' => $now, 'count' => 0, 'last_ts' => 0, 'history' => []];
-                        $cur['human_until'] = $now + 1800; // 30 minutes human takeover pause on WhatsApp
-                        $seen['senders'][$toPhone] = $cur;
-                        $crmDmQueue[] = [
-                            'kind'               => 'human_echo',
-                            'channel'            => 'whatsapp_cloud',
-                            'external_sender_id' => $toPhone,
-                            'mid'                => $echoId,
-                            'text'               => $echoText,
-                            'human_until'        => $now + 1800,
-                            'ts'                 => gmdate('c'),
-                        ];
+                    if ($toPhone !== '') {
+                        $waHumanEv = $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($toPhone, $echoId, $echoText, $matchesLaraSignatureText): ?array {
+                            if ($echoId !== '') {
+                                $state['mids'][$echoId] = $nowTs;
+                                $dirty = true;
+                            }
+                            $isLara = ($echoId !== '' && isset($state['lara_sent_mids'][$echoId])) || $matchesLaraSignatureText($echoText);
+                            if (!$isLara) {
+                                $cur = $state['senders'][$toPhone] ?? ['window_start' => $nowTs, 'count' => 0, 'last_ts' => 0, 'history' => []];
+                                $cur['human_until'] = $nowTs + 1800; // 30 minutes human takeover pause on WhatsApp
+                                $state['senders'][$toPhone] = $cur;
+                                $dirty = true;
+                                return [
+                                    'kind'               => 'human_echo',
+                                    'channel'            => 'whatsapp_cloud',
+                                    'external_sender_id' => $toPhone,
+                                    'mid'                => $echoId,
+                                    'text'               => $echoText,
+                                    'human_until'        => $nowTs + 1800,
+                                    'ts'                 => gmdate('c'),
+                                ];
+                            }
+                            return null;
+                        });
+                        if (is_array($waHumanEv)) {
+                            $crmDmQueue[] = $waHumanEv;
+                        }
                     }
                 }
                 continue;
@@ -464,15 +663,63 @@ foreach (($payload['entry'] ?? []) as $entry) {
                 if ($from === '' || $text === '') {
                     continue;
                 }
-                if ($wamid !== '' && isset($seen['mids'][$wamid])) {
+
+                $skipWaMsg = lara_should_skip_message($text);
+
+                // Step 1 (<2ms under lock): dedup & claim in-flight wamid
+                $waClaim = $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($wamid, $from, $skipWaMsg, $maxRepliesPer24h): array {
+                    if ($wamid !== '' && (isset($state['mids'][$wamid]) || isset($state['inflight_mids'][$wamid]))) {
+                        return ['action' => 'already_seen'];
+                    }
+                    if ($skipWaMsg) {
+                        if ($wamid !== '') {
+                            $state['mids'][$wamid] = $nowTs;
+                            $dirty = true;
+                        }
+                        return ['action' => 'skipped_message'];
+                    }
+                    $sInfo = $state['senders'][$from] ?? ['window_start' => $nowTs, 'count' => 0, 'last_ts' => 0, 'last_hash' => '', 'human_until' => 0, 'history' => []];
+                    if ((int) ($sInfo['human_until'] ?? 0) > $nowTs + 1800) {
+                        $sInfo['human_until'] = $nowTs + 1800;
+                        $state['senders'][$from] = $sInfo;
+                        $dirty = true;
+                    }
+                    if ($nowTs < (int) ($sInfo['human_until'] ?? 0)) {
+                        if ($wamid !== '') {
+                            $state['mids'][$wamid] = $nowTs;
+                            $dirty = true;
+                        }
+                        return ['action' => 'human_pause_active', 'seconds_left' => (int) $sInfo['human_until'] - $nowTs];
+                    }
+                    if ((int) $sInfo['count'] >= $maxRepliesPer24h) {
+                        if ($wamid !== '') {
+                            $state['mids'][$wamid] = $nowTs;
+                            $dirty = true;
+                        }
+                        return ['action' => 'rate_limit', 'count' => (int) $sInfo['count']];
+                    }
+                    if ($wamid !== '') {
+                        $state['inflight_mids'][$wamid] = $nowTs;
+                        $dirty = true;
+                    }
+                    return ['action' => 'proceed', 'sInfo' => $sInfo];
+                });
+
+                if ($waClaim['action'] === 'already_seen') {
                     continue;
                 }
-                if ($wamid !== '') {
-                    $seen['mids'][$wamid] = $now;
+
+                // Fast WhatsApp Read Receipt on genuine customer messages when token is present
+                if (!$skipWaMsg && META_ACCESS_TOKEN !== '' && $phoneId !== '' && $wamid !== '') {
+                    lara_wh_graph('POST', $phoneId . '/messages', [
+                        'messaging_product' => 'whatsapp',
+                        'status'            => 'read',
+                        'message_id'        => $wamid,
+                    ], META_ACCESS_TOKEN, true, 3);
                 }
 
                 $waQueueIdx = null;
-                if (!lara_should_skip_message($text)) {
+                if (!$skipWaMsg) {
                     $crmDmQueue[] = [
                         'kind'               => 'inbound',
                         'channel'            => 'whatsapp_cloud',
@@ -485,48 +732,85 @@ foreach (($payload['entry'] ?? []) as $entry) {
                     $waQueueIdx = count($crmDmQueue) - 1;
                 }
 
-                $sInfo = $seen['senders'][$from] ?? ['window_start' => $now, 'count' => 0, 'last_ts' => 0, 'last_hash' => '', 'human_until' => 0, 'history' => []];
-                if ((int) ($sInfo['human_until'] ?? 0) > $now + 1800) {
-                    $sInfo['human_until'] = $now + 1800;
-                    $seen['senders'][$from] = $sInfo;
-                }
-                if ($now < (int) ($sInfo['human_until'] ?? 0)) {
-                    @file_put_contents($lastWaDebugFile, json_encode(['ts' => gmdate('c'), 'stage' => 'skipped', 'reason' => 'human_pause_active', 'seconds_left' => (int) $sInfo['human_until'] - $now], JSON_UNESCAPED_SLASHES), LOCK_EX);
+                if ($waClaim['action'] === 'human_pause_active') {
+                    @file_put_contents($lastWaDebugFile, json_encode(['ts' => gmdate('c'), 'stage' => 'skipped', 'reason' => 'human_pause_active', 'seconds_left' => $waClaim['seconds_left']], JSON_UNESCAPED_SLASHES), LOCK_EX);
                     continue;
                 }
-                if ((int) $sInfo['count'] >= $maxRepliesPer24h) {
-                    @file_put_contents($lastWaDebugFile, json_encode(['ts' => gmdate('c'), 'stage' => 'skipped', 'reason' => 'rate_limit', 'count' => (int) $sInfo['count']], JSON_UNESCAPED_SLASHES), LOCK_EX);
+                if ($waClaim['action'] === 'rate_limit') {
+                    @file_put_contents($lastWaDebugFile, json_encode(['ts' => gmdate('c'), 'stage' => 'skipped', 'reason' => 'rate_limit', 'count' => $waClaim['count']], JSON_UNESCAPED_SLASHES), LOCK_EX);
+                    continue;
+                }
+                if ($waClaim['action'] !== 'proceed') {
                     continue;
                 }
 
+                // Step 2 (Unlocked! External AI + Graph API calls run without holding LOCK_EX)
+                $sInfo   = $waClaim['sInfo'];
                 $history = is_array($sInfo['history'] ?? null) ? $sInfo['history'] : [];
-                $plan = lara_generate_reply($text, $isAdReferral ? 'whatsapp_ad' : 'whatsapp', $guestName, $history);
+                $plan    = lara_generate_reply($text, $isAdReferral ? 'whatsapp_ad' : 'whatsapp', $guestName, $history);
                 if (empty($plan['should_reply']) || trim((string) ($plan['reply'] ?? '')) === '') {
+                    $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($wamid): void {
+                        if ($wamid !== '') {
+                            unset($state['inflight_mids'][$wamid]);
+                            $state['mids'][$wamid] = $nowTs;
+                            $dirty = true;
+                        }
+                    });
                     @file_put_contents($lastWaDebugFile, json_encode(['ts' => gmdate('c'), 'stage' => 'skipped', 'reason' => 'ai_should_reply_false', 'intent' => $plan['intent'] ?? ''], JSON_UNESCAPED_SLASHES), LOCK_EX);
                     continue;
                 }
 
                 $replyText = lara_enforce_operational_guardrails((string) $plan['reply'], $text, (string) ($plan['lang'] ?? 'en'));
                 if ($replyText === '') {
+                    $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($wamid): void {
+                        if ($wamid !== '') {
+                            unset($state['inflight_mids'][$wamid]);
+                            $state['mids'][$wamid] = $nowTs;
+                            $dirty = true;
+                        }
+                    });
                     continue;
                 }
                 $replyHash = sha1($replyText);
                 if ($replyHash === (string) ($sInfo['last_hash'] ?? '')) {
+                    $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($wamid): void {
+                        if ($wamid !== '') {
+                            unset($state['inflight_mids'][$wamid]);
+                            $state['mids'][$wamid] = $nowTs;
+                            $dirty = true;
+                        }
+                    });
                     @file_put_contents($lastWaDebugFile, json_encode(['ts' => gmdate('c'), 'stage' => 'skipped', 'reason' => 'duplicate_reply_hash'], JSON_UNESCAPED_SLASHES), LOCK_EX);
                     continue;
                 }
 
+                $signedWaReply = $ensureLaraSignature($replyText);
                 $sendStatus = 0;
                 $outWamid   = '';
                 if (META_ACCESS_TOKEN !== '' && $phoneId !== '') {
                     $sendRes = lara_wh_graph('POST', $phoneId . '/messages', [
                         'messaging_product' => 'whatsapp',
+                        'recipient_type'    => 'individual',
                         'to'                => $from,
                         'type'              => 'text',
-                        'text'              => ['preview_url' => true, 'body' => $replyText],
-                    ], META_ACCESS_TOKEN, true);
+                        'text'              => ['preview_url' => true, 'body' => $signedWaReply],
+                    ], META_ACCESS_TOKEN, true, 8);
                     $sendStatus = $sendRes['status'];
-                    $outWamid = (string) ($sendRes['data']['messages'][0]['id'] ?? '');
+                    $outWamid   = (string) ($sendRes['data']['messages'][0]['id'] ?? '');
+
+                    // Retry once with preview_url=false if first attempt failed (e.g. link-preview scrape timeout)
+                    if ($sendStatus < 200 || $sendStatus >= 300) {
+                        $sendRes = lara_wh_graph('POST', $phoneId . '/messages', [
+                            'messaging_product' => 'whatsapp',
+                            'recipient_type'    => 'individual',
+                            'to'                => $from,
+                            'type'              => 'text',
+                            'text'              => ['preview_url' => false, 'body' => $signedWaReply],
+                        ], META_ACCESS_TOKEN, true, 8);
+                        $sendStatus = $sendRes['status'];
+                        $outWamid   = (string) ($sendRes['data']['messages'][0]['id'] ?? '');
+                    }
+
                     @file_put_contents($lastWaDebugFile, json_encode([
                         'ts'          => gmdate('c'),
                         'phone_id'    => $phoneId,
@@ -535,13 +819,26 @@ foreach (($payload['entry'] ?? []) as $entry) {
                         'api_error'   => $sendRes['data']['error']['message'] ?? null,
                         'api_code'    => $sendRes['data']['error']['code'] ?? null,
                     ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX);
-                    if ($outWamid !== '') {
-                        $seen['lara_sent_mids'][$outWamid] = $now;
+
+                    if ($sendStatus < 200 || $sendStatus >= 300) {
+                        $errRecord = [
+                            'ts'          => gmdate('c'),
+                            'channel'     => 'whatsapp_cloud',
+                            'phone_id'    => $phoneId,
+                            'to_tail'     => substr($from, -4),
+                            'http_status' => $sendStatus,
+                            'api_code'    => $sendRes['data']['error']['code'] ?? null,
+                            'api_subcode' => $sendRes['data']['error']['error_subcode'] ?? null,
+                            'api_type'    => $sendRes['data']['error']['type'] ?? null,
+                            'api_error'   => $sendRes['data']['error']['message'] ?? null,
+                        ];
+                        @file_put_contents($lastWaSendErrFile, json_encode($errRecord, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX);
+                        @file_put_contents($inboxErrorsFile, json_encode($errRecord, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX);
                     }
 
                     // Escalate discount / special offer / special requests to management ("Lara inquiring")
                     $escTrigger = (string) ($plan['escalation_type'] ?? '');
-                    if (!empty($plan['urgent_human']) || $escTrigger !== '') {
+                    if (($sendStatus >= 200 && $sendStatus < 300) && (!empty($plan['urgent_human']) || $escTrigger !== '')) {
                         $sheetInfo = function_exists('lara_fetch_sheet_instructions') ? lara_fetch_sheet_instructions() : ['manager_phones' => ['201114567886']];
                         $mgrPhones = $sheetInfo['manager_phones'] ?? ['201114567886'];
                         $escLabel  = $escTrigger === 'discount_or_offer' ? 'DISCOUNT / SPECIAL OFFER' : 'SPECIAL REQUEST';
@@ -558,7 +855,7 @@ foreach (($payload['entry'] ?? []) as $entry) {
                                     'to'                => $mgrPhone,
                                     'type'              => 'text',
                                     'text'              => ['preview_url' => false, 'body' => $alertBody],
-                                ], META_ACCESS_TOKEN, true);
+                                ], META_ACCESS_TOKEN, true, 6);
                             }
                         }
                         @file_put_contents($storageDir . '/lara_escalations.jsonl', json_encode([
@@ -574,33 +871,47 @@ foreach (($payload['entry'] ?? []) as $entry) {
                     }
                 }
 
-                if ($waQueueIdx !== null && isset($crmDmQueue[$waQueueIdx])) {
-                    $crmDmQueue[$waQueueIdx]['lara_reply'] = $replyText;
-                    $crmDmQueue[$waQueueIdx]['out_mid']    = $outWamid;
-                    $crmDmQueue[$waQueueIdx]['lang']       = $plan['lang'];
-                    $crmDmQueue[$waQueueIdx]['intent']     = $plan['intent'];
-                }
-                $crmWebhookPosts[] = [
-                    'type'           => 'lead',
-                    'event_id'       => ($isAdReferral ? 'ctwa_' : 'wa_') . ($wamid !== '' ? $wamid : ($from . '_' . $now)),
-                    'name'           => $guestName !== '' ? $guestName : ('WhatsApp Guest ' . substr($from, -4)),
-                    'phone'          => $from,
-                    'interest'       => mb_substr($text, 0, 180, 'UTF-8'),
-                    'lang'           => (string) ($plan['lang'] ?? 'en'),
-                    'channel_source' => $isAdReferral ? 'Meta CTWA Ad' : 'WhatsApp Cloud API',
-                ];
+                $waDeliveredOrOffline = (META_ACCESS_TOKEN === '') || ($sendStatus >= 200 && $sendStatus < 300);
 
-                $history[] = ['role' => 'guest', 'text' => mb_substr($text, 0, 300, 'UTF-8')];
-                $history[] = ['role' => 'lara',  'text' => mb_substr($replyText, 0, 400, 'UTF-8')];
-                $seen['senders'][$from] = [
-                    'window_start' => (int) $sInfo['window_start'],
-                    'count'        => (int) $sInfo['count'] + 1,
-                    'last_ts'      => $now,
-                    'last_hash'    => $replyHash,
-                    'human_until'  => (int) ($sInfo['human_until'] ?? 0),
-                    'history'      => array_slice($history, -8),
-                ];
-                $replied++;
+                // Step 3 (<2ms under lock): commit $seen['mids'][$wamid] ONLY when send succeeded (or offline E2E mode)
+                $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($wamid, $outWamid, $from, $text, $replyText, $replyHash, $waDeliveredOrOffline): void {
+                    if ($wamid !== '') {
+                        unset($state['inflight_mids'][$wamid]);
+                        $dirty = true;
+                    }
+                    if ($outWamid !== '') {
+                        $state['lara_sent_mids'][$outWamid] = $nowTs;
+                        $dirty = true;
+                    }
+                    if ($waDeliveredOrOffline) {
+                        if ($wamid !== '') {
+                            $state['mids'][$wamid] = $nowTs;
+                        }
+                        $curS = $state['senders'][$from] ?? ['window_start' => $nowTs, 'count' => 0, 'last_ts' => 0, 'last_hash' => '', 'human_until' => 0, 'history' => []];
+                        $hist = is_array($curS['history'] ?? null) ? $curS['history'] : [];
+                        $hist[] = ['role' => 'guest', 'text' => mb_substr($text, 0, 300, 'UTF-8')];
+                        $hist[] = ['role' => 'lara',  'text' => mb_substr($replyText, 0, 400, 'UTF-8')];
+                        $state['senders'][$from] = [
+                            'window_start' => (int) ($curS['window_start'] ?? $nowTs),
+                            'count'        => (int) ($curS['count'] ?? 0) + 1,
+                            'last_ts'      => $nowTs,
+                            'last_hash'    => $replyHash,
+                            'human_until'  => (int) ($curS['human_until'] ?? 0),
+                            'history'      => array_slice($hist, -8),
+                        ];
+                        $dirty = true;
+                    }
+                });
+
+                if ($waDeliveredOrOffline) {
+                    if ($waQueueIdx !== null && isset($crmDmQueue[$waQueueIdx])) {
+                        $crmDmQueue[$waQueueIdx]['lara_reply'] = $replyText;
+                        $crmDmQueue[$waQueueIdx]['out_mid']    = $outWamid;
+                        $crmDmQueue[$waQueueIdx]['lang']       = $plan['lang'];
+                        $crmDmQueue[$waQueueIdx]['intent']     = $plan['intent'];
+                    }
+                    $replied++;
+                }
 
                 @file_put_contents($logFile, json_encode([
                     'ts'           => gmdate('c'),
@@ -637,13 +948,25 @@ foreach (($payload['entry'] ?? []) as $entry) {
                 continue;
             }
             $cKey = 'fb_c_' . $commentId;
-            if (isset($seen['mids'][$cKey])) {
+            $cClaim = $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($cKey): bool {
+                if (isset($state['mids'][$cKey]) || isset($state['inflight_mids'][$cKey])) {
+                    return false;
+                }
+                $state['inflight_mids'][$cKey] = $nowTs;
+                $dirty = true;
+                return true;
+            });
+            if (!$cClaim) {
                 continue;
             }
-            $seen['mids'][$cKey] = $now;
 
             $cPlan = lara_generate_comment_reply($text, 'facebook', $fromName);
             if (empty($cPlan['should_reply'])) {
+                $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($cKey): void {
+                    unset($state['inflight_mids'][$cKey]);
+                    $state['mids'][$cKey] = $nowTs;
+                    $dirty = true;
+                });
                 continue;
             }
 
@@ -651,46 +974,65 @@ foreach (($payload['entry'] ?? []) as $entry) {
             $tokA = $getPageTokenA();
             $pubStatus = 0;
             $dmStatus  = 0;
-            if ($tokB !== '') {
-                $pubRes = lara_wh_graph('POST', $commentId . '/comments', [
-                    'message' => $cPlan['public_reply'],
-                ], $tokB, true);
-                $pubStatus = $pubRes['status'];
-            }
+            $outMid    = '';
+            // Attempt Private DM FIRST so public reply never falsely claims "sent you details in DM" when HTTP 403 occurs!
             if ($tokA !== '') {
                 $dmRes = lara_wh_graph('POST', META_PAGE_ID . '/messages', [
                     'recipient'      => ['comment_id' => $commentId],
                     'messaging_type' => 'RESPONSE',
-                    'message'        => ['text' => $cPlan['private_dm']],
+                    'message'        => ['text' => $ensureLaraSignature($cPlan['private_dm'])],
                 ], $tokA, true);
                 $dmStatus = $dmRes['status'];
                 $outMid = (string) ($dmRes['data']['message_id'] ?? '');
-                if ($outMid !== '') {
-                    $seen['lara_sent_mids'][$outMid] = $now;
+            }
+            $dmDelivered = ($dmStatus >= 200 && $dmStatus < 300);
+            $pubMsg = ($tokA === '' || $dmDelivered)
+                ? $cPlan['public_reply']
+                : ($cPlan['public_reply_no_dm'] ?? $cPlan['public_reply']);
+
+            if ($tokB !== '') {
+                $pubRes = lara_wh_graph('POST', $commentId . '/comments', [
+                    'message' => $pubMsg,
+                ], $tokB, true);
+                $pubStatus = $pubRes['status'];
+                // Fallback to PageToken_A if PageToken_B returned 403 / non-200
+                if (($pubStatus < 200 || $pubStatus >= 300) && $tokA !== '' && $tokA !== $tokB) {
+                    $pubResA = lara_wh_graph('POST', $commentId . '/comments', [
+                        'message' => $pubMsg,
+                    ], $tokA, true);
+                    if ($pubResA['status'] >= 200 && $pubResA['status'] < 300) {
+                        $pubStatus = $pubResA['status'];
+                    }
                 }
             }
 
-            $crmDmQueue[] = [
-                'kind'               => 'inbound',
-                'channel'            => 'facebook_messenger',
-                'external_sender_id' => $fromId !== '' ? $fromId : $cKey,
-                'guest_name'         => $fromName,
-                'mid'                => $cKey,
-                'text'               => '[FB Comment] ' . $text,
-                'lara_reply'         => $cPlan['private_dm'],
-                'lang'               => $cPlan['lang'],
-                'intent'             => $cPlan['intent'],
-                'ts'                 => gmdate('c'),
-            ];
-            $crmWebhookPosts[] = [
-                'type'           => 'lead',
-                'event_id'       => $cKey,
-                'name'           => $fromName !== '' ? $fromName : 'FB Commenter',
-                'interest'       => mb_substr($text, 0, 180, 'UTF-8'),
-                'lang'           => $cPlan['lang'],
-                'channel_source' => 'Facebook Comment',
-            ];
-            $replied++;
+            $commDeliveredOrOffline = ($tokA === '' && $tokB === '') || ($pubStatus >= 200 && $pubStatus < 300) || $dmDelivered;
+            $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($cKey, $outMid, $commDeliveredOrOffline): void {
+                unset($state['inflight_mids'][$cKey]);
+                if ($outMid !== '') {
+                    $state['lara_sent_mids'][$outMid] = $nowTs;
+                }
+                if ($commDeliveredOrOffline) {
+                    $state['mids'][$cKey] = $nowTs;
+                }
+                $dirty = true;
+            });
+
+            if ($commDeliveredOrOffline) {
+                $crmDmQueue[] = [
+                    'kind'               => 'inbound',
+                    'channel'            => 'facebook_messenger',
+                    'external_sender_id' => $fromId !== '' ? $fromId : $cKey,
+                    'guest_name'         => $fromName,
+                    'mid'                => $cKey,
+                    'text'               => '[FB Comment] ' . $text,
+                    'lara_reply'         => $dmDelivered ? $cPlan['private_dm'] : $pubMsg,
+                    'lang'               => $cPlan['lang'],
+                    'intent'             => $cPlan['intent'],
+                    'ts'                 => gmdate('c'),
+                ];
+                $replied++;
+            }
 
             @file_put_contents($logFile, json_encode([
                 'ts'          => gmdate('c'),
@@ -722,13 +1064,25 @@ foreach (($payload['entry'] ?? []) as $entry) {
                 continue;
             }
             $cKey = 'ig_c_' . $commentId;
-            if (isset($seen['mids'][$cKey])) {
+            $cClaim = $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($cKey): bool {
+                if (isset($state['mids'][$cKey]) || isset($state['inflight_mids'][$cKey])) {
+                    return false;
+                }
+                $state['inflight_mids'][$cKey] = $nowTs;
+                $dirty = true;
+                return true;
+            });
+            if (!$cClaim) {
                 continue;
             }
-            $seen['mids'][$cKey] = $now;
 
             $cPlan = lara_generate_comment_reply($text, 'instagram', $fromUser);
             if (empty($cPlan['should_reply'])) {
+                $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($cKey): void {
+                    unset($state['inflight_mids'][$cKey]);
+                    $state['mids'][$cKey] = $nowTs;
+                    $dirty = true;
+                });
                 continue;
             }
 
@@ -736,46 +1090,56 @@ foreach (($payload['entry'] ?? []) as $entry) {
             $tokA = $getPageTokenA();
             $pubStatus = 0;
             $dmStatus  = 0;
-            if ($tokB !== '') {
-                $pubRes = lara_wh_graph('POST', $commentId . '/replies', [
-                    'message' => $cPlan['public_reply'],
-                ], $tokB, true);
-                $pubStatus = $pubRes['status'];
-            }
+            $outMid    = '';
+            // Attempt Private DM FIRST so public reply accurately reflects whether DM was delivered
             if ($tokA !== '') {
                 $dmRes = lara_wh_graph('POST', META_PAGE_ID . '/messages', [
                     'recipient'      => ['comment_id' => $commentId],
                     'messaging_type' => 'RESPONSE',
-                    'message'        => ['text' => $cPlan['private_dm']],
+                    'message'        => ['text' => $ensureLaraSignature($cPlan['private_dm'])],
                 ], $tokA, true);
                 $dmStatus = $dmRes['status'];
                 $outMid = (string) ($dmRes['data']['message_id'] ?? '');
-                if ($outMid !== '') {
-                    $seen['lara_sent_mids'][$outMid] = $now;
-                }
+            }
+            $dmDelivered = ($dmStatus >= 200 && $dmStatus < 300);
+            $pubMsg = ($tokA === '' || $dmDelivered)
+                ? $cPlan['public_reply']
+                : ($cPlan['public_reply_no_dm'] ?? $cPlan['public_reply']);
+
+            if ($tokB !== '') {
+                $pubRes = lara_wh_graph('POST', $commentId . '/replies', [
+                    'message' => $pubMsg,
+                ], $tokB, true);
+                $pubStatus = $pubRes['status'];
             }
 
-            $crmDmQueue[] = [
-                'kind'               => 'inbound',
-                'channel'            => 'instagram_dm',
-                'external_sender_id' => $fromId !== '' ? $fromId : $cKey,
-                'guest_name'         => $fromUser,
-                'mid'                => $cKey,
-                'text'               => '[IG Comment] ' . $text,
-                'lara_reply'         => $cPlan['private_dm'],
-                'lang'               => $cPlan['lang'],
-                'intent'             => $cPlan['intent'],
-                'ts'                 => gmdate('c'),
-            ];
-            $crmWebhookPosts[] = [
-                'type'           => 'lead',
-                'event_id'       => $cKey,
-                'name'           => $fromUser !== '' ? $fromUser : 'IG Commenter',
-                'interest'       => mb_substr($text, 0, 180, 'UTF-8'),
-                'lang'           => $cPlan['lang'],
-                'channel_source' => 'Instagram Comment',
-            ];
-            $replied++;
+            $commDeliveredOrOffline = ($tokA === '' && $tokB === '') || ($pubStatus >= 200 && $pubStatus < 300) || $dmDelivered;
+            $withSeenLock(static function (array &$state, int $nowTs, bool &$dirty) use ($cKey, $outMid, $commDeliveredOrOffline): void {
+                unset($state['inflight_mids'][$cKey]);
+                if ($outMid !== '') {
+                    $state['lara_sent_mids'][$outMid] = $nowTs;
+                }
+                if ($commDeliveredOrOffline) {
+                    $state['mids'][$cKey] = $nowTs;
+                }
+                $dirty = true;
+            });
+
+            if ($commDeliveredOrOffline) {
+                $crmDmQueue[] = [
+                    'kind'               => 'inbound',
+                    'channel'            => 'instagram_dm',
+                    'external_sender_id' => $fromId !== '' ? $fromId : $cKey,
+                    'guest_name'         => $fromUser,
+                    'mid'                => $cKey,
+                    'text'               => '[IG Comment] ' . $text,
+                    'lara_reply'         => $dmDelivered ? $cPlan['private_dm'] : $pubMsg,
+                    'lang'               => $cPlan['lang'],
+                    'intent'             => $cPlan['intent'],
+                    'ts'                 => gmdate('c'),
+                ];
+                $replied++;
+            }
 
             @file_put_contents($logFile, json_encode([
                 'ts'          => gmdate('c'),
@@ -793,13 +1157,7 @@ foreach (($payload['entry'] ?? []) as $entry) {
     }
 }
 
-@file_put_contents($seenFile, json_encode($seen, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-if ($lockFp !== false) {
-    @flock($lockFp, LOCK_UN);
-    @fclose($lockFp);
-}
-
-// Flush queued Meta DMs into Unified Omnichannel CRM & Google Lead Sheet AFTER releasing the file lock
+// Flush queued Meta DMs into Unified Omnichannel CRM & Google Lead Sheet (zero file lock held)
 if ($crmDmQueue !== []) {
     try {
         require_once dirname(__DIR__) . '/includes/erp_db.php';
@@ -833,15 +1191,18 @@ if ($crmDmQueue !== []) {
             if (($dmEv['kind'] ?? '') !== 'inbound') {
                 continue;
             }
-            $chName = (string) ($dmEv['channel'] ?? 'meta_dm');
-            $extId  = (string) ($dmEv['external_sender_id'] ?? '');
-            $midKey = (string) ($dmEv['mid'] ?? '');
-            $evId   = 'dm_' . substr(sha1($chName . '|' . ($midKey !== '' ? $midKey : ($extId . '|' . ($dmEv['ts'] ?? '')))), 0, 12);
-            $gName  = trim((string) ($dmEv['guest_name'] ?? '')) ?: ('Meta Guest ' . substr($extId, -4));
+            $chName    = (string) ($dmEv['channel'] ?? 'meta_dm');
+            $extId     = (string) ($dmEv['external_sender_id'] ?? '');
+            $midKey    = (string) ($dmEv['mid'] ?? '');
+            $evId      = 'dm_' . substr(sha1($chName . '|' . ($midKey !== '' ? $midKey : ($extId . '|' . ($dmEv['ts'] ?? '')))), 0, 12);
+            $gName     = trim((string) ($dmEv['guest_name'] ?? '')) ?: ('Meta Guest ' . substr($extId, -4));
+            $hasReply  = !empty($dmEv['lara_reply']);
+            $repClean  = $hasReply ? mb_substr(str_replace(["\r", "\n"], ' ', (string) $dmEv['lara_reply']), 0, 150, 'UTF-8') : '';
             $dmBody = json_encode([
                 'type'                => 'lead',
                 'received_at'         => (string) ($dmEv['ts'] ?? gmdate('c')),
                 'event_id'            => $evId,
+                'status'              => $hasReply ? 'Contacted' : 'New',
                 'form'                => $chName,
                 'lang'                => (string) ($dmEv['lang'] ?? 'en'),
                 'name'                => $gName,
@@ -855,7 +1216,9 @@ if ($crmDmQueue !== []) {
                 'utm_campaign'        => 'lara_omnichannel',
                 'channel_source'      => strtoupper($chName),
                 'first_channel'       => strtoupper($chName),
-                'journey_path'        => strtoupper($chName) . ' -> Lara Inbox',
+                'journey_path'        => strtoupper($chName) . ' -> Lara Inbox' . ($hasReply ? ' (Auto-Replied)' : ''),
+                'lara_reply'          => $repClean,
+                'lara_last_update'    => $hasReply ? (gmdate('Y-m-d') . ': Lara Auto-Replied (' . (string) ($dmEv['intent'] ?? 'concierge') . ') — ' . $repClean) : '',
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $whCh = curl_init(CRM_WEBHOOK_URL);
             curl_setopt_array($whCh, [
@@ -873,6 +1236,8 @@ if ($crmDmQueue !== []) {
     }
 }
 
-header('Content-Type: application/json; charset=utf-8');
-http_response_code(200);
-echo json_encode(['ok' => true, 'replied' => $replied]);
+if (!$flushedEarly) {
+    header('Content-Type: application/json; charset=utf-8');
+    http_response_code(200);
+    echo json_encode(['ok' => true, 'replied' => $replied]);
+}

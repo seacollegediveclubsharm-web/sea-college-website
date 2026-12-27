@@ -51,6 +51,6 @@ if (!LARA_EMAIL_AUTOREPLY) {
 }
 
 @ignore_user_abort(true);
-@set_time_limit(60);
+@set_time_limit(120);
 $res = lara_email_poll_and_reply(true, 4, null);
 echo json_encode($res, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
