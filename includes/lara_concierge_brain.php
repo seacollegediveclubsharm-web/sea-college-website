@@ -75,8 +75,8 @@ function lara_detect_language(string $text): string
     $plLexBody = '\b(dzie[ńn]\s+dobry|cze[śs][ćc]|witam|ile\s+(?:koszt\w*|za|dni|os[óo]b|trwa\w*|godzin\w*|czasu)|trwa\w*|godzin\w*|pytani[aeu]|zapyt\w*|na\s+czym\s+polega|potrzebn[yaei]\w*|potrzebuj[ęe]\w*|wakacj\w*|urlop(?:y|[óo]w|em|ie|u|ach)?|chcial\w*|mam\s+pytanie|mamy\s+pytanie|odbywa\s+si[ęe]|zaczyna\s+si[ęe]|miejsc[ae]?|dwoch|dw[óo]ch|trzech|czterech|(?:o|na|za)\s+kurs|(?:jaka|ile|podaj)\s+(?:jest\s+)?cena|cena\s+(?:za|kursu|nurkowania|intro|w\s+sharm)|nurkow\w*|ceny|szcz[ęe][śs]liwego|nowy\s+rok|nowego\s+roku|sylwester|zestaw\w*\s+startow\w*|prosz[ęe]|dzi[ęe]kuj[ęe]|dzi[ęe]ki|jaki(?:e|ego|s|ch|m|ej)?|jaka|dla|polec(?:a(?:m|my|sz|cie|j[ąa]|[ćc]|n[yae]\w*)?|i(?:[ćc]|sz|my|cie)?|e[ńn]|eni[aeu])|pocz[ąa]tkuj\w*|chc[ęe]|chcemy|chcia[łl]\w*|chcieli(?:by[śs]my|[śs]my)?|szukam|szukamy|kurs(?:u|y|em|ie|ach|[óo]w)|po\s+polsku|polskim|polskiego|polsk(?:i|a|ie|im|ego|u)|czy|macie|robicie|prowadzicie|oferujecie|organizujecie|mo[żz]na|mog[ęe]|mo[żz]emy|zrobi[ćc]|do[śs]wiadczeni\w*|bez\s+do[śs]wiadczenia|nigdy\s+nie|pierwszy\s+raz|interesuje\s+mnie|interesuje\s+nas|mamy|w\s+planach|planuj\w*|rezerwuj\w*|zaczyn\w*|przysz[łl]\w*|tygodni\w*|ten\s+kurs|nasz\w*|kt[óo]r(?:y|a|e|ego|ych)|odbi[óo]r|kt[óo]rej|hotelu|zapis\w*|zarezerwow\w*|gdzie|kiedy|p[łl]atno[śs]\w*|kart[aąęy]\s+(?:kredytow\w*|p[łl]atnicz\w*|debetow\w*)|na\s+[łl]odzi|zwrot(?:u|y|[óo]w)?(?:\s+pieni[eę]dzy)?|pieni[aąeę]dz\w*|oddaj\w*|odda[ćc]|odzyska[ćc]|zwr[óo][ćc](?:i[ćc]|\w*)|kwot\w*|zaliczk\w*|wp[łl]at\w*|przedp[łl]at\w*|wycieczk\w*|odwo[łl]an\w*|reklamacj\w*|skarg\w*|oszust\w*|szpital|wypad(?:ek|ku|ki|k[óo]w)?|osoba|osoby|os[óo]b|w\s+(?:sharm|egipcie|styczni\w*|lutym|marcu|kwietni\w*|maju|czerwcu|lipcu|sierpniu|wrze[śs]ni\w*|pa[źz]dziernik\w*|listopad\w*|grudni\w*))\b';
     $plUnambigPattern = '/[ąćęłńśźż]|' . $plLexBody . '/u';
     $itPattern = '/(?:^ciao\s*!+\s*$|^(?:ciao|salve)\b[,!\s]+(?:a\s+tutti|lara\b|ragazz[ie]|vorrei|vorremmo|vogliamo|sono|siamo|ho|abbiamo|avete|potete|quanto|posso|possiamo|grazie|per\s+favore|scus[ai]|mi\s+chiamo|cerco|cerchiamo|prenot\w*|immersion\w*|cors[oi]|prezz[oi]|info\b|informazion\w*))|\b(buongiorno|buonasera|buon\s+capodanno|capodanno|buon\s+anno|vorrei|vorremmo|vogliamo|cerchiamo|ci\s+piacerebbe|quanto\s+cost\w*|prezzo|prezzi|immersion[ei]|battesimo|subacque\w*|sub\s+(?:certificat[oi]|brevettat[oi])|non\s+(?:sono|siamo|ho|ha|abbiamo|hanno)|(?:la|una|mia|nostra|senza)\s+tessera|tessera\s+(?:padi|ssi|sub\w*|open\s+water)|pacchett\w*|principianti|(?:per(?:\s+un)?|da|sono(?:\s+un)?)\s+principiante|grazie|per\s+favore|info\s+su(?:i|gli|lle|l)?|cors[oi]|avete|potete|potrei|fate\s+(?:corsi|immersioni|escursioni|uscite|sub)|posso|possiamo|siamo|prenotare|gennaio|febbraio|aprile|maggio|giugno|luglio|settembre|ottobre|novembre|dicembre|barca\s+privata|in\s+barca|senza\s+brevetto|brevett[oi]|una\s+prova|provare|torniamo|rientriamo|per\s+\d+\s+person[ei]|domani(?:\s+mattina)?|stamattina|mia\s+moglie|mio\s+marito|ho\s+(?:avuto|fatto|prenotato|pagato|bisogno|chiesto)|oggi|voglio|adesso|quando|stasera|ieri|(?:da|per|quasi)\s+subito|subito\s+(?:dopo|prima)|(?:(?:su|per|da|con)\s+quale\b|quale\s+(?:corso|corsi|immersion\w*|barca|prezzo|pacchett\w*|giorno|ora|orario|hotel|albergo|attrezzatur\w*|brevett\w*|escursion\w*|uscita|zona|differenza|scegliere|consigli\w*|è|sono))|quali|quanti|quante|dove\s+(?:si|è|e|siete|posso|possiamo|partiamo|parte|andiamo|fate|sono|trovo)|che\s+(?:prezzo|corso|immersion\w*|cena|ora|giorno|barca|orario)|(?:prima\s+d(?:i|ella|el)|dopo(?:\s+la)?|per\s+la|della|che|questa|nostra|bella|ottima)\s+(?:\p{L}+\s+){0,2}cena|cena\s+(?:di|stasera|domani|capodanno)|ridatemi|ridateci|rivoglio|rivogliamo|chiedo|chiediamo|esigo|esigiamo|pretendo|pretendiamo|restituzion\w*|acconto|caparra|(?:una|la|questa|nostra|bella)\s+gita|gita\s+(?:in\s+barca|a\s+sharm|a\s+ras|di\s+un\s+giorno|cancellat[ae])|cancellat[oaei]|cancellazion\w*|cart[ae]\s+di\s+(?:credito|debito)|contanti|devo|pagare|pagament\w*|accett(?:ate|ano|a)|(?:il|un|del|sul)\s+visto|visto\s+(?:per|d[\'’]ingresso|turistico|egizian[oaie])|egitto|egizian[oaie]|aeroporto|soldi|rimbors\w*|fare\s+(?:un\s+)?reclamo|il\s+mio\s+reclamo|lamentel\w*|truff(?:a|e|at[oaie]|ar[eiamo]|ator[ei]|er\w*|on[ei])|emergenza|ospedale|ambulanza)\b/u';
-    $deLexBody = '\b(guten\s+tag|guten\s+morgen|guten\s+abend|hallo|frohes\s+neues|neues\s+jahr|neujahr|(?:(?:zu|an|über|ueber|für|fuer|vor|nach|dieses)\s+silvester|silvester(?:reise\w*|urlaub\w*|tauch\w*|angebot\w*|paket\w*|feier\w*|abend|nacht)|silvester\s+(?:in\s+sharm|am\s+roten\s+meer|202[67]|tauch\w*|reise|urlaub|angebot\w*|paket\w*|feier\w*))|tauch\w*|schnuppertauchen|tauchschein\w*|ohne\s+(?:tauch)?schein|zertifizier\w*|(?:ich|wir)\s+(?:habe|haben|bin|sind|suche|suchen|wolle\w*|planen|reisen|kommen|bleiben)|kann\s+ich|k[öo]nnen\s+(?:wir|sie)|schnorchel\w*|was\s+kostet|wie\s*viel|kostet|kosten|preis|preise|abholung|anf[äa]nger\w*|anfaenger\w*|bitte|infos?\s+zu|kurse?|welche[rsmn]?|habt|ihr|euer|eure\s+(?:preise|kurse|boote|tauch\w*|angebote|nummer|telefonnummer|adresse|zeiten|pakete|ausr(?:ü|u|ue)stung|webseite|seite|basis|guides?|lehrer)|eure[rnms]|wir|wann|wo\s+(?:ist|sind|kann|k[öo]nnen|liegt|befindet|treffen|muss|zahlt|bezahlt|bekomme\w*|gibt|wir|ich|man)|heute|m[öo]chte\w*|moechte\w*|bietet|fuer|privatboot|privat(?:es|en|e|er)?\s+boot|boots(?:tour|fahrt|ausflug|tauch\w*)|(?:auf\s+dem|mit\s+dem|vom|zum|ein)\s+boot|schiff\w*|personen|vielen\s+dank|danke(?:\s+(?:sehr|sch[öo]n|schoen|vielmals))?|r(?:ü|u|ue)ckerstattung\w*|r(?:ü|u|ue)ckzahl\w*|(?:zur(?:ü|u|ue)ck)?erstatt\w*|betrag|anzahlung\w*|vorauszahlung\w*|kaution\w*|abgesagt\w*|storniert\w*|barzahlung|ec-karte|bankkarte|zahlung\w*|akzeptier\w*|visum|flughafen|vor\s+ort|kreditkarte|bezahl\w*|zahlen|neopren(?:anz(?:u|ü|ue)g\w*)?|wassertemperatur\w*|beschwerd\w*|reklamation\w*|notf(?:a|ä|ae)ll\w*|krankenhaus|krankenwagen|notarzt|unf(?:a|ä|ae)ll\w*|betrug|betrogen)\b';
-    $dePattern = '/[äöüß]|' . $deLexBody . '/u';
+    $deLexBody = '\b(guten\s+tag|guten\s+morgen|guten\s+abend|hallo|frohes\s+neues|neues\s+jahr|neujahr|(?:(?:zu|an|über|ueber|für|fuer|vor|nach|dieses)\s+silvester|silvester(?:reise\w*|urlaub\w*|tauch\w*|angebot\w*|paket\w*|feier\w*|abend|nacht)|silvester\s+(?:in\s+sharm|am\s+roten\s+meer|202[67]|tauch\w*|reise|urlaub|angebot\w*|paket\w*|feier\w*))|tauch\w*|schnuppertauchen|tauchschein\w*|ohne\s+(?:tauch)?schein|zertifizier\w*|(?:ich|wir)\s+(?:habe|haben|bin|sind|suche|suchen|wolle\w*|planen|reisen|kommen|bleiben)|kann\s+ich|k[öo]nnen\s+(?:wir|sie)|schnorchel\w*|was\s+kostet|wie\s*viel|kostet|kosten|preis|preise|abholung|anf[äa]nger\w*|anfaenger\w*|bitte|infos?\s+zu|kurse?|welche[rsmn]?|habt|ihr|euer|eure\s+(?:preise|kurse|boote|tauch\w*|angebote|nummer|telefonnummer|adresse|zeiten|pakete|ausr(?:ü|u|ue)stung|webseite|seite|basis|guides?|lehrer)|eure[rnms]|wir|wann|wo\s+(?:ist|sind|kann|k[öo]nnen|liegt|befindet|treffen|muss|zahlt|bezahlt|bekomme\w*|gibt|wir|ich|man)|heute|m[öo]chte\w*|moechte\w*|bietet|fuer|privatboot|privat(?:es|en|e|er)?\s+boot|boots(?:tour|fahrt|ausflug|tauch\w*)|(?:auf\s+dem|mit\s+dem|vom|zum|ein)\s+boot|schiff\w*|personen|g[äa]sten?|vielen\s+dank|danke(?:\s+(?:sehr|sch[öo]n|schoen|vielmals))?|r(?:ü|u|ue)ckerstattung\w*|r(?:ü|u|ue)ckzahl\w*|(?:zur(?:ü|u|ue)ck)?erstatt\w*|betrag|anzahlung\w*|vorauszahlung\w*|kaution\w*|abgesagt\w*|storniert\w*|barzahlung|ec-karte|bankkarte|zahlung\w*|akzeptier\w*|visum|flughafen|vor\s+ort|kreditkarte|bezahl\w*|zahlen|neopren(?:anz(?:u|ü|ue)g\w*)?|wassertemperatur\w*|beschwerd\w*|reklamation\w*|notf(?:a|ä|ae)ll\w*|krankenhaus|krankenwagen|notarzt|unf(?:a|ä|ae)ll\w*|betrug|betrogen)\b';
+    $dePattern = '/(?:[äöß]|(?<!g)ü|gü(?![ei]))|' . $deLexBody . '/u';
     $frPattern = '/\b(bonjour|bonsoir|salut|bonne\s+ann[ée]e|nouvel\s+an|charm\s+el[- ]cheikh|kits?\s+de\s+d[ée]marrage|d[ée]marrage|plong[ée]es?|plonger|plongeu(?:rs?|ses?)|combien(?:\s+co[ûu]te\w*)?|quel\s+est\s+le\s+(?:prix|tarif)|quels\s+sont\s+(?:les|vos)\s+(?:prix|tarifs)|tarif|tarifs|bapt[êe]me|débutante?s?|(?:pour(?:\s+les)?|des|un|une|les|aux|comme|plongeu(?:rs?|ses?))\s+debutante?s?|debutante?s?\s+(?:en\s+plong[ée]e|sans)|merci|j[\'’]aimerais|je\s+voudrais|je\s+veux|je\s+cherche|je\s+souhaite|nous\s+(?:cherchons|voulons|voudrions|aimerions|souhaitons|venons|arrivons|sommes|pouvons|s[ée]journons|partons|pr[ée]voyons)|on\s+(?:cherche|voudrait|veut|aimerais?|aimerait|souhaite|vient|arrive|s[ée]journe)|(?:une|la|cette|notre)\s+(?:sortie|croisi[èe]re|journ[ée]e)|(?:pour\s+\d+\s+|\d+\s+)personnes|est-ce\s+que|auriez-vous|s[\'’]il\s+vous\s+pla[îi]t|cours|quels?|quelles?|proposez(?:-vous)?|avez-vous|pouvez-vous|faites-vous|acceptez(?:-vous)?|prenez(?:-vous)?|cartes?\s+(?:bancaires?|de\s+cr[ée]dit|de\s+d[ée]bit)|esp[èe]ces|(?:pour|de|à|o[ùu]|puis-je|peut-on)\s+payer|o[ùu]\s+payer|l[\'’][ée]gypte|(?:à\s+)?l[\'’]a[ée]roport|sur\s+le\s+bateau|acompte|arrhes|veuillez|rende|rendent|rendre|rendez|restituer|(?:la|ma|notre|une)\s+restitution|montant|r[ée]server|réservation|(?:une|votre|ma|cette|la|de|pour)\s+r[ée]servation|r[ée]servation\s+(?:pour|de|du|des|chez|en|avec)|transfert|demain|aujourd[\'’]hui|bateau\s+priv[ée]|l[\'’][îi]le(?:\s+blanche)?|avec|(?:sans|avec|mon|ton|son|notre|votre|leur|leurs|le|un|du|de|aucun\w*)\s+brevets?|brevets?\s+(?:de\s+plong[ée]e|padi|ssi|open\s+water|owd|aowd|cmas|niveau)|(?:je\s+n[\'’ ]?ai|nous\s+n[\'’ ]?avons|(?:il|elle|on|(?:mon|ma|ton|ta|son|sa|notre|votre|leur)\s+\p{L}+)\s+n[\'’ ]?(?:a|est)|(?:ils|elles)\s+n[\'’ ]?ont)\s+(?:pas|jamais)|(?:je\s+ne\s+suis|nous\s+ne\s+sommes|n[\'’ ]?est|ne\s+sont)\s+pas|certifi[é]e?s?|(?:suis|sommes|pas|plongeu(?:rs?|ses?))\s+certifiee?s?|puis-je|(?:puis-je|peut-(?:on|il|elle)|peuvent-(?:ils|elles)|veux|voudrais|voulons|souhaite|aimerai\w*|pour|à|d[\'’ ])\s+essayer|essayer\s+(?:la|le|les|un|une|de|du|l[\'’ ])|(?:mon|ton|son|notre|votre|leur|cet)\s+argent|(?:l|d)[\'’ ]argent|tout\s+de\s+suite|rembours\w*|réclamation|(?:une|ma|votre|la)\s+r[ée]clamation|plainte|arnaque|urgence|h[ôo]pital|(?:en|le\s+\d{1,2}(?:er)?|du\s+\d{1,2}(?:er)?(?:\s+au\s+\d{1,2})?)\s+(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre)|\d{1,2}(?:er)?\s+(?:janvier|f[ée]vrier|mars|avril|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre))\b/u';
     $esLexBody = '\b(hola|buenos\s+d[ií]as|buenas(?:\s+(?:tardes|noches))?|cu[áa]nto\s+cuesta|cu[áa]nt[oa]s?|buceo|bucear|buceamos|buceador(?:es|as?)?|no\s+(?:soy|somos|es|son)|precio|precios|feliz\s+a[ñn]o|a[ñn]o\s+nuevo|nochevieja|cursos?\s+(?:open\s+water|advanced|nitrox|rescue|padi|de\s+buceo)|del\s+curso|quiero|queremos|buscamos|nos\s+gustar[íi]a|puedo|puedes|podemos|podr[íi]a\w*|quisiera|necesit(?:o|amos)|informaci[óo]n|disponibilidad|tengo|tenemos|tuve|tuvimos|principiantes|(?:soy|como|para)\s+principiante|dinero|recuperar|anticipo|dep[óo]sito|cancelaron|tarjetas?\s+de\s+(?:cr[ée]dito|d[ée]bito)|efectivo|pagar|egipto|aeropuerto|devu[eé]lv\w*|devolver\w*|devuelt[oa]s?|cancelaci[óo]n|exijo|exigimos|primera\s+vez|sin\s+experiencia|bautismo|barco\s+privado|en\s+barco|barco|salidas?|mañana|(?:por\s+la|hasta|para|desde|ayer\s+y|hoy\s+o)\s+manana|manana\s+(?:por\s+la|temprano|vamos|queremos|puedo|podemos|salimos|buceamos)|por\s+la\s+(?:tarde|ma[ñn]ana|noche)|cuando|donde|cu[áa]ndo|d[óo]nde|cu[áa]l(?:es)?|sobre\s+(?:el|la|los|las|buceo|cursos?|salidas?|precios?|inmersion\w*)|(?:antes\s+de|despu[ée]s\s+de|para|esta|nuestra|buena|gran)\s+(?:\p{L}+\s+){0,2}cena|cena\s+(?:de|navidad|nochevieja|a[ñn]o)|volvemos|regresamos|reservamos|reservar|inmersion(?:es)?|recogida|traslado|alojamiento|al\s+hotel|vistas?\s+al\s+(?:mar|puerto)|al\s+mar(?!\s+rosso\b)|en\s+pareja|muchas\s+gracias|gracias|por\s+favor|reembols\w*|devoluci[óo]n\w*|quej\w*|estafa(?:s|n|r\w*|d[oa]s?|dor\w*)?|emergencia|accidente|para\s+\d+\s+personas|(?:en|el\s+\d{1,2}\s+de)\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre))\b';
     $esPattern = '/[¿¡ñ]|' . $esLexBody . '/u';
@@ -111,24 +111,42 @@ function lara_detect_language(string $text): string
         $candidate = 'es';
     }
 
-    // Prevent single diacritics in proper nouns ("Mövenpick Resort", "Łukasz") or an opening greeting loanword
-    // ("Bonjour, we are a family of 4...", "Hola, we would like...") from overriding predominantly English prose.
+    // Prevent single diacritics in proper nouns / cross-language diaeresis orthography or opening greeting loanwords
+    // from overriding the actual prose language across Latin-script languages.
     if ($candidate !== 'en') {
+        $lexMap = [
+            'pl' => '/' . $plLexBody . '/u',
+            'it' => $itPattern,
+            'de' => '/' . $deLexBody . '/u',
+            'fr' => $frPattern,
+            'es' => '/' . $esLexBody . '/u',
+        ];
+        $candFullLexHits = isset($lexMap[$candidate]) ? (int) preg_match_all($lexMap[$candidate], $low) : 99;
+        if ($candFullLexHits === 0) {
+            $bestAltLang = $candidate;
+            $bestAltHits = 0;
+            foreach ($lexMap as $altLang => $altRe) {
+                if ($altLang === $candidate) {
+                    continue;
+                }
+                $hits = (int) preg_match_all($altRe, $low);
+                if ($hits > $bestAltHits) {
+                    $bestAltHits = $hits;
+                    $bestAltLang = $altLang;
+                }
+            }
+            if ($bestAltHits >= 1) {
+                $candidate = $bestAltLang;
+            }
+        }
+
         $enGrammarHits = (int) preg_match_all(
             '/\b(?:we\s+are|we\'re|i\s+am|i\'m|would\s+like|we\'d\s+like|i\'d\s+like|looking\s+for|(?:we\'re|i\'m)\s+(?:looking|staying|visiting|planning|coming|interested)|staying\s+at|staying\s+in|could\s+you|can\s+we|can\s+you|can\s+i|want\s+to|(?:we|i)\s+want|we\s+offer|visiting\s+from|how\s+much|how\s+many|what\s+(?:is|are)|what\'s|is\s+there|are\s+there|do\s+you\s+(?:have|offer)|thank\s+you|thanks\s+for|please\s+(?:send|let|confirm)|for\s+our|for\s+your|for\s+\d+\s+(?:people|guests|adults|children|kids|pax|divers)|(?:in|on)\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)|the\s+price\s+of|my\s+buddy|and\s+i\s+are)\b/u',
             $low
         );
         if ($enGrammarHits >= 1) {
             $lowNoGreet = (string) preg_replace('/\b(?:bonjour|bonsoir|salut|hallo|guten\s+tag|hola|buenos\s+d[ií]as|ciao|salve|buongiorno|cze[śs][ćc]|dzie[ńn]\s+dobry|witam)\b/u', ' ', $low);
-            $lexCheckRe = match ($candidate) {
-                'pl' => '/' . $plLexBody . '/u',
-                'de' => '/' . $deLexBody . '/u',
-                'fr' => $frPattern,
-                'es' => '/' . $esLexBody . '/u',
-                'it' => $itPattern,
-                default => null,
-            };
-            $candLexHits = $lexCheckRe !== null ? (int) preg_match_all($lexCheckRe, $lowNoGreet) : 99;
+            $candLexHits = isset($lexMap[$candidate]) ? (int) preg_match_all($lexMap[$candidate], $lowNoGreet) : 99;
             if ($enGrammarHits >= 2 && $candLexHits <= 1) {
                 return 'en';
             }
@@ -186,15 +204,15 @@ function lara_should_skip_message(string $text): bool
 
     $hasCustomerInquirySignal = (bool) preg_match('/\b(how\s+much|prices?|pricing|quotes?|quotation|book(?:ing)?|availability|available|courses?|snorkel\w*|scuba|dives?|diving|thistlegorm|ras\s+mohamm?ed|white\s+island|tiran)\b/iu', $low);
 
-    // 1. Explicit cold B2B directory/marketplace listing pitches, OTPs, and video-editor/agency operational threads
-    if (preg_match('/(?:\bkitesurfing\.me\b|\b(?:set\s+up\s+your\s+page|list\s+them\s+so\s+travel+ers|list\s+yours\s+too)\b|\blist\s+(?:your|them)\b[^\n.!?]{0,60}\bon\s+our\b[^\n.!?]{0,40}\b(?:platform|website|site|directory|marketplace|portal)\b|\b(?:claim|activate|set\s+up)\s+your\s+(?:free\s+|business\s+|center\s+|centre\s+|dive\s+|diving\s+|club\s+|school\s+){0,2}(?:profile|listing|page|(?:free|business)\s+account)\b|\b\d+\+?\s+(?:dive\s+|diving\s+|watersports?\s+)?(?:centers?|centres?|schools?|operators?)\s+(?:(?:have|are)\s+)?already\s+(?:joined|listed|registered)\b(?!\s+with\s+(?:cdws|padi|ssi)\b))/iu', $low)) {
+    // 1. Explicit cold B2B directory/marketplace listing pitches, AI-chatbot/print-studio pitches, OTPs, and video-editor/agency operational threads
+    if (preg_match('/(?:\bkitesurfing\.me\b|\b(?:set\s+up\s+your\s+page|list\s+them\s+so\s+travel+ers|list\s+yours\s+too)\b|\blist\s+(?:your|them)\b[^\n.!?]{0,60}\bon\s+our\b[^\n.!?]{0,40}\b(?:platform|website|site|directory|marketplace|portal)\b|\b(?:claim|activate|set\s+up)\s+your\s+(?:free\s+|business\s+|center\s+|centre\s+|dive\s+|diving\s+|club\s+|school\s+){0,2}(?:profile|listing|page|(?:free|business)\s+account)\b|\b\d+\+?\s+(?:dive\s+|diving\s+|watersports?\s+)?(?:centers?|centres?|schools?|operators?)\s+(?:(?:have|are)\s+)?already\s+(?:joined|listed|registered)\b(?!\s+with\s+(?:cdws|padi|ssi)\b)|\b(?:build|create|develop|install|deploy|integrate|implement|sell|set\s+up)\s+(?:an?\s+|your\s+|a\s+custom\s+|our\s+)?(?:custom\s+|ai[- ]?(?:powered\s+)?|automated\s+|smart\s+|24\/7\s+|whatsapp\s+|instagram\s+|messenger\s+|website\s+|customer\s+(?:support|service|care)\s+){0,5}(?:chat\s*-?\s*bots?|voice\s*-?\s*bots?|ai\s+agents?|bots?)\b|\b(?:design\s+and\s+print\s+studio|print(?:ing)?\s+and\s+signage\s+studio|lobby\s+roll-?ups?)\b)/iu', $low)) {
         return true;
     }
     if (preg_match('/\b(video\s+editor|edit(?:ing)?\s+(?:your\s+|the\s+)?reels?|deliver(?:ed|ing)?\s+(?:your\s+|the\s+)?reels?|here\s+are\s+the\s+reels?|redo\s+the\s+videos?|verification\s+code|security\s+reminder|social\s+media\s+manager|content\s+plans?|auto-greeting|instagram\s+more\s+effectively)\b/u', $low)) {
         return true;
     }
     if (!$hasCustomerInquirySignal
-        && preg_match('/\b(competitor\'?s|captn|boat\s+list|passenger\s+manifest(?:\s+attached)?|captain\'?s\s+manifest|scubadreamer|willy\s+diving|(?:build|create|develop|install|sell|offer|set\s+up)\s+(?:an?\s+|your\s+)?(?:ai\s+|automated\s+)?(?:chatbot|bot))\b/u', $low)) {
+        && preg_match('/\b(competitor\'?s|captn|boat\s+list|passenger\s+manifest(?:\s+attached)?|captain\'?s\s+manifest|scubadreamer|willy\s+diving)\b/u', $low)) {
         return true;
     }
     if (preg_match('/\binvoice\b/u', $low)
@@ -229,8 +247,8 @@ function lara_should_skip_message(string $text): bool
     // 4. Longer conversational messages (>= 9 words) that contain ZERO diving/tourism/booking/greeting signals
     $wordCount = count(preg_split('/\s+/u', $trim, -1, PREG_SPLIT_NO_EMPTY) ?: []);
     if ($wordCount >= 9) {
-        $hasGuestSignal = (bool) preg_match('/(\b(dive(?:d|s)?|diving|divers?|first\s+time|never\s+dived|scuba|snorkel\w*|padi|open water|advanced|owd|aowd|dsd|intro|e-?learning|specialt(?:y|ies)|rescue|divemaster|bundles?|packages?|packs?|ras mohammed|ras mohamed|tiran|thistlegorm|white island|boat|yacht|speedboat|sharm|red sea|courses?|cours|corsi?|cursos?|buceo|bucear|buceado|buceamos|buceador\w*|primera vez|sin experiencia|bautismos?|quiero|queremos|puedo|puedes|podemos|podr[íi]a\w*|quisiera|inmersi[óo]n\w*|embarcaci[óo]n|barco|salidas?|ma[ñn]ana|traslado|recogida|recog(?:er\w*|e|en|emos|eis)|recoj\w*|(?:nos|me|os)\s+busc(?:a|an|ais|aran)|buscar(?:nos|me|os)|informaci[óo]n|necesit\w*|disponibilidad|brevetto|brevet\w*|essayer|provare|prova|prima volta|domani|oggi|voglio|adesso|posso|possiamo|vorrei|vorremmo|vogliamo|quando|dove|prezzo|prezzi|quanto|costa|costano|plong[ée]\w*|plonger|plongeu(?:rs?|ses?)|getaucht|forfait|croisi[èe]re|combien|tarifs?|without\s+(?:any\s+|a\s+)?certificat\w*|certificat\w*|license|licence|medical|no-fly|flight|visa|visto|visum|wiz[ayę]|aeroporto|aeropuerto|a[ée]roport|flughafen|lotnisk\w*|egitto|egipto|[ée]gypte|[äa]gypten|sinai|wetsuits?|drysuits?|water\s+temp\w*|neopren\w*|wassertemperatur\w*|wasser\s+im\s+(?:januar|februar|winter|dezember|m[äa]rz)|combinaison\w*|mut[ae]|piank\w*|skafand\w*|collect(?:\s+from|\s+us|\s+me)?|passate|venite(?:\s+a\s+prender\w*)?|prender(?:ci|mi|vi)|(?:ci|mi|vi)\s+prendete|pasan|(?:nous|me)\s+(?:cherch(?:er|ez|ent|ons)|r[ée]cup[ée]r(?:er|ez|ent|ons))|rate|rates|kurse?|kurs(?:u|y|em|ie|ach|[óo]w)?|tauch\w*|schnorchel\w*|wie\s*viel|kostet|kosten|privat(?:es|en|e|er)?\s+boot|boot(?:s(?:tour|fahrt|ausflug|tauch\w*))?|(?:auf\s+dem|mit\s+dem|vom|zum|ein)\s+boot|schiff\w*|personen|privat\w*|anf[äa]nger\w*|anfaenger\w*|schnuppertauchen|tauchschein\w*|zertifizier\w*|zertifikat\w*|principiant\w*|d[ée]butant\w*|pocz[ąa]tkuj\w*|bapt[êe]mes?|battesim[oi]|r[ée]serv\w*|prenot\w*|transfert|hotelu|odbi[óo]r\w*|odbier\w*|odebra[ćc]|kt[óo]rej|do[śs]wiadczenia|zrobi[ćc]|chcieli(?:by[śs]my)?|koszt\w*|trwa\w*|godzin\w*|pytani[aeu]|potrzeb\w*|cen[ay]|cuesta|cuestan|geld|zur(?:ü|u|ue)ck\w*|erstatt\w*|r(?:ü|u|ue)ckzahl\w*|betrag|anzahlung\w*|vorauszahlung\w*|kaution\w*|abgesagt\w*|storniert\w*|barzahlung|in\s+bar|zahlen|bezahl\w*|zahlung\w*|kreditkart\w*|ec-karte|bankkarte|akzeptier\w*|dinero|recuperar|anticipo|dep[óo]sito|cancelaron|devu[eé]lv\w*|devolver\w*|devuelt[oa]s?|reembols\w*|tarjetas?\s+de\s+(?:cr[ée]dito|d[ée]bito)|pagar\w*|acept\w*|argent|rembours\w*|payer|paiement\w*|acceptez(?:-vous)?|prenez(?:-vous)?|restituer|acompte|arrhes|montant|annulation|annul[ée]e?|rende|rendent|rendre|rendez|esp[èe]ces|cartes?\s+(?:bancaires?|de\s+cr[ée]dit|de\s+d[ée]bit|visa|mastercard)|contanti|cart[ae]\s+di\s+(?:credito|debito)|pagament\w*|pagare|accett\w*|a\s+bordo|efectivo|got[óo]wk\w*|kart[aąęy]\s+(?:kredytow\w*|p[łl]atnicz\w*|debetow\w*)|p[łl]atno[śs]\w*|p[łl]aci[ćc]|zap[łl]aci[ćc]|akcept\w*|dzie[ńn]\s+dobry|[łl][óo]d\w*|soldi|rimbors\w*|restituzion\w*|acconto|caparra|(?:la|una)\s+gita|gita\s+(?:in\s+barca|cancellat[ae])|cancellat[oaei]|cancellazion\w*|chiedo|chiediamo|esigo|esigiamo|pretendo|pretendiamo|pieni[aąeę]dz\w*|zwrot\w*|zwr[óo][ćc]\w*|zwr[óo]ci[ćc]|kwot\w*|zaliczk\w*|wp[łl]at\w*|wycieczk\w*|odwo[łl]an\w*|reimburse\w*|deposit|cancellation|cancelled|american\s+express|amex|mastercard|van|what\s+time|arriv(?:e|ing|al)|bus|shuttle|minibus|driver|main\s+gate|a\s+che\s+ora|pulmino|abholung|abholen|abgeholt|hol(?:t|en|st)\s+(?:(?:ihr|sie|du|wir|man|der\s+fahrer|euer\s+fahrer)\s+)?(?:uns|mich|euch)|wann\s+holt|uhrzeit|ramassage|[àa]\s+quelle\s+heure|navette|a\s+qu[ée]\s+hora|vat|receipt\w*|t[íi]tulo|licencias?|beginners?|couples?|trip|tour|price|prices|cost|how much|book|booking|reserve|reservation|available|availability|hotel|pickup|pick up|transfer|check-in|checkin|passport|certified|nitrox|equipment|omar|oceano|nizar|gear|pay|payment|cash|card|credit|debit|currency|exchange\s*rate|usd|egp|gbp|eur|euros?|dollars?|d[óo]lares?|dollari|dolar\w*|pounds?|marketing department|advertising|partnership|collaborat|influencer|media kit|press|b2b|tour operator|travel agency|whatsapp|telegram|e-?mail(?:ed|ing|s)?|new year|2027|resolution\w*|starter[- ]?kits?|kits? de d[ée]marrage|bonne ann[ée]e|frohes neues|neues jahr|buon anno|capodanno|nowy rok|nowego roku|zestaw\w*\s+startow\w*|neujahr|silvester|nouvel an|feliz a[ñn]o|a[ñn]o nuevo|nochevieja)\b|غوص|غواص|معتمد|غطس|غطسات|سنوركل|دورة|كورس|رحلة|رحلات|سعر|اسعار|أسعار|بكم|كم\s+السعر|تكلفة|حجز|استفسار|باق(?:ة|ه|ات)|شرم|يخت|مركب|فندق|توصيل|ر[أا]س\s+محمد|تيران|ثيسلجورم|نايتروكس|نيتروكس|وايت\s+[آا]يلاند|باص|موعد\s+التحرك|بواب[ةه]|بدل[ةه]\s+غوص|درج[ةه]\s+حرار[ةه]|مبتدئ|تجرب[ةه]|تجريب\w*|[أا]جرب|نجرب|خبر[ةه]|شهاد[ةه]|رخص[ةه]|دايف|واتساب|ايميل|بريد|شراكة|استرجاع|استرداد|نسترد|تسترد|يسترد|[اأإ]رجاع|[أا]موال\w*|فلوس\w*|مبلغ\w*|عربون\w*|قارب|رحل\w*|[إا]لغاء|نطالب|[أا]طالب|نريد|عاوزين|عايزين|اتلغى|دفع[ةه]?|الدفع|تقبلون|فيزا|ماستركارد|جنيه|دولار|يورو|عملة|جواز|تأشيرة|بطاق[ةه]|نقد[ااً]?|كاش|عام جديد|سنة جديدة|ر[أا]س السنة|بداية العام|باقة البداية|дайв\w*|погруж\w*|погруз\w*|сертификат\w*|инструктор\w*|попробов\w*|лиценз\w*|нович\w*|сноркл|(?:^|[^\p{L}])курс|экскурси\w*|цен|стоим|сколько|шарм|яхт|отел|брон|трансфер\w*|автобус\w*|выезд\w*|забер\w*|забира\w*|рас\s+мохаммед|тиран\w*|тистлегорм\w*|найтрокс|дейли|бел\w+\s+остров\w*|маск\w*|трубк\w*|доллар\w*|евро|фунт\w*|валют\w*|паспорт\w*|банковск\w*|кредитн\w*|принима\w*|расплат\w*|платить|заплатить|гидрокостюм\w*|температур\w*|новый год|нового года|новым годом|старт[- ]?набор|immersion|prezz|corso|barca|tauch|schnorchel|preis|plong|tarif|nurkow|cen|во\s+сколько|приезд\w*|возврат\w*|верн(?:ите|уть)|отдать|отдайте|отдай|сумму|предоплату|аванс\w*|задаток|задатк\w*|оплачен\w*|оплат\w*|депозит\w*|карт(?:ой|у|ы)|наличн\w*|деньги|денег|жалоб\w*|潜水|浮潜|价格|多少钱|课程|考证|考取|潜水证|执照|学潜水|预订|接送|接我们|接我|来接|去接|酒店|度假村|高氧|船潜|穆罕默德|蒂朗|沉船|湿衣|防寒衣|水温|新年|跨年|元旦|入门套装|退款|退钱|退还|退回|退掉|定金|押金|订金|取消|投诉|信用卡|银行卡|现金|支付|付款|刷卡|微信|支付宝|美金|美元|欧元|埃镑|英镑|汇率|护照|签证)/u', $low);
-        if (!$hasGuestSignal && lara_match_hotel_zone($trim) === null) {
+        $hasGuestSignal = (bool) preg_match('/(\b(dive(?:d|s)?|diving|divers?|first\s+time|never\s+dived|scuba|snorkel\w*|padi|open water|advanced|owd|aowd|dsd|intro|e-?learning|specialt(?:y|ies)|rescue|divemaster|bundles?|packages?|packs?|ras mohammed|ras mohamed|tiran|thistlegorm|white island|boats?|yachts?|speedboats?|catamarans?|charters?|chartering|private|guests?|pax|people|persons?|adults?|children|kids?|excursions?|cruises?|rent(?:ing|al)?|hir(?:e|ing)|sharm|red sea|courses?|cours|corsi?|cursos?|buceo|bucear|buceado|buceamos|buceador\w*|primera vez|sin experiencia|bautismos?|quiero|queremos|buscamos|nos\s+gustar[íi]a|puedo|puedes|podemos|podr[íi]a\w*|quisiera|inmersi[óo]n\w*|embarcaci[óo]n|barcos?|yates?|lanchas?|privad[oa]s?|alquil\w*|ch[áa]rter|excursi[óo]n\w*|cruceros?|personas?|adultos?|ni[ñn][oa]s?|salidas?|ma[ñn]ana|traslado|recogida|recog(?:er\w*|e|en|emos|eis)|recoj\w*|(?:nos|me|os)\s+busc(?:a|an|ais|aran)|buscar(?:nos|me|os)|informaci[óo]n|necesit\w*|disponibilidad|brevetto|brevet\w*|essayer|provare|prova|prima volta|domani|oggi|voglio|adesso|posso|possiamo|vorrei|vorremmo|vogliamo|cerchiamo|ci\s+piacerebbe|quando|dove|prezzo|prezzi|quanto|costa|costano|barche|barca|motoscafo|motoscafi|privato|privata|privati|noleggi\w*|escursion\w*|crocier\w*|uscit[ae]|person[ae]|adulti|bambin[oi]|bateaux?|hors-bord|priv[ée]\w*|privatiser|sorties?|croisi[èe]res?|personnes?|adultes?|enfants?|louer|location|affr[ée]t\w*|voudrions|voudrais|voudrait|aimerions|aimerais|aimerait|souhaitons|souhaite|souhaiterions|cherchons|cherche|voulons|plong[ée]\w*|plonger|plongeu(?:rs?|ses?)|getaucht|forfait|combien|tarifs?|without\s+(?:any\s+|a\s+)?certificat\w*|certificat\w*|license|licence|medical|no-fly|flight|visa|visto|visum|wiz[ayę]|aeroporto|aeropuerto|a[ée]roport|flughafen|lotnisk\w*|egitto|egipto|[ée]gypte|[äa]gypten|sinai|wetsuits?|drysuits?|water\s+temp\w*|neopren\w*|wassertemperatur\w*|wasser\s+im\s+(?:januar|februar|winter|dezember|m[äa]rz)|combinaison\w*|mut[ae]|piank\w*|skafand\w*|collect(?:\s+from|\s+us|\s+me)?|passate|venite(?:\s+a\s+prender\w*)?|prender(?:ci|mi|vi)|(?:ci|mi|vi)\s+prendete|pasan|(?:nous|me)\s+(?:cherch(?:er|ez|ent|ons)|r[ée]cup[ée]r(?:er|ez|ent|ons))|rate|rates|kurse?|kurs(?:u|y|em|ie|ach|[óo]w)?|tauch\w*|schnorchel\w*|wie\s*viel|kostet|kosten|privat(?:es|en|e|er)?\s+boot|boot(?:e|s(?:tour|fahrt|ausflug|tauch\w*))?|(?:auf\s+dem|mit\s+dem|vom|zum|ein)\s+boot|schiff\w*|yachten?|schnellboote?|chartern|mieten|ausfl[üu]g\w*|g[äa]sten?|erwachsen\w*|kinder\w*|m[öo]chten|moechten|personen|privat\w*|anf[äa]nger\w*|anfaenger\w*|schnuppertauchen|tauchschein\w*|zertifizier\w*|zertifikat\w*|principiant\w*|d[ée]butant\w*|pocz[ąa]tkuj\w*|bapt[êe]mes?|battesim[oi]|r[ée]serv\w*|prenot\w*|transfert|hotelu|odbi[óo]r\w*|odbier\w*|odebra[ćc]|kt[óo]rej|do[śs]wiadczenia|zrobi[ćc]|jacht\w*|[łl][óo]d[źz]\w*|[łl]odz\w*|prywatn\w*|motor[óo]wk\w*|katamaran\w*|czarter\w*|wynaj\w*|wypo[żz]ycz\w*|rejs\w*|chcemy|chc[ęe]|chcia[łl]\w*|chcieli(?:by[śs]my)?|szukamy|szukam|os[óo]b|osoby|osoba|doros[łl]\w*|dzieci\w*|koszt\w*|trwa\w*|godzin\w*|pytani[aeu]|potrzeb\w*|cen[ay]|cuesta|cuestan|geld|zur(?:ü|u|ue)ck\w*|erstatt\w*|r(?:ü|u|ue)ckzahl\w*|betrag|anzahlung\w*|vorauszahlung\w*|kaution\w*|abgesagt\w*|storniert\w*|barzahlung|in\s+bar|zahlen|bezahl\w*|zahlung\w*|kreditkart\w*|ec-karte|bankkarte|akzeptier\w*|dinero|recuperar|anticipo|dep[óo]sito|cancelaron|devu[eé]lv\w*|devolver\w*|devuelt[oa]s?|reembols\w*|tarjetas?\s+de\s+(?:cr[ée]dito|d[ée]bito)|pagar\w*|acept\w*|argent|rembours\w*|payer|paiement\w*|acceptez(?:-vous)?|prenez(?:-vous)?|restituer|acompte|arrhes|montant|annulation|annul[ée]e?|rende|rendent|rendre|rendez|esp[èe]ces|cartes?\s+(?:bancaires?|de\s+cr[ée]dit|de\s+d[ée]bit|visa|mastercard)|contanti|cart[ae]\s+di\s+(?:credito|debito)|pagament\w*|pagare|accett\w*|a\s+bordo|efectivo|got[óo]wk\w*|kart[aąęy]\s+(?:kredytow\w*|p[łl]atnicz\w*|debetow\w*)|p[łl]atno[śs]\w*|p[łl]aci[ćc]|zap[łl]aci[ćc]|akcept\w*|dzie[ńn]\s+dobry|[łl][óo]d\w*|soldi|rimbors\w*|restituzion\w*|acconto|caparra|(?:la|una)\s+gita|gita\s+(?:in\s+barca|cancellat[ae])|cancellat[oaei]|cancellazion\w*|chiedo|chiediamo|esigo|esigiamo|pretendo|pretendiamo|pieni[aąeę]dz\w*|zwrot\w*|zwr[óo][ćc]\w*|zwr[óo]ci[ćc]|kwot\w*|zaliczk\w*|wp[łl]at\w*|wycieczk\w*|odwo[łl]an\w*|reimburse\w*|deposit|cancellation|cancelled|american\s+express|amex|mastercard|van|what\s+time|arriv(?:e|ing|al)|bus|shuttle|minibus|driver|main\s+gate|a\s+che\s+ora|pulmino|abholung|abholen|abgeholt|hol(?:t|en|st)\s+(?:(?:ihr|sie|du|wir|man|der\s+fahrer|euer\s+fahrer)\s+)?(?:uns|mich|euch)|wann\s+holt|uhrzeit|ramassage|[àa]\s+quelle\s+heure|navette|a\s+qu[ée]\s+hora|vat|receipt\w*|t[íi]tulo|licencias?|beginners?|couples?|trips?|tours?|price|prices|cost|how much|book|booking|reserve|reservation|available|availability|hotel|pickup|pick up|transfer|check-in|checkin|passport|certified|nitrox|equipment|omar|oceano|nizar|gear|pay|payment|cash|card|credit|debit|currency|exchange\s*rate|usd|egp|gbp|eur|euros?|dollars?|d[óo]lares?|dollari|dolar\w*|pounds?|marketing department|advertising|partnership|collaborat|influencer|media kit|press|b2b|tour operator|travel agency|whatsapp|telegram|e-?mail(?:ed|ing|s)?|new year|2027|resolution\w*|starter[- ]?kits?|kits? de d[ée]marrage|bonne ann[ée]e|frohes neues|neues jahr|buon anno|capodanno|nowy rok|nowego roku|zestaw\w*\s+startow\w*|neujahr|silvester|nouvel an|feliz a[ñn]o|a[ñn]o nuevo|nochevieja)\b|غوص|غواص|معتمد|غطس|غطسات|سنوركل|دورة|كورس|رحلة|رحلات|سعر|اسعار|أسعار|بكم|كم\s+السعر|تكلفة|حجز|استفسار|باق(?:ة|ه|ات)|شرم|يخت|يخوت|مركب|مراكب|قوارب|لنش|لنشات|خاص|خاصة|تأجير|إيجار|ايجار|استئجار|أشخاص|اشخاص|أفراد|افراد|فندق|توصيل|ر[أا]س\s+محمد|تيران|ثيسلجورم|نايتروكس|نيتروكس|وايت\s+[آا]يلاند|باص|موعد\s+التحرك|بواب[ةه]|بدل[ةه]\s+غوص|درج[ةه]\s+حرار[ةه]|مبتدئ|تجرب[ةه]|تجريب\w*|[أا]جرب|نجرب|خبر[ةه]|شهاد[ةه]|رخص[ةه]|دايف|واتساب|ايميل|بريد|شراكة|استرجاع|استرداد|نسترد|تسترد|يسترد|[اأإ]رجاع|[أا]موال\w*|فلوس\w*|مبلغ\w*|عربون\w*|قارب|رحل\w*|[إا]لغاء|نطالب|[أا]طالب|نريد|نرغب|نود|نبحث|عاوزين|عايزين|اتلغى|دفع[ةه]?|الدفع|تقبلون|فيزا|ماستركارد|جنيه|دولار|يورو|عملة|جواز|تأشيرة|بطاق[ةه]|نقد[ااً]?|كاش|عام جديد|سنة جديدة|ر[أا]س السنة|بداية العام|باقة البداية|дайв\w*|погруж\w*|погруз\w*|сертификат\w*|инструктор\w*|попробов\w*|лиценз\w*|нович\w*|сноркл|(?:^|[^\p{L}])курс|экскурси\w*|прогулк\w*|лодк\w*|катер\w*|частн\w*|аренд\w*|чартер\w*|человек\w*|хотим|хотели|ищем|цен|стоим|сколько|шарм|яхт|отел|брон|трансфер\w*|автобус\w*|выезд\w*|забер\w*|забира\w*|рас\s+мохаммед|тиран\w*|тистлегорм\w*|найтрокс|дейли|бел\w+\s+остров\w*|маск\w*|трубк\w*|доллар\w*|евро|фунт\w*|валют\w*|паспорт\w*|банковск\w*|кредитн\w*|принима\w*|расплат\w*|платить|заплатить|гидрокостюм\w*|температур\w*|новый год|нового года|новым годом|старт[- ]?набор|immersion|prezz|corso|barca|tauch|schnorchel|preis|plong|tarif|nurkow|cen|во\s+сколько|приезд\w*|возврат\w*|верн(?:ите|уть)|отдать|отдайте|отдай|сумму|предоплату|аванс\w*|задаток|задатк\w*|оплачен\w*|оплат\w*|депозит\w*|карт(?:ой|у|ы)|наличн\w*|деньги|денег|жалоб\w*|潜水|深潜|体验潜|浮潜|游艇|包船|快艇|私人|租船|船|价格|多少钱|课程|考证|考取|潜水证|执照|学潜水|预订|预约|接送|接我们|接我|来接|去接|酒店|度假村|高氧|船潜|穆罕默德|蒂朗|沉船|湿衣|防寒衣|水温|新年|跨年|元旦|入门套装|退款|退钱|退还|退回|退掉|定金|押金|订金|取消|投诉|信用卡|银行卡|现金|支付|付款|刷卡|微信|支付宝|美金|美元|欧元|埃镑|英镑|汇率|护照|签证)/u', $low);
+        if (!$hasGuestSignal && !lara_is_peak_holiday_private_boat_inquiry($trim) && lara_match_hotel_zone($trim) === null) {
             return true;
         }
     }
@@ -1213,7 +1231,7 @@ function lara_is_peak_holiday_private_boat_inquiry(string $userMessage, string $
     // Do NOT trigger merely because $replyText mentions shared daily fleet names ("shared daily yacht such as M/Y Omar 4 or M/Y Oceano"):
     // check $replyLow ONLY if it explicitly quotes an unauthorized private charter boat or off-peak private charter price.
     $replyQuotesUnauthorizedPrivate = $replyLow !== '' && (bool) preg_match(
-        '/(?:\bprivate\s+(?:boat|yacht|charter)[^\n]{0,110}(?:\b(?:omar\s*4|oceano|speed\s*-?\s*boat)\b|€\s*(?:550|650|900|1[.,]?100|75|150|225)\b|\b(?:550|650|900|1[.,]?100|75|150|225)\s*€)|\b(?:omar\s*4|oceano)\b[^\n]{0,90}(?:\bprivate\s+(?:boat|yacht|charter)\b|€\s*(?:550|650)\b|\b(?:550|650)\s*€))/iu',
+        '/(?:\bprivate\s+(?:boat|yacht|charter)[^\n]{0,110}(?:\b(?:omar\s*4|oceano|speed\s*-?\s*boat)\b|(?:€|\beur\b|\beuros?\b|يورو|евро\b|欧元|歐元)\s*(?:550|650|900|1[.,]?100|75|150|225)(?:[.,]\d{1,2})?(?![.,]?\d)|(?<!\d|\d[.,])(?:550|650|900|1[.,]?100|75|150|225)(?:[.,]\d{1,2})?(?![.,]?\d)\s*(?:€|\beur\b|\beuros?\b|يورو|евро\b|欧元|歐元))|\b(?:omar\s*4|oceano)\b[^\n]{0,90}(?:\bprivate\s+(?:boat|yacht|charter)\b|(?:€|\beur\b|\beuros?\b|يورو|евро\b|欧元|歐元)\s*(?:550|650)(?:[.,]\d{1,2})?(?![.,]?\d)|(?<!\d|\d[.,])(?:550|650)(?:[.,]\d{1,2})?(?![.,]?\d)\s*(?:€|\beur\b|\beuros?\b|يورو|евро\b|欧元|歐元)))/iu',
         $replyLow
     );
 
@@ -1317,11 +1335,11 @@ function lara_has_peak_holiday_date_overlap(string $rawDateBlob): bool
         return false;
     };
 
-    /** @var array<int, array{start:int,end:int,year:int,month:int,day:int,year_explicit:bool,linked_next:bool,ymd?:int}> $tokens */
+    /** @var array<int, array{start:int,end:int,year:int,month:int,day:int,year_explicit:bool,linked_next:bool,is_eu_dmy?:bool,is_us_mdy?:bool,ambig_numeric?:bool,raw_a?:int,raw_b?:int,ymd?:int}> $tokens */
     $tokens = [];
 
     // 2) ISO `YYYY[-/.]MM[-/.]DD` (claimed first so `DD/MM` never re-matches inside ISO tokens)
-    if (preg_match_all('/(?<![\d\/.\-])(19\d{2}|20\d{2})[-\/.](0?[1-9]|1[0-2])[-\/.](0?[1-9]|[12]\d|3[01])(?![-\/.]?\d)/u', $blob, $isoMatches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+    if (preg_match_all('/(?<![\d\/.\-]|\d:)(19\d{2}|20\d{2})[-\/.](0?[1-9]|1[0-2])[-\/.](0?[1-9]|[12]\d|3[01])(?![-\/.:]?\d)/u', $blob, $isoMatches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
         foreach ($isoMatches as $m) {
             $s = (int) $m[0][1];
             $e = $s + strlen($m[0][0]);
@@ -1375,11 +1393,11 @@ function lara_has_peak_holiday_date_overlap(string $rawDateBlob): bool
     $sharedConnRe  = '(?:to|through|thru|until|till|au|jusqu\'?\s*(?:au|[àa])|bis(?:\s+zum|\s+den)?|fino\s+al(?:l\')?|al(?:l\')?|hasta(?:\s+el)?|a|do|по|до|إلى|الى|لغاية|حتى|حتي|[-–—~～至到]|and|et|und|e|y|i|и|و)';
     $andConnCheck  = '/^(?:and|et|und|e|y|i|и|و)$/iu';
 
-    // 4a. Month-first shared-month range: "December 20th to 28th, 2026" / "between December 28th and 31st"
-    $mfSharedRe = '/\b(?P<mon>' . $allMonthsRe . ')\b\.?\s+' . $artOpt . '(?P<d1>0?[1-9]|[12]\d|3[01])(?!\d)(?![-\/.]\d)' . $ordOpt
+    // 4a. Month-first shared-month range: "Month D1 to D2[, YYYY]"
+    $mfSharedRe = '/\b(?P<mon>' . $allMonthsRe . ')\b\.?\s+' . $artOpt . '(?P<d1>0?[1-9]|[12]\d|3[01])(?!\d)(?![-\/.:]\d)' . $ordOpt
         . '(?P<y1>' . $yearTailAnon . ')\s*(?P<conn>' . $sharedConnRe . ')\s*' . $artOpt
-        . '(?P<d2>0?[1-9]|[12]\d|3[01])(?!\d)(?![-\/.]\d)' . $ordOpt . '(?P<y2>' . $yearTailAnon . ')'
-        . '(?!\s*[-\/.]\s*\d)(?!' . $prepOpt . '\s*(?:' . $allMonthsRe . ')\b)/iu';
+        . '(?P<d2>0?[1-9]|[12]\d|3[01])(?!\d)(?![-\/.:]\d)' . $ordOpt . '(?P<y2>' . $yearTailAnon . ')'
+        . '(?!\s*[-\/.]\s*\d)(?!' . $ordOpt . $prepOpt . '\s*(?:' . $allMonthsRe . ')\b)/iu';
     if (preg_match_all($mfSharedRe, $blob, $mfRng, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
         foreach ($mfRng as $m) {
             $s = (int) $m[0][1];
@@ -1407,16 +1425,25 @@ function lara_has_peak_holiday_date_overlap(string $rawDateBlob): bool
         }
     }
 
-    // 4b. Day-first shared-month range: "du 8 au 14 janvier 2027" / "vom 8. bis 14. Januar 2027" / "20 to 26 December"
-    $dfSharedRe = '/(?<![\d\/.\-])\b(?P<d1>0?[1-9]|[12]\d|3[01])(?!\d)(?![-\/.]\d)' . $ordOpt
+    // 4b. Day-first shared-month range: "du D1 au D2 Month YYYY" / "vom D1. bis D2. Month" / "D1 to D2 Month"
+    //     Skip if D1 is immediately preceded by a month token (hybrid "Month D1 to D2 Month YYYY"), letting 4c + 4d pair them.
+    $dfSharedRe = '/(?<![\d\/.\-]|\d:)\b(?P<d1>0?[1-9]|[12]\d|3[01])(?!\d)(?![-\/.:]\d)' . $ordOpt
         . '\s*(?P<conn>' . $sharedConnRe . ')\s*' . $artOpt
-        . '(?P<d2>0?[1-9]|[12]\d|3[01])(?!\d)(?![-\/.]\d)' . $ordOpt . $prepOpt
+        . '(?P<d2>0?[1-9]|[12]\d|3[01])(?!\d)(?![-\/.:]\d)' . $ordOpt . $prepOpt
         . '\s+(?P<mon>' . $allMonthsRe . ')\b\.?' . $yearTailNamed . '/iu';
     if (preg_match_all($dfSharedRe, $blob, $dfRng, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
         foreach ($dfRng as $m) {
             $s = (int) $m[0][1];
             $e = $s + strlen($m[0][0]);
             if ($isOccupied($s, $e)) {
+                continue;
+            }
+            $preStart = max(0, $s - 48);
+            $preSlice = substr($blob, $preStart, $s - $preStart);
+            while ($preSlice !== '' && (ord($preSlice[0]) & 0xC0) === 0x80) {
+                $preSlice = substr($preSlice, 1);
+            }
+            if (preg_match('/(?<![\p{L}\p{N}])(?:' . $allMonthsRe . ')\.?\s+' . $artOpt . '$/iu', $preSlice)) {
                 continue;
             }
             $mo = $resolveMonth($m['mon'][0]);
@@ -1438,8 +1465,8 @@ function lara_has_peak_holiday_date_overlap(string $rawDateBlob): bool
         }
     }
 
-    // 4c. Standalone Day-first natural date: "28 December 2026" / "10th of January 2027" / "le 5 janvier" / "28 ديسمبر"
-    $dfSingleRe = '/(?<![\d\/.\-])\b(?P<d>0?[1-9]|[12]\d|3[01])(?!\d)(?![-\/.]\d)' . $ordOpt . $prepOpt . '\s+(?P<mon>' . $allMonthsRe . ')\b\.?' . $yearTailNamed . '/iu';
+    // 4c. Standalone Day-first natural date
+    $dfSingleRe = '/(?<![\d\/.\-]|\d:)\b(?P<d>0?[1-9]|[12]\d|3[01])(?!\d)(?![-\/.:]\d)' . $ordOpt . $prepOpt . '\s+(?P<mon>' . $allMonthsRe . ')\b\.?' . $yearTailNamed . '/iu';
     if (preg_match_all($dfSingleRe, $blob, $dfSingle, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
         foreach ($dfSingle as $m) {
             $s = (int) $m[0][1];
@@ -1460,8 +1487,8 @@ function lara_has_peak_holiday_date_overlap(string $rawDateBlob): bool
         }
     }
 
-    // 4d. Standalone Month-first natural date: "December 28th" / "January 12, 2027" / "Dec 23, 2026"
-    $mfSingleRe = '/\b(?P<mon>' . $allMonthsRe . ')\b\.?\s+' . $artOpt . '(?P<d>0?[1-9]|[12]\d|3[01])(?!\d)(?![-\/.]\d)' . $ordOpt . $yearTailNamed . '/iu';
+    // 4d. Standalone Month-first natural date
+    $mfSingleRe = '/\b(?P<mon>' . $allMonthsRe . ')\b\.?\s+' . $artOpt . '(?P<d>0?[1-9]|[12]\d|3[01])(?!\d)(?![-\/.:]\d)' . $ordOpt . $yearTailNamed . '/iu';
     if (preg_match_all($mfSingleRe, $blob, $mfSingle, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
         foreach ($mfSingle as $m) {
             $s = (int) $m[0][1];
@@ -1482,24 +1509,39 @@ function lara_has_peak_holiday_date_overlap(string $rawDateBlob): bool
         }
     }
 
-    // 5) Numeric dates: explicit-year European `DD[-/.]MM[-/.](YYYY|YY)`, unambiguous US `MM[/-](13..31)[/-]YYYY`, and yearless `DD[/.]MM` / `DD-0M`
-    if (preg_match_all('/(?<![\d\/.\-])(0?[1-9]|[12]\d|3[01])([-\/.])(0?[1-9]|1[0-2])\2(19\d{2}|20\d{2}|\d{2})(?![-\/.]?\d)/u', $blob, $dmyExp, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+    // 5) Numeric dates: explicit-year DMY/ambiguous `DD[-/.]MM[-/.](YYYY|YY)`, unambiguous US `MM[/-](13..31)[/-](YYYY|YY)`,
+    //    and colon/unit-guarded yearless `DD[/.]MM`, `DD-0M`, and unambiguous US `MM/(13..31)`.
+    if (preg_match_all('/(?<![\d\/.\-]|\d:)(0?[1-9]|[12]\d|3[01])([-\/.])(0?[1-9]|1[0-2])\2(19\d{2}|20\d{2}|\d{2})(?![-\/.:]?\d)/u', $blob, $dmyExp, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
         foreach ($dmyExp as $m) {
             $s = (int) $m[0][1];
             $e = $s + strlen($m[0][0]);
             if ($isOccupied($s, $e)) {
                 continue;
             }
-            $dy = (int) $m[1][0];
-            $mo = (int) $m[3][0];
-            [$yr, $yExp] = $parseYear((string) $m[4][0], $mo);
-            if (checkdate($mo, $dy, $yr)) {
+            $a   = (int) $m[1][0];
+            $sep = (string) $m[2][0];
+            $b   = (int) $m[3][0];
+            [$yr, $yExp] = $parseYear((string) $m[4][0], $b);
+            if (checkdate($b, $a, $yr)) {
                 $occupied[] = [$s, $e];
-                $tokens[] = ['start' => $s, 'end' => $e, 'year' => $yr, 'month' => $mo, 'day' => $dy, 'year_explicit' => $yExp, 'linked_next' => false];
+                $tokens[] = [
+                    'start'         => $s,
+                    'end'           => $e,
+                    'year'          => $yr,
+                    'month'         => $b,
+                    'day'           => $a,
+                    'year_explicit' => $yExp,
+                    'linked_next'   => false,
+                    'is_eu_dmy'     => ($a >= 13),
+                    'is_us_mdy'     => false,
+                    'ambig_numeric' => ($a <= 12 && $b <= 12 && $sep !== '.'),
+                    'raw_a'         => $a,
+                    'raw_b'         => $b,
+                ];
             }
         }
     }
-    if (preg_match_all('/(?<![\d\/.\-])(0?[1-9]|1[0-2])([\/\-])(1[3-9]|2\d|3[01])\2(19\d{2}|20\d{2})(?![-\/.]?\d)/u', $blob, $mdyExp, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+    if (preg_match_all('/(?<![\d\/.\-]|\d:)(0?[1-9]|1[0-2])([\/\-])(1[3-9]|2\d|3[01])\2(19\d{2}|20\d{2}|\d{2})(?![-\/.:]?\d)/u', $blob, $mdyExp, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
         foreach ($mdyExp as $m) {
             $s = (int) $m[0][1];
             $e = $s + strlen($m[0][0]);
@@ -1508,27 +1550,83 @@ function lara_has_peak_holiday_date_overlap(string $rawDateBlob): bool
             }
             $mo = (int) $m[1][0];
             $dy = (int) $m[3][0];
-            $yr = (int) $m[4][0];
+            [$yr, $yExp] = $parseYear((string) $m[4][0], $mo);
             if (checkdate($mo, $dy, $yr)) {
                 $occupied[] = [$s, $e];
-                $tokens[] = ['start' => $s, 'end' => $e, 'year' => $yr, 'month' => $mo, 'day' => $dy, 'year_explicit' => true, 'linked_next' => false];
+                $tokens[] = [
+                    'start'         => $s,
+                    'end'           => $e,
+                    'year'          => $yr,
+                    'month'         => $mo,
+                    'day'           => $dy,
+                    'year_explicit' => $yExp,
+                    'linked_next'   => false,
+                    'is_eu_dmy'     => false,
+                    'is_us_mdy'     => true,
+                    'ambig_numeric' => false,
+                    'raw_a'         => $mo,
+                    'raw_b'         => $dy,
+                ];
             }
         }
     }
-    $unitGuard = '(?!\s*(?:am|pm|uhr|guests?|pax|people|persons?|adults?|kids?|children|divers?|days?|hours?|hrs?|nights?|dives?|personen|personnes|personas|persone|os[óo]b)\b)';
-    if (preg_match_all('/(?<![\d\/.\-€$£])(0?[1-9]|[12]\d|3[01])(?:([\/.])(0?[1-9]|1[0-2])\.?|(-)(0[1-9]|1[0-2]))(?![-\/.]?\d)' . $unitGuard . '/iu', $blob, $dmNoYr, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+    $unitGuard = '(?!\s*(?:am|pm|uhr|h|hrs?|hours?|mins?|minutes?|guests?|pax|people|persons?|adults?|kids?|children|divers?|days?|nights?|dives?|personen|personnes|personas|persone|os[óo]b)\b)';
+    if (preg_match_all('/(?<![\d\/.\-€$£]|\d:)(0?[1-9]|[12]\d|3[01])(?:([\/.])(0?[1-9]|1[0-2])\.?|(-)(0[1-9]|1[0-2]))(?![-\/.:]?\d)' . $unitGuard . '/iu', $blob, $dmNoYr, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
         foreach ($dmNoYr as $m) {
             $s = (int) $m[0][1];
             $e = $s + strlen($m[0][0]);
             if ($isOccupied($s, $e)) {
                 continue;
             }
-            $dy = (int) $m[1][0];
-            $mo = ($m[3][0] ?? '') !== '' ? (int) $m[3][0] : (int) $m[5][0];
+            $a   = (int) $m[1][0];
+            $sep = ($m[2][0] ?? '') !== '' ? (string) $m[2][0] : '-';
+            $b   = ($m[3][0] ?? '') !== '' ? (int) $m[3][0] : (int) $m[5][0];
+            $yr  = $inferSeasonYear($b);
+            if (checkdate($b, $a, $yr)) {
+                $occupied[] = [$s, $e];
+                $tokens[] = [
+                    'start'         => $s,
+                    'end'           => $e,
+                    'year'          => $yr,
+                    'month'         => $b,
+                    'day'           => $a,
+                    'year_explicit' => false,
+                    'linked_next'   => false,
+                    'is_eu_dmy'     => ($a >= 13),
+                    'is_us_mdy'     => false,
+                    'ambig_numeric' => ($a <= 12 && $b <= 12 && $sep !== '.'),
+                    'raw_a'         => $a,
+                    'raw_b'         => $b,
+                ];
+            }
+        }
+    }
+    if (preg_match_all('/(?<![\d\/.\-€$£]|\d:)(0?[1-9]|1[0-2])(\/)(1[3-9]|2\d|3[01])(?![-\/.:]?\d)' . $unitGuard . '/iu', $blob, $mdNoYr, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+        foreach ($mdNoYr as $m) {
+            $s = (int) $m[0][1];
+            $e = $s + strlen($m[0][0]);
+            if ($isOccupied($s, $e)) {
+                continue;
+            }
+            $mo = (int) $m[1][0];
+            $dy = (int) $m[3][0];
             $yr = $inferSeasonYear($mo);
             if (checkdate($mo, $dy, $yr)) {
                 $occupied[] = [$s, $e];
-                $tokens[] = ['start' => $s, 'end' => $e, 'year' => $yr, 'month' => $mo, 'day' => $dy, 'year_explicit' => false, 'linked_next' => false];
+                $tokens[] = [
+                    'start'         => $s,
+                    'end'           => $e,
+                    'year'          => $yr,
+                    'month'         => $mo,
+                    'day'           => $dy,
+                    'year_explicit' => false,
+                    'linked_next'   => false,
+                    'is_eu_dmy'     => false,
+                    'is_us_mdy'     => true,
+                    'ambig_numeric' => false,
+                    'raw_a'         => $mo,
+                    'raw_b'         => $dy,
+                ];
             }
         }
     }
@@ -1555,8 +1653,55 @@ function lara_has_peak_holiday_date_overlap(string $rawDateBlob): bool
                 $rangeLinked[$i] = true;
             }
         }
+    }
 
-        // Contextual year propagation across range-connected endpoints when one side omitted the year
+    // Propagate unambiguous US MM/DD field order to ambiguous numeric dates (`1..12 / 1..12`)
+    // when range-linked to an `is_us_mdy` endpoint or when the message uses unambiguous US MDY with zero EU DMY tokens.
+    $hasAnyUsMdy = false;
+    $hasAnyEuDmy = false;
+    for ($i = 0; $i < $count; $i++) {
+        if (!empty($tokens[$i]['is_us_mdy'])) {
+            $hasAnyUsMdy = true;
+        }
+        if (!empty($tokens[$i]['is_eu_dmy'])) {
+            $hasAnyEuDmy = true;
+        }
+    }
+    if ($hasAnyUsMdy) {
+        for ($i = 0; $i < $count; $i++) {
+            if (empty($tokens[$i]['ambig_numeric'])) {
+                continue;
+            }
+            $linkedToUs = false;
+            for ($j = $i; $j + 1 < $count && $rangeLinked[$j]; $j++) {
+                if (!empty($tokens[$j + 1]['is_us_mdy'])) {
+                    $linkedToUs = true;
+                    break;
+                }
+            }
+            if (!$linkedToUs) {
+                for ($j = $i - 1; $j >= 0 && $rangeLinked[$j]; $j--) {
+                    if (!empty($tokens[$j]['is_us_mdy'])) {
+                        $linkedToUs = true;
+                        break;
+                    }
+                }
+            }
+            if ($linkedToUs || !$hasAnyEuDmy) {
+                $usMo = (int) ($tokens[$i]['raw_a'] ?? $tokens[$i]['month']);
+                $usDy = (int) ($tokens[$i]['raw_b'] ?? $tokens[$i]['day']);
+                $usYr = $tokens[$i]['year_explicit'] ? $tokens[$i]['year'] : $inferSeasonYear($usMo);
+                if (checkdate($usMo, $usDy, $usYr)) {
+                    $tokens[$i]['month'] = $usMo;
+                    $tokens[$i]['day']   = $usDy;
+                    $tokens[$i]['year']  = $usYr;
+                }
+            }
+        }
+    }
+
+    // Contextual year propagation across range-connected endpoints when one side omitted the year
+    for ($i = 0; $i + 1 < $count; $i++) {
         if ($rangeLinked[$i]) {
             if (!$tokens[$i]['year_explicit'] && $tokens[$i + 1]['year_explicit']) {
                 $yB = $tokens[$i + 1]['year'];
@@ -1715,21 +1860,51 @@ function lara_enforce_operational_guardrails(string $replyText, string $userMess
     // 4) Enforce Critical Rule 2 & Rule 4A: 24 Dec 2026 – 10 Jan 2027 ONLY M/Y Nizar at €850 + closing trip URL
     if (lara_is_peak_holiday_private_boat_inquiry($unquotedUser, $clean, $context)) {
         $hasBadBoatOrPrice = false;
+        $currRe          = '(?:€|\beur\b|\beuros?\b|يورو|евро\b|欧元|歐元)';
+        $badAmtRe        = '(?:(?:550|650|900|150|225)(?:[.,]\d{1,2})?|1(?:[.,\s]100)(?:[.,]\d{1,2})?|1100(?:[.,]\d{1,2})?)';
         $speedboatRe     = '/\bspeed\s*-?\s*boats?\b|\brib\b|катер|لنش\s*سريع|قارب\s*سريع|motoscaf|schnellboot|hors-bord|motorówk|\blancha|快艇/iu';
-        $badPriceRe      = '/(?:€|eur\b|euros?\b|يورو|евро)\s*(?:550|650|900|1[.,]?100|150|225)\b|\b(?:550|650|900|1[.,]?100|150|225)\s*(?:€|eur\b|euros?\b|يورو|евро)/iu';
+        $badPriceRe      = '/' . $currRe . '\s*' . $badAmtRe . '(?![.,]?\d)|(?<!\d|\d[.,])' . $badAmtRe . '(?![.,]?\d)\s*' . $currRe . '/iu';
+        $price75Re       = '/' . $currRe . '\s*75(?:[.,]\d{1,2})?(?![.,]?\d)|(?<!\d|\d[.,])75(?:[.,]\d{1,2})?(?![.,]?\d)\s*' . $currRe . '/iu';
         $guideWordRe     = '/(?:guide|instructor|lehrer|gu[íi]a|guida|moniteur|accompagnateur|istruttore|przewodnik\w*|instruktor\w*|гид\w*|инструктор\w*|مرشد|مدرب|导潜|教练|向导|私导)/iu';
-        $forbiddenBoatRe = '/(?:\b(?:omar\s*4|oceano)\b|عمر\s*4|أمار\s*4|أوشيانو|омар\s*4|океано)/iu';
+        $forbiddenBoatRe = '/(?:\b(?:omar\s*4|oceano)\b|عمر\s*4|أمار\s*4|أوشيانو|اوشيانو|омар\s*4|океано)/iu';
         $negatedBoatRe   = '/(?:'
-            . '\b(?:(?:is|are|was|were)\s+not|isn\'?t|aren\'?t|not)\s+(?:available|offered|possible|chartered|bookable)\b|\b(?:unavailable|unbookable)\b|\b(?:do\s+not|don\'?t|cannot|can\'?t|won\'?t|will\s+not)\s+(?:offer|charter|rent|have)\b'
-            . '|\b(?:n\'?est\s+pas\s+(?:disponible|propos[ée]e?)|ne\s+sont\s+pas\s+(?:disponibles?|propos[ée]e?s?)|pas\s+(?:disponibles?|propos[ée]e?s?)|indisponibles?|ne\s+proposons\s+pas)\b'
+            . '\b(?:(?:is|are|was|were)\s+not|isn\'?t|aren\'?t|not)\s+(?:available|offered|possible|chartered|bookable)\b|\b(?:unavailable|unbookable)\b|\b(?:do\s+not|don\'?t|cannot|can\'?t|won\'?t|will\s+not)\s+(?:offer|charter|rent|have)\b|\bneither\b[^\n.!?]{0,60}\bnor\b'
+            . '|\b(?:n\'?est\s+pas\s+(?:disponible|propos[ée]e?)|ne\s+sont\s+pas\s+(?:disponibles?|propos[ée]e?s?)|pas\s+(?:disponibles?|propos[ée]e?s?)|indisponibles?|ne\s+proposons\s+pas|ni\b[^\n.!?]{0,60}\bni)\b'
             . '|\b(?:no\s+est[áa]n?\s+disponibles?|no\s+disponibles?|no\s+(?:ofrecemos|tenemos|alquilamos))\b'
-            . '|\b(?:non\s+(?:[èe]|sono)\s+disponibil[ei]|non\s+disponibil[ei]|non\s+offriamo)\b'
-            . '|\b(?:nie\s+(?:jest|s[ąa])\s+dost[ęe]pn[yae]|(?:jest\s+|s[ąa]\s+)?niedost[ęe]pn[yae]|nie\s+oferujemy)\b'
-            . '|\b(?:nicht\s+verf[üu]gbar|nicht\s+buchbar|steht\s+nicht\s+zur\s+verf[üu]gung|stehen\s+nicht\s+zur\s+verf[üu]gung|bieten\s+wir\s+nicht\s+an)\b'
-            . '|не\s*доступ(?:ен|на|но|ны)|недоступн\w*|не\s+доступн\w*|не\s+предлага(?:ем|ется|ются)'
+            . '|\b(?:non\s+(?:[èe]|sono)\s+disponibil[ei]|non\s+disponibil[ei]|non\s+offriamo|n[ée]\b[^\n.!?]{0,60}\bn[ée])\b'
+            . '|\b(?:nie\s+(?:jest|s[ąa])\s+dost[ęe]pn[yae]|(?:jest\s+|s[ąa]\s+)?niedost[ęe]pn[yae]|nie\s+oferujemy|ani\b[^\n.!?]{0,60}\bani)\b'
+            . '|\b(?:nicht\s+verf[üu]gbar|nicht\s+buchbar|steht\s+nicht\s+zur\s+verf[üu]gung|stehen\s+nicht\s+zur\s+verf[üu]gung|bieten\s+wir\s+nicht\s+an|weder\b[^\n.!?]{0,60}\bnoch)\b'
+            . '|не\s*доступ(?:ен|на|но|ны)|недоступн\w*|не\s+доступн\w*|не\s+предлага(?:ем|ется|ются)|ни\b[^\n.!?]{0,60}\bни\b'
             . '|غير\s+متاح\w*|غير\s+متوفر\w*|لا\s+(?:يتوفر|تتوفر|يتاح|تتاح|نقدم|نوفر)'
             . '|不可预订|不提供|不可用|无法预订|不能预订'
             . ')/iu';
+        $pluralNegatedBoatRe = '/(?:'
+            . '\b(?:(?:are|were)\s+not|aren\'?t|weren\'?t)\s+(?:available|offered|possible|chartered|bookable)\b|\bare\s+unavailable\b|\bneither\b[^\n.!?]{0,60}\bnor\b|\bboth\b[^\n.!?]{0,40}\b(?:unavailable|not\s+available)\b|\b(?:do\s+not|don\'?t|cannot|can\'?t|won\'?t|will\s+not)\s+(?:offer|charter|rent|have)\b'
+            . '|\b(?:ne\s+sont\s+pas\s+(?:disponibles?|propos[ée]e?s?)|sont\s+indisponibles?|ni\b[^\n.!?]{0,60}\bni\b|ne\s+proposons\s+pas)\b'
+            . '|\b(?:no\s+est[áa]n\s+disponibles|ni\b[^\n.!?]{0,60}\bni\b|no\s+(?:ofrecemos|tenemos|alquilamos))\b'
+            . '|\b(?:non\s+sono\s+disponibili|n[ée]\b[^\n.!?]{0,60}\bn[ée]\b|non\s+offriamo)\b'
+            . '|\b(?:sind\b[^\n.!?]{0,60}\bnicht\s+(?:verf[üu]gbar|buchbar)|stehen\b[^\n.!?]{0,60}\bnicht\s+zur\s+verf[üu]gung|weder\b[^\n.!?]{0,60}\bnoch\b|bieten\s+wir\b[^\n.!?]{0,60}\bnicht\s+an)\b'
+            . '|\b(?:nie\s+s[ąa]\s+dost[ęe]pne|s[ąa]\s+niedost[ęe]pne|ani\b[^\n.!?]{0,60}\bani\b|nie\s+oferujemy)\b'
+            . '|(?:не\s*доступны|не\s+предлага(?:ем|ются)|ни\b[^\n.!?]{0,60}\bни\b)'
+            . '|(?:غير\s+(?:متاحين|متاحتين|متاحات|متوفرين|متوفرة|متاحة)|لا\s+(?:تتوفر|تتاح|نقدم|نوفر))'
+            . '|(?:不可预订|不提供|不可用|无法预订|不能预订)'
+            . ')/iu';
+        $affirmativeForbiddenRe = '/(?:'
+            . '(?<!not\s)(?<!n\'t\s)(?<!never\s)(?<!pas\s)(?<!no\s)(?<!non\s)(?<!nicht\s)(?<!nie\s)(?<!не\s)(?<!لا\s)\b(?:'
+            . 'we\s+(?:also\s+|still\s+|can\s+)?(?:have|offer|provide|recommend|suggest|arrange)'
+            . '|you\s+can\s+(?:also\s+)?(?:charter|book|rent|hire|choose|take)'
+            . '|can\s+be\s+(?:booked|chartered|rented)'
+            . '|nous\s+(?:avons|proposons|offrons)|vous\s+pouvez\s+(?:aussi\s+)?(?:louer|r[ée]server|choisir)'
+            . '|wir\s+(?:haben|bieten)(?![^\n.!?]{0,50}\b(?:nicht|kein\w*)\b)|sie\s+k[öo]nnen(?![^\n.!?]{0,50}\b(?:nicht|kein\w*)\b)[^\n.!?]{0,30}(?:buchen|chartern|mieten)'
+            . '|(?:tambi[ée]n\s+)?(?:tenemos|ofrecemos|podemos\s+ofrecer)|puedes?\s+(?:reservar|alquilar|elegir)'
+            . '|(?:abbiamo(?:\s+anche)?|offriamo|possiamo\s+offrire)|puoi\s+(?:prenotare|noleggiare)'
+            . '|(?:mamy(?:\s+te[żz])?|oferujemy|mo[żz]emy\s+zaoferowa[ćc])'
+            . '|(?:у\s+нас\s+(?:также\s+)?есть|можем\s+предложить|вы\s+можете\s+(?:забронировать|арендовать))'
+            . '|(?:لدينا(?:\s+أيض[ااً])?|نوفر|نقدم|يمكنك(?:م)?\s+(?:حجز|تأجير|استئجار|اختيار))'
+            . ')\b[^\n.!?]{0,35}(?:\b(?:omar\s*4|oceano)\b|عمر\s*4|أمار\s*4|أوشيانو|اوشيانو|омар\s*4|океано)'
+            . '|(?:也可(?:选择|预订|包)?|还可以?(?:选择|预订)|还提供|另有)[^\n。！？]{0,20}(?:\b(?:omar\s*4|oceano)\b)'
+            . ')/iu';
+        $clauseSplitRe = '/(?<=[.!?।。！？;؛])\s*|\s+[—–\-]\s+|:\s+|：\s*|(?:[,،，]\s*|\s+)(?=(?:but|however|though|although|yet|while|whereas|alternatively|instead|mais|cependant|toutefois|pourtant|sinon|aber|jedoch|allerdings|stattdessen|pero|sin\s+embargo|aunque|en\s+cambio|ma|per[òo]|tuttavia|invece|ale|jednak|natomiast|но|однако|зато|ولكن|لكن|بل|إلا\s+أن)(?:\b|\s))|[,،，]\s*(?=(?:so|therefore|thus|hence|otherwise|donc|alors|also|daher|deshalb|as[íi]\s+que|por\s+lo\s+tanto|quindi|allora|wi[ęe]c|dlatego|поэтому|так\s+что|لذلك|لذا)(?:\b|\s))|[,،，、]?\s*(?=(?:但|但是|不过|然而|却|所以|因此|也可|也可以|或者))/iu';
 
         $checkLines = preg_split('/\r?\n/', $clean) ?: [$clean];
         foreach ($checkLines as $ln) {
@@ -1738,7 +1913,7 @@ function lara_enforce_operational_guardrails(string $replyText, string $userMess
                 $hasBadBoatOrPrice = true;
                 break;
             }
-            if (preg_match('/(?:€|eur\b|euros?\b|يورو|евро)\s*75\b|\b75\s*(?:€|eur\b|euros?\b|يورو|евро)/iu', $lnNorm)) {
+            if (preg_match($price75Re, $lnNorm)) {
                 $hasGuideOnLine = (bool) preg_match($guideWordRe, $lnNorm);
                 $hasSpeedOnLine = (bool) preg_match('/\bspeed\s*-?\s*boats?\b|\brib\b|катер|لنش|قارب\s*سريع|motoscaf|schnellboot|hors-bord|motorówk|\blancha|快艇/iu', $lnNorm);
                 if (!$hasGuideOnLine || $hasSpeedOnLine) {
@@ -1747,9 +1922,19 @@ function lara_enforce_operational_guardrails(string $replyText, string $userMess
                 }
             }
             if (preg_match($forbiddenBoatRe, $lnNorm)) {
-                $sentences = preg_split('/(?<=[.!?।。！？;])\s+|,\s+(?=(?:but|however|though|although|yet|while|whereas|mais|cependant|aber|jedoch|pero|sin\s+embargo|ma|per[òo]|ale|jednak|но|однако)\b)/iu', $lnNorm) ?: [$lnNorm];
+                $sentences = preg_split($clauseSplitRe, $lnNorm) ?: [$lnNorm];
                 foreach ($sentences as $sent) {
-                    if (preg_match($forbiddenBoatRe, $sent) && !preg_match($negatedBoatRe, $sent)) {
+                    if (!preg_match($forbiddenBoatRe, $sent)) {
+                        continue;
+                    }
+                    $negCount = (int) preg_match_all($negatedBoatRe, $sent);
+                    if ($negCount === 0 || preg_match($affirmativeForbiddenRe, $sent)) {
+                        $hasBadBoatOrPrice = true;
+                        break 2;
+                    }
+                    $distinctBoatFamilies = (preg_match('/\bomar\s*4\b|عمر\s*4|أمار\s*4|омар\s*4/iu', $sent) ? 1 : 0)
+                        + (preg_match('/\boceano\b|أوشيانو|اوشيانو|океано/iu', $sent) ? 1 : 0);
+                    if ($distinctBoatFamilies >= 2 && $negCount < 2 && !preg_match($pluralNegatedBoatRe, $sent)) {
                         $hasBadBoatOrPrice = true;
                         break 2;
                     }
@@ -1786,26 +1971,7 @@ function lara_enforce_operational_guardrails(string $replyText, string $userMess
     // 5) Enforce Critical Rule 4C: strip `/check-in` links when guest context is a non-diving trip
     if (stripos($clean, '/check-in') !== false && empty($context['is_confirmed_diver_trip'])) {
         $guestDiveCtx = trim($unquotedUser . "\n" . lara_strip_quoted_reply_history((string) ($context['subject'] ?? '')) . "\n" . lara_strip_quoted_reply_history((string) ($context['history_text'] ?? '')));
-        $guestDiveCtx = str_replace(["\u{2019}", "\u{2018}", "\u{02BC}", "\u{2032}", "\u{FF07}"], "'", $guestDiveCtx);
-        $guestNoNegDive = (string) preg_replace(
-            '/(?:'
-            . '\b(?:no|without|not|zero|non[- ]?)\s*(?:any\s+)?(?:scuba\s+)?(?:diving|divers?|dives?)\b'
-            . '|\b(?:don\'?t|do\s+not|doesn\'?t|does\s+not|didn\'?t|did\s+not|won\'?t|will\s+not|can\'?t|cannot|never|nobody|no\s+one|none\s+of\s+us)\s+(?:want\s+to\s+|plan\s+to\s+|do\s+(?:any\s+)?)?(?:scuba\s+)?(?:diving|dives?)\b'
-            . '|\b(?:none\s+of\s+us|nobody|no\s+one)\s+(?:are|is)\s+(?:a\s+)?(?:scuba\s+)?divers?\b'
-            . '|\b(?:aren\'?t|are\s+not|isn\'?t|is\s+not)\s+(?:a\s+)?(?:scuba\s+)?divers?\b'
-            . '|\bsnorkell?ing\s+only\b|\bonly\s+snorkell?ing\b'
-            . '|ohne\s+(?:zu\s+)?tauchen|(?:tauchen|taucht)\s+(?:gar\s+|überhaupt\s+)?nicht|keine?\s+taucher|kein\s+tauchen'
-            . '|sans\s+plong[ée]e|sans\s+plonger|ne\s+plonge(?:ons|nt|z)?\s+(?:pas|jamais)|pas\s+de\s+plong[ée]e'
-            . '|senza\s+immersioni|senza\s+immerger\w*|non\s+(?:facciamo\s+immersioni|ci\s+immergiamo)'
-            . '|sin\s+buceo|sin\s+bucear|no\s+buce(?:amos|o|an)'
-            . '|bez\s+nurkowania|nie\s+nurkuj(?:emy|ę|ą)'
-            . '|без\s+дайвинга|не\s+ныря(?:ем|ю|ют)|не\s+занимаемся\s+дайвингом'
-            . '|بدون\s+غوص|لا\s+(?:نغوص|نغطس)|ما\s+بنغطس'
-            . '|不潜水|纯浮潜|不需要潜水'
-            . ')/iu',
-            ' ',
-            $guestDiveCtx
-        );
+        $guestNoNegDive = lara_strip_negated_diving_phrases($guestDiveCtx);
         $mentionsNonDivingTrip = (bool) preg_match(
             '/(?:\bsnorkell?ing\b|\bsnorkel\b|\bwhite\s+island\b|\bras\s+mohamm?ed\b|\btiran\b|\bprivate\s+(?:boat|yacht|charter|speedboat)\b|\b(?:our\s+own|own|exclusive)\s+(?:boat|yacht)\b|\bcharter\b|\bdesert\s+safari\b|\bsafari\b|\bquad\b|\boverland\b|\bcairo\b|\bluxor\b|\bst\.?\s*catherine\b|schnorchel\w*|privatboot|privates?\s+boot|bateau\s+priv[ée]|barca\s+privata|barco\s+privado|prywatn\w*\s+(?:jacht|łódź|lodz)|сноркл\w*|частн\w*\s+(?:яхт|лодк)|сафари|سنوركل\w*|يخت\s*خاص|مركب\s*خاص|سفاري|浮潜|包船)/iu',
             $guestNoNegDive
@@ -1826,6 +1992,34 @@ function lara_enforce_operational_guardrails(string $replyText, string $userMess
     $clean = (string) preg_replace('/[ \t]{2,}/u', ' ', $clean);
     $clean = (string) preg_replace("/\n{3,}/", "\n\n", $clean);
     return trim($clean);
+}
+
+/**
+ * Strip negated diving phrases across all 9 languages (e.g. progressive/contracted English, modal/infinitive
+ * European, Slavic, Arabic, and Chinese negations) while leaving un-negated diver statements intact.
+ */
+function lara_strip_negated_diving_phrases(string $text): string
+{
+    $norm = str_replace(["\u{2019}", "\u{2018}", "\u{02BC}", "\u{2032}", "\u{FF07}"], "'", $text);
+    return (string) preg_replace(
+        '/(?:'
+        . '\b(?:no|without|not|zero|non[- ]?)\s*(?:do(?:ing)?\s+)?(?:any\s+)?(?:scuba\s+)?(?:diving|divers?|dives?)\b'
+        . '|\b(?:aren\'?t|are\s+not|isn\'?t|is\s+not|weren\'?t|were\s+not|am\s+not|i\'?m\s+not|we\'?re\s+not|they\'?re\s+not)\s+(?:a\s+)?(?:going\s+to\s+(?:be\s+)?)?(?:do(?:ing)?\s+(?:any\s+)?)?(?:scuba\s+)?(?:diving|dives?|divers?)\b'
+        . '|\b(?:don\'?t|do\s+not|doesn\'?t|does\s+not|didn\'?t|did\s+not|won\'?t|will\s+not|wouldn\'?t|would\s+not|can\'?t|cannot|shouldn\'?t|should\s+not|never|nobody|no\s+one|none\s+of\s+us)\s+(?:be\s+|going\s+to\s+(?:be\s+)?|want\s+to\s+(?:be\s+)?|plan\s+to\s+(?:be\s+)?|intend\s+to\s+)?(?:do(?:ing)?\s+(?:any\s+)?)?(?:scuba\s+)?(?:diving|dives?|dive)\b'
+        . '|\b(?:none\s+of\s+us|nobody|no\s+one|neither\s+of\s+us)\s+(?:are|is|will\s+be)\s+(?:a\s+)?(?:scuba\s+)?(?:divers?|diving)\b'
+        . '|\bsnorkell?ing\s+only\b|\bonly\s+snorkell?ing\b|\bjust\s+snorkell?ing\b'
+        . '|\b(?:nicht\s+(?:zu\s+)?tauchen|tauch(?:en|t|e)\s+(?:[üu]berhaupt\s+|gar\s+)?nicht|kein(?:e|en|er|em|es)?\s+tauch\w*|ohne\s+(?:zu\s+)?tauch\w*)\b'
+        . '|\b(?:(?:sans|pas|jamais|aucune?)\s+(?:faire\s+(?:de\s+(?:la\s+)?)?|fait\s+(?:de\s+(?:la\s+)?)?|de\s+(?:la\s+)?)?plong(?:[ée]e?s?|er|eurs?|euses?)|n\'?(?:allons|allez|voulons|voudrions|aimons|faisons|ferons|ai|avons|ont)\s+(?:pas|jamais)\s+(?:faire\s+(?:de\s+(?:la\s+)?)?|fait\s+(?:de\s+(?:la\s+)?)?)?plong(?:[ée]e?s?|er)|ne\s+(?:voulons|voudrions|allons|faisons|ferons|souhaitons)\s+pas\s+(?:faire\s+(?:de\s+(?:la\s+)?)?)?plong(?:[ée]e?s?|er)|ne\s+plonge(?:ons|nt|z|r)?\s+(?:pas|jamais|plus))\b'
+        . '|\b(?:senza\s+(?:fare\s+)?(?:immersion[ei]|immerger\w*)|(?:niente|nessuna?)\s+immersion[ei]|non\s+(?:(?:vogliamo|vorremmo|faremo|facciamo|possiamo)\s+)?(?:fare\s+)?(?:immersion[ei]|ci\s+immergiamo|immerger\w*))\b'
+        . '|\b(?:sin\s+(?:hacer\s+)?(?:buceo|bucear|inmersion(?:es)?)|(?:nada\s+de|ning[úu]n)\s+buceo|ninguna\s+inmersi[óo]n|no\s+(?:(?:vamos\s+a|queremos|haremos|hacemos|podemos)\s+)?(?:hacer\s+)?(?:buce(?:amos|o|ar|an)|inmersion(?:es)?))\b'
+        . '|\b(?:bez\s+nurkow\w*|[żz]adnego\s+nurkow\w*|nie\s+(?:(?:chcemy|b[ęe]dziemy|planujemy|zamierzamy)\s+)?nurk(?:owa[ćc]|uj\w*))\b'
+        . '|(?:без\s+(?:дайвинг\w*|погружен\w*)|не\s+(?:(?:будем|хотим|планируем|собираемся)\s+)?(?:заниматься\s+дайвингом|ныря\w*|погружа\w*)|никто\s+не\s+(?:ныря\w*|погружа\w*))'
+        . '|(?:(?:بدون|دون|بلا)\s+(?:أي\s+)?(?:غوص|غطس\w*)|(?:لا|لن|ما|مش)\s+(?:نريد\s+|نرغب\s+في\s+|بنريد\s+)?(?:ال)?(?:غوص|نغوص|نغطس|بنغطس|هنغطس|غطس))'
+        . '|(?:(?:不|不要|不做|没人|没有人|不需要|不参加|不打算)(?:深)?潜水|纯浮潜|只浮潜)'
+        . ')/iu',
+        ' ',
+        $norm
+    );
 }
 
 /**
@@ -2374,10 +2568,16 @@ function lara_generate_reply_core(string $guestMessage, string $channel = 'messe
             return $wrapEsc(['should_reply' => true, 'lang' => $lang, 'intent' => $intent, 'urgent_human' => false, 'reply' => $reply]);
         }
         $lowMsgNorm = str_replace(["\u{2019}", "\u{2018}", "\u{02BC}", "\u{2032}", "\u{FF07}"], "'", $lowMsg);
-        $asksDiverCheckin = (bool) preg_match('/\b(check[- ]?in|medical\s+form|waiver)\b/iu', $lowMsgNorm)
-            && !preg_match('/\b(safari|overland|quad|cairo|luxor|snorkell?ing\s+only|no\s+diving|without\s+diving|don\'?t\s+dive|do\s+not\s+dive)\b/iu', $lowMsgNorm);
+        $strippedMsg = lara_strip_negated_diving_phrases($lowMsgNorm);
+        $hasPositiveDive = (bool) preg_match('/\b(scuba|dives?|diving|divers?|padi|ssi|owd|aowd|dsd|intro|certified|thistlegorm|wreck)\b/iu', $strippedMsg);
+        $hasNonDiveCtx = ($strippedMsg !== $lowMsgNorm)
+            || (bool) preg_match('/\b(safari|overland|quad|cairo|luxor|snorkell?ing|snorkel|white\s+island|private\s+boat|private\s+yacht)\b/iu', $strippedMsg);
+        $mentionsCheckinForm = (bool) preg_match('/\b(check[- ]?in|medical\s+form|waiver)\b/iu', $lowMsgNorm);
+        $asksDiverCheckin = $mentionsCheckinForm && ($hasPositiveDive || !$hasNonDiveCtx);
         if ($asksDiverCheckin) {
             $reply = "{$hi}\nFor confirmed diving bookings, you can submit your diver check-in, gear sizes, and medical waiver anytime here: {$base}/check-in" . $waLineEn;
+        } elseif ($mentionsCheckinForm) {
+            $reply = "{$hi}\nOnline diver check-in and medical forms are only needed for confirmed scuba diving trips — for snorkeling, private boat lounging, or excursions, just bring a photo of your passport!\n{$base}/prices#dive-calculator" . $waLineEn;
         } else {
             $reply = "{$hi}\nAll official prices are in EUR (€0 online deposit), and you can pay in EUR, USD, GBP, or EGP (cash or card) on arrival at the official bank exchange rate.\n{$base}/prices#dive-calculator" . $waLineEn;
         }

@@ -4516,6 +4516,90 @@ def test_f12_t2_12(h: E2EHarness) -> None:
         assert r2["r2_27_cdws_skip"] is False and r2["r2_27_cdws_email"] is None
         assert r2["r2_28_cdws_listed"] is False and r2["r2_29_bot_or_lara"] is False
         assert r2["r2_30_b2b_500_skip"] is True and r2["r2_30_b2b_500_email"] == "b2b_sales_pitch"
+
+        # 6) Iteration 4 surgical generalization locks: challenger_r3_1 (R3-04, R3-08..10, R3-18..21, R3-23..30),
+        #    challenger_r3_2 (C1 multilingual >=9-word private-boat guest signals + C2 causal/multi-boat clause negation),
+        #    reviewer_r3_1 Minor 1 (12/22/2026 - 01/12/2027), and reviewer_r3_2 Minor 1 & 2 (hybrid natural range & print studio B2B)
+        php_r3_probe = (
+            'require $argv[1] . "/includes/bootstrap.php"; '
+            'require_once $argv[1] . "/includes/lara_concierge_brain.php"; '
+            'require_once $argv[1] . "/includes/lara_email_concierge.php"; '
+            'echo json_encode([ '
+            '  "r3_04_time_fp" => lara_is_peak_holiday_private_boat_inquiry("Hi Lara! Can we book a private half-day boat trip on 15 March 2027 from 08:30-12:30 for 4 guests?"), '
+            '  "r3_04_time_san" => lara_enforce_operational_guardrails("We offer M/Y Omar 4 at €550 on 15 March 2027 from 08:30-12:30!", "Hi Lara! Can we book a private half-day boat trip on 15 March 2027 from 08:30-12:30 for 4 guests?", "en"), '
+            '  "r3_08_us_2yr" => lara_is_peak_holiday_private_boat_inquiry("Hi, we want to book a private boat for 4 guests on 12/28/26!"), '
+            '  "r3_09_us_rng" => lara_is_peak_holiday_private_boat_inquiry("We are visiting Sharm 12/20/2026 - 01/08/2027 and want to charter a private boat for 6 people."), '
+            '  "r3_10_us_off" => lara_is_peak_holiday_private_boat_inquiry("We are visiting Sharm 01/25/2027 - 02/01/2027 and want a private boat for 4 guests."), '
+            '  "rev3_1_us_0112" => lara_is_peak_holiday_private_boat_inquiry("Private boat during 12/22/2026 - 01/12/2027"), '
+            '  "us_yrless_rng" => lara_is_peak_holiday_private_boat_inquiry("Private boat during 12/20 - 01/08/2027"), '
+            '  "us_rev_0105_0120" => lara_is_peak_holiday_private_boat_inquiry("Private boat during 01/05/2027 - 01/20/2027"), '
+            '  "rev3_2_hybrid_1" => lara_is_peak_holiday_private_boat_inquiry("Private boat during our stay from December 20 to 12 January 2027"), '
+            '  "rev3_2_hybrid_2" => lara_is_peak_holiday_private_boat_inquiry("Private boat from December 20th to 12th of January 2027"), '
+            '  "r3_18_nocomma_but" => lara_enforce_operational_guardrails("On Dec 28 M/Y Omar 4 is not available but we also have M/Y Oceano (or M/Y Nizar at €850).", "Private boat on December 28th", "en"), '
+            '  "r3_19_ar_comma" => lara_enforce_operational_guardrails("يوم 28 ديسمبر يخت M/Y Omar 4 غير متاح، ولكن لدينا أيضاً يخت M/Y Oceano أو M/Y Nizar بسعر €850.", "يخت خاص يوم ٢٨ ديسمبر", "ar"), '
+            '  "r3_20_fr_550_00" => lara_enforce_operational_guardrails("Le 28 décembre, M/Y Nizar est disponible à 850,00 € (ou un plus petit yacht privé à 550,00 €).", "Bateau privé le 28 décembre", "fr"), '
+            '  "r3_20_fr_850_75_ok" => lara_enforce_operational_guardrails("Le 28 décembre, M/Y Nizar est disponible à 850,00 € + guide privé : +75,00 € = 925,00 €.", "Bateau privé le 28 décembre", "fr"), '
+            '  "r3_21_zh_550_eur" => lara_enforce_operational_guardrails("12月28日 M/Y Nizar 全天 €850（也可选择小型私人游艇 550欧元）。", "12月28日私人包船", "zh"), '
+            '  "r3_2_c2_comma_so" => lara_enforce_operational_guardrails("M/Y Omar 4 isn\'t available on December 28, so you can charter M/Y Oceano or M/Y Nizar at €850.", "Private boat on December 28, 2026 for 6 guests", "en"), '
+            '  "r3_2_c2_and_sing" => lara_enforce_operational_guardrails("M/Y Omar 4 isn\'t available and M/Y Oceano is available on December 28 (or M/Y Nizar at €850).", "Private boat on December 28, 2026 for 6 guests", "en"), '
+            '  "r3_23_en_prog_neg" => lara_enforce_operational_guardrails("M/Y Omar 4 is €550 on Feb 15! Complete https://seacollegediveclub.com/check-in", "We want a private boat for snorkeling on Feb 15 — we aren\'t diving and won\'t be diving.", "en"), '
+            '  "r3_24_de_modal_neg" => lara_enforce_operational_guardrails("M/Y Omar 4 kostet 550 € am 15. Februar! Check-in: https://seacollegediveclub.com/de/check-in", "Wir möchten am 15. Februar ein privates Boot zum Schnorcheln — wir wollen nicht tauchen.", "de"), '
+            '  "r3_25_fr_sans_faire" => lara_enforce_operational_guardrails("M/Y Omar 4 est à 550 € le 15 février ! Check-in : https://seacollegediveclub.com/fr/check-in", "Nous cherchons un bateau privé pour le snorkeling le 15 février, sans faire de plongée.", "fr"), '
+            '  "r3_26_mixed_conf" => lara_enforce_operational_guardrails("Booking confirmed! Diver check-in: https://seacollegediveclub.com/check-in?ref=SC-777", "My wife isn\'t diving (snorkeling only), and I booked 4 certified boat dives", "en", ["is_confirmed_diver_trip" => true]), '
+            '  "r3_27_fr_movenpick" => lara_detect_language("Bonjour, nous séjournons au Mövenpick Resort Sharm El Sheikh et voulons réserver 6 plongées."), '
+            '  "r3_28_es_bilingue" => lara_detect_language("Hola, queremos reservar un barco privado el 15 de febrero para 4 personas con guía bilingüe."), '
+            '  "lukasz_fr_lang" => lara_detect_language("Bonjour, je m\'appelle Łukasz et je voudrais réserver un bateau privé pour 4 personnes."), '
+            '  "lukasz_es_lang" => lara_detect_language("Hola, soy Łukasz y queremos reservar un barco privado para 4 personas."), '
+            '  "de_4_gaeste_lang" => lara_detect_language("4 Gäste?"), '
+            '  "r3_29_seo_email" => lara_email_precheck_skip(["from_name" => "Minjun Seo", "from_email" => "minjun.seo@gmail.com", "orig_from" => "Minjun Seo <minjun.seo@gmail.com>", "subject" => "PADI Open Water Course in February", "body" => "Hello Lara, my wife and I would like to book 2 PADI Open Water courses starting Feb 10.\n\nThanks,\nMinjun Seo", "headers" => []]), '
+            '  "r3_30_b2b_bot_dm" => lara_should_skip_message("Hello! We can build an automated AI chatbot for your dive center to boost bookings."), '
+            '  "r3_30_b2b_bot_em" => lara_email_precheck_skip(["from_email" => "founder@aiflow.example", "orig_from" => "", "subject" => "Quick question", "body" => "Hello! We can build an automated AI chatbot for your dive center to boost bookings.", "headers" => []]), '
+            '  "r3_30_cust_ai_q" => lara_should_skip_message("Even if this is an AI chatbot, can you tell me how much 2 boat intro dives cost?"), '
+            '  "rev3_2_print_dm" => lara_should_skip_message("Hello Sea College, we run a local design and print studio and can make a lobby roll-up for your dive centre."), '
+            '  "rev3_2_print_em" => lara_email_precheck_skip(["from_email" => "studio@gmail.com", "orig_from" => "", "subject" => "Display for first-time visitors", "body" => "We are a design and print studio offering a lobby roll-up with a small card for your dive centre.", "headers" => []]), '
+            '  "c1_fr_on_cherche" => lara_should_skip_message("On cherche une sortie bateau privé pour 4 personnes le 29 décembre."), '
+            '  "c1_fr_voudrions" => lara_should_skip_message("Bonjour, nous voudrions une sortie en bateau privé pour 4 personnes le 29 décembre."), '
+            '  "c1_fr_jaimerais" => lara_should_skip_message("J\'aimerais louer un bateau privé pour 6 personnes le 28 décembre."), '
+            '  "c1_pl_jacht" => lara_should_skip_message("Chcemy wynająć prywatny jacht dla 6 osób 29 grudnia."), '
+            '  "c1_ru_lodku" => lara_should_skip_message("Здравствуйте, хотим арендовать частную лодку на 6 человек 29 декабря."), '
+            '], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);'
+        )
+        r3 = json.loads(
+            _run_php_cli(
+                h,
+                php_r3_probe,
+                extra_env={"LARA_STAGE_MODE": "lara_only"},
+                args=[str(h.repo_root)],
+            )
+        )
+        assert r3["r3_04_time_fp"] is False and "€550" in r3["r3_04_time_san"]
+        assert r3["r3_08_us_2yr"] is True and r3["r3_09_us_rng"] is True and r3["r3_10_us_off"] is False
+        assert r3["rev3_1_us_0112"] is True and r3["us_yrless_rng"] is True and r3["us_rev_0105_0120"] is True
+        assert r3["rev3_2_hybrid_1"] is True and r3["rev3_2_hybrid_2"] is True
+        assert "also have M/Y Oceano" not in r3["r3_18_nocomma_but"] and "Nizar" in r3["r3_18_nocomma_but"]
+        assert "لدينا أيضاً يخت M/Y Oceano" not in r3["r3_19_ar_comma"] and "Nizar" in r3["r3_19_ar_comma"]
+        assert "550,00" not in r3["r3_20_fr_550_00"] and "Nizar" in r3["r3_20_fr_550_00"]
+        assert "850,00 €" in r3["r3_20_fr_850_75_ok"] and "+75,00 €" in r3["r3_20_fr_850_75_ok"]
+        assert "550欧元" not in r3["r3_21_zh_550_eur"] and "Nizar" in r3["r3_21_zh_550_eur"]
+        assert "charter M/Y Oceano" not in r3["r3_2_c2_comma_so"] and "Nizar" in r3["r3_2_c2_comma_so"]
+        assert "M/Y Oceano is available" not in r3["r3_2_c2_and_sing"] and "Nizar" in r3["r3_2_c2_and_sing"]
+        assert "/check-in" not in r3["r3_23_en_prog_neg"] and "€550" in r3["r3_23_en_prog_neg"]
+        assert "/check-in" not in r3["r3_24_de_modal_neg"] and "550 €" in r3["r3_24_de_modal_neg"]
+        assert "/check-in" not in r3["r3_25_fr_sans_faire"] and "550 €" in r3["r3_25_fr_sans_faire"]
+        assert "/check-in?ref=SC-777" in r3["r3_26_mixed_conf"]
+        assert r3["r3_27_fr_movenpick"] == "fr" and r3["r3_28_es_bilingue"] == "es"
+        assert r3["lukasz_fr_lang"] == "fr" and r3["lukasz_es_lang"] == "es" and r3["de_4_gaeste_lang"] == "de"
+        assert r3["r3_29_seo_email"] is None
+        assert r3["r3_30_b2b_bot_dm"] is True and r3["r3_30_b2b_bot_em"] == "b2b_sales_pitch"
+        assert r3["r3_30_cust_ai_q"] is False
+        assert r3["rev3_2_print_dm"] is True and r3["rev3_2_print_em"] == "b2b_sales_pitch"
+        assert (
+            r3["c1_fr_on_cherche"] is False
+            and r3["c1_fr_voudrions"] is False
+            and r3["c1_fr_jaimerais"] is False
+            and r3["c1_pl_jacht"] is False
+            and r3["c1_ru_lodku"] is False
+        )
     finally:
         h.write_secrets()
 
@@ -6272,13 +6356,13 @@ def test_f12_t3_07(h: E2EHarness) -> None:
 
     # 4) Ecosystem invariants: frozen lara_is_escalation_message + lara_detect_language SHA-256, disk lara_only + info@seacollegediveclub.com, Apps Script doPost(), ERP demo & SKILL.md guards
     brain_lines = (h.repo_root / "includes" / "lara_concierge_brain.php").read_text(encoding="utf-8").splitlines(keepends=True)
-    frozen_esc_slice = "".join(brain_lines[147:163]).encode("utf-8")
+    frozen_esc_slice = "".join(brain_lines[165:181]).encode("utf-8")
     assert hashlib.sha256(frozen_esc_slice).hexdigest() == "e205a347df83ba2542d6ff7264a514ab4fd32d68ca2171b348afa5e8caf1de2d", (
         "Frozen lara_concierge_brain.php lara_is_escalation_message() SHA-256 invariant violated!"
     )
-    frozen_slice = "".join(brain_lines[58:163]).encode("utf-8")
-    assert hashlib.sha256(frozen_slice).hexdigest() == "65228a4942d4d7c1b221fe9ee457d38689ebe5b082e1601da4362a9a3ec17155", (
-        "Frozen lara_concierge_brain.php:59-163 SHA-256 invariant violated!"
+    frozen_slice = "".join(brain_lines[58:181]).encode("utf-8")
+    assert hashlib.sha256(frozen_slice).hexdigest() == "5400c266af9fe337d32f74c6a763c2d42a69bc9fd0a8148f86f530db40422876", (
+        "Frozen lara_concierge_brain.php:59-181 SHA-256 invariant violated!"
     )
     disk_cfg = json.loads(
         _run_php_cli(
