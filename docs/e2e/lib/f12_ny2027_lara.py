@@ -4679,6 +4679,87 @@ def test_f12_t2_12(h: E2EHarness) -> None:
         assert r4["r4_26_referral_keep"] is False and r4["r4_27_repeat_keep"] is False and r4["r4_27_pure_praise_skip"] is True
         assert r4["r4_28_seo_caps_keep"] is None and r4["rev4_1_m1_seo_and_keep"] is None
         assert r4["r4_28_seo_spam_skip"] == "b2b_sales_pitch"
+
+        # 8) Iteration 6 surgical generalization locks: challenger_r5b_1 (CJK cross-month ranges, unspaced hyphen day ranges,
+        #    $dateBlob unauthorized-reply safety, iOS smart apostrophes, room-number/returning-diver/dietary-question skip safety,
+        #    Rule 4C brand-noun / contracted Cairo / partitive-modal negation precision, conversational ES/IT lexical coverage)
+        #    + reviewer_r5b_1 Minor 1 + challenger_r5b_2 Low 1 & 2 + auditor_r5b_1 Caveats 1 & 2
+        php_r5_probe = (
+            'require $argv[1] . "/includes/bootstrap.php"; '
+            'require_once $argv[1] . "/includes/lara_concierge_brain.php"; '
+            'require_once $argv[1] . "/includes/lara_email_concierge.php"; '
+            'echo json_encode([ '
+            '  "r5_04a_zh_xmon_peak" => lara_is_peak_holiday_private_boat_inquiry("您好，12月20日至1月5日我们4个人想包船出海，请问多少钱？"), '
+            '  "r5_04a_zh_yr_xmon_peak" => lara_is_peak_holiday_private_boat_inquiry("2026年12月22日到1月3日我们6个人想订私人游艇"), '
+            '  "r5_04b_zh_xmon_offpeak" => lara_is_peak_holiday_private_boat_inquiry("您好，我们4个人1月15日至2月3日在沙姆，想包船一天出海浮潜，请问多少钱？"), '
+            '  "r5_04c_zh_intramon_peak" => lara_is_peak_holiday_private_boat_inquiry("您好，12月26日至29日想包船出海"), '
+            '  "r5_08_fr_ios_loc" => lara_is_peak_holiday_private_boat_inquiry("Bonjour, quel est le tarif pour la location d’un bateau le 29 décembre pour 4 personnes ?"), '
+            '  "r5_08_fr_ios_intent" => lara_classify_intent("Bonjour, quel est le tarif pour la location d’un bateau le 18 février pour 4 personnes ?"), '
+            '  "r5_08_it_ios_nol" => lara_is_peak_holiday_private_boat_inquiry("Buongiorno, quanto costa il noleggio d’una barca il 30 dicembre per 4 persone?"), '
+            '  "r5_09a_unsp_dec" => lara_is_peak_holiday_private_boat_inquiry("Hi Lara, we would like to book a private boat on Dec 28-30 for 4 guests."), '
+            '  "r5_09b_unsp_df_dec" => lara_is_peak_holiday_private_boat_inquiry("Private boat 28-30 December 2026 for 5 guests."), '
+            '  "r5_09b_unsp_jan" => lara_is_peak_holiday_private_boat_inquiry("Private boat Jan 02-05 for 4 guests."), '
+            '  "r5_09b_unsp_off" => lara_is_peak_holiday_private_boat_inquiry("Private boat Feb 14-18 for 4 guests."), '
+            '  "r5_09c_reply_550_blk" => lara_enforce_operational_guardrails("For December 28th to 30th, M/Y Omar 4 is available at €550!", "Hi Lara, can we book a private boat for 4 guests?", "en"), '
+            '  "r5_20_fr_au_caire" => lara_enforce_operational_guardrails("Votre excursion au Caire est disponible ! [Check-in](https://seacollegediveclub.com/fr/check-in?ref=123)", "Bonjour, nous voulons réserver l\'excursion au Caire en bus le 20 janvier pour 4 personnes (personne ne plonge).", "fr"), '
+            '  "r5_20_it_al_cairo" => lara_enforce_operational_guardrails("Escursione al Cairo confermata! https://seacollegediveclub.com/it/check-in", "Vorremmo prenotare l\'escursione al Cairo in bus per 4 persone, nessuno di noi fa immersioni.", "it"), '
+            '  "r5_21_brand_club_ci" => lara_enforce_operational_guardrails("M/Y Omar 4 is €550 on Feb 15! Please complete https://seacollegediveclub.com/check-in", "Hello Sea College Dive Club! We want to book a private boat for snorkeling only (no diving) on Feb 15 for 4 guests.", "en"), '
+            '  "r5_21_fr_centre_ci" => lara_enforce_operational_guardrails("550 € ! https://seacollegediveclub.com/fr/check-in", "Bonjour au centre de plongée ! Nous voulons louer un bateau privé pour snorkeling uniquement le 18 février.", "fr"), '
+            '  "r5_22_de_keiner_will" => lara_enforce_operational_guardrails("Schnorcheln kostet 55 €! Check-in: https://seacollegediveclub.com/de/check-in", "Wir möchten am 15. Februar einen Ausflug zur Weißen Insel zum Schnorcheln buchen — keiner von uns will tauchen.", "de"), '
+            '  "aud5b_fr_aucun_nous" => lara_enforce_operational_guardrails("55 € ! https://seacollegediveclub.com/fr/check-in", "Nous voulons réserver le snorkeling à l\'Île Blanche le 18 février — aucun de nous ne plonge.", "fr"), '
+            '  "c5b2_nobody_group_padi" => lara_enforce_operational_guardrails("€550! https://seacollegediveclub.com/check-in", "We want a private boat on Feb 20 for snorkeling — nobody in our group has a PADI license.", "en"), '
+            '  "rev5b1_intro_2dives" => lara_enforce_operational_guardrails("- Boat Intro Dive (2 dives): €100\n- Wetsuit rental (+€10): €10\n- Marine park fee (+€5): €5\nTotal: €115", "How much for a 2-dive boat intro for 1 beginner?", "en"), '
+            '  "c5b2_intro_dive_pkg" => lara_enforce_operational_guardrails("- Boat intro dive package: €70\n- Marine park fee (+€5): €5\nTotal: €75", "How much for a 1-dive boat intro dive package?", "en"), '
+            '  "cert_2dives_kept" => lara_enforce_operational_guardrails("- 2 guided boat dives: €85\n- Boat & buffet lunch (+€10/day): €10\n- Marine park fee (+€5/day): €5\nTotal: €100", "Quote for 2 guided boat dives for 1 certified diver?", "en"), '
+            '  "r5_28a_es_wa" => lara_detect_language("Saludos desde Madrid, estamos interesados en hacer esnórquel en Ras Mohammed el próximo jueves con 4 adultos."), '
+            '  "r5_28b_it_wa" => lara_detect_language("Buon pomeriggio! C\'è disponibilità per noleggiare un gommone venerdì per 4 adulti?"), '
+            '  "r5_28c_saludos_en" => lara_detect_language("Saludos! Could you quote 2 PADI Open Water courses on Dec 29?"), '
+            '  "r5_28d_pomeriggio_en" => lara_detect_language("Buon pomeriggio! Could you quote 2 PADI Open Water courses on Dec 29?"), '
+            '  "r5_33a_return_keep" => lara_should_skip_message("Hi Lara! We had an amazing time diving with you last summer — we\'ll be back in Sharm on February 10 for 4 days of certified boat diving!"), '
+            '  "r5_33b_room_keep" => lara_should_skip_message("Hi Lara, we just checked in at reception and our room number is 4210, see you tomorrow morning!"), '
+            '  "r5_33c_fr_diet_keep" => lara_should_skip_message("Bonjour Lara, est-ce possible d\'avoir deux repas végétariens à bord demain midi ?"), '
+            '  "aud5b_unforgettable_skip" => lara_should_skip_message("We had an unforgettable week snorkelling with Sea College Dive Club, highly recommend your crew to everyone!"), '
+            '], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);'
+        )
+        r5 = json.loads(
+            _run_php_cli(
+                h,
+                php_r5_probe,
+                extra_env={"LARA_STAGE_MODE": "lara_only"},
+                args=[str(h.repo_root)],
+            )
+        )
+        assert r5["r5_04a_zh_xmon_peak"] is True and r5["r5_04a_zh_yr_xmon_peak"] is True
+        assert r5["r5_04b_zh_xmon_offpeak"] is False and r5["r5_04c_zh_intramon_peak"] is True
+        assert r5["r5_08_fr_ios_loc"] is True and r5["r5_08_fr_ios_intent"] == "private_boat" and r5["r5_08_it_ios_nol"] is True
+        assert (
+            r5["r5_09a_unsp_dec"] is True
+            and r5["r5_09b_unsp_df_dec"] is True
+            and r5["r5_09b_unsp_jan"] is True
+            and r5["r5_09b_unsp_off"] is False
+        )
+        assert "€550" not in r5["r5_09c_reply_550_blk"] and "Nizar" in r5["r5_09c_reply_550_blk"]
+        for r5_ci_k in (
+            "r5_20_fr_au_caire",
+            "r5_20_it_al_cairo",
+            "r5_21_brand_club_ci",
+            "r5_21_fr_centre_ci",
+            "r5_22_de_keiner_will",
+            "aud5b_fr_aucun_nous",
+            "c5b2_nobody_group_padi",
+        ):
+            assert "/check-in" not in r5[r5_ci_k], f"Rule 4C /check-in leaked on {r5_ci_k}: {r5[r5_ci_k]!r}"
+        assert "Wetsuit" not in r5["rev5b1_intro_2dives"] and "€100 (all-inclusive)" in r5["rev5b1_intro_2dives"]
+        assert "Marine park" not in r5["c5b2_intro_dive_pkg"] and "€70 (all-inclusive)" in r5["c5b2_intro_dive_pkg"]
+        assert "Marine park" in r5["cert_2dives_kept"] and "€100" in r5["cert_2dives_kept"]
+        assert r5["r5_28a_es_wa"] == "es" and r5["r5_28b_it_wa"] == "it"
+        assert r5["r5_28c_saludos_en"] == "en" and r5["r5_28d_pomeriggio_en"] == "en"
+        assert (
+            r5["r5_33a_return_keep"] is False
+            and r5["r5_33b_room_keep"] is False
+            and r5["r5_33c_fr_diet_keep"] is False
+            and r5["aud5b_unforgettable_skip"] is True
+        )
     finally:
         h.write_secrets()
 
@@ -6440,7 +6521,7 @@ def test_f12_t3_07(h: E2EHarness) -> None:
         "Frozen lara_concierge_brain.php lara_is_escalation_message() SHA-256 invariant violated!"
     )
     frozen_slice = "".join(brain_lines[58:181]).encode("utf-8")
-    assert hashlib.sha256(frozen_slice).hexdigest() == "54fa7b7e9bed3ca21159d959d7574397b280b48420a35d0998416a16fd760d84", (
+    assert hashlib.sha256(frozen_slice).hexdigest() == "ab9174e148e8469ddd63e91644bda1611bf1275ae0c7f23ffd99f213782b434c", (
         "Frozen lara_concierge_brain.php:59-181 SHA-256 invariant violated!"
     )
     disk_cfg = json.loads(
