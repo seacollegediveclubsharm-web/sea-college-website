@@ -4760,6 +4760,106 @@ def test_f12_t2_12(h: E2EHarness) -> None:
             and r5["r5_33c_fr_diet_keep"] is False
             and r5["aud5b_unforgettable_skip"] is True
         )
+
+        # 9) Iteration 7 holistic regression locks:
+        #    - Unspaced cross-month Month-First & hybrid hyphen ranges vs Day-First cross-month & DD-Mon-YYYY preservation
+        #    - Two-phase authoritative guest off-peak dates + 9-lang/dotted/numeric/ISO/keyword policy-window disclaimer stripping vs dateless peak quotes
+        #    - Accounts-payable B2B vendor invoice spam vs accounts-receivable customer course/statement invoice requests
+        #    - 9-language Unicode-bounded diver gear-sizing bubbles vs RU/DE substring traps
+        #    - 4-site French grave `affrètement` / plural `[xs]?` symmetry, German dative `Weißen Insel`, and 9-language Rule 4C partitive/gender/modal negations
+        php_r7_probe = (
+            'require $argv[1] . "/includes/bootstrap.php"; '
+            'require_once $argv[1] . "/includes/lara_concierge_brain.php"; '
+            'require_once $argv[1] . "/includes/lara_email_concierge.php"; '
+            'echo json_encode([ '
+            '  "r7_mf_xmon_peak_1" => lara_is_peak_holiday_private_boat_inquiry("Hi Lara, we are in Sharm Dec 28-Jan 3 and want to book a private boat for 4 guests."), '
+            '  "r7_mf_xmon_peak_2" => lara_is_peak_holiday_private_boat_inquiry("Hi Lara, we want a private boat during Dec 20-Jan 5 for 4 guests."), '
+            '  "r7_mf_xmon_peak_3" => lara_is_peak_holiday_private_boat_inquiry("Private boat Dec. 28th-Jan. 3rd for 4 guests."), '
+            '  "r7_hyb_xmon_peak" => lara_is_peak_holiday_private_boat_inquiry("Private boat Dec 28-3 Jan for 4 guests."), '
+            '  "r7_mf_xmon_off_1" => lara_is_peak_holiday_private_boat_inquiry("Hi Lara, we are in Sharm Nov 28-Dec 5 and want to book a private boat for 4 guests."), '
+            '  "r7_mf_xmon_off_2" => lara_is_peak_holiday_private_boat_inquiry("Private boat Jan 15-Feb 3 for 4 guests."), '
+            '  "r7_df_xmon_kept" => lara_is_peak_holiday_private_boat_inquiry("Barca privata 20 dic-5 gen per 4 persone."), '
+            '  "r7_df_yr_kept" => lara_is_peak_holiday_private_boat_inquiry("Private boat on 28-Dec-2026 for 5 guests."), '
+            '  "r7_es_mar_kept" => lara_is_peak_holiday_private_boat_inquiry("Queremos un barco privado en el mar 28 de diciembre."), '
+            '  "r7_de_feb15_fb" => lara_generate_reply("Hallo, was kostet ein Privatboot am 15. Februar für 4 Personen?", "whatsapp")["reply"], '
+            '  "r7_de_dateless_fb" => lara_generate_reply("Hallo, was kostet ein Privatboot für 4 Personen?", "whatsapp")["reply"], '
+            '  "r7_fr_feb15_disc" => lara_enforce_operational_guardrails("Bonjour ! Pour le 15 février 2027, le yacht privé M/Y Omar 4 est disponible à 550 € (hors période 24 déc. – 10 janv.).", "Bonjour, nous voudrions louer un bateau privé le 15 février 2027 pour 4 personnes.", "fr"), '
+            '  "r7_en_feb15_xmas" => lara_enforce_operational_guardrails("Since February 15, 2027 is outside our Christmas & New Year peak window (24 Dec – 10 Jan), M/Y Omar 4 is available for your private boat at €550!", "Hi Lara, we want to book a private boat on February 15, 2027 for 4 guests.", "en"), '
+            '  "r7_dl_during_550" => lara_enforce_operational_guardrails("Private boats start from €550 on M/Y Omar 4 (during Christmas & New Year 24 Dec – 10 Jan, only M/Y Nizar at €850 is offered).", "How much is a private boat for 4 guests?", "en"), '
+            '  "r7_dl_jan3_650_blk" => lara_enforce_operational_guardrails("For January 3rd, M/Y Oceano is available at €650!", "How much is a private boat for 6 guests?", "en"), '
+            '  "r7_dl_fr_jan3_550_blk" => lara_enforce_operational_guardrails("Pour le 3 janvier, notre bateau privé est disponible à 550 € !", "Combien coûte un bateau privé pour 4 personnes ?", "fr"), '
+            '  "r7_inv_course_keep" => lara_should_skip_message("Hi Lara, could you please send our invoice by email for the 2 PADI Open Water courses we finished today?"), '
+            '  "r7_inv_stmt_keep" => lara_should_skip_message("Please send my invoice to mark.smith@gmail.com as soon as possible, thank you."), '
+            '  "r7_inv_b2b_host_skip" => lara_should_skip_message("Attached is our invoice #4829 for hosting/marketing services."), '
+            '  "r7_inv_b2b_maint_skip" => lara_should_skip_message("Dear Sea College, please pay our invoice for boat maintenance and compressor repairs."), '
+            '  "r7_inv_b2b_recv_skip" => lara_should_skip_message("Hi Lara, did you receive our invoice #4829?"), '
+            '  "r7_gear_en_keep" => lara_should_skip_message("Height 178 cm, weight 76 kg, shoe 43, and my wife is 165 cm, 58 kg, shoe 38."), '
+            '  "r7_gear_ru_keep" => lara_should_skip_message("Мой рост 178 см, вес 76 кг, обувь 43, у жены рост 165 см, вес 58 кг."), '
+            '  "r7_gear_ar_keep" => lara_should_skip_message("طولي 178 سم ووزني 76 كجم ومقاس الحذاء 43، وزوجتي طولها 165 سم ووزنها 58 كجم."), '
+            '  "r7_gear_zh_keep" => lara_should_skip_message("我身高178厘米，体重76公斤，鞋码43码；我太太身高165厘米，体重58公斤，脚38码。"), '
+            '  "r7_ru_trap_skip" => lara_should_skip_message("Это просто известно всем сотрудникам офиса в нашем рабочем графике на неделю."), '
+            '  "r7_de_trap_skip" => lara_should_skip_message("Wir sind eine große Agentur für Unternehmensberatung und Strategie in Berlin."), '
+            '  "r7_fr_affret_keep" => lara_should_skip_message("Nous souhaitons des renseignements concernant l\'affrètement d\'un catamaran pour notre famille."), '
+            '  "r7_fr_affret_intent" => lara_classify_intent("Affrètement d\'un catamaran le 18 février ?"), '
+            '  "r7_fr_affret_peak" => lara_is_peak_holiday_private_boat_inquiry("Affrètement d\'un catamaran le 29 décembre 2026"), '
+            '  "r7_es_nuestra_ci" => lara_enforce_operational_guardrails("550 €! https://seacollegediveclub.com/check-in", "Hola, queremos alquilar un barco privado para hacer esnórquel el 20 de febrero — ninguno en nuestra familia sabe bucear.", "es"), '
+            '  "r7_ar_part_ci" => lara_enforce_operational_guardrails("55 €! https://seacollegediveclub.com/ar/check-in", "نريد رحلة سنوركل يوم 15 فبراير — لا أحد منا يغوص.", "ar"), '
+            '  "r7_zh_modal_ci" => lara_enforce_operational_guardrails("€550! https://seacollegediveclub.com/zh/check-in", "我们2月15日想包船浮潜，我们当中没有人会潜水。", "zh"), '
+            '  "r7_de_weissen_ci" => lara_enforce_operational_guardrails("55 €! https://seacollegediveclub.com/de/check-in", "Ausflug zur Weißen Insel — keiner von unseren Kindern hat einen Tauchschein.", "de"), '
+            '  "r7_mix_es_kept" => lara_enforce_operational_guardrails("Check-in: https://seacollegediveclub.com/check-in", "Esnórquel: mi esposa no sabe bucear, pero yo quiero hacer 2 inmersiones.", "es"), '
+            '], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);'
+        )
+        r7 = json.loads(
+            _run_php_cli(
+                h,
+                php_r7_probe,
+                extra_env={"LARA_STAGE_MODE": "lara_only"},
+                args=[str(h.repo_root)],
+            )
+        )
+        assert (
+            r7["r7_mf_xmon_peak_1"] is True
+            and r7["r7_mf_xmon_peak_2"] is True
+            and r7["r7_mf_xmon_peak_3"] is True
+            and r7["r7_hyb_xmon_peak"] is True
+            and r7["r7_mf_xmon_off_1"] is False
+            and r7["r7_mf_xmon_off_2"] is False
+            and r7["r7_df_xmon_kept"] is True
+            and r7["r7_df_yr_kept"] is True
+            and r7["r7_es_mar_kept"] is True
+        )
+        assert (
+            "€550" in r7["r7_de_feb15_fb"]
+            and "€550" in r7["r7_de_dateless_fb"]
+            and "550 €" in r7["r7_fr_feb15_disc"]
+            and "€550" in r7["r7_en_feb15_xmas"]
+            and "€550" in r7["r7_dl_during_550"]
+            and "€650" not in r7["r7_dl_jan3_650_blk"]
+            and "Nizar" in r7["r7_dl_jan3_650_blk"]
+            and "550" not in r7["r7_dl_fr_jan3_550_blk"]
+            and "Nizar" in r7["r7_dl_fr_jan3_550_blk"]
+        )
+        assert (
+            r7["r7_inv_course_keep"] is False
+            and r7["r7_inv_stmt_keep"] is False
+            and r7["r7_inv_b2b_host_skip"] is True
+            and r7["r7_inv_b2b_maint_skip"] is True
+            and r7["r7_inv_b2b_recv_skip"] is True
+            and r7["r7_gear_en_keep"] is False
+            and r7["r7_gear_ru_keep"] is False
+            and r7["r7_gear_ar_keep"] is False
+            and r7["r7_gear_zh_keep"] is False
+            and r7["r7_ru_trap_skip"] is True
+            and r7["r7_de_trap_skip"] is True
+        )
+        assert (
+            r7["r7_fr_affret_keep"] is False
+            and r7["r7_fr_affret_intent"] == "private_boat"
+            and r7["r7_fr_affret_peak"] is True
+        )
+        for r7_ci_k in ("r7_es_nuestra_ci", "r7_ar_part_ci", "r7_zh_modal_ci", "r7_de_weissen_ci"):
+            assert "/check-in" not in r7[r7_ci_k], f"Rule 4C /check-in leaked on {r7_ci_k}: {r7[r7_ci_k]!r}"
+        assert "/check-in" in r7["r7_mix_es_kept"]
     finally:
         h.write_secrets()
 
