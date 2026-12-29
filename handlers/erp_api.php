@@ -2858,6 +2858,13 @@ if ($action === 'role_workspace') {
         $out['all_roles'] = $pdo->query("SELECT role_code, name_en, name_ar, department FROM roles WHERE role_code != 'GUEST_CUSTOMER' ORDER BY hierarchy_level DESC")->fetchAll();
     }
 
+    if (function_exists('sc_erp_build_pending_approvals_strip') && strtoupper((string) ($user['role_code'] ?? '')) !== 'GUEST_CUSTOMER') {
+        $out['pending_approvals_strip'] = sc_erp_build_pending_approvals_strip($pdo, $user, $perms);
+    }
+    if (function_exists('sc_erp_build_safe_handover_queue') && (in_array('safe.view_balances', $perms, true) || $canSeeCostWs)) {
+        $out['safe_handover_queue'] = sc_erp_build_safe_handover_queue($pdo, $user, $perms);
+    }
+
     echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
@@ -3591,6 +3598,69 @@ if ($action === 'staff_bonuses_allowances') {
         'staff_directory' => $staffDir,
         'fx_rates'        => sc_erp_fx_rates($pdo),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+/* ---------------- v3.22 ALLEASY DIVE CENTER WORKFLOWS (GET) ---------------- */
+if ($action === 'boat_closing_workspace') {
+    erp_require_perm($ctx, 'ops.allocate_divers_extras', 'ops.assign_boat_driver', 'ops.view_manifests', 'jetty.scan_boarding_collect_rest', 'finance.view_costs', 'gl.view_all_ledgers', 'bi.view_executive');
+    try {
+        $bcOut = sc_erp_build_boat_closing_workspace($pdo, $_GET, $ctx['user'], $ctx['perms']);
+        echo json_encode($bcOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    } catch (Throwable $bcErr) {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => $bcErr->getMessage()]);
+    }
+    exit;
+}
+
+if ($action === 'tourist_utilities_statements') {
+    if (!$ctx) {
+        http_response_code(401);
+        echo json_encode(['ok' => false, 'error' => 'Authentication required']);
+        exit;
+    }
+    try {
+        $tuOut = sc_erp_build_tourist_utilities_statements($pdo, $_GET, $ctx['user'], $ctx['perms']);
+        echo json_encode($tuOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    } catch (RuntimeException $forbTu) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => $forbTu->getMessage()]);
+    } catch (Throwable $tuErr) {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => $tuErr->getMessage()]);
+    }
+    exit;
+}
+
+if ($action === 'safe_handover_queue') {
+    erp_require_perm($ctx, 'safe.view_balances', 'safe.record_tx', 'finance.view_costs', 'gl.view_all_ledgers', 'bi.view_executive');
+    try {
+        $shOut = sc_erp_build_safe_handover_queue($pdo, $ctx['user'], $ctx['perms']);
+        echo json_encode($shOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    } catch (Throwable $shErr) {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => $shErr->getMessage()]);
+    }
+    exit;
+}
+
+if ($action === 'receivables_payables_overview') {
+    if (!$ctx) {
+        http_response_code(401);
+        echo json_encode(['ok' => false, 'error' => 'Authentication required']);
+        exit;
+    }
+    try {
+        $rpOut = sc_erp_build_receivables_payables_overview($pdo, $_GET, $ctx['user'], $ctx['perms']);
+        echo json_encode($rpOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    } catch (RuntimeException $forbRp) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => $forbRp->getMessage()]);
+    } catch (Throwable $rpErr) {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => $rpErr->getMessage()]);
+    }
     exit;
 }
 
@@ -9346,6 +9416,76 @@ if ($method === 'POST') {
         } catch (Throwable $opsErr) {
             http_response_code(422);
             echo json_encode(['ok' => false, 'error' => $opsErr->getMessage()]);
+        }
+        exit;
+    }
+
+    // =========================================================================
+    // ERP v3.22 — Boat Closing Wizard, Tourist Utility Statements, Safe Custody Handover & Cell Highlighter
+    // =========================================================================
+    if ($action === 'save_boat_closing_step') {
+        erp_require_perm($ctx, 'ops.allocate_divers_extras', 'ops.assign_boat_driver', 'ops.view_manifests', 'jetty.scan_boarding_collect_rest', 'finance.view_costs', 'gl.view_all_ledgers', 'bi.view_executive');
+        try {
+            $resOut = sc_erp_save_boat_closing_step($pdo, $rawIn, $ctx['user'], $ctx['perms']);
+            echo json_encode($resOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (RuntimeException $forbErr) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => $forbErr->getMessage()]);
+        } catch (Throwable $bcErr) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $bcErr->getMessage()]);
+        }
+        exit;
+    }
+
+    if (in_array($action, ['save_tourist_utility_entry', 'pay_tourist_utility_invoice'], true)) {
+        if (!$ctx) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'error' => 'Authentication required']);
+            exit;
+        }
+        try {
+            $resOut = $action === 'save_tourist_utility_entry'
+                ? sc_erp_save_tourist_utility_entry($pdo, $rawIn, $ctx['user'], $ctx['perms'])
+                : sc_erp_pay_tourist_utility_invoice($pdo, $rawIn, $ctx['user'], $ctx['perms']);
+            echo json_encode($resOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (RuntimeException $forbErr) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => $forbErr->getMessage()]);
+        } catch (Throwable $tuErr) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $tuErr->getMessage()]);
+        }
+        exit;
+    }
+
+    if ($action === 'receive_safe_handover') {
+        if (!$ctx) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'error' => 'Authentication required']);
+            exit;
+        }
+        try {
+            $resOut = sc_erp_receive_safe_handover($pdo, $rawIn, $ctx['user'], $ctx['perms']);
+            echo json_encode($resOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (RuntimeException $forbErr) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => $forbErr->getMessage()]);
+        } catch (Throwable $shErr) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $shErr->getMessage()]);
+        }
+        exit;
+    }
+
+    if ($action === 'ops_set_row_color') {
+        erp_require_perm($ctx, 'res.manage_bookings', 'ops.allocate_divers_extras', 'ops.assign_boat_driver', 'ops.view_manifests', 'jetty.scan_boarding_collect_rest', 'finance.view_costs', 'gl.view_all_ledgers', 'bi.view_executive');
+        try {
+            $resOut = sc_erp_ops_set_row_color($pdo, $rawIn, $ctx['user']);
+            echo json_encode($resOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (Throwable $clrErr) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $clrErr->getMessage()]);
         }
         exit;
     }

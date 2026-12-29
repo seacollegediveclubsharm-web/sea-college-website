@@ -23,6 +23,7 @@ require_once __DIR__ . '/erp_v316_b2b_and_ledgers.php';
 require_once __DIR__ . '/erp_v318_roles_ops_divers.php';
 require_once __DIR__ . '/erp_v320_reservations_unification.php';
 require_once __DIR__ . '/erp_v321_operations_dispatch.php';
+require_once __DIR__ . '/erp_v322_alleasy_workflows.php';
 require_once __DIR__ . '/eng_sayed_wa_confirm.php';
 
 /**
@@ -217,6 +218,10 @@ function sc_erp_ensure_v3_extensions(PDO $pdo): void
         if (!isset($haveTgtCols[$col])) {
             $pdo->exec("ALTER TABLE seller_targets_config ADD COLUMN {$col} {$ddl}");
         }
+    }
+
+    if (function_exists('sc_erp_ensure_v322_schema')) {
+        sc_erp_ensure_v322_schema($pdo);
     }
 
     $pdo->exec(

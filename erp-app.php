@@ -1059,6 +1059,459 @@ sc_erp_pdo();
     body.sheet-paper-mode .ops-mobile-card {
       background: #ffffff !important; border-color: #cbd5e1 !important;
     }
+
+    /* =================================================================================
+       ERP v3.22 — ALLEASY-INSPIRED CLEAN DAYLIGHT SHELL, 60px ICON RAIL & GLASS DOCK
+       Default mode (`body:not(.dark-marine-mode)`) delivers a calm, high-contrast
+       daylight operational workspace (`#f4f6f9` / `#ffffff` / `#0b6e8f` Ocean Teal).
+       Toggling Night Mode adds `body.dark-marine-mode` to restore Deep Marine dark UI.
+       ================================================================================= */
+    body:not(.dark-marine-mode) {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #c5d0da;
+      --text: #1d2733;
+      --muted: #64748b;
+      --cyan: #0b6e8f;
+      --teal: #1f8a4c;
+      --amber: #b7791f;
+      --gold: #d97706;
+      --rose: #c0392b;
+      --indigo: #5b4bb7;
+      background: #f4f6f9 !important;
+      color: #1d2733;
+    }
+    body:not(.dark-marine-mode) .topbar {
+      background: #ffffff !important;
+      color: #1d2733 !important;
+      border-bottom: 1px solid #d5e0e8 !important;
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06) !important;
+      padding: 7px 14px;
+      min-height: 52px;
+    }
+    body:not(.dark-marine-mode) .brand-crest-wrap {
+      width: 38px; height: 38px;
+      box-shadow: 0 1px 4px rgba(11, 110, 143, 0.2);
+    }
+    body:not(.dark-marine-mode) .brand-overline { color: #0b6e8f !important; font-size: 9.5px; }
+    body:not(.dark-marine-mode) .brand h1 { color: #1d2733 !important; font-size: 14.5px; }
+    body:not(.dark-marine-mode) .brand p { color: #64748b !important; font-size: 10.5px; }
+    body:not(.dark-marine-mode) .login-hero-brand {
+      background: linear-gradient(145deg, #e8f4f8, #f8fafc) !important;
+      border-color: #c5d0da !important;
+    }
+    body:not(.dark-marine-mode) .login-hero-brand div { color: #1d2733 !important; }
+    body:not(.dark-marine-mode) .btn {
+      background: #ffffff;
+      color: #1d2733;
+      border: 1px solid #c5d0da;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+    body:not(.dark-marine-mode) .btn:hover {
+      background: #f1f5f9;
+      border-color: #0b6e8f;
+      color: #0b6e8f;
+    }
+    body:not(.dark-marine-mode) .btn-primary {
+      background: #0b6e8f !important;
+      color: #ffffff !important;
+      border: 1px solid #095975 !important;
+    }
+    body:not(.dark-marine-mode) .btn-primary:hover { background: #095975 !important; color: #ffffff !important; }
+    body:not(.dark-marine-mode) .btn-emerald {
+      background: #1f8a4c !important;
+      color: #ffffff !important;
+      border: 1px solid #186e3c !important;
+    }
+    body:not(.dark-marine-mode) .btn-emerald:hover { background: #186e3c !important; color: #ffffff !important; }
+    body:not(.dark-marine-mode) .btn-amber {
+      background: #fffbeb !important;
+      color: #92400e !important;
+      border: 1px solid #f59e0b !important;
+    }
+    body:not(.dark-marine-mode) .card,
+    body:not(.dark-marine-mode) .profile-card,
+    body:not(.dark-marine-mode) .export-item,
+    body:not(.dark-marine-mode) .horizon-bar,
+    body:not(.dark-marine-mode) .trip-mobile-card,
+    body:not(.dark-marine-mode) .res-horizon-card,
+    body:not(.dark-marine-mode) .wb-desk-btn,
+    body:not(.dark-marine-mode) .quick-sheet-tile,
+    body:not(.dark-marine-mode) .res-cal-drawer,
+    body:not(.dark-marine-mode) .ops-excel-sheet-card,
+    body:not(.dark-marine-mode) .ops-mini-box,
+    body:not(.dark-marine-mode) .ops-mobile-card {
+      background: #ffffff !important;
+      color: #1d2733 !important;
+      border: 1px solid #d5e0e8 !important;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.08) !important;
+    }
+    body:not(.dark-marine-mode) #roleBanner {
+      background: #ffffff !important;
+      border-inline-start: 4px solid #0b6e8f !important;
+      padding: 8px 13px !important;
+    }
+    body:not(.dark-marine-mode) select,
+    body:not(.dark-marine-mode) input,
+    body:not(.dark-marine-mode) textarea {
+      background: #ffffff;
+      color: #1d2733;
+      border: 1px solid #c5d0da;
+    }
+    body:not(.dark-marine-mode) .seg-group { background: #eef2f6; border-color: #c5d0da; }
+    body:not(.dark-marine-mode) .seg-btn { color: #475569; }
+    body:not(.dark-marine-mode) .seg-btn.active { background: #0b6e8f; color: #ffffff; }
+    body:not(.dark-marine-mode) .pill {
+      background: #e8f4f8;
+      color: #0b6e8f;
+      border-color: #b6dce9;
+    }
+    body:not(.dark-marine-mode) .pos { color: #1f8a4c !important; }
+    body:not(.dark-marine-mode) .neg { color: #c0392b !important; }
+
+    /* AllEasy Semantic Top-Bordered KPI Tiles */
+    body:not(.dark-marine-mode) .grid-kpi > .card {
+      border-top: 4px solid #0b6e8f !important;
+      border-radius: 12px;
+    }
+    body:not(.dark-marine-mode) .grid-kpi > .card:nth-child(2) { border-top-color: #d97706 !important; }
+    body:not(.dark-marine-mode) .grid-kpi > .card:nth-child(3) { border-top-color: #1f8a4c !important; }
+    body:not(.dark-marine-mode) .grid-kpi > .card:nth-child(4) { border-top-color: #2563eb !important; }
+    body:not(.dark-marine-mode) .grid-kpi > .card:nth-child(5) { border-top-color: #7b5cc4 !important; }
+
+    /* Clean Daylight Tables & Excel Grids */
+    body:not(.dark-marine-mode) .table-wrap,
+    body:not(.dark-marine-mode) .res-sheet-wrap,
+    body:not(.dark-marine-mode) .ops-excel-wrap {
+      background: #ffffff !important;
+      border-color: #c5d0da !important;
+    }
+    body:not(.dark-marine-mode) table th,
+    body:not(.dark-marine-mode) .res-sheet-table th {
+      background: #eef2f6 !important;
+      color: #1d2733 !important;
+      border-bottom: 2px solid #c5d0da !important;
+      border-color: #cbd5e1 !important;
+    }
+    body:not(.dark-marine-mode) .res-sheet-table th.grp-pax,
+    body:not(.dark-marine-mode) .res-sheet-table th.grp-cyr { background: #e0f2fe !important; color: #0c4a6e !important; }
+    body:not(.dark-marine-mode) .res-sheet-table th.grp-act,
+    body:not(.dark-marine-mode) .res-sheet-table th.grp-jet,
+    body:not(.dark-marine-mode) .res-sheet-table th.grp-inc { background: #dcfce7 !important; color: #14532d !important; }
+    body:not(.dark-marine-mode) .res-sheet-table th.grp-exp { background: #fee2e2 !important; color: #7f1d1d !important; }
+    body:not(.dark-marine-mode) .res-sheet-table th.grp-bal { background: #fef3c7 !important; color: #78350f !important; }
+    body:not(.dark-marine-mode) table td,
+    body:not(.dark-marine-mode) .res-sheet-table td {
+      color: #1d2733 !important;
+      border-color: #e2e8f0 !important;
+      background: #ffffff;
+    }
+    body:not(.dark-marine-mode) .res-sheet-table tbody tr:nth-child(even) td { background: #f8fafc; }
+    body:not(.dark-marine-mode) table tbody tr:hover td,
+    body:not(.dark-marine-mode) .res-sheet-table tbody tr:hover td { background: #e8f4f8 !important; }
+    body:not(.dark-marine-mode) .res-sheet-table tr.res-sec-banner td {
+      background: #eef6fa !important; color: #0b6e8f !important; border-color: #b6dce9 !important;
+    }
+    body:not(.dark-marine-mode) .ops-excel-banner {
+      background: #eef6fa !important; color: #1d2733 !important; border-bottom: 1px solid #c5d0da !important;
+    }
+    body:not(.dark-marine-mode) .ops-banner-k { background: #0b6e8f; color: #ffffff; }
+    body:not(.dark-marine-mode) .ops-banner-v { background: #ffffff; color: #1d2733; }
+    body:not(.dark-marine-mode) .ops-excel-tbl th {
+      background: #e2e8f0 !important; color: #1d2733 !important; border: 1px solid #94a3b8 !important;
+    }
+    body:not(.dark-marine-mode) .ops-excel-tbl td {
+      background: #ffffff; color: #1d2733 !important; border: 1px solid #cbd5e1 !important;
+    }
+    body:not(.dark-marine-mode) .ops-excel-tbl td.ops-c-boat { background: #ffedd5; color: #7c2d12 !important; }
+    body:not(.dark-marine-mode) .ops-excel-tbl td.ops-c-vou  { background: #e0f2fe; color: #0c4a6e !important; }
+    body:not(.dark-marine-mode) .ops-excel-tbl td.ops-c-pax  { background: #dcfce7; color: #14532d !important; }
+    body:not(.dark-marine-mode) .ops-excel-tbl td.ops-c-pick { background: #fef9c3; color: #713f12 !important; }
+    body:not(.dark-marine-mode) .ops-excel-tbl td.ops-c-nat  { background: #ffe4e6; color: #881337 !important; }
+    body:not(.dark-marine-mode) .ops-excel-tbl td.ops-c-dive { background: #e0f2fe; color: #075985 !important; }
+    body:not(.dark-marine-mode) .ops-excel-tbl td.ops-c-rest { background: #f3e8ff; color: #581c87 !important; }
+    body:not(.dark-marine-mode) .ops-excel-tbl td.ops-c-guide{ background: #fef3c7; color: #78350f !important; }
+    body:not(.dark-marine-mode) .ops-excel-tbl td.ops-c-out  { background: #cffafe; color: #155e75 !important; }
+    body:not(.dark-marine-mode) .ops-excel-tbl td.ops-c-in   { background: #d1fae5; color: #065f46 !important; }
+    body:not(.dark-marine-mode) .ops-summary-3col { background: #f8fafc !important; border-top-color: #c5d0da !important; }
+    body:not(.dark-marine-mode) .ops-mini-box-hdr { background: #eef2f6 !important; color: #1d2733 !important; border-bottom-color: #c5d0da !important; }
+    body:not(.dark-marine-mode) .ops-eq-item { background: #f8fafc !important; border-color: #cbd5e1 !important; color: #1d2733 !important; }
+    body:not(.dark-marine-mode) .excel-formula-bar { background: #f8fafc !important; border-color: #c5d0da !important; color: #1d2733 !important; }
+    body:not(.dark-marine-mode) .excel-fx-tag { background: #e8f4f8 !important; color: #0b6e8f !important; border-color: #b6dce9 !important; }
+    body:not(.dark-marine-mode) .excel-tabs-bar { background: #eef2f6 !important; border-color: #c5d0da !important; }
+    body:not(.dark-marine-mode) .excel-sheet-tab { background: #e2e8f0 !important; color: #334155 !important; border-color: #cbd5e1 !important; }
+    body:not(.dark-marine-mode) .excel-sheet-tab.active { background: #ffffff !important; color: #0b6e8f !important; border-top: 3px solid #0b6e8f !important; }
+    body:not(.dark-marine-mode) .sc-nat-trigger,
+    body:not(.dark-marine-mode) .sc-nat-menu,
+    body:not(.dark-marine-mode) .sc-nat-search-wrap,
+    body:not(.dark-marine-mode) .sc-nat-search-input { background: #ffffff !important; color: #1d2733 !important; border-color: #c5d0da !important; }
+    body:not(.dark-marine-mode) .sc-nat-opt { color: #1d2733 !important; }
+    body:not(.dark-marine-mode) .sc-nat-opt:hover,
+    body:not(.dark-marine-mode) .sc-nat-opt.is-highlighted { background: #e8f4f8 !important; color: #0b6e8f !important; }
+    body:not(.dark-marine-mode) .quick-jump-item { background: #f8fafc !important; color: #1d2733 !important; border-color: #cbd5e1 !important; }
+    body:not(.dark-marine-mode) .quick-jump-item:hover { background: #e8f4f8 !important; border-color: #0b6e8f !important; }
+    body:not(.dark-marine-mode) .dash-open-chip,
+    body:not(.dark-marine-mode) .ledger-open-hint { background: #e8f4f8 !important; color: #0b6e8f !important; border-color: #93c5fd !important; }
+
+    /* Compact Clean AllEasy Department Bar & Flat Underlined Sub-Tabs */
+    body:not(.dark-marine-mode) .erp-nav-hub {
+      background: #ffffff !important;
+      border: 1px solid #d5e0e8 !important;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04) !important;
+      padding: 7px 11px;
+      margin-bottom: 8px;
+      border-radius: 11px;
+    }
+    body:not(.dark-marine-mode) .erp-breadcrumb-bar {
+      border-bottom-color: #eef2f6 !important;
+      padding-bottom: 6px;
+      margin-bottom: 7px;
+    }
+    body:not(.dark-marine-mode) .erp-pillar-btn {
+      background: #f8fafc !important;
+      color: #1d2733 !important;
+      border: 1px solid #d5e0e8 !important;
+      padding: 6px 10px;
+      border-radius: 9px;
+      box-shadow: none !important;
+    }
+    body:not(.dark-marine-mode) .erp-pillar-btn:hover {
+      background: #eef6fa !important;
+      border-color: #0b6e8f !important;
+    }
+    body:not(.dark-marine-mode) .erp-pillar-btn.active {
+      background: #e3f1f6 !important;
+      border: 1.5px solid #0b6e8f !important;
+      color: #0b6e8f !important;
+    }
+    body:not(.dark-marine-mode) .erp-pillar-ico {
+      width: 28px; height: 28px; font-size: 14px; background: #ffffff; border: 1px solid #d5e0e8;
+    }
+    body:not(.dark-marine-mode) .tabs,
+    body:not(.dark-marine-mode) .tabs.subtabs-focused {
+      background: #ffffff !important;
+      border: 1px solid #d5e0e8 !important;
+      border-radius: 10px !important;
+      padding: 0 10px !important;
+      gap: 2px !important;
+      margin-bottom: 12px;
+      align-items: stretch;
+    }
+    body:not(.dark-marine-mode) .tab-btn {
+      background: transparent !important;
+      color: #5b6775 !important;
+      border: none !important;
+      border-bottom: 2.5px solid transparent !important;
+      border-radius: 0 !important;
+      padding: 9px 12px !important;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    body:not(.dark-marine-mode) .tab-btn:hover {
+      color: #0b6e8f !important;
+      background: rgba(11, 110, 143, 0.04) !important;
+    }
+    body:not(.dark-marine-mode) .tab-btn.active {
+      color: #0b6e8f !important;
+      border-bottom: 2.5px solid #0b6e8f !important;
+      background: rgba(11, 110, 143, 0.07) !important;
+      font-weight: 800;
+    }
+
+    /* Fixed 60px Vertical AllEasy Icon Rail (`#erpSideRail`, expandable to 236px) */
+    .ae-side-rail {
+      display: none;
+      position: fixed;
+      top: 53px;
+      bottom: 0;
+      inset-inline-start: 0;
+      width: 60px;
+      z-index: 46;
+      background: #ffffff;
+      border-inline-end: 1px solid #d5e0e8;
+      padding: 8px 6px 14px;
+      flex-direction: column;
+      gap: 3px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      transition: width 0.18s ease, box-shadow 0.18s ease;
+    }
+    body.dark-marine-mode .ae-side-rail {
+      background: rgba(6, 20, 36, 0.97);
+      border-inline-end-color: rgba(56, 189, 248, 0.25);
+    }
+    .ae-side-rail.is-ready { display: flex; }
+    .ae-side-rail.is-expanded {
+      width: 232px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+    }
+    @media (min-width: 921px) {
+      body.has-ae-rail .container {
+        max-width: min(1480px, calc(100vw - 74px));
+        margin-inline-start: 64px;
+        margin-inline-end: auto;
+        transition: margin-inline-start 0.18s ease;
+      }
+      body.has-ae-rail.ae-rail-expanded .container {
+        max-width: min(1480px, calc(100vw - 246px));
+        margin-inline-start: 236px;
+      }
+    }
+    @media (max-width: 920px) {
+      .ae-side-rail { display: none !important; }
+    }
+    .ae-rail-toggle {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; min-height: 36px; padding: 6px; border-radius: 9px;
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      cursor: pointer; font-size: 12px; font-weight: 800; margin-bottom: 4px;
+    }
+    .ae-rail-toggle:hover { background: rgba(11, 110, 143, 0.08); color: var(--cyan); }
+    .ae-rail-btn {
+      position: relative;
+      display: flex; align-items: center; gap: 11px;
+      width: 100%; min-height: 41px; padding: 8px 11px;
+      border-radius: 10px; border: none; background: transparent;
+      color: #475569; cursor: pointer; text-align: start;
+      transition: background 0.14s ease, color 0.14s ease;
+      white-space: nowrap;
+    }
+    body.dark-marine-mode .ae-rail-btn { color: #94a3b8; }
+    .ae-rail-btn:hover {
+      background: #eef6fa;
+      color: #0b6e8f;
+    }
+    body.dark-marine-mode .ae-rail-btn:hover {
+      background: rgba(0, 210, 255, 0.13);
+      color: #38bdf8;
+    }
+    .ae-rail-btn.active {
+      background: #e3f1f6;
+      color: #0b6e8f;
+      font-weight: 800;
+    }
+    .ae-rail-btn.active::before {
+      content: '';
+      position: absolute;
+      inset-inline-start: 0;
+      top: 7px; bottom: 7px;
+      width: 3.5px;
+      border-radius: 4px;
+      background: #0b6e8f;
+    }
+    body.dark-marine-mode .ae-rail-btn.active {
+      background: rgba(0, 210, 255, 0.18);
+      color: #38bdf8;
+    }
+    body.dark-marine-mode .ae-rail-btn.active::before { background: #00d2ff; }
+    .ae-rail-svg {
+      width: 21px; height: 21px; flex-shrink: 0;
+      stroke: currentColor; fill: none; stroke-width: 1.85;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+    .ae-rail-lbl {
+      font-size: 12.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis;
+      opacity: 0; width: 0; transition: opacity 0.14s ease;
+    }
+    .ae-side-rail.is-expanded .ae-rail-lbl { opacity: 1; width: auto; }
+    .ae-rail-badge {
+      position: absolute; top: 4px; inset-inline-end: 4px;
+      min-width: 17px; height: 17px; padding: 0 4.5px;
+      border-radius: 999px; background: #e03131; color: #ffffff;
+      font-size: 10px; font-weight: 900; line-height: 17px; text-align: center;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 1px 3px rgba(224, 49, 49, 0.35);
+    }
+    .ae-side-rail.is-expanded .ae-rail-badge {
+      position: static; margin-inline-start: auto;
+    }
+    .ae-rail-sep {
+      height: 1px; background: #e2e8f0; margin: 4px 6px; flex-shrink: 0;
+    }
+    body.dark-marine-mode .ae-rail-sep { background: rgba(148, 163, 184, 0.18); }
+
+    /* iOS-Style Floating Frosted-Glass Mobile Pill Dock (`<= 920px`) */
+    @media (max-width: 920px) {
+      .bottom-dock.ready {
+        left: 12px !important;
+        right: 12px !important;
+        bottom: 10px !important;
+        height: 68px !important;
+        border-radius: 34px !important;
+        padding: 6px 10px !important;
+        background: rgba(255, 255, 255, 0.78) !important;
+        backdrop-filter: blur(24px) saturate(190%) !important;
+        -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+        border: 1px solid rgba(197, 208, 218, 0.88) !important;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15) !important;
+      }
+      body.dark-marine-mode .bottom-dock.ready {
+        background: rgba(7, 22, 40, 0.82) !important;
+        border-color: rgba(56, 189, 248, 0.32) !important;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5) !important;
+      }
+      body:not(.dark-marine-mode) .dock-btn { color: #5b6775; border-radius: 24px; }
+      body:not(.dark-marine-mode) .dock-btn.active {
+        color: #0b6e8f !important;
+        background: rgba(11, 110, 143, 0.11);
+        font-weight: 800;
+      }
+    }
+    @media (max-width: 680px) {
+      .grid-kpi {
+        grid-template-columns: 1fr !important;
+        gap: 7px !important;
+      }
+      .grid-kpi > .card {
+        display: flex; align-items: center; justify-content: space-between;
+        flex-wrap: wrap; gap: 6px; padding: 9px 12px !important;
+      }
+      .grid-kpi > .card .kpi-val { margin-top: 0; font-size: 17.5px; }
+      .grid-kpi > .card .kpi-sub { width: 100%; margin-top: 1px; font-size: 10.5px; }
+    }
+
+    /* 7-Swatch Excel Row Color Highlighter (`لون الخلية` on SITUATION / Operation Sheet) */
+    .ops-excel-tbl tbody tr.ops-clr-yellow td { background: #fef9c3 !important; color: #1d2733 !important; }
+    .ops-excel-tbl tbody tr.ops-clr-green  td { background: #dcfce7 !important; color: #14532d !important; }
+    .ops-excel-tbl tbody tr.ops-clr-blue   td { background: #dbeafe !important; color: #1e3a8a !important; }
+    .ops-excel-tbl tbody tr.ops-clr-pink   td { background: #fce7f3 !important; color: #831843 !important; }
+    .ops-excel-tbl tbody tr.ops-clr-orange td { background: #ffedd5 !important; color: #7c2d12 !important; }
+    .ops-excel-tbl tbody tr.ops-clr-purple td { background: #f3e8ff !important; color: #581c87 !important; }
+    .ops-excel-tbl tbody tr.ops-clr-gray   td { background: #e2e8f0 !important; color: #334155 !important; }
+    .ae-swatch-btn {
+      width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid rgba(15, 23, 42, 0.25);
+      cursor: pointer; display: inline-block; padding: 0; transition: transform 0.12s ease;
+    }
+    .ae-swatch-btn:hover { transform: scale(1.15); border-color: #0b6e8f; }
+
+    /* Boat Closing 4-Step Wizard & Utility Statement Helpers */
+    .ae-step-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    @media (max-width: 720px) { .ae-step-bar { grid-template-columns: 1fr 1fr; } }
+    .ae-step-pill {
+      display: flex; align-items: center; gap: 9px; padding: 10px 12px;
+      border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); cursor: pointer; text-align: start; font-weight: 800; font-size: 12.5px;
+    }
+    .ae-step-pill.active {
+      border: 2px solid #0b6e8f; background: #e3f1f6; color: #0b6e8f;
+    }
+    body.dark-marine-mode .ae-step-pill.active {
+      border-color: #00d2ff; background: rgba(0, 210, 255, 0.16); color: #38bdf8;
+    }
+    .ae-step-pill.done .ae-step-num { background: #1f8a4c; color: #ffffff; }
+    .ae-step-num {
+      width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+      font-size: 11.5px; font-weight: 900; background: #cbd5e1; color: #1d2733; flex-shrink: 0;
+    }
+    .ae-step-pill.active .ae-step-num { background: #0b6e8f; color: #ffffff; }
+    .ae-live-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: #1f8a4c; box-shadow: 0 0 0 3px rgba(31, 138, 76, 0.2);
+      margin-inline-end: 4px;
+    }
   </style>
 </head>
 <body>
@@ -1066,31 +1519,33 @@ sc_erp_pdo();
 <header class="topbar">
   <div class="brand" style="cursor:pointer;" onclick="if(STATE.user){goHomeErpNav();}" title="Click to return to Main Dashboard / Home">
     <div class="brand-crest-wrap" title="Sea College Dive Club — Official Sharm El Sheikh Crest">
-      <img src="/assets/images/erp-brand-crest.webp" onerror="this.onerror=null;this.src='/assets/images/logo.png';" alt="Sea College Dive Club Logo" class="brand-crest-img" width="44" height="44">
+      <img src="/assets/images/erp-brand-crest.webp" onerror="this.onerror=null;this.src='/assets/images/logo.png';" alt="Sea College Dive Club Logo" class="brand-crest-img" width="40" height="40">
     </div>
     <div>
       <div class="brand-overline">
         <span>⚓ PADI 5★ DIVE RESORT • CDWS SHARM EL SHEIKH</span>
-        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">📗 SHEETS v3.21 LIVE</span>
+        <span class="pill" style="padding:1px 7px;font-size:10px;"><span class="ae-live-dot"></span>SHEETS v3.22 LIVE</span>
       </div>
-      <h1 id="appTitle">SEA COLLEGE DIVE CLUB — Reservations &amp; Accounting Sheets</h1>
-      <p id="appSub">RESERVATION • OPERTION • TRANSFIR • الخزينة • اجمالى الايراد • ACC P&amp;L</p>
+      <h1 id="appTitle">SEA COLLEGE DIVE CLUB</h1>
+      <p id="appSub">RESERVATION • SITUATION • تقفيل المركب • الخدمات السياحية • الخزينة • لنا وعلينا</p>
     </div>
   </div>
   <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
     <button type="button" id="quickJumpTopBtn" class="btn btn-primary" style="display:none;font-weight:900;" onclick="openQuickJumpModal()" title="Quick Jump to Any Screen, Sheet, Client or Supplier (Ctrl+K)">🔍 <span id="quickJumpTopLbl">Quick Jump</span></button>
-    <a href="/erp-admin" id="adminPortalTopBtn" class="btn btn-amber" style="display:none;border-color:rgba(251,191,36,0.65);">⚙️ Control Portal</a>
-    <button type="button" id="sheetThemeBtn" class="btn" style="font-weight:800;border-color:rgba(16,185,129,0.5);" onclick="toggleSheetPaperTheme()" title="Switch between Classic Excel Light Sheet & Night Mode">☀️ شيت فاتح / Excel</button>
-    <button type="button" id="inboxTopBtn" class="btn" style="display:none;position:relative;border-color:rgba(251,191,36,0.45);" onclick="openCompanyInboxTab()">📨 <span id="inboxTopLbl">Inbox</span> <span id="inboxCountBadge" class="notif-badge" style="display:none;">0</span></button>
+    <a href="/erp-admin" id="adminPortalTopBtn" class="btn btn-amber" style="display:none;">⚙️ Control Portal</a>
+    <button type="button" id="sheetThemeBtn" class="btn" style="font-weight:800;" onclick="toggleAeThemeMode()" title="Switch between Clean Daylight Mode & Night Marine Mode">🌙 وضع ليلي / Dark</button>
+    <button type="button" id="inboxTopBtn" class="btn" style="display:none;position:relative;" onclick="openCompanyInboxTab()">📨 <span id="inboxTopLbl">Inbox</span> <span id="inboxCountBadge" class="notif-badge" style="display:none;">0</span></button>
     <button type="button" id="notifBtn" class="btn" style="display:none;position:relative;" onclick="openNotificationsModal()">🔔 <span id="notifCountBadge" class="notif-badge" style="display:none;">0</span></button>
     <button type="button" id="userBadge" class="btn" style="display:none;padding:5px 11px;border-radius:999px;" onclick="navigateErpTab('my_profile')"></button>
     <a href="/downloads/sea-college-erp.apk" id="apkTopBtn" class="btn btn-emerald" title="Download Official Signed Android APK">📲 APK</a>
     <button type="button" id="installTopBtn" class="btn btn-emerald" onclick="triggerInstallApp()">📲 Install</button>
-    <button type="button" class="btn" id="langBtn" style="font-weight:900;border-color:rgba(0,210,255,0.45);" onclick="toggleLang()">🇪🇬 عربي / AR</button>
+    <button type="button" class="btn" id="langBtn" style="font-weight:900;" onclick="toggleLang()">🇪🇬 عربي / AR</button>
     <a href="/" class="btn" id="siteBtn">🌐 Website</a>
     <button type="button" class="btn btn-amber" id="logoutBtn" style="display:none;" onclick="doLogout()">Logout</button>
   </div>
 </header>
+
+<aside id="erpSideRail" class="ae-side-rail" aria-label="Main Navigation Rail"></aside>
 
 <main class="container">
   <!-- ================= LOGIN VIEW (1-TAP EASY PHOTO LOGIN FOR SELLERS & STAFF) ================= -->
@@ -2613,7 +3068,7 @@ let STATE = {
   activeTab: '',
   navHistory: [],
   navShowAllTabs: false,
-  compactBanner: false,
+  compactBanner: true,
   quickJumpQuery: '',
   horizon: 'monthly',
   yearFilter: '',
@@ -2758,6 +3213,24 @@ let STATE = {
   diverLedgersTab: 'permanent',
   diverLedgersMonth: '2026-11',
   diverLedgersDiver: 'ALL',
+  darkMarineMode: false,
+  sideRailExpanded: false,
+  boatClosingData: null,
+  boatClosingDate: '',
+  boatClosingBoat: '',
+  boatClosingStep: 0,
+  touristUtilData: null,
+  touristUtilHorizon: 'month',
+  touristUtilMonth: '',
+  touristUtilDate: '',
+  touristUtilYear: '2026',
+  touristUtilFrom: '',
+  touristUtilTo: '',
+  touristUtilType: 'ALL',
+  touristUtilBoat: 'ALL',
+  safeHandoverQueue: null,
+  recPayData: null,
+  opsShowTopMatrix: true,
   directory: []
 };
 
@@ -3401,26 +3874,58 @@ function syncSheetThemeButton() {
   if (document.body) {
     const cls = [];
     if (STATE.user && isSalesRepUser()) cls.push('role-seller');
+    if (STATE.user && !isGuestCustomerUser()) {
+      cls.push('has-ae-rail');
+      if (STATE.sideRailExpanded) cls.push('ae-rail-expanded');
+    }
+    if (STATE.darkMarineMode) cls.push('dark-marine-mode');
     if (STATE.sheetPaperMode) cls.push('sheet-paper-mode');
+    if (STATE.resFocusSheet && STATE.activeTab === 'vouchers_ops') cls.push('res-focus-sheet');
     document.body.className = cls.join(' ');
   }
   const btn = document.getElementById('sheetThemeBtn');
   if (btn) {
-    btn.innerHTML = STATE.sheetPaperMode
-      ? (ar ? '🌙 وضع ليلي / Dark' : '🌙 Night Mode')
-      : (ar ? '☀️ شيت فاتح / Excel' : '☀️ Paper Sheet Mode');
+    btn.innerHTML = STATE.darkMarineMode
+      ? (ar ? '☀️ نهاري / Light' : '☀️ Daylight Mode')
+      : (ar ? '🌙 ليلي / Dark' : '🌙 Night Mode');
   }
 }
 
-function toggleSheetPaperTheme() {
-  STATE.sheetPaperMode = !STATE.sheetPaperMode;
+function toggleAeThemeMode() {
+  STATE.darkMarineMode = !STATE.darkMarineMode;
+  STATE.sheetPaperMode = !STATE.darkMarineMode;
   try {
     if (typeof localStorage !== 'undefined' && localStorage) {
+      localStorage.setItem('sc_erp_theme_mode', STATE.darkMarineMode ? 'dark' : 'light');
       localStorage.setItem('sc_erp_sheet_paper_mode', STATE.sheetPaperMode ? '1' : '0');
     }
   } catch (_) {}
   syncSheetThemeButton();
   if (STATE.activeTab === 'exec_bi') drawTrendChart();
+}
+
+function toggleSheetPaperTheme() {
+  STATE.sheetPaperMode = !STATE.sheetPaperMode;
+  STATE.darkMarineMode = !STATE.sheetPaperMode;
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage) {
+      localStorage.setItem('sc_erp_sheet_paper_mode', STATE.sheetPaperMode ? '1' : '0');
+      localStorage.setItem('sc_erp_theme_mode', STATE.darkMarineMode ? 'dark' : 'light');
+    }
+  } catch (_) {}
+  syncSheetThemeButton();
+  if (STATE.activeTab === 'exec_bi') drawTrendChart();
+}
+
+function toggleSideRailExpanded() {
+  STATE.sideRailExpanded = !STATE.sideRailExpanded;
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage) {
+      localStorage.setItem('sc_erp_rail_expanded', STATE.sideRailExpanded ? '1' : '0');
+    }
+  } catch (_) {}
+  syncSheetThemeButton();
+  renderErpSideRail(STATE.lang === 'ar');
 }
 
 function buildWorkbookQueryParams(overrides = {}) {
@@ -3553,19 +4058,21 @@ function getDepartmentPillarsForTabs(tabs, ar) {
       id: 'reservations_ops',
       ico: '🎫',
       title: ar ? 'الحجوزات والتشغيل' : 'Reservations & Trips',
-      sub: ar ? 'شيت الحجوزات • المراكب والغواصين • الباصات • حجز جديد' : '5-Sheet Reservations • Boats & Divers • Transfers • Book',
-      tabIds: ['vouchers_ops', 'new_voucher', 'boat_divers_ops', 'seller_pitch', 'gear_assets', 'partner_fleet'],
+      sub: ar ? 'شيت الحجوزات • SITUATION • تقفيل المركب • حجز جديد' : 'Reservations • SITUATION • Boat Closing • Fast Book',
+      tabIds: ['vouchers_ops', 'new_voucher', 'boat_divers_ops', 'boat_closing', 'seller_pitch', 'gear_assets', 'partner_fleet'],
       extraActiveIds: [],
-      badge: isResOrOpsDeskOnly() ? 0 : unverCnt
+      badge: isResOrOpsDeskOnly()
+        ? Number((STATE.ws && STATE.ws.pending_approvals_strip && STATE.ws.pending_approvals_strip.unclosed_boats_count) || 0)
+        : (unverCnt + Number((STATE.ws && STATE.ws.pending_approvals_strip && STATE.ws.pending_approvals_strip.unclosed_boats_count) || 0))
     },
     {
       id: 'accounting_safe',
       ico: '📗',
       title: ar ? 'الحسابات والخزينة' : 'Accounting & Safe',
-      sub: ar ? 'دفتر الحسابات • دفاتر الغواصين • الخزينة • كشوف العملاء' : '8-Sheet GL • Diver Ledgers • Safe • 360° Ledgers',
-      tabIds: ['accounting_gl', 'diver_ledgers', 'treasury_safe', 'accounts_hub', 'suppliers_costs_hub', 'staff_rewards'],
+      sub: ar ? 'لنا وعلينا • الخزينة • الخدمات السياحية • الحسابات • الغواصين' : 'To Receive/Pay • Safe • Utilities • 8-Sheet GL • Divers',
+      tabIds: ['receivables_payables', 'treasury_safe', 'tourist_utilities', 'accounting_gl', 'diver_ledgers', 'accounts_hub', 'suppliers_costs_hub', 'staff_rewards'],
       extraActiveIds: ['entity_dossier'],
-      badge: 0
+      badge: Number((STATE.ws && STATE.ws.pending_approvals_strip && STATE.ws.pending_approvals_strip.pending_safe_handovers_count) || 0)
     },
     {
       id: 'online_crm',
@@ -3627,12 +4134,20 @@ function getQuickJumpCatalog(ar) {
   }
   if (hasOperationDeskPerm() || canViewTripCosts()) {
     items.push(
-      { ico: '🛥️🤿', title: ar ? 'تشغيل المراكب وتوزيع الغواصين والإكسترا' : 'Boat Daily Ops, Diver Allocation & Extra Dives', cat: ar ? 'التشغيل والغواصين' : 'Operations', keywords: 'boat divers permanent freelance extra dive مراكب غواصين اكسترا', run: () => navigateErpTab('boat_divers_ops') }
+      { ico: '🛥️🤿', title: ar ? 'شيت التشغيل اليومي SITUATION (المراكب والباصات والغواصين)' : 'SITUATION Daily Operation Sheet, Boats, Cars & Divers', cat: ar ? 'التشغيل والغواصين' : 'Operations', keywords: 'situation boat divers permanent freelance extra dive مراكب غواصين اكسترا', run: () => navigateErpTab('boat_divers_ops') },
+      { ico: '🛥️✅', title: ar ? 'تقفيل المركب اليومي (4 خطوات: التحصيل • التصاريح • الطلبية • التقرير)' : '4-Step Daily Boat Closing Wizard (Collections • Utilities • Catering • Report)', cat: ar ? 'تقفيل المركب' : 'Boat Closing', keywords: 'boat closing تقفيل المركب تحصيل تصاريح طلبية تصوير', run: () => navigateErpTab('boat_closing') }
     );
   }
   if (canViewTripCosts()) {
     items.push(
+      { ico: '⚖️', title: ar ? 'لنا وعلينا — فلوس لنا نستلمها مقابل فلوس علينا ندفعها' : 'To Receive vs. To Pay (لنا وعلينا Executive Balance)', cat: ar ? 'الحسابات' : 'Accounting', keywords: 'لنا وعلينا receivables payables فلوس لنا فلوس علينا', run: () => navigateErpTab('receivables_payables') },
+      { ico: '🏛️', title: ar ? 'كشوف الخدمات السياحية (السقاله • المحمية • التصاريح • المجلس • رسوم الدخول)' : 'Tourist Utility Statements (Jetty • National Park • Permits • Council)', cat: ar ? 'الخدمات السياحية' : 'Tourist Utilities', keywords: 'tourist utilities statements الخدمات السياحية السقاله المحمية التصاريح المجلس', run: () => navigateErpTab('tourist_utilities') },
       { ico: '🤿📒', title: ar ? 'دفاتر عمولات الغواصين (الدائمين مقابل الفري لانس)' : 'Separated Diver Commission Ledgers (Permanent vs Freelance)', cat: ar ? 'دفتر الحسابات' : 'Accounting Sheet', keywords: 'diver commission permanent freelance غواصين عمولات دائم فري لانس', run: () => navigateErpTab('diver_ledgers') }
+    );
+  }
+  if (hasPerm('safe.view_balances')) {
+    items.push(
+      { ico: '📥', title: ar ? 'وارد في انتظار أمين الخزنة (استلام التحصيلات والعُهد)' : 'Pending Safe Custody Handover Queue (Receive Into Safe)', cat: ar ? 'الخزينة' : 'Treasury Safe', keywords: 'وارد في انتظار أمين الخزنة استلمته safe pending handover', run: () => navigateErpTab('treasury_safe') }
     );
   }
   if (hasPerm('gl.view_all_ledgers', 'bi.view_executive')) {
@@ -3814,8 +4329,16 @@ async function apiPost(payload) {
 
 async function boot() {
   try {
-    if (typeof localStorage !== 'undefined' && localStorage && localStorage.getItem('sc_erp_sheet_paper_mode') === '1') {
-      STATE.sheetPaperMode = true;
+    if (typeof localStorage !== 'undefined' && localStorage) {
+      if (localStorage.getItem('sc_erp_theme_mode') === 'dark') {
+        STATE.darkMarineMode = true;
+      }
+      if (localStorage.getItem('sc_erp_sheet_paper_mode') === '1') {
+        STATE.sheetPaperMode = true;
+      }
+      if (localStorage.getItem('sc_erp_rail_expanded') === '1') {
+        STATE.sideRailExpanded = true;
+      }
     }
   } catch (_) {}
   syncSheetThemeButton();
@@ -4142,10 +4665,19 @@ async function doLogout() {
   STATE.activeDossier = null;
   STATE.boatOpsBoard = null;
   STATE.diverLedgersData = null;
+  STATE.boatClosingData = null;
+  STATE.touristUtilData = null;
+  STATE.safeHandoverQueue = null;
+  STATE.recPayData = null;
   STATE.notifications = [];
   STATE.unreadNotifs = 0;
   STATE.unreadInbox = 0;
   syncSheetThemeButton();
+  const railEl = document.getElementById('erpSideRail');
+  if (railEl) {
+    railEl.className = 'ae-side-rail';
+    railEl.innerHTML = '';
+  }
   document.getElementById('userBadge').style.display = 'none';
   document.getElementById('notifBtn').style.display = 'none';
   const admTop = document.getElementById('adminPortalTopBtn');
@@ -4314,6 +4846,8 @@ async function loadUserData() {
       STATE.activeTab = 'vouchers_ops';
     }
   }
+  syncSheetThemeButton();
+  renderErpSideRail(STATE.lang === 'ar');
 
   const jobs = [
     apiGet({ action: 'role_workspace' }).then((r) => {
@@ -4527,7 +5061,8 @@ function buildTabsForUser() {
       rTabs.push({ id: 'new_voucher', ico: '➕', short: ar ? 'حجز جديد' : 'New Booking', label: ar ? '➕ حجز جديد / إدخال فوتشر سريع' : '➕ Fast New Reservation / Voucher' });
     }
     if (hasOperationDeskPerm()) {
-      rTabs.push({ id: 'boat_divers_ops', ico: '🛥️', short: ar ? 'التشغيل والمراكب' : 'Operation & Boats', label: ar ? '🛥️🚐 شيت التشغيل والمراكب والباصات والغواصين' : '🛥️🚐 Operation Sheet, Boats, Cars & Divers' });
+      rTabs.push({ id: 'boat_divers_ops', ico: '🛥️', short: ar ? 'SITUATION' : 'SITUATION', label: ar ? '🛥️🚐 شيت التشغيل اليومي (SITUATION)' : '🛥️🚐 Daily Operation Sheet (SITUATION)' });
+      rTabs.push({ id: 'boat_closing', ico: '✅', short: ar ? 'تقفيل المركب' : 'Boat Closing', label: ar ? '🛥️✅ تقفيل المركب (4 خطوات)' : '🛥️✅ Boat Closing (4-Step)' });
     }
     rTabs.push(
       { id: 'company_inbox', ico: '📨', short: ar ? 'الرسائل' : 'Inbox', badge: STATE.unreadInbox, label: (ar ? '📨 صندوق الرسائل والتنبيهات' : '📨 Company Inbox') + inbBadgeTxt },
@@ -4539,7 +5074,7 @@ function buildTabsForUser() {
 
   if (rcUpper === 'TECHNICAL_MANAGER' && !canViewTripCosts()) {
     return [
-      { id: 'boat_divers_ops', ico: '🛥️', short: ar ? 'التشغيل والمراكب' : 'Operation & Boats', label: ar ? '🛥️🚐 شيت التشغيل والمراكب والباصات والغواصين' : '🛥️🚐 Operation Sheet, Boats, Cars & Divers' },
+      { id: 'boat_divers_ops', ico: '🛥️', short: ar ? 'SITUATION' : 'SITUATION', label: ar ? '🛥️🚐 شيت التشغيل اليومي (SITUATION)' : '🛥️🚐 Daily Operation Sheet (SITUATION)' },
       { id: 'vouchers_ops', ico: '🎫', short: ar ? 'شيت الحجوزات' : 'Reservations', label: ar ? '🎫 شيت الحجوزات ورحلات الغوص' : '🎫 Reservations, Dive Trips & Jetty' },
       { id: 'gear_assets', ico: '🤿', short: ar ? 'معدات الغوص' : 'Dive Gear', label: ar ? '🤿 جرد معدات مركز الغوص S.C#' : '🤿 Dive Center Gear Assets (S.C #)' },
       { id: 'new_voucher', ico: '➕', short: ar ? 'حجز جديد' : 'New Booking', label: ar ? '➕ حجز جديد / دورات وغوص' : '➕ Fast New Dive / Trip Booking' },
@@ -4552,7 +5087,7 @@ function buildTabsForUser() {
 
   const tabs = [];
   if (hasPerm('bi.view_executive')) {
-    tabs.push({ id: 'exec_bi', ico: '📊', short: 'Owner BI', label: ar ? '📊 لوحة الملاك وأداء المناديب' : '📊 Owner BI & Seller Awards' });
+    tabs.push({ id: 'exec_bi', ico: '📊', short: ar ? 'الرئيسية' : 'Home', label: ar ? '📊 الرئيسية ولوحة الملاك' : '📊 Owner Dashboard & BI' });
   }
   tabs.push({ id: 'company_inbox', ico: '📨', short: ar ? 'الرسائل' : 'Inbox', badge: STATE.unreadInbox, label: (ar ? '📨 صندوق الرسائل وإعلانات الإدارة' : '📨 Company Inbox & Broadcasts') + inbBadgeTxt });
   if (canViewOnlineSellerRevenues()) {
@@ -4561,6 +5096,10 @@ function buildTabsForUser() {
   }
   if (hasPerm('bi.view_executive', 'gl.view_all_ledgers')) {
     tabs.push({ id: 'monthly_reports', ico: '📑', short: 'Monthly', label: ar ? '📑 التقارير الشهرية الختامية (Monthly)' : '📑 Monthly Reports Pack' });
+  }
+  if (canViewTripCosts()) {
+    tabs.push({ id: 'receivables_payables', ico: '⚖️', short: ar ? 'لنا وعلينا' : 'To Receive/Pay', label: ar ? '⚖️ لنا وعلينا (مستحقات والتزامات)' : '⚖️ To Receive vs. To Pay (لنا وعلينا)' });
+    tabs.push({ id: 'tourist_utilities', ico: '🏛️', short: ar ? 'الخدمات السياحية' : 'Utilities', label: ar ? '🏛️ كشوف الخدمات السياحية (السقاله والمحمية)' : '🏛️ Tourist Utility Statements' });
   }
   if (hasPerm('gl.view_all_ledgers')) {
     tabs.push({ id: 'accounting_gl', ico: '📚', short: 'Accounting', label: ar ? '📚 الحسابات والتسويات والمرتبات' : '📚 Accounting, Settlements & Payroll' });
@@ -4585,13 +5124,16 @@ function buildTabsForUser() {
     tabs.push({ id: 'partner_fleet', ico: '🛥️', short: 'Vessels', label: ar ? '🛥️ حصص المراكب وعمرة الازق' : '🛥️ My Partner Vessels & Drydock' });
   }
   if (hasPerm('safe.view_balances')) {
-    tabs.push({ id: 'treasury_safe', ico: '💵', short: 'Safe', label: ar ? '💵 الخزينة والعهد متعددة العملات' : '💵 Multi-Currency Safe & Cashbox' });
+    const shCnt = Number((STATE.ws && STATE.ws.pending_approvals_strip && STATE.ws.pending_approvals_strip.pending_safe_handovers_count) || 0);
+    tabs.push({ id: 'treasury_safe', ico: '💵', short: ar ? 'الخزينة' : 'Safe', badge: shCnt, label: ar ? '💵 الخزينة والعهد متعددة العملات' : '💵 Multi-Currency Safe & Cashbox' });
   }
   if (hasPerm('ops.view_manifests', 'jetty.scan_boarding_collect_rest', 'sales.view_own_sales', 'crew.view_own_manifest', 'res.manage_bookings', 'ops.allocate_divers_extras')) {
-    tabs.push({ id: 'vouchers_ops', ico: '🎫', short: 'Reservations', label: ar ? '🎫 الحجوزات والتشغيل والسقالة' : '🎫 Reservations, Dispatch & Jetty' });
+    tabs.push({ id: 'vouchers_ops', ico: '🎫', short: ar ? 'الحجوزات' : 'Reservations', label: ar ? '🎫 الحجوزات والتشغيل والسقالة' : '🎫 Reservations, Dispatch & Jetty' });
   }
   if (hasOperationDeskPerm() || canViewTripCosts()) {
-    tabs.push({ id: 'boat_divers_ops', ico: '🛥️', short: ar ? 'التشغيل والمراكب' : 'Operation & Boats', label: ar ? '🛥️🚐 شيت التشغيل والمراكب والباصات والغواصين' : '🛥️🚐 Operation Sheet, Boats, Cars & Divers' });
+    tabs.push({ id: 'boat_divers_ops', ico: '🛥️', short: 'SITUATION', label: ar ? '🛥️🚐 شيت التشغيل والمراكب (SITUATION)' : '🛥️🚐 Operation Sheet & Boats (SITUATION)' });
+    const uncCnt = Number((STATE.ws && STATE.ws.pending_approvals_strip && STATE.ws.pending_approvals_strip.unclosed_boats_count) || 0);
+    tabs.push({ id: 'boat_closing', ico: '✅', short: ar ? 'تقفيل المركب' : 'Boat Closing', badge: uncCnt, label: ar ? '🛥️✅ تقفيل المركب (4 خطوات)' : '🛥️✅ Boat Closing Wizard (4-Step)' });
   }
   if (hasPerm('sales.create_voucher')) {
     tabs.push({ id: 'seller_pitch', ico: '⚡', short: 'Pitch', label: ar ? '⚡ عرض المبيعات الذكي (Pitch)' : '⚡ Seller Pitch & Fast Book' });
@@ -4716,8 +5258,8 @@ function renderWorkbookDeskBar(ar) {
             🔍 ${ar ? 'بحث وانتقال سريع (Ctrl+K)' : 'Quick Jump (Ctrl+K)'}
           </button>
           ${hasReservationDeskPerm() ? `<button type="button" class="btn btn-emerald" style="padding:6px 13px;font-size:12.5px;font-weight:900;" onclick="navigateErpTab('new_voucher')">➕ ${ar ? 'حجز جديد' : 'New Reservation'}</button>` : ''}
-          <button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick="toggleSheetPaperTheme()">
-            ${STATE.sheetPaperMode ? (ar ? '🌙 ليلي' : '🌙 Dark') : (ar ? '☀️ شيت فاتح' : '☀️ Excel Light')}
+          <button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick="toggleAeThemeMode()">
+            ${STATE.darkMarineMode ? (ar ? '☀️ نهاري' : '☀️ Light') : (ar ? '🌙 ليلي' : '🌙 Dark')}
           </button>
           <button type="button" class="btn" style="padding:4px 8px;font-size:11px;" onclick="STATE.compactBanner=!STATE.compactBanner;renderApp();" title="${ar ? 'إخفاء أو إظهار شريط الترحيب العلوي لتوسيع الشاشة' : 'Toggle Welcome Header'}">
             ${STATE.compactBanner ? `▾ ${ar ? 'الترحيب' : 'Header'}` : '▴'}
@@ -4732,10 +5274,10 @@ function renderWorkbookDeskBar(ar) {
             <button type="button" class="erp-pillar-btn ${isAct ? 'active' : ''}" onclick="STATE.navShowAllTabs=false;navigateErpTab('${esc(p.primaryTab)}')">
               <span class="erp-pillar-ico">${esc(p.ico)}</span>
               <div style="min-width:0;flex:1;">
-                <div style="font-size:12.5px;font-weight:900;color:${isAct ? (STATE.sheetPaperMode ? '#065f46' : '#6ee7b7') : 'var(--text)'};display:flex;align-items:center;justify-content:space-between;gap:5px;">
+                <div style="font-size:12.5px;font-weight:900;color:${isAct ? (STATE.darkMarineMode ? '#6ee7b7' : '#0b6e8f') : 'var(--text)'};display:flex;align-items:center;justify-content:space-between;gap:5px;">
                   <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(p.title)}</span>
                   <span style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
-                    ${p.badge > 0 ? `<span class="pill" style="padding:1px 6px;font-size:10px;background:rgba(245,158,11,0.24);color:#fde68a;border-color:#f59e0b;">${Number(p.badge)}</span>` : ''}
+                    ${p.badge > 0 ? `<span class="pill" style="padding:1px 6px;font-size:10px;background:#e03131;color:#ffffff;border-color:#c92a2a;">${Number(p.badge)}</span>` : ''}
                     <span style="font-size:10px;opacity:0.7;">(${p.tabs.length})</span>
                   </span>
                 </div>
@@ -4879,6 +5421,7 @@ function renderApp() {
     document.body.classList.toggle('res-focus-sheet', Boolean(STATE.resFocusSheet && STATE.activeTab === 'vouchers_ops'));
   }
   renderPinnedInboxBanner(ar);
+  renderErpSideRail(ar);
   renderWorkbookDeskBar(ar);
 
   const navEl = document.getElementById('navTabs');
@@ -4889,7 +5432,7 @@ function renderApp() {
     const visibleTabs = STATE.navShowAllTabs ? tabs : ((activePillar && activePillar.tabs) || tabs);
     navEl.className = 'tabs subtabs-focused';
     navEl.innerHTML = (activePillar && !STATE.navShowAllTabs
-      ? `<span style="font-size:11.5px;font-weight:900;color:var(--cyan);padding:0 6px;white-space:nowrap;">${esc(activePillar.ico)} ${esc(activePillar.title)}:</span>`
+      ? `<span style="font-size:11.5px;font-weight:900;color:var(--cyan);padding:9px 8px;white-space:nowrap;display:inline-flex;align-items:center;">${esc(activePillar.ico)} ${esc(activePillar.title)}:</span>`
       : '')
       + visibleTabs.map((t) => `
         <button type="button" class="tab-btn ${STATE.activeTab === t.id ? 'active' : ''}" onclick="navigateErpTab('${t.id}')">${esc(t.label)}</button>
@@ -4910,7 +5453,7 @@ function renderApp() {
     const hasMore = !sellerMode && !guestMode && tabs.length > 5;
     let dockTabs = tabs.slice(0, 5);
     if (hasMore) {
-      const preferredIds = ['exec_bi', 'vouchers_ops', 'accounting_gl', 'treasury_safe', 'new_voucher', 'accounts_hub'];
+      const preferredIds = ['exec_bi', 'vouchers_ops', 'boat_divers_ops', 'treasury_safe', 'receivables_payables', 'new_voucher', 'accounting_gl'];
       const picked = [];
       preferredIds.forEach((pid) => {
         const found = tabs.find((x) => x.id === pid);
@@ -5095,6 +5638,22 @@ function renderApp() {
     box.innerHTML = renderNewVoucherForm(ar);
   } else if (STATE.activeTab === 'boat_divers_ops') {
     box.innerHTML = renderBoatDiversOpsTab(ar);
+  } else if (STATE.activeTab === 'boat_closing') {
+    box.innerHTML = renderBoatClosingTab(ar);
+  } else if (STATE.activeTab === 'tourist_utilities') {
+    if (!canViewTripCosts()) {
+      STATE.activeTab = 'vouchers_ops';
+      box.innerHTML = renderVouchersOps(ar);
+      return;
+    }
+    box.innerHTML = renderTouristUtilitiesTab(ar);
+  } else if (STATE.activeTab === 'receivables_payables') {
+    if (!canViewTripCosts()) {
+      STATE.activeTab = 'vouchers_ops';
+      box.innerHTML = renderVouchersOps(ar);
+      return;
+    }
+    box.innerHTML = renderReceivablesPayablesTab(ar);
   } else if (STATE.activeTab === 'diver_ledgers') {
     box.innerHTML = renderDiverCommissionsLedgersTab(ar);
   } else if (STATE.activeTab === 'gear_assets') {
@@ -6050,6 +6609,7 @@ function renderExecBi(ar) {
     sumJet += Number(r.jetty_profit_egp || 0);
   });
   return `
+    ${renderHomePendingApprovalsStrip(ar)}
     ${renderOwnerQuickSheetsLauncher(ar)}
     ${renderOwnerTripsTimelineWidget(ar)}
     ${renderHorizonBar(ar)}
@@ -7750,6 +8310,7 @@ function renderTreasurySafe(ar) {
   const fx = wb.fx_rates || { USD: 50, EUR: 57, GBP: 65 };
 
   return `
+    ${renderSafeHandoverQueueCard(ar)}
     <div class="excel-formula-bar" style="border-radius:9px;border-bottom:1px solid rgba(125,211,252,0.26);margin-bottom:10px;">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <span class="excel-fx-tag">fx =CASHBOX_SAFE(${esc(activeMo)})</span>
@@ -14410,10 +14971,11 @@ function renderSingleOpsBoatSheetCard(bs, ws, divers, canSeeCost, ar) {
 
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           ${!bs.is_unassigned_pool ? `
+            <button type="button" class="btn btn-primary" style="padding:4px 10px;font-size:11px;font-weight:900;" onclick="openBoatClosingForDateBoat('${esc(bs.trip_date)}','${esc(bs.boat_code)}')">🛥️✅ ${ar ? 'تقفيل المركب' : 'Close Boat'}</button>
             <button type="button" class="btn btn-emerald" style="padding:4px 9px;font-size:11px;font-weight:900;" onclick="openAllocateDiverModal('${esc(bs.trip_date)}','${esc(bs.boat_code)}')">➕ ${ar ? 'توزيع غواص' : 'Allocate Diver'}</button>
             <button type="button" class="btn btn-amber" style="padding:4px 9px;font-size:11px;font-weight:900;" onclick="openExtraDiveModal('${esc(bs.trip_date)}','${esc(bs.boat_code)}')">⚡➕ ${ar ? 'إكسترا أون بورد' : 'Log Extra Dive'}</button>
             <button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick="openPrintOpsBoatSheetModal('${esc(bs.boat_code)}')">🖨️ ${ar ? 'طباعة' : 'Print'}</button>
-            <button type="button" class="btn" style="padding:4px 9px;font-size:11px;color:#6ee7b7;border-color:rgba(16,185,129,0.45);" onclick='copyOrWhatsAppOpsText(${JSON.stringify(waBoatText)}, "wa")'>💬 WhatsApp</button>
+            <button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick='copyOrWhatsAppOpsText(${JSON.stringify(waBoatText)}, "wa")'>💬 WhatsApp</button>
             <button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick="openExecutorLedgerModal('${esc(bs.boat_code)}','${esc((bs.trip_date || '').slice(0, 7))}')">📒 ${ar ? 'دفتر المركب' : 'Boat Ledger'}</button>
           ` : ''}
         </div>
@@ -14429,7 +14991,7 @@ function renderSingleOpsBoatSheetCard(bs, ws, divers, canSeeCost, ar) {
           ${rows.map((r) => `
             <div class="ops-mobile-card">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                <label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:900;color:#7dd3fc;cursor:pointer;">
+                <label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:900;color:var(--cyan);cursor:pointer;">
                   <input type="checkbox" style="width:17px;height:17px;min-height:17px;" ${selMap[Number(r.id)] ? 'checked' : ''} onchange="toggleOpsRowSelect(${Number(r.id)}, this.checked)">
                   <span>#${esc(r.voucher_no || r.id)} • ${esc(r.trip_short)}</span>
                 </label>
@@ -14439,8 +15001,8 @@ function renderSingleOpsBoatSheetCard(bs, ws, divers, canSeeCost, ar) {
                 </div>
               </div>
               <div style="font-size:12.5px;font-weight:800;">
-                🏨 ${esc(r.hotel_name || '—')} <span style="color:#fde68a;">(${esc(r.room_excel_display)})</span>
-                • <span style="color:#c4b5fd;">Rest: ${esc(r.rest_display)}</span> • <span style="color:#fcd34d;">${esc(r.guide_seller_display)}</span>
+                🏨 ${esc(r.hotel_name || '—')} <span>(${esc(r.room_excel_display)})</span>
+                • <span style="color:var(--indigo);">Rest: ${esc(r.rest_display)}</span> • <span style="color:var(--amber);">${esc(r.guide_seller_display)}</span>
               </div>
               <div style="display:grid;grid-template-columns:1.25fr 0.9fr;gap:6px;">
                 <div>
@@ -14512,7 +15074,7 @@ function renderSingleOpsBoatSheetCard(bs, ws, divers, canSeeCost, ar) {
             </thead>
             <tbody>
               ${rows.map((r) => `
-                <tr data-ops-res-id="${Number(r.id)}">
+                <tr data-ops-res-id="${Number(r.id)}" class="${r.ops_row_color ? 'ops-clr-' + esc(r.ops_row_color) : ''}">
                   <td><input type="checkbox" style="width:14px;height:14px;min-height:14px;" ${selMap[Number(r.id)] ? 'checked' : ''} onchange="toggleOpsRowSelect(${Number(r.id)}, this.checked)"></td>
                   <td>${esc(r.date_short)}</td>
                   <td class="ops-c-boat">
@@ -15135,10 +15697,14 @@ function renderBoatDiversOpsTab(ar) {
       </div>
     </div>
 
+    <!-- SITUATION Compact Top Summary Matrix (BOAT + PAX + NAT alongside TRANSFER OUT / IN) & Row Color Swatches -->
+    ${subMode === 'excel_sheet' ? renderOpsSituationTopMatrix(ws, boatSheets, ar) : ''}
+    ${subMode === 'excel_sheet' ? renderOpsRowColorSwatchBar(ar, selectedIds) : ''}
+
     <!-- Bulk Multi-Voucher Dispatch Bar (Appears whenever 1+ rows are checked) -->
     ${selectedIds.length > 0 ? `
-      <div id="opsBulkDispatchBar" class="card" style="margin-bottom:12px;padding:10px 13px;background:linear-gradient(90deg,rgba(16,185,129,0.24),rgba(6,182,212,0.22));border:2px solid #10b981;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:64px;z-index:25;">
-        <div style="font-weight:900;color:#ecfdf5;font-size:13px;">
+      <div id="opsBulkDispatchBar" class="card" style="margin-bottom:12px;padding:10px 13px;border:2px solid #0b6e8f;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:60px;z-index:25;">
+        <div style="font-weight:900;color:var(--cyan);font-size:13px;">
           ✅ ${ar ? `تم تحديد ${selectedIds.length} حجز للتوزيع الجماعي:` : `${selectedIds.length} Voucher(s) Selected for Bulk Dispatch:`}
         </div>
         <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;" class="ops-compact-ss">
@@ -22081,6 +22647,1527 @@ async function openReportScheduleLedgerModal(schedule = 'pnl', month = '2026-10'
     ${vouchersHtml}
     ${expensesHtml}
   `;
+}
+
+/* =====================================================================================
+   ERP v3.22 — ALLEASY-INSPIRED 60px ICON RAIL, 4-STEP BOAT CLOSING, TOURIST UTILITIES,
+   SAFE CUSTODY HANDOVER QUEUE (`وارد في انتظار أمين الخزنة`), `لنا وعلينا` & SITUATION TOOLS
+   ===================================================================================== */
+
+function getAeRailSvgIcon(key) {
+  const icons = {
+    home: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>',
+    reservations: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 17.5h6"/></svg>',
+    plus: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+    situation: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><path d="M3 17l2-6h14l2 6"/><path d="M5 11V6a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v5"/><path d="M2 20c2 0 3-1 5-1s3 1 5 1 3-1 5-1 3 1 5 1"/></svg>',
+    boat_closing: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+    utilities: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>',
+    safe: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="15.5" cy="12" r="2.2"/><path d="M7 9v6"/></svg>',
+    rec_pay: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><path d="M12 3v18M5 8l7-5 7 5M4 14l3-6 3 6a3.5 3.5 0 0 1-6 0zm10 0l3-6 3 6a3.5 3.5 0 0 1-6 0z"/></svg>',
+    accounting: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg>',
+    accounts: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 11h8M8 15h5"/></svg>',
+    suppliers: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><path d="M3 21V8l6 4V8l6 4V4h6v17H3z"/></svg>',
+    divers: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><circle cx="12" cy="11" r="6"/><path d="M9 11h6M12 5V2M6 17l-2 4M18 17l2 4"/></svg>',
+    online: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    pitch: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    wallet: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 7V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2"/><circle cx="17" cy="13.5" r="1.3"/></svg>',
+    inbox: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>',
+    team: '<svg class="ae-rail-svg" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+  };
+  return icons[key] || icons.accounts;
+}
+
+function renderErpSideRail(ar) {
+  const rail = document.getElementById('erpSideRail');
+  if (!rail) return;
+  if (!STATE.user || isGuestCustomerUser()) {
+    rail.className = 'ae-side-rail';
+    rail.innerHTML = '';
+    return;
+  }
+
+  const tabs = buildTabsForUser();
+  const tabSet = {};
+  tabs.forEach((t) => { tabSet[t.id] = t; });
+  const strip = (STATE.ws && STATE.ws.pending_approvals_strip) || {};
+  const pendSafe = Number(strip.pending_safe_handovers_count || 0);
+  const pendBoats = Number(strip.unclosed_boats_count || 0);
+  const pendSups = Number(strip.pending_suppliers_count || 0);
+  const pendInb = Number(STATE.unreadInbox || 0);
+
+  const catalog = [
+    { id: 'exec_bi', svg: 'home', labelAr: 'الرئيسية', labelEn: 'Dashboard', badge: 0 },
+    { id: 'vouchers_ops', svg: 'reservations', labelAr: 'الحجوزات', labelEn: 'Reservations', badge: 0 },
+    { id: 'new_voucher', svg: 'plus', labelAr: 'حجز جديد', labelEn: 'New Booking', badge: 0 },
+    { id: 'boat_divers_ops', svg: 'situation', labelAr: 'شيت SITUATION', labelEn: 'SITUATION Sheet', badge: 0 },
+    { id: 'boat_closing', svg: 'boat_closing', labelAr: 'تقفيل المركب', labelEn: 'Boat Closing', badge: pendBoats },
+    { sep: true },
+    { id: 'receivables_payables', svg: 'rec_pay', labelAr: 'لنا وعلينا', labelEn: 'To Receive / Pay', badge: 0 },
+    { id: 'treasury_safe', svg: 'safe', labelAr: 'الخزينة والعُهد', labelEn: 'Safe & Cashbox', badge: pendSafe },
+    { id: 'tourist_utilities', svg: 'utilities', labelAr: 'الخدمات السياحية', labelEn: 'Tourist Utilities', badge: 0 },
+    { id: 'accounting_gl', svg: 'accounting', labelAr: 'دفتر الحسابات', labelEn: 'Accounting GL', badge: 0 },
+    { id: 'accounts_hub', svg: 'accounts', labelAr: 'كشوف الحساب', labelEn: '360° Ledgers', badge: 0 },
+    { id: 'suppliers_costs_hub', svg: 'suppliers', labelAr: 'الموردين', labelEn: 'Suppliers', badge: pendSups },
+    { id: 'diver_ledgers', svg: 'divers', labelAr: 'عمولات الغواصين', labelEn: 'Diver Ledgers', badge: 0 },
+    { sep: true },
+    { id: 'seller_pitch', svg: 'pitch', labelAr: 'كتالوج الرحلات', labelEn: 'Trips Catalog', badge: 0 },
+    { id: 'seller_wallet', svg: 'wallet', labelAr: 'محافظ العمولات', labelEn: 'Seller Wallets', badge: 0 },
+    { id: 'website_crm', svg: 'online', labelAr: 'الأونلاين و CRM', labelEn: 'Online & CRM', badge: 0 },
+    { id: 'company_inbox', svg: 'inbox', labelAr: 'الرسائل', labelEn: 'Inbox', badge: pendInb },
+    { id: 'team_profiles', svg: 'team', labelAr: 'دليل الفريق', labelEn: 'Team Directory', badge: 0 }
+  ];
+
+  const htmlParts = [
+    `<button type="button" id="aeRailToggleBtn" class="ae-rail-toggle" onclick="toggleSideRailExpanded()" title="${ar ? 'توسيع أو تصغير القائمة الجانبية' : 'Expand or Collapse Side Rail'}">
+      <span>${STATE.sideRailExpanded ? (ar ? '⇥ تصغير القائمة' : '⇤ Collapse') : '☰'}</span>
+    </button>`
+  ];
+
+  let lastWasSep = true;
+  catalog.forEach((item) => {
+    if (item.sep) {
+      if (!lastWasSep) {
+        htmlParts.push('<div class="ae-rail-sep"></div>');
+        lastWasSep = true;
+      }
+      return;
+    }
+    if (!tabSet[item.id]) return;
+    lastWasSep = false;
+    const isAct = STATE.activeTab === item.id;
+    const lbl = ar ? item.labelAr : item.labelEn;
+    htmlParts.push(`
+      <button type="button" class="ae-rail-btn ${isAct ? 'active' : ''}" data-rail-tab="${esc(item.id)}" title="${esc(lbl)}" onclick="navigateErpTab('${esc(item.id)}')">
+        ${getAeRailSvgIcon(item.svg)}
+        <span class="ae-rail-lbl">${esc(lbl)}</span>
+        ${item.badge > 0 ? `<span class="ae-rail-badge">${Number(item.badge)}</span>` : ''}
+      </button>
+    `);
+  });
+
+  rail.className = 'ae-side-rail is-ready' + (STATE.sideRailExpanded ? ' is-expanded' : '');
+  rail.innerHTML = htmlParts.join('');
+}
+
+function renderHomePendingApprovalsStrip(ar) {
+  const strip = (STATE.ws && STATE.ws.pending_approvals_strip) || {};
+  const pendSafe = Number(strip.pending_safe_handovers_count || 0);
+  const pendSafeEgp = Number(strip.pending_safe_handovers_egp || 0);
+  const pendBoats = Number(strip.unclosed_boats_count || 0);
+  const pendSups = Number(strip.pending_suppliers_count || 0);
+  const pendBonuses = Number(strip.pending_bonuses_count || 0);
+  const utilUnpaid = Number(strip.utility_unpaid_invoices_egp || 0);
+  const totalPend = pendSafe + pendBoats + pendSups + pendBonuses;
+
+  return `
+    <div class="card" style="margin-bottom:12px;padding:11px 14px;border-inline-start:4px solid ${totalPend > 0 ? '#e03131' : '#0b6e8f'} !important;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:13px;font-weight:900;color:${totalPend > 0 ? '#c0392b' : 'var(--cyan)'};">
+            ${totalPend > 0
+              ? `🔔 ${ar ? `في انتظار موافقتك أو التقفيل (${totalPend})` : `Pending Your Action (${totalPend})`}:`
+              : `✅ ${ar ? 'اختصارات التشغيل والمالية السريعة:' : 'Fast Daily Operations & Finance Shortcuts:'}`}
+          </span>
+          ${pendSafe > 0 ? `
+            <button type="button" class="btn btn-amber" style="padding:4px 10px;font-size:11.5px;font-weight:900;" onclick="navigateErpTab('treasury_safe')">
+              📥 ${ar ? `وارد بانتظار الخزنة: ${pendSafe} (${fmt(pendSafeEgp)} LE)` : `Pending Safe: ${pendSafe} (${fmt(pendSafeEgp)} LE)`}
+            </button>
+          ` : ''}
+          ${pendBoats > 0 ? `
+            <button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;font-weight:900;border-color:#0b6e8f;color:#0b6e8f;" onclick="navigateErpTab('boat_closing')">
+              🛥️✅ ${ar ? `${pendBoats} مراكب بانتظار التقفيل (${strip.unclosed_boats_date || ''})` : `${pendBoats} Boats Open for Closing`}
+            </button>
+          ` : ''}
+          ${pendSups > 0 ? `
+            <button type="button" class="btn btn-amber" style="padding:4px 10px;font-size:11.5px;font-weight:800;" onclick="navigateErpTab('suppliers_costs_hub')">
+              🏭 ${ar ? `${pendSups} مورد جديد للاعتماد` : `${pendSups} Supplier Approval`}
+            </button>
+          ` : ''}
+          ${pendBonuses > 0 ? `
+            <button type="button" class="btn btn-amber" style="padding:4px 10px;font-size:11.5px;font-weight:800;" onclick="openStaffRewardsTab()">
+              🎁 ${ar ? `${pendBonuses} مكافأة/سلفة للموافقة` : `${pendBonuses} Staff Bonus Pending`}
+            </button>
+          ` : ''}
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" style="padding:5px 11px;font-size:11.5px;font-weight:900;" onclick="navigateErpTab('receivables_payables')">
+            ⚖️ ${ar ? 'لنا وعلينا' : 'To Receive / Pay'}
+          </button>
+          <button type="button" class="btn btn-emerald" style="padding:5px 11px;font-size:11.5px;font-weight:900;" onclick="navigateErpTab('boat_closing')">
+            🛥️✅ ${ar ? 'تقفيل المركب' : 'Boat Closing'}
+          </button>
+          <button type="button" class="btn" style="padding:5px 11px;font-size:11.5px;font-weight:800;" onclick="navigateErpTab('tourist_utilities')">
+            🏛️ ${ar ? 'كشوف الخدمات السياحية' : 'Tourist Utilities'}${utilUnpaid > 0 ? ` (${fmt(utilUnpaid)} LE)` : ''}
+          </button>
+          <button type="button" class="btn" style="padding:5px 11px;font-size:11.5px;font-weight:800;" onclick="navigateErpTab('boat_divers_ops')">
+            🛥️ SITUATION
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- 1) SAFE CUSTODY HANDOVER QUEUE (`وارد في انتظار أمين الخزنة`) ---------------- */
+async function reloadSafeHandoverQueue() {
+  const res = await apiGet({ action: 'safe_handover_queue' });
+  if (res && res.ok) {
+    STATE.safeHandoverQueue = res;
+    if (STATE.ws) {
+      STATE.ws.safe_handover_queue = res;
+      if (STATE.ws.pending_approvals_strip) {
+        STATE.ws.pending_approvals_strip.pending_safe_handovers_count = Number(res.pending_count || 0);
+        STATE.ws.pending_approvals_strip.pending_safe_handovers_egp = Number(res.total_egp_equiv || 0);
+      }
+    }
+    if (STATE.activeTab === 'treasury_safe') renderApp();
+    else renderErpSideRail(STATE.lang === 'ar');
+  }
+}
+
+function renderSafeHandoverQueueCard(ar) {
+  const q = STATE.safeHandoverQueue || (STATE.ws && STATE.ws.safe_handover_queue) || null;
+  if (!q && !STATE._loadingSafeQueue) {
+    STATE._loadingSafeQueue = true;
+    apiGet({ action: 'safe_handover_queue' }).then((res) => {
+      STATE._loadingSafeQueue = false;
+      if (res && res.ok) {
+        STATE.safeHandoverQueue = res;
+        if (STATE.ws) STATE.ws.safe_handover_queue = res;
+        if (STATE.activeTab === 'treasury_safe') renderApp();
+      }
+    }).catch(() => { STATE._loadingSafeQueue = false; });
+  }
+  const rows = (q && q.pending_rows) || [];
+  const totCurr = (q && q.totals_by_curr) || {};
+  const safes = (q && q.available_safes) || ((STATE.ws && STATE.ws.safes) || []);
+  const canRec = q ? Boolean(q.can_receive_safe) : hasPerm('safe.record_tx', 'gl.view_all_ledgers', 'bi.view_executive');
+
+  const currBadges = [];
+  if (Number(totCurr.EGP || 0) > 0) currBadges.push(`<span class="pill" style="font-weight:900;">${fmt(totCurr.EGP)} LE</span>`);
+  if (Number(totCurr.USD || 0) > 0) currBadges.push(`<span class="pill" style="font-weight:900;">$${fmt(totCurr.USD)}</span>`);
+  if (Number(totCurr.EUR || 0) > 0) currBadges.push(`<span class="pill" style="font-weight:900;">€${fmt(totCurr.EUR)}</span>`);
+  if (Number(totCurr.GBP || 0) > 0) currBadges.push(`<span class="pill" style="font-weight:900;">£${fmt(totCurr.GBP)}</span>`);
+  if (Number(totCurr.VISA || 0) > 0) currBadges.push(`<span class="pill" style="font-weight:900;">💳 Visa: ${fmt(totCurr.VISA)} LE</span>`);
+
+  return `
+    <div id="safeHandoverQueueCard" class="card" style="margin-bottom:12px;border-top:4px solid ${rows.length > 0 ? '#d97706' : '#1f8a4c'} !important;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:${rows.length > 0 ? '10px' : '0'};">
+        <div>
+          <div style="font-size:14.5px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span>📥 ${ar ? 'وارد في انتظار أمين الخزنة' : 'Pending Safe Custody Handovers'}</span>
+            <span class="pill" style="${rows.length > 0 ? 'background:#fffbeb;color:#b45309;border-color:#f59e0b;' : 'background:#dcfce7;color:#15803d;border-color:#86efac;'}font-weight:900;">
+              ${rows.length > 0 ? `${rows.length} ${ar ? 'حركة معلقة' : 'Pending'} (≈ ${fmt(q ? q.total_egp_equiv : 0)} LE)` : (ar ? '✅ تم استلام كل العُهد بالخزنة' : '✅ All Custodies Received')}
+            </span>
+            ${currBadges.join('')}
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+            ${ar
+              ? 'تحصيلات تقفيل المراكب وعرابين المناديب تظل مسجلة باسم حاملها (مع مين) ولا تدخل رصيد الخزنة الفعلي إلا بعد ضغط (استلمته).'
+              : 'Boat closing rest collections and sales deposits remain held under staff custody until Cashier clicks Receive.'}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          ${rows.length > 0 && canRec ? `
+            <select id="safeHandoverTargetSafe" style="width:auto;padding:6px 10px;font-weight:800;">
+              ${(safes.length ? safes : [{ code: 'SAFE_JETTY', name_ar: 'خزنة السقالة', name_en: 'Jetty Safe' }, { code: 'SAFE_CYRENE', name_ar: 'خزنة سيرين', name_en: 'Cyrene Safe' }]).map((s) => `
+                <option value="${esc(s.code)}">${esc(ar ? (s.name_ar || s.name_en || s.code) : (s.name_en || s.code))}</option>
+              `).join('')}
+            </select>
+            <button type="button" id="btnReceiveAllSafeHandovers" class="btn btn-emerald" style="font-weight:900;" onclick="receiveAllSafeHandovers()">
+              ✅ ${ar ? `استلمت الكل (${rows.length})` : `Receive All (${rows.length})`}
+            </button>
+          ` : ''}
+          <button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;" onclick="reloadSafeHandoverQueue()">🔄 ${ar ? 'تحديث' : 'Refresh'}</button>
+        </div>
+      </div>
+
+      ${rows.length > 0 ? `
+        <div class="table-wrap" style="max-height:290px;">
+          <table>
+            <thead>
+              <tr>
+                <th>${ar ? 'التاريخ' : 'Date'}</th>
+                <th>${ar ? 'المصدر / المركب' : 'Source / Boat'}</th>
+                <th>${ar ? 'الفوتشر والرحلة' : 'Voucher & Trip'}</th>
+                <th>${ar ? 'مع مين (حامل العهدة)' : 'Held By (Custody)'}</th>
+                <th>${ar ? 'المبلغ والعملة' : 'Amount'}</th>
+                <th>${ar ? 'طريقة الدفع' : 'Channel'}</th>
+                <th>${ar ? 'استلام بالخزنة' : 'Action'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((r) => `
+                <tr>
+                  <td>${esc(r.tx_date)}</td>
+                  <td><b>${esc(r.boat_code || r.source_type)}</b></td>
+                  <td>
+                    <b>${esc(r.voucher_no || ('#' + r.reservation_id))}</b>
+                    <div style="font-size:11px;color:var(--muted);">${esc(r.trip_name || r.hotel_name || '')}</div>
+                  </td>
+                  <td><span class="pill" style="font-weight:800;">👤 ${ar ? 'مع:' : 'With:'} ${esc(r.holder_name || '—')}</span></td>
+                  <td class="num"><b>${fmt(r.amount_orig, 2)} ${esc(r.currency)}</b>${r.currency !== 'EGP' ? ` <small style="color:var(--muted);">(≈ ${fmt(r.amount_egp_equiv)} LE)</small>` : ''}</td>
+                  <td><span class="pill">${esc(r.payment_channel || 'CASH')}</span></td>
+                  <td>
+                    ${canRec
+                      ? `<button type="button" class="btn btn-emerald" style="padding:4px 10px;font-size:11.5px;font-weight:900;" onclick="receiveSafeHandoverItem(${Number(r.id)})">✓ ${ar ? 'استلمته' : 'Receive'}</button>`
+                      : `<span style="font-size:11px;color:var(--muted);">⏳ ${ar ? 'بانتظار الكاشير' : 'Awaiting Cashier'}</span>`}
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+async function receiveSafeHandoverItem(handoverId) {
+  const safeSel = document.getElementById('safeHandoverTargetSafe');
+  const safeCode = safeSel ? safeSel.value : '';
+  const res = await apiPost({ action: 'receive_safe_handover', handover_id: Number(handoverId), safe_code: safeCode });
+  if (!res || !res.ok) {
+    alert((res && res.error) || 'Failed to receive handover');
+    return;
+  }
+  STATE.safeHandoverQueue = res;
+  STATE.workbookData = null;
+  STATE.recPayData = null;
+  if (STATE.ws) {
+    STATE.ws.safe_handover_queue = res;
+    if (STATE.ws.pending_approvals_strip) {
+      STATE.ws.pending_approvals_strip.pending_safe_handovers_count = Number(res.pending_count || 0);
+      STATE.ws.pending_approvals_strip.pending_safe_handovers_egp = Number(res.total_egp_equiv || 0);
+    }
+  }
+  showToast(STATE.lang === 'ar' ? '✅ تم استلام المبلغ وإضافته لرصيد الخزنة فوراً!' : '✅ Cash received & credited to Safe balance!');
+  await loadUserData();
+}
+
+async function receiveAllSafeHandovers() {
+  const safeSel = document.getElementById('safeHandoverTargetSafe');
+  const safeCode = safeSel ? safeSel.value : '';
+  const res = await apiPost({ action: 'receive_safe_handover', receive_all: 1, safe_code: safeCode });
+  if (!res || !res.ok) {
+    alert((res && res.error) || 'Failed to receive all handovers');
+    return;
+  }
+  STATE.safeHandoverQueue = res;
+  STATE.workbookData = null;
+  STATE.recPayData = null;
+  if (STATE.ws) {
+    STATE.ws.safe_handover_queue = res;
+    if (STATE.ws.pending_approvals_strip) {
+      STATE.ws.pending_approvals_strip.pending_safe_handovers_count = Number(res.pending_count || 0);
+      STATE.ws.pending_approvals_strip.pending_safe_handovers_egp = Number(res.total_egp_equiv || 0);
+    }
+  }
+  showToast(STATE.lang === 'ar'
+    ? `✅ تم استلام جميع التحصيلات (${res.received_count}) بإجمالي ${fmt(res.received_egp_equiv)} ج.م في الخزنة!`
+    : `✅ Received all ${res.received_count} pending handovers into Safe!`);
+  await loadUserData();
+}
+
+/* ---------------- 2) 4-STEP DAILY BOAT CLOSING WIZARD (`تقفيل المركب`) ---------------- */
+function openBoatClosingForDateBoat(dateIso, boatCode) {
+  STATE.boatClosingDate = dateIso || '';
+  STATE.boatClosingBoat = boatCode || '';
+  STATE.boatClosingStep = 0;
+  STATE.boatClosingData = null;
+  navigateErpTab('boat_closing');
+}
+
+async function reloadBoatClosing(overrides = {}) {
+  if (overrides.date !== undefined) STATE.boatClosingDate = overrides.date;
+  if (overrides.boat !== undefined) STATE.boatClosingBoat = overrides.boat;
+  if (overrides.step !== undefined) STATE.boatClosingStep = Number(overrides.step || 0);
+  const qp = { action: 'boat_closing_workspace' };
+  if (STATE.boatClosingDate) qp.date = STATE.boatClosingDate;
+  if (STATE.boatClosingBoat) qp.boat = STATE.boatClosingBoat;
+  const res = await apiGet(qp);
+  if (res && res.ok) {
+    STATE.boatClosingData = res;
+    STATE.boatClosingDate = res.trip_date || STATE.boatClosingDate;
+    STATE.boatClosingBoat = res.selected_boat || STATE.boatClosingBoat;
+    if (!STATE.boatClosingStep) {
+      STATE.boatClosingStep = Number((res.closing_state && res.closing_state.current_step) || 1);
+    }
+  }
+  return renderApp();
+}
+
+function setBoatClosingStep(stepNum) {
+  STATE.boatClosingStep = Math.max(1, Math.min(4, Number(stepNum || 1)));
+  renderApp();
+}
+
+function renderBoatClosingTab(ar) {
+  if (!STATE.boatClosingData && !STATE._loadingBoatClosing) {
+    STATE._loadingBoatClosing = true;
+    const qp = { action: 'boat_closing_workspace' };
+    if (STATE.boatClosingDate) qp.date = STATE.boatClosingDate;
+    if (STATE.boatClosingBoat) qp.boat = STATE.boatClosingBoat;
+    apiGet(qp).then((res) => {
+      STATE._loadingBoatClosing = false;
+      if (res && res.ok) {
+        STATE.boatClosingData = res;
+        STATE.boatClosingDate = res.trip_date || '';
+        STATE.boatClosingBoat = res.selected_boat || '';
+        if (!STATE.boatClosingStep) {
+          STATE.boatClosingStep = Number((res.closing_state && res.closing_state.current_step) || 1);
+        }
+        if (STATE.activeTab === 'boat_closing') renderApp();
+      }
+    }).catch(() => { STATE._loadingBoatClosing = false; });
+    return `<div class="card" style="padding:26px;text-align:center;">⏳ ${ar ? 'جاري فتح شاشة تقفيل المركب اليومي (4 خطوات)...' : 'Loading 4-Step Daily Boat Closing Wizard...'}</div>`;
+  }
+
+  const d = STATE.boatClosingData || {};
+  const canSeeCost = Boolean(d.can_view_trip_costs) && canViewTripCosts();
+  const dt = d.trip_date || STATE.boatClosingDate || '2026-11-28';
+  const selBoat = d.selected_boat || STATE.boatClosingBoat || 'OCEANO';
+  const boats = d.boats || [];
+  const cs = d.closing_state || {};
+  const step = STATE.boatClosingStep || Number(cs.current_step || 1);
+  const step1 = d.step1_collections || [];
+  const step2 = d.step2_utilities || [];
+  const step3 = d.step3_transfer_food || {};
+  const step4 = d.step4_guides_report || {};
+  const isClosed = String(cs.status || '').toUpperCase() === 'CLOSED';
+
+  let stepBodyHtml = '';
+  if (step === 1) {
+    stepBodyHtml = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <h4 style="font-size:14.5px;font-weight:900;">1️⃣ ${ar ? `التحصيل على المركب (${selBoat})` : `Step 1: Onboard Voucher Rest Collections (${selBoat})`}</h4>
+            <div style="font-size:12px;color:var(--muted);">
+              ${ar
+                ? 'سجّل المبالغ المحصّلة من الضيوف بنفس عملتها الأصلية (LE / $ / € / £ / Visa) واسم المستلم — تنتقل تلقائياً إلى (وارد في انتظار أمين الخزنة).'
+                : 'Log rest collected onboard in original currency with holder name — automatically queued in Pending Safe Handovers.'}
+            </div>
+          </div>
+          <button type="button" class="btn btn-emerald" style="font-weight:900;" onclick="submitBoatClosingStep(1, false)">
+            💾 ${ar ? 'حفظ التحصيل والتالي ←' : 'Save Collections & Next →'}
+          </button>
+        </div>
+
+        ${!step1.length ? `
+          <div style="padding:18px;text-align:center;color:var(--muted);">${ar ? 'لا توجد حجوزات على هذا المركب في هذا التاريخ.' : 'No vouchers assigned to this boat on this date.'}</div>
+        ` : `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vou</th>
+                  <th>${ar ? 'الفندق / الغرفة' : 'Hotel / Room'}</th>
+                  <th>${ar ? 'الرحلة' : 'Trip'}</th>
+                  <th>PAX</th>
+                  <th>${ar ? 'الباقي بالحجز' : 'Booked Rest'}</th>
+                  <th>${ar ? 'المبلغ المحصّل' : 'Collected Amt'}</th>
+                  <th>${ar ? 'العملة' : 'Currency'}</th>
+                  <th>${ar ? 'طريقة الدفع' : 'Channel'}</th>
+                  <th>${ar ? 'مع مين (المستلم)' : 'Held By (Custody)'}</th>
+                  <th>${ar ? 'حالة الخزنة' : 'Safe Status'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${step1.map((r) => `
+                  <tr data-bc-step1-row="${Number(r.reservation_id)}">
+                    <td><b>${esc(r.voucher_no)}</b></td>
+                    <td>${esc(r.hotel_name || '—')} <small style="color:var(--muted);">(${esc(r.room_no || r.guest_name || '—')})</small></td>
+                    <td>${esc(r.trip_name)}</td>
+                    <td class="num">${Number(r.pax || 0)}</td>
+                    <td class="num"><b>${Number(r.booked_rest_orig || 0) > 0 ? `${fmt(r.booked_rest_orig, 2)} ${esc(r.rest_currency)}` : '0'}</b></td>
+                    <td><input type="number" step="0.01" min="0" class="bc-s1-amt" style="width:95px;font-weight:800;" value="${Number(r.collected_orig || 0)}"></td>
+                    <td>
+                      <select class="bc-s1-curr" style="width:82px;">
+                        ${['EGP', 'USD', 'EUR', 'GBP'].map((c) => `<option value="${c}" ${String(r.collected_curr || 'EGP') === c ? 'selected' : ''}>${c === 'EGP' ? 'LE' : c}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td>
+                      <select class="bc-s1-chan" style="width:88px;">
+                        <option value="CASH" ${r.payment_channel === 'CASH' ? 'selected' : ''}>${ar ? 'نقدي Cash' : 'CASH'}</option>
+                        <option value="VISA" ${r.payment_channel === 'VISA' ? 'selected' : ''}>💳 Visa</option>
+                      </select>
+                    </td>
+                    <td><input type="text" class="bc-s1-holder" style="min-width:130px;" value="${esc(r.holder_name || '')}"></td>
+                    <td>
+                      <span class="pill" style="${r.handover_status === 'RECEIVED' ? 'background:#dcfce7;color:#15803d;border-color:#86efac;' : ''}">
+                        ${r.handover_status === 'RECEIVED' ? (ar ? '✅ بالخزنة' : '✅ In Safe') : (r.handover_status === 'PENDING' ? (ar ? '⏳ بانتظار الخزنة' : '⏳ Pending Safe') : '—')}
+                      </span>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `}
+      </div>
+    `;
+  } else if (step === 2) {
+    stepBodyHtml = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <h4 style="font-size:14.5px;font-weight:900;">2️⃣ ${ar ? `رسوم الدخول والتصاريح والخدمات السياحية (${selBoat})` : `Step 2: Jetty, National Park & Sailing Permits (${selBoat})`}</h4>
+            <div style="font-size:12px;color:var(--muted);">
+              ${ar
+                ? 'تُرحّل هذه الرسوم تلقائياً إلى (كشوف الخدمات السياحية): السقاله • المحمية • رسوم المحمية للمركب • التصاريح • المجلس • رسوم الدخول.'
+                : 'Automatically posts to Tourist Utility Statements (Jetty, National Park, Boat Park, Permits, City Council, Entrance).'}
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn" onclick="setBoatClosingStep(1)">← ${ar ? 'السابق' : 'Back'}</button>
+            <button type="button" class="btn btn-emerald" style="font-weight:900;" onclick="submitBoatClosingStep(2, false)">💾 ${ar ? 'حفظ الرسوم والتالي ←' : 'Save Utilities & Next →'}</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>${ar ? 'الخدمة السياحية' : 'Tourist Utility'}</th>
+                <th>${ar ? 'عدد الأفراد (PAX)' : 'PAX Count'}</th>
+                ${canSeeCost ? `<th>${ar ? 'المبلغ (LE)' : 'Amount (EGP)'}</th>` : ''}
+                <th>${ar ? 'طريقة الدفع' : 'Payment Method'}</th>
+                <th>${ar ? 'ملاحظات' : 'Notes'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${step2.map((u) => `
+                <tr data-bc-step2-type="${esc(u.utility_type)}">
+                  <td><b style="color:${esc(u.color_hex || 'var(--cyan)')};">${esc(ar ? u.name_ar : u.name_en)}</b></td>
+                  <td><input type="number" min="0" class="bc-s2-pax" style="width:85px;" value="${Number(u.pax_count || 0)}"></td>
+                  ${canSeeCost ? `<td><input type="number" step="1" min="0" class="bc-s2-amt" style="width:115px;font-weight:800;" value="${Number(u.amount_egp || 0)}"></td>` : ''}
+                  <td>
+                    <select class="bc-s2-method" style="width:125px;">
+                      <option value="INVOICE" ${u.payment_method === 'INVOICE' ? 'selected' : ''}>🧾 ${ar ? 'فاتورة آجلة' : 'Invoice'}</option>
+                      <option value="VISA" ${u.payment_method === 'VISA' ? 'selected' : ''}>💳 ${ar ? 'فيزا / كارت' : 'Visa Card'}</option>
+                      <option value="CASH" ${u.payment_method === 'CASH' ? 'selected' : ''}>💵 ${ar ? 'نقدي Cash' : 'Cash'}</option>
+                    </select>
+                  </td>
+                  <td><input type="text" class="bc-s2-notes" value="${esc(u.notes || '')}" placeholder="${ar ? 'اختياري' : 'Optional'}"></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  } else if (step === 3) {
+    const outMap = step3.out_cars_pax || {};
+    const inMap = step3.in_cars_pax || {};
+    const guestPax = Math.max(1, Number(step3.guest_pax || 1));
+    stepBodyHtml = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <h4 style="font-size:14.5px;font-weight:900;">3️⃣ ${ar ? `سيارات الترانسفير وطلبية المركب والتموين (${selBoat})` : `Step 3: Transfers & Boat Catering / Fuel Order (${selBoat})`}</h4>
+            <div style="font-size:12px;color:var(--muted);">
+              ${ar ? `إجمالي ضيوف المركب: ${Number(step3.guest_pax || 0)} فرد — يحسب النظام متوسط تكلفة الفرد تلقائياً.` : `Boat Guests: ${Number(step3.guest_pax || 0)} PAX — automatic per-guest catering unit cost.`}
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn" onclick="setBoatClosingStep(2)">← ${ar ? 'السابق' : 'Back'}</button>
+            <button type="button" class="btn btn-emerald" style="font-weight:900;" onclick="submitBoatClosingStep(3, false)">💾 ${ar ? 'حفظ الطلبية والتالي ←' : 'Save Catering & Next →'}</button>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="margin-bottom:12px;">
+          <div class="card" style="padding:11px;">
+            <div style="font-weight:900;font-size:12.5px;margin-bottom:6px;">🚐 ${ar ? 'سيارات الذهاب للسقالة (TRANSFER OUT)' : 'Morning Cars to Jetty (OUT)'}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${Object.keys(outMap).length
+                ? Object.entries(outMap).map(([car, p]) => `<span class="pill" style="font-weight:900;">🚐 Car ${esc(car)}: ${Number(p)} PAX</span>`).join('')
+                : `<span style="font-size:12px;color:var(--muted);">${ar ? 'لم تُحدد سيارات الذهاب بعد من شيت SITUATION' : 'No OUT cars assigned yet in SITUATION'}</span>`}
+            </div>
+          </div>
+          <div class="card" style="padding:11px;">
+            <div style="font-weight:900;font-size:12.5px;margin-bottom:6px;">🌇 ${ar ? 'سيارات العودة للفنادق (TRANSFER IN)' : 'Return Cars to Hotels (IN)'}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${Object.keys(inMap).length
+                ? Object.entries(inMap).map(([car, p]) => `<span class="pill" style="font-weight:900;">🌇 Car ${esc(car)}: ${Number(p)} PAX</span>`).join('')
+                : `<span style="font-size:12px;color:var(--muted);">${ar ? 'لم تُحدد سيارات العودة بعد من شيت SITUATION' : 'No IN cars assigned yet in SITUATION'}</span>`}
+            </div>
+          </div>
+        </div>
+
+        ${canSeeCost ? `
+          <div class="grid grid-3" style="gap:10px;">
+            <div>
+              <label>🍱 ${ar ? 'طلبية الغداء والمشروبات (LE)' : 'Lunch & Drinks Order (EGP)'}</label>
+              <input type="number" id="bcFoodOrder" step="10" min="0" value="${Number(step3.food_order_egp || 0)}" oninput="recalcBoatClosingCateringPreview(${guestPax})">
+            </div>
+            <div>
+              <label>🥗 ${ar ? 'خضار وفاكهة طازجة (LE)' : 'Fresh Produce & Fruit (EGP)'}</label>
+              <input type="number" id="bcFreshOrder" step="10" min="0" value="${Number(step3.fresh_produce_egp || 0)}" oninput="recalcBoatClosingCateringPreview(${guestPax})">
+            </div>
+            <div>
+              <label>🧊 ${ar ? 'ثلج ومياه معدنية (LE)' : 'Ice & Bottled Water (EGP)'}</label>
+              <input type="number" id="bcIceOrder" step="10" min="0" value="${Number(step3.ice_egp || 0)}" oninput="recalcBoatClosingCateringPreview(${guestPax})">
+            </div>
+            <div>
+              <label>⛽ ${ar ? 'سولار / وقود المركب اليومي (LE)' : 'Daily Fuel / Diesel (EGP)'}</label>
+              <input type="number" id="bcFuelOrder" step="50" min="0" value="${Number(step3.fuel_egp || 0)}">
+            </div>
+            <div>
+              <label>🛥️ ${ar ? 'إيجار مركب خارجي إن وجد (LE)' : 'External Boat Charter Rent (EGP)'}</label>
+              <input type="number" id="bcBoatRent" step="100" min="0" value="${Number(step3.boat_rent_egp || 0)}">
+            </div>
+            <div class="card" style="padding:10px;display:flex;flex-direction:column;justify-content:center;">
+              <div class="kpi-label">${ar ? 'إجمالي التموين وتكلفة الفرد' : 'Total Catering & Per-Guest Cost'}</div>
+              <div id="bcPerPaxPreview" style="font-size:16px;font-weight:900;color:var(--cyan);margin-top:3px;">
+                ${fmt(step3.catering_total_egp || 0)} LE • (${fmt(step3.per_pax_catering_egp || 0, 1)} LE / ${ar ? 'فرد' : 'PAX'})
+              </div>
+            </div>
+          </div>
+        ` : `
+          <div class="card" style="padding:12px;font-size:12.5px;color:var(--muted);">
+            ✅ ${ar ? 'تمت مراجعة سيارات الذهاب والعودة وأعداد أفراد المركب — اضغط حفظ والتالي للمتابعة لخطوة الغواصين والتقفيل.' : 'Transfer cars and guest headcount verified — click Save & Next to proceed to Divers & Final Closing.'}
+          </div>
+        `}
+      </div>
+    `;
+  } else {
+    const divers = step4.allocated_divers || [];
+    const extras = step4.extra_dives || [];
+    const ph = step4.photography || {};
+    const pnl = step4.boat_daily_pnl || null;
+    stepBodyHtml = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <h4 style="font-size:14.5px;font-weight:900;">4️⃣ ${ar ? `الغواصين • الإكسترا • التصوير وتقرير تقفيل المركب (${selBoat})` : `Step 4: Divers, Extra Dives, Photography & Final Boat Closing (${selBoat})`}</h4>
+            <div style="font-size:12px;color:var(--muted);">
+              ${ar ? 'راجع الغواصين والإكسترا ومبيعات التصوير ثم اعتمد تقفيل المركب اليومي.' : 'Verify allocated divers, onboard extra dives, and photography split, then finalize boat closing.'}
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn" onclick="setBoatClosingStep(3)">← ${ar ? 'السابق' : 'Back'}</button>
+            <button type="button" class="btn" onclick="submitBoatClosingStep(4, false)">💾 ${ar ? 'حفظ كمسودة' : 'Save Draft'}</button>
+            <button type="button" id="btnFinalizeBoatClosing" class="btn btn-emerald" style="font-weight:900;padding:8px 16px;" onclick="submitBoatClosingStep(4, true)">
+              ✅ ${ar ? `تقفيل المركب نهائياً (${selBoat})` : `Finalize & Close Boat (${selBoat})`}
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="margin-bottom:12px;">
+          <div class="card" style="padding:11px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <b>🤿 ${ar ? `الغواصون على المركب (${divers.length})` : `Allocated Divers (${divers.length})`}</b>
+              <button type="button" class="btn btn-primary" style="padding:3px 9px;font-size:11px;" onclick="openAllocateDiverModal('${esc(dt)}','${esc(selBoat)}')">➕ ${ar ? 'توزيع غواص' : 'Add Diver'}</button>
+            </div>
+            ${!divers.length ? `<div style="font-size:12px;color:var(--muted);">${ar ? 'لم يُوزع غواصون بعد.' : 'No divers allocated yet.'}</div>` : `
+              <table>
+                <thead><tr><th>${ar ? 'الغواص' : 'Diver'}</th><th>${ar ? 'النوع' : 'Type'}</th><th>Intro</th><th>Cert</th>${canSeeCost ? '<th>LE</th>' : ''}</tr></thead>
+                <tbody>
+                  ${divers.map((dv) => `
+                    <tr>
+                      <td><b>${esc(dv.diver_name_ar)}</b>${dv.tank_number ? ` <small>(#${esc(dv.tank_number)})</small>` : ''}</td>
+                      <td><span class="pill">${esc(dv.employment_type)}</span></td>
+                      <td class="num">${Number(dv.total_intro_units || 0)}</td>
+                      <td class="num">${Number(dv.cert_dives_executed || 0)}</td>
+                      ${canSeeCost ? `<td class="num">${fmt(dv.line_total_egp || 0)}</td>` : ''}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            `}
+          </div>
+
+          <div class="card" style="padding:11px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <b>⚡ ${ar ? `غطسات الإكسترا أون بورد (${extras.length})` : `Onboard Extra Dives (${extras.length})`}</b>
+              <button type="button" class="btn btn-amber" style="padding:3px 9px;font-size:11px;" onclick="openExtraDiveModal('${esc(dt)}','${esc(selBoat)}')">⚡➕ ${ar ? 'تسجيل إكسترا' : 'Log Extra'}</button>
+            </div>
+            ${!extras.length ? `<div style="font-size:12px;color:var(--muted);">${ar ? 'لا توجد غطسات إكسترا مسجلة اليوم.' : 'No onboard extra dives logged today.'}</div>` : `
+              <table>
+                <thead><tr><th>${ar ? 'الضيف' : 'Guest'}</th><th>${ar ? 'العدد' : 'Count'}</th><th>${ar ? 'الغواص' : 'Diver'}</th>${canSeeCost ? '<th>LE</th>' : ''}</tr></thead>
+                <tbody>
+                  ${extras.map((ex) => `
+                    <tr>
+                      <td>${esc(ex.guest_name || ex.voucher_no || 'Onboard')}</td>
+                      <td class="num"><b>${Number(ex.extra_dives_count || 1)}</b></td>
+                      <td>${esc(ex.diver_name_ar || ex.diver_code || '—')}</td>
+                      ${canSeeCost ? `<td class="num">${fmt(ex.collected_egp_equiv || 0)}</td>` : ''}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            `}
+          </div>
+        </div>
+
+        ${canSeeCost ? `
+          <div class="card" style="margin-bottom:12px;padding:12px;">
+            <h5 style="font-size:13px;font-weight:900;margin-bottom:8px;">📸 ${ar ? 'مبيعات التصوير وتقسيم النسب (المبيعات -> حصتنا 50% -> عمولة الجايد 10% -> الصافي)' : 'Photography Sales & Center/Guide Split'}</h5>
+            <div class="grid grid-3" style="gap:8px;">
+              <div><label>Sales LE</label><input type="number" id="bcPhotoLe" min="0" value="${Number(ph.photo_sales_le || 0)}"></div>
+              <div><label>Sales USD ($)</label><input type="number" id="bcPhotoUsd" min="0" value="${Number(ph.photo_sales_usd || 0)}"></div>
+              <div><label>Sales EUR (€)</label><input type="number" id="bcPhotoEur" min="0" value="${Number(ph.photo_sales_eur || 0)}"></div>
+              <div><label>${ar ? 'نسبة السنتر %' : 'Center Share %'}</label><input type="number" id="bcPhotoCenterPct" min="0" max="100" value="${Number(ph.photo_center_pct ?? 50)}"></div>
+              <div><label>${ar ? 'نسبة الجايد %' : 'Guide Comm %'}</label><input type="number" id="bcPhotoGuidePct" min="0" max="100" value="${Number(ph.photo_guide_pct ?? 10)}"></div>
+              <div><label>${ar ? 'اسم المصور / الجايد' : 'Photographer / Guide'}</label><input type="text" id="bcPhotoGuideName" value="${esc(step4.photo_guide_name || '')}"></div>
+            </div>
+            <div style="margin-top:8px;font-size:12px;font-weight:800;color:var(--cyan);">
+              📸 ${ar ? 'إجمالي التصوير:' : 'Gross Photo:'} ${fmt(ph.photo_gross_egp || 0)} LE
+              • ${ar ? 'حصتنا:' : 'Center Share:'} ${fmt(ph.center_share_egp || 0)} LE
+              • ${ar ? 'عمولة الجايد:' : 'Guide:'} ${fmt(ph.guide_comm_egp || 0)} LE
+              • <b>${ar ? 'صافي السنتر:' : 'Net Center:'} ${fmt(ph.net_photo_center_egp || 0)} LE</b>
+            </div>
+          </div>
+        ` : `
+          <div style="margin-bottom:10px;">
+            <label>📸 ${ar ? 'اسم مصور المركب اليوم' : 'Boat Photographer Name'}</label>
+            <input type="text" id="bcPhotoGuideName" value="${esc(step4.photo_guide_name || '')}">
+          </div>
+        `}
+
+        <div style="margin-bottom:12px;">
+          <label>📝 ${ar ? 'ملاحظات تقفيل المركب' : 'Boat Closing Notes'}</label>
+          <input type="text" id="bcClosingNotes" value="${esc(step4.closing_notes || '')}" placeholder="${ar ? 'أي ملاحظات للتشغيل أو الحسابات...' : 'Notes for Operations or Accounting...'}">
+        </div>
+
+        ${canSeeCost && pnl ? `
+          <div class="card" style="border-top:4px solid ${Number(pnl.net_profit_egp || 0) >= 0 ? '#1f8a4c' : '#c0392b'} !important;">
+            <h5 style="font-size:13.5px;font-weight:900;margin-bottom:8px;">📊 ${ar ? `تقرير ربحية المركب اليومي الفوري (${selBoat} • ${dt})` : `Instant Daily Boat P&L Report (${selBoat} • ${dt})`}</h5>
+            <div class="grid grid-kpi">
+              <div class="card" style="padding:10px;">
+                <div class="kpi-label">${ar ? 'إجمالي دخل المركب' : 'Total Boat Income'}</div>
+                <div class="kpi-val pos">${fmt(pnl.total_income_egp)} <small style="font-size:11px;">LE</small></div>
+                <div class="kpi-sub">${ar ? 'فوتشرات:' : 'Vouchers:'} ${fmt(pnl.vouchers_revenue_egp)} • Extra: ${fmt(pnl.extra_dives_rev_egp)} • Photo: ${fmt(pnl.net_photo_center_egp)}</div>
+              </div>
+              <div class="card" style="padding:10px;">
+                <div class="kpi-label">${ar ? 'إجمالي تكاليف المركب' : 'Total Boat Costs'}</div>
+                <div class="kpi-val neg">${fmt(pnl.total_costs_egp)} <small style="font-size:11px;">LE</small></div>
+                <div class="kpi-sub">${ar ? 'تصاريح:' : 'Utilities:'} ${fmt(pnl.utilities_cost_egp)} • ${ar ? 'تموين:' : 'Food:'} ${fmt(pnl.catering_order_egp)} • ${ar ? 'غواصين:' : 'Divers:'} ${fmt(pnl.divers_and_extra_egp)}</div>
+              </div>
+              <div class="card" style="padding:10px;">
+                <div class="kpi-label">${ar ? 'صافي ربح المركب اليوم' : 'Net Boat Daily Profit'}</div>
+                <div class="kpi-val ${Number(pnl.net_profit_egp) >= 0 ? 'pos' : 'neg'}">${fmt(pnl.net_profit_egp)} <small style="font-size:11px;">LE</small></div>
+                <div class="kpi-sub">${ar ? 'هامش الربح:' : 'Net Margin:'} ${fmt(pnl.margin_pct, 1)}%</div>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="card" style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <div>
+          <h3 style="font-size:16px;font-weight:900;">🛥️✅ ${ar ? 'تقفيل المركب اليومي (4 خطوات في 30 ثانية)' : 'Daily Boat Closing Wizard (4 Fast Steps)'}</h3>
+          <div style="font-size:12px;color:var(--muted);">
+            ${ar
+              ? 'اختر التاريخ والمركب بالأسفل: التحصيل يذهب للخزنة، والرسوم تذهب لكشوف الخدمات السياحية، والغواصون والتصوير يغلقون تقرير المركب تلقائياً.'
+              : 'Select Date & Boat: Step 1 feeds Safe Handovers, Step 2 feeds Tourist Utility Statements, Step 3 logs Catering/Transfers, Step 4 closes the Boat.'}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+          <input type="date" id="bcDatePicker" value="${esc(dt)}" style="width:auto;font-weight:900;" onchange="if(this.value){STATE.boatClosingStep=0;reloadBoatClosing({date:this.value, boat:''});}">
+          <button type="button" class="btn" onclick="navigateErpTab('boat_divers_ops')">🛥️ ${ar ? 'شيت SITUATION' : 'SITUATION Sheet'}</button>
+          ${canSeeCost ? `<button type="button" class="btn" onclick="navigateErpTab('tourist_utilities')">🏛️ ${ar ? 'كشوف الخدمات السياحية' : 'Utility Statements'}</button>` : ''}
+        </div>
+      </div>
+
+      <!-- Boat Selector Cards with 0/4..4/4 Progress -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:8px;">
+        ${boats.map((b) => {
+          const isSel = String(b.boat_code).toUpperCase() === String(selBoat).toUpperCase();
+          const bClosed = String(b.status || '').toUpperCase() === 'CLOSED';
+          const pct = Math.round((Number(b.steps_done || 0) / 4) * 100);
+          return `
+            <button type="button" class="card" style="padding:10px 12px;text-align:start;cursor:pointer;border:${isSel ? '2px solid #0b6e8f' : '1px solid var(--border)'} !important;" onclick="STATE.boatClosingStep=0;reloadBoatClosing({boat:'${esc(b.boat_code)}'})">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <b style="font-size:13.5px;">🛥️ ${esc(b.boat_code)}</b>
+                <span class="pill" style="${bClosed ? 'background:#dcfce7;color:#15803d;border-color:#86efac;' : ''}font-size:10px;font-weight:900;">
+                  ${bClosed ? (ar ? '✅ مُقفل' : '✅ CLOSED') : `${Number(b.steps_done || 0)}/4`}
+                </span>
+              </div>
+              <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">
+                👥 ${Number(b.guest_pax || 0)} PAX • 🤿 ${Number(b.intro_units || 0)} Intro • 🎫 ${Number(b.vouchers_cnt || 0)} Vou
+              </div>
+              <div style="height:5px;border-radius:999px;background:rgba(148,163,184,0.25);margin-top:7px;overflow:hidden;">
+                <div style="height:100%;width:${pct}%;background:${bClosed ? '#1f8a4c' : '#0b6e8f'};"></div>
+              </div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    ${isClosed ? `
+      <div class="card" style="margin-bottom:10px;padding:9px 13px;border-inline-start:4px solid #1f8a4c !important;font-size:12.5px;font-weight:800;color:#1f8a4c;">
+        ✅ ${ar ? `تم تقفيل المركب (${selBoat}) بتاريخ ${dt} بواسطة ${cs.closed_by || 'الإدارة'} — يمكنك مراجعة أو تعديل أي خطوة أدناه.` : `Boat ${selBoat} on ${dt} is CLOSED by ${cs.closed_by || 'Staff'} — you can still review or update any step below.`}
+      </div>
+    ` : ''}
+
+    <!-- 4-Step Wizard Stepper -->
+    <div class="ae-step-bar">
+      <button type="button" class="ae-step-pill ${step === 1 ? 'active' : ''} ${cs.step1_collect_done ? 'done' : ''}" onclick="setBoatClosingStep(1)">
+        <span class="ae-step-num">${cs.step1_collect_done ? '✓' : '1'}</span>
+        <span>${ar ? 'التحصيل والعهدة' : '1. Collections'}</span>
+      </button>
+      <button type="button" class="ae-step-pill ${step === 2 ? 'active' : ''} ${cs.step2_utility_done ? 'done' : ''}" onclick="setBoatClosingStep(2)">
+        <span class="ae-step-num">${cs.step2_utility_done ? '✓' : '2'}</span>
+        <span>${ar ? 'رسوم الدخول والتصاريح' : '2. Park & Permits'}</span>
+      </button>
+      <button type="button" class="ae-step-pill ${step === 3 ? 'active' : ''} ${cs.step3_transfer_food_done ? 'done' : ''}" onclick="setBoatClosingStep(3)">
+        <span class="ae-step-num">${cs.step3_transfer_food_done ? '✓' : '3'}</span>
+        <span>${ar ? 'الترانسفير والطلبية' : '3. Catering & Cars'}</span>
+      </button>
+      <button type="button" class="ae-step-pill ${step === 4 ? 'active' : ''} ${cs.step4_guides_photo_done ? 'done' : ''}" onclick="setBoatClosingStep(4)">
+        <span class="ae-step-num">${cs.step4_guides_photo_done ? '✓' : '4'}</span>
+        <span>${ar ? 'الغواصين والتقفيل' : '4. Divers & Close'}</span>
+      </button>
+    </div>
+
+    ${stepBodyHtml}
+  `;
+}
+
+function recalcBoatClosingCateringPreview(guestPax) {
+  const food = Number((document.getElementById('bcFoodOrder') && document.getElementById('bcFoodOrder').value) || 0);
+  const fresh = Number((document.getElementById('bcFreshOrder') && document.getElementById('bcFreshOrder').value) || 0);
+  const ice = Number((document.getElementById('bcIceOrder') && document.getElementById('bcIceOrder').value) || 0);
+  const tot = food + fresh + ice;
+  const perPax = tot / Math.max(1, Number(guestPax || 1));
+  const el = document.getElementById('bcPerPaxPreview');
+  if (el) {
+    el.textContent = `${fmt(tot)} LE • (${fmt(perPax, 1)} LE / ${STATE.lang === 'ar' ? 'فرد' : 'PAX'})`;
+  }
+}
+
+async function submitBoatClosingStep(stepNum, finalizeClose = false) {
+  const d = STATE.boatClosingData || {};
+  const payload = {
+    action: 'save_boat_closing_step',
+    trip_date: d.trip_date || STATE.boatClosingDate,
+    boat_code: d.selected_boat || STATE.boatClosingBoat,
+    step: Number(stepNum),
+    finalize_close: finalizeClose ? 1 : 0
+  };
+
+  if (stepNum === 1) {
+    const cols = [];
+    document.querySelectorAll('tr[data-bc-step1-row]').forEach((tr) => {
+      const rid = Number(tr.getAttribute('data-bc-step1-row') || 0);
+      const amt = Number((tr.querySelector('.bc-s1-amt') && tr.querySelector('.bc-s1-amt').value) || 0);
+      const curr = (tr.querySelector('.bc-s1-curr') && tr.querySelector('.bc-s1-curr').value) || 'EGP';
+      const chan = (tr.querySelector('.bc-s1-chan') && tr.querySelector('.bc-s1-chan').value) || 'CASH';
+      const holder = (tr.querySelector('.bc-s1-holder') && tr.querySelector('.bc-s1-holder').value.trim()) || '';
+      if (rid > 0 && amt > 0) {
+        cols.push({ reservation_id: rid, amount_orig: amt, currency: curr, payment_channel: chan, holder_name: holder });
+      }
+    });
+    payload.collections = cols;
+  } else if (stepNum === 2) {
+    const utils = [];
+    document.querySelectorAll('tr[data-bc-step2-type]').forEach((tr) => {
+      const uType = tr.getAttribute('data-bc-step2-type') || '';
+      const pax = Number((tr.querySelector('.bc-s2-pax') && tr.querySelector('.bc-s2-pax').value) || 0);
+      const amtEl = tr.querySelector('.bc-s2-amt');
+      const amt = amtEl ? Number(amtEl.value || 0) : 0;
+      const pm = (tr.querySelector('.bc-s2-method') && tr.querySelector('.bc-s2-method').value) || 'CASH';
+      const notes = (tr.querySelector('.bc-s2-notes') && tr.querySelector('.bc-s2-notes').value.trim()) || '';
+      utils.push({ utility_type: uType, pax_count: pax, amount_egp: amt, payment_method: pm, notes });
+    });
+    payload.utilities = utils;
+  } else if (stepNum === 3) {
+    if (canViewTripCosts()) {
+      payload.food_order_egp = Number((document.getElementById('bcFoodOrder') && document.getElementById('bcFoodOrder').value) || 0);
+      payload.fresh_produce_egp = Number((document.getElementById('bcFreshOrder') && document.getElementById('bcFreshOrder').value) || 0);
+      payload.ice_egp = Number((document.getElementById('bcIceOrder') && document.getElementById('bcIceOrder').value) || 0);
+      payload.fuel_egp = Number((document.getElementById('bcFuelOrder') && document.getElementById('bcFuelOrder').value) || 0);
+      payload.boat_rent_egp = Number((document.getElementById('bcBoatRent') && document.getElementById('bcBoatRent').value) || 0);
+    }
+  } else if (stepNum === 4) {
+    payload.photo_guide_name = (document.getElementById('bcPhotoGuideName') && document.getElementById('bcPhotoGuideName').value.trim()) || '';
+    payload.closing_notes = (document.getElementById('bcClosingNotes') && document.getElementById('bcClosingNotes').value.trim()) || '';
+    if (canViewTripCosts()) {
+      payload.photo_sales_le = Number((document.getElementById('bcPhotoLe') && document.getElementById('bcPhotoLe').value) || 0);
+      payload.photo_sales_usd = Number((document.getElementById('bcPhotoUsd') && document.getElementById('bcPhotoUsd').value) || 0);
+      payload.photo_sales_eur = Number((document.getElementById('bcPhotoEur') && document.getElementById('bcPhotoEur').value) || 0);
+      payload.photo_center_pct = Number((document.getElementById('bcPhotoCenterPct') && document.getElementById('bcPhotoCenterPct').value) || 50);
+      payload.photo_guide_pct = Number((document.getElementById('bcPhotoGuidePct') && document.getElementById('bcPhotoGuidePct').value) || 10);
+    }
+  }
+
+  const res = await apiPost(payload);
+  if (!res || !res.ok) {
+    alert((res && res.error) || 'Failed to save boat closing step');
+    return;
+  }
+  STATE.boatClosingData = res;
+  STATE.safeHandoverQueue = null;
+  STATE.touristUtilData = null;
+  STATE.recPayData = null;
+  if (finalizeClose) {
+    showToast(STATE.lang === 'ar'
+      ? `✅ تم تقفيل المركب (${payload.boat_code}) بنجاح وترحيل التحصيلات والرسوم!`
+      : `✅ Boat ${payload.boat_code} finalized & closed!`);
+    apiGet({ action: 'role_workspace' }).then((w) => { if (w && w.ok) { STATE.ws = w; renderErpSideRail(STATE.lang === 'ar'); } }).catch(() => {});
+  } else {
+    STATE.boatClosingStep = Math.min(4, Number(stepNum) + 1);
+    showToast(STATE.lang === 'ar' ? '💾 تم الحفظ والانتقال للخطوة التالية' : '💾 Step saved!');
+  }
+  renderApp();
+}
+
+/* ---------------- 3) SHARM TOURIST UTILITY STATEMENTS (`كشوف الخدمات السياحية`) ---------------- */
+async function reloadTouristUtilities(overrides = {}) {
+  if (overrides.horizon !== undefined) STATE.touristUtilHorizon = overrides.horizon;
+  if (overrides.month !== undefined) STATE.touristUtilMonth = overrides.month;
+  if (overrides.date !== undefined) STATE.touristUtilDate = overrides.date;
+  if (overrides.year !== undefined) STATE.touristUtilYear = overrides.year;
+  if (overrides.date_from !== undefined) STATE.touristUtilFrom = overrides.date_from;
+  if (overrides.date_to !== undefined) STATE.touristUtilTo = overrides.date_to;
+  if (overrides.utility_type !== undefined) STATE.touristUtilType = overrides.utility_type;
+  if (overrides.boat !== undefined) STATE.touristUtilBoat = overrides.boat;
+
+  const res = await apiGet({
+    action: 'tourist_utilities_statements',
+    horizon: STATE.touristUtilHorizon || 'month',
+    month: STATE.touristUtilMonth || '',
+    date: STATE.touristUtilDate || '',
+    year: STATE.touristUtilYear || '2026',
+    date_from: STATE.touristUtilFrom || '',
+    date_to: STATE.touristUtilTo || '',
+    utility_type: STATE.touristUtilType || 'ALL',
+    boat: STATE.touristUtilBoat || 'ALL'
+  });
+  if (res && res.ok) {
+    STATE.touristUtilData = res;
+    if (res.filters) {
+      STATE.touristUtilMonth = res.filters.month || STATE.touristUtilMonth;
+      STATE.touristUtilDate = res.filters.date || STATE.touristUtilDate;
+    }
+  }
+  return renderApp();
+}
+
+function renderTouristUtilitiesTab(ar) {
+  if (!STATE.touristUtilData && !STATE._loadingTouristUtil) {
+    STATE._loadingTouristUtil = true;
+    reloadTouristUtilities({}).finally(() => { STATE._loadingTouristUtil = false; });
+    return `<div class="card" style="padding:26px;text-align:center;">⏳ ${ar ? 'جاري تحميل كشوف الخدمات السياحية (السقاله • المحمية • التصاريح • المجلس)...' : 'Loading Tourist Utility Statements...'}</div>`;
+  }
+
+  const d = STATE.touristUtilData || {};
+  const flt = d.filters || { horizon: 'month', utility_type: 'ALL', boat: 'ALL', period_label: '2026-11' };
+  const summaryRows = d.summary_rows || [];
+  const grand = d.grand_totals || { boat_days_count: 0, total_egp: 0, paid_egp: 0, remaining_egp: 0 };
+  const details = d.detail_rows || [];
+  const cat = d.catalog || [];
+  const availMonths = d.available_months || ['2026-12', '2026-11', '2026-10'];
+  const availBoats = d.available_boats || ['OCEANO', 'OMAR 4', 'NIZAR', 'SOHS'];
+
+  const methodBadge = (pm) => {
+    const m = String(pm || 'CASH').toUpperCase();
+    if (m === 'INVOICE') return `<span class="pill" style="background:#fffbeb;color:#b45309;border-color:#f59e0b;font-weight:800;">🧾 ${ar ? 'فاتورة' : 'Invoice'}</span>`;
+    if (m === 'VISA') return `<span class="pill" style="background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;font-weight:800;">💳 ${ar ? 'فيزا' : 'Visa'}</span>`;
+    return `<span class="pill" style="background:#dcfce7;color:#15803d;border-color:#86efac;font-weight:800;">💵 ${ar ? 'نقدي' : 'Cash'}</span>`;
+  };
+
+  return `
+    <!-- Clean Underlined Utility Sub-Tabs matching /utility/statements/ -->
+    <div class="tabs" style="margin-bottom:10px;">
+      <button type="button" class="tab-btn ${flt.utility_type === 'ALL' ? 'active' : ''}" onclick="reloadTouristUtilities({utility_type:'ALL'})">
+        ${ar ? 'كشوف الحساب' : 'All Statements'}
+      </button>
+      ${cat.map((c) => `
+        <button type="button" class="tab-btn ${flt.utility_type === c.code ? 'active' : ''}" onclick="reloadTouristUtilities({utility_type:'${esc(c.code)}'})">
+          ${esc(ar ? c.name_ar : c.name_en)}
+        </button>
+      `).join('')}
+    </div>
+
+    <!-- Filter & Action Toolbar (اليوم | الشهر | سنة | فترة + Month Picker + Print + WhatsApp) -->
+    <div class="card" style="margin-bottom:12px;padding:10px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="seg-group">
+          <button type="button" class="seg-btn ${flt.horizon === 'day' ? 'active' : ''}" onclick="reloadTouristUtilities({horizon:'day'})">${ar ? 'اليوم' : 'Day'}</button>
+          <button type="button" class="seg-btn ${flt.horizon === 'month' ? 'active' : ''}" onclick="reloadTouristUtilities({horizon:'month'})">${ar ? 'الشهر' : 'Month'}</button>
+          <button type="button" class="seg-btn ${flt.horizon === 'year' ? 'active' : ''}" onclick="reloadTouristUtilities({horizon:'year'})">${ar ? 'سنة' : 'Year'}</button>
+          <button type="button" class="seg-btn ${flt.horizon === 'range' ? 'active' : ''}" onclick="reloadTouristUtilities({horizon:'range', date_from:'${esc((flt.month || '2026-11') + '-01')}', date_to:'${esc((flt.month || '2026-11') + '-28')}'})">${ar ? 'فترة' : 'Range'}</button>
+        </div>
+
+        ${flt.horizon === 'day' ? `
+          <input type="date" value="${esc(flt.date || '')}" style="width:auto;font-weight:800;" onchange="if(this.value)reloadTouristUtilities({date:this.value})">
+        ` : (flt.horizon === 'year' ? `
+          <select style="width:auto;font-weight:800;" onchange="reloadTouristUtilities({year:this.value})">
+            <option value="2026" ${flt.year === '2026' ? 'selected' : ''}>2026</option>
+            <option value="2025" ${flt.year === '2025' ? 'selected' : ''}>2025</option>
+          </select>
+        ` : (flt.horizon === 'range' ? `
+          <input type="date" value="${esc(flt.date_from || '')}" style="width:auto;" onchange="reloadTouristUtilities({date_from:this.value})">
+          <span>→</span>
+          <input type="date" value="${esc(flt.date_to || '')}" style="width:auto;" onchange="reloadTouristUtilities({date_to:this.value})">
+        ` : `
+          <select style="width:auto;font-weight:800;" onchange="reloadTouristUtilities({month:this.value})">
+            ${availMonths.map((m) => `<option value="${esc(m)}" ${flt.month === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+          </select>
+        `))}
+
+        <select style="width:auto;" onchange="reloadTouristUtilities({boat:this.value})">
+          <option value="ALL">${ar ? 'كل المراكب' : 'All Boats'}</option>
+          ${availBoats.map((b) => `<option value="${esc(b)}" ${flt.boat === b ? 'selected' : ''}>🛥️ ${esc(b)}</option>`).join('')}
+        </select>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" onclick="openAddTouristUtilityModal()">➕ ${ar ? 'تسجيل رسم يومي' : 'Log Utility Fee'}</button>
+        <button type="button" class="btn" onclick="window.print()">🖨️ ${ar ? 'طباعة' : 'Print'}</button>
+        <button type="button" class="btn btn-emerald" onclick="shareTouristUtilitiesWhatsApp()">💬 WhatsApp</button>
+      </div>
+    </div>
+
+    <!-- 7 Semantic Top-Bordered KPI Tiles (6 Services + Grand Total) -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:12px;">
+      ${summaryRows.map((s) => `
+        <div class="card dash-click-card" style="padding:12px;border-top:4px solid ${esc(s.color_hex)} !important;" onclick="reloadTouristUtilities({utility_type:'${esc(s.utility_type)}'})">
+          <div class="kpi-label" style="font-weight:800;">${esc(ar ? s.name_ar : s.name_en)}</div>
+          <div class="kpi-val" style="font-size:21px;margin-top:4px;">${fmt(s.total_egp)} <small style="font-size:11px;color:var(--muted);">LE</small></div>
+          <div class="kpi-sub" style="color:var(--muted);">${fmt(s.boat_days_count)} ${ar ? 'يوم مركب' : 'boat-days'}${s.remaining_egp > 0 ? ` • <b class="neg">${ar ? 'متبقي:' : 'Due:'} ${fmt(s.remaining_egp)}</b>` : ''}</div>
+        </div>
+      `).join('')}
+      <div class="card" style="padding:12px;border-top:4px solid #1d2733 !important;">
+        <div class="kpi-label" style="font-weight:900;">${ar ? 'الإجمالي الكلي' : 'Grand Total'}</div>
+        <div class="kpi-val" style="font-size:22px;margin-top:4px;color:var(--cyan);">${fmt(grand.total_egp)} <small style="font-size:11px;color:var(--muted);">LE</small></div>
+        <div class="kpi-sub">${fmt(grand.boat_days_count)} ${ar ? 'يوم مركب' : 'boat-days'} • ${ar ? 'مدفوع:' : 'Paid:'} ${fmt(grand.paid_egp)}</div>
+      </div>
+    </div>
+
+    <!-- Master Utility Summary Table -->
+    <div class="card" style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="font-size:14.5px;font-weight:900;">🏛️ ${ar ? `ملخص كشوف الخدمات السياحية (${flt.period_label})` : `Tourist Utility Statements Summary (${flt.period_label})`}</h3>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>${ar ? 'الخدمات السياحية' : 'Tourist Service'}</th>
+              <th>${ar ? 'أيام المراكب' : 'Boat Days'}</th>
+              <th>${ar ? 'المراكب' : 'Boats'}</th>
+              <th>${ar ? 'الإجمالي (LE)' : 'Total (LE)'}</th>
+              <th>${ar ? 'طريقة الدفع والحالة' : 'Payment & Remaining'}</th>
+              <th>${ar ? 'كشف حساب / سداد' : 'Statement / Pay'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${summaryRows.map((s) => `
+              <tr>
+                <td>
+                  <b style="color:${esc(s.color_hex)};font-size:13px;">${esc(ar ? s.name_ar : s.name_en)}</b>
+                  <div style="font-size:11px;color:var(--muted);">${esc(s.vendor_name || '')}</div>
+                </td>
+                <td class="num"><b>${fmt(s.boat_days_count)}</b></td>
+                <td>${fmt(s.boats_count)} <small style="color:var(--muted);">(${esc((s.boats_list || []).slice(0, 4).join(', '))})</small></td>
+                <td class="num" style="font-size:13.5px;"><b>${fmt(s.total_egp)} LE</b></td>
+                <td>
+                  ${methodBadge(s.primary_method)}
+                  ${s.remaining_egp > 0
+                    ? `<span class="neg" style="font-size:11.5px;font-weight:900;margin-inline-start:6px;">${ar ? 'متبقي للصرف:' : 'Unpaid:'} ${fmt(s.remaining_egp)} LE</span>`
+                    : `<span class="pos" style="font-size:11.5px;font-weight:800;margin-inline-start:6px;">✓ ${ar ? 'خالص' : 'Settled'}</span>`}
+                </td>
+                <td>
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                    <button type="button" class="btn" style="padding:4px 9px;font-size:11px;font-weight:800;" onclick="reloadTouristUtilities({utility_type:'${esc(s.utility_type)}'})">
+                      📒 ${ar ? 'كشف حساب' : 'Statement'}
+                    </button>
+                    ${s.remaining_egp > 0 ? `
+                      <button type="button" class="btn btn-emerald" style="padding:4px 9px;font-size:11px;font-weight:900;" onclick="openPayTouristUtilityModal('${esc(s.utility_type)}', ${Number(s.remaining_egp)}, '${esc(flt.month || '2026-11')}')">
+                        + ${ar ? 'تسجيل دفعة' : 'Pay Invoice'}
+                      </button>
+                    ` : ''}
+                  </div>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr style="font-weight:900;background:var(--surface-2);">
+              <td>${ar ? 'الإجمالي' : 'TOTAL'}</td>
+              <td class="num">${fmt(grand.boat_days_count)}</td>
+              <td>—</td>
+              <td class="num">${fmt(grand.total_egp)} LE</td>
+              <td>${grand.remaining_egp > 0 ? `<span class="neg">${ar ? 'متبقي للصرف:' : 'Total Due:'} ${fmt(grand.remaining_egp)} LE</span>` : `<span class="pos">✓ ${ar ? 'مسدد بالكامل' : 'Fully Settled'}</span>`}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Detailed Chronological Utility Ledger Rows -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+        <h4 style="font-size:13.5px;font-weight:900;">
+          📒 ${ar ? 'تفاصيل حركات المراكب اليومية' : 'Daily Boat Utility Statement Lines'}
+          (${flt.utility_type === 'ALL' ? (ar ? 'كل الخدمات' : 'All Services') : esc(flt.utility_type)} • ${details.length})
+        </h4>
+        ${flt.utility_type !== 'ALL' ? `<button type="button" class="btn" style="padding:3px 9px;font-size:11px;" onclick="reloadTouristUtilities({utility_type:'ALL'})">${ar ? 'عرض الكل' : 'Show All'}</button>` : ''}
+      </div>
+      <div class="table-wrap" style="max-height:420px;">
+        <table>
+          <thead>
+            <tr>
+              <th>${ar ? 'التاريخ' : 'Date'}</th>
+              <th>${ar ? 'المركب' : 'Boat'}</th>
+              <th>${ar ? 'الخدمة' : 'Utility'}</th>
+              <th>PAX</th>
+              <th>${ar ? 'الإجمالي' : 'Amount'}</th>
+              <th>${ar ? 'المدفوع' : 'Paid'}</th>
+              <th>${ar ? 'المتبقي' : 'Remaining'}</th>
+              <th>${ar ? 'طريقة الدفع' : 'Method'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${details.map((r) => `
+              <tr>
+                <td>${esc(r.trip_date)}</td>
+                <td><b>🛥️ ${esc(r.boat_code)}</b></td>
+                <td>${esc(ar ? r.utility_name_ar : r.utility_name_en)}</td>
+                <td class="num">${Number(r.pax_count || 0)}</td>
+                <td class="num"><b>${fmt(r.amount_egp)} LE</b></td>
+                <td class="num pos">${fmt(r.paid_egp)} LE</td>
+                <td class="num ${Number(r.remaining_egp) > 0 ? 'neg' : ''}">${fmt(r.remaining_egp)} LE</td>
+                <td>${methodBadge(r.payment_method)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function openAddTouristUtilityModal() {
+  const ar = STATE.lang === 'ar';
+  const d = STATE.touristUtilData || {};
+  const cat = d.catalog || [];
+  const modal = document.getElementById('v318OpsModal');
+  const title = document.getElementById('v318OpsModalTitle');
+  const body = document.getElementById('v318OpsModalBody');
+  if (!modal || !body) return;
+  title.textContent = ar ? '➕ تسجيل رسم خدمة سياحية يومي للمركب' : '➕ Log Daily Boat Tourist Utility Fee';
+  modal.style.display = 'flex';
+  body.innerHTML = `
+    <form onsubmit="submitTouristUtilityEntry(event)" class="grid grid-2" style="gap:10px;">
+      <div><label>${ar ? 'التاريخ' : 'Trip Date'}</label><input type="date" id="tuDate" required value="${esc((d.filters && d.filters.date) || '2026-11-28')}"></div>
+      <div><label>${ar ? 'المركب' : 'Boat Code'}</label><input type="text" id="tuBoat" required value="OCEANO"></div>
+      <div>
+        <label>${ar ? 'الخدمة السياحية' : 'Utility Service'}</label>
+        <select id="tuType">
+          ${cat.map((c) => `<option value="${esc(c.code)}">${esc(ar ? c.name_ar : c.name_en)}</option>`).join('')}
+        </select>
+      </div>
+      <div><label>PAX</label><input type="number" id="tuPax" min="0" value="20"></div>
+      <div><label>${ar ? 'المبلغ (LE)' : 'Amount (EGP)'}</label><input type="number" id="tuAmt" step="1" min="0" required value="1100"></div>
+      <div>
+        <label>${ar ? 'طريقة الدفع' : 'Payment Method'}</label>
+        <select id="tuMethod">
+          <option value="INVOICE">🧾 ${ar ? 'فاتورة آجلة' : 'Invoice'}</option>
+          <option value="VISA">💳 ${ar ? 'فيزا' : 'Visa'}</option>
+          <option value="CASH">💵 ${ar ? 'نقدي' : 'Cash'}</option>
+        </select>
+      </div>
+      <div style="grid-column:1/-1;"><label>${ar ? 'ملاحظات' : 'Notes'}</label><input type="text" id="tuNotes"></div>
+      <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn" onclick="document.getElementById('v318OpsModal').style.display='none'">${ar ? 'إلغاء' : 'Cancel'}</button>
+        <button type="submit" class="btn btn-emerald">💾 ${ar ? 'حفظ في الكشف' : 'Save Utility Entry'}</button>
+      </div>
+    </form>
+  `;
+}
+
+async function submitTouristUtilityEntry(e) {
+  e.preventDefault();
+  const res = await apiPost({
+    action: 'save_tourist_utility_entry',
+    trip_date: document.getElementById('tuDate').value,
+    boat_code: document.getElementById('tuBoat').value.trim(),
+    utility_type: document.getElementById('tuType').value,
+    pax_count: Number(document.getElementById('tuPax').value || 0),
+    amount_egp: Number(document.getElementById('tuAmt').value || 0),
+    payment_method: document.getElementById('tuMethod').value,
+    notes: document.getElementById('tuNotes').value.trim()
+  });
+  if (!res || !res.ok) {
+    alert((res && res.error) || 'Failed to save utility entry');
+    return;
+  }
+  document.getElementById('v318OpsModal').style.display = 'none';
+  STATE.touristUtilData = res;
+  STATE.recPayData = null;
+  showToast(STATE.lang === 'ar' ? '✅ تم حفظ الرسم في كشوف الخدمات السياحية' : '✅ Saved utility fee!');
+  renderApp();
+}
+
+function openPayTouristUtilityModal(uType, remEgp, periodMonth) {
+  const ar = STATE.lang === 'ar';
+  const modal = document.getElementById('v318OpsModal');
+  const title = document.getElementById('v318OpsModalTitle');
+  const body = document.getElementById('v318OpsModalBody');
+  if (!modal || !body) return;
+  title.textContent = ar ? `💳 تسجيل دفعة سداد فاتورة (${uType} • ${periodMonth})` : `💳 Pay Accrued Utility Invoice (${uType} • ${periodMonth})`;
+  modal.style.display = 'flex';
+  const safes = (STATE.ws && STATE.ws.safes) || [{ code: 'SAFE_CYRENE', name_ar: 'خزنة سيرين', name_en: 'Cyrene Safe' }, { code: 'SAFE_JETTY', name_ar: 'خزنة السقالة', name_en: 'Jetty Safe' }];
+  body.innerHTML = `
+    <form onsubmit="submitTouristUtilityPayment(event)" class="grid grid-2" style="gap:10px;">
+      <input type="hidden" id="tupType" value="${esc(uType)}">
+      <input type="hidden" id="tupMonth" value="${esc(periodMonth)}">
+      <div><label>${ar ? 'المبلغ المسدد (LE)' : 'Payment Amount (EGP)'}</label><input type="number" id="tupAmt" step="1" min="1" required value="${Number(remEgp || 0)}"></div>
+      <div>
+        <label>${ar ? 'الصرف من خزنة' : 'Pay From Safe'}</label>
+        <select id="tupSafe">
+          ${safes.map((s) => `<option value="${esc(s.code)}">${esc(ar ? (s.name_ar || s.code) : (s.name_en || s.code))}</option>`).join('')}
+        </select>
+      </div>
+      <div><label>${ar ? 'رقم الإيصال / المرجع' : 'Receipt / Reference #'}</label><input type="text" id="tupRef" placeholder="INV-2026-..."></div>
+      <div><label>${ar ? 'ملاحظات' : 'Notes'}</label><input type="text" id="tupNotes" value="${ar ? 'سداد فاتورة خدمات سياحية' : 'Utility invoice settlement'}"></div>
+      <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn" onclick="document.getElementById('v318OpsModal').style.display='none'">${ar ? 'إلغاء' : 'Cancel'}</button>
+        <button type="submit" class="btn btn-emerald">✅ ${ar ? 'تأكيد السداد وخصم من الخزنة' : 'Confirm Payment'}</button>
+      </div>
+    </form>
+  `;
+}
+
+async function submitTouristUtilityPayment(e) {
+  e.preventDefault();
+  const res = await apiPost({
+    action: 'pay_tourist_utility_invoice',
+    utility_type: document.getElementById('tupType').value,
+    period_month: document.getElementById('tupMonth').value,
+    amount_egp: Number(document.getElementById('tupAmt').value || 0),
+    safe_code: document.getElementById('tupSafe').value,
+    reference_no: document.getElementById('tupRef').value.trim(),
+    notes: document.getElementById('tupNotes').value.trim()
+  });
+  if (!res || !res.ok) {
+    alert((res && res.error) || 'Failed to record utility payment');
+    return;
+  }
+  document.getElementById('v318OpsModal').style.display = 'none';
+  STATE.touristUtilData = res;
+  STATE.workbookData = null;
+  STATE.recPayData = null;
+  showToast(STATE.lang === 'ar' ? '✅ تم تسجيل الدفعة وخصمها من الخزنة وإصدار إذن صرف!' : '✅ Invoice payment recorded!');
+  renderApp();
+}
+
+function shareTouristUtilitiesWhatsApp() {
+  const d = STATE.touristUtilData || {};
+  const flt = d.filters || {};
+  const rows = d.summary_rows || [];
+  const grand = d.grand_totals || {};
+  const lines = [
+    `🏛️ *SEA COLLEGE DIVE CLUB — كشوف الخدمات السياحية (${flt.period_label || ''})*`,
+    ...rows.map((r) => `• ${r.name_ar}: ${fmt(r.total_egp)} LE (${r.boat_days_count} يوم مركب)${r.remaining_egp > 0 ? ` [متبقي: ${fmt(r.remaining_egp)} LE]` : ''}`),
+    `──────────────────`,
+    `*الإجمالي:* ${fmt(grand.total_egp)} LE | *المتبقي للصرف:* ${fmt(grand.remaining_egp)} LE`
+  ];
+  window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener');
+}
+
+/* ---------------- 4) `لنا وعلينا` — TO RECEIVE VS. TO PAY EXECUTIVE SCREEN ---------------- */
+async function reloadReceivablesPayables() {
+  const res = await apiGet({ action: 'receivables_payables_overview' });
+  if (res && res.ok) {
+    STATE.recPayData = res;
+  }
+  return renderApp();
+}
+
+function openRecPayCategoryTarget(targetTab, filterArg) {
+  if (targetTab === 'accounts_hub') {
+    STATE.accountsFilterType = filterArg === 'CLIENT' ? 'CLIENT_AR' : (filterArg === 'SUPPLIER' ? 'SUPPLIER' : 'ALL');
+    STATE.accountsDir = null;
+    return navigateErpTab('accounts_hub');
+  }
+  if (targetTab === 'vouchers_ops' && filterArg === 'OPEN_REST') {
+    return drillDownToReservations({ state: 'OPEN_REST', labelEn: 'Executed Trips with Open Rest', labelAr: 'حجوزات منفذة عليها باقي للتحصيل' });
+  }
+  if (targetTab === 'tourist_utilities') {
+    STATE.touristUtilType = filterArg || 'ALL';
+    STATE.touristUtilData = null;
+    return navigateErpTab('tourist_utilities');
+  }
+  return navigateErpTab(targetTab);
+}
+
+function renderReceivablesPayablesTab(ar) {
+  if (!STATE.recPayData && !STATE._loadingRecPay) {
+    STATE._loadingRecPay = true;
+    reloadReceivablesPayables().finally(() => { STATE._loadingRecPay = false; });
+    return `<div class="card" style="padding:26px;text-align:center;">⏳ ${ar ? 'جاري حساب موقف (لنا وعلينا) المباشر...' : 'Calculating Live Receivables vs. Payables (لنا وعلينا)...'}</div>`;
+  }
+
+  const d = STATE.recPayData || {};
+  const s = d.summary || { to_receive_egp: 0, to_pay_egp: 0, net_diff_egp: 0, is_positive: true };
+  const recItems = d.to_receive_items || [];
+  const payItems = d.to_pay_items || [];
+
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+      <div>
+        <h3 style="font-size:17px;font-weight:900;">⚖️ ${ar ? 'لنا وعلينا — الملخص التنفيذي للمستحقات والالتزامات' : 'To Receive vs. To Pay (لنا وعلينا Executive Balance)'}</h3>
+        <div style="font-size:12px;color:var(--muted);">
+          ${ar ? 'اضغط على أي بند أو اسم شركة / مورد لفتح كشف الحساب التفصيلي والفواتير فوراً.' : 'Click any category or counterparty chip to open its full 360° statement & invoices.'}
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn" onclick="STATE.recPayData=null;reloadReceivablesPayables()">🔄 ${ar ? 'تحديث الأرصدة' : 'Refresh'}</button>
+        <button type="button" class="btn btn-primary" onclick="navigateErpTab('accounts_hub')">📒 ${ar ? 'دليل كشوف الحساب 360°' : '360° Ledgers Hub'}</button>
+      </div>
+    </div>
+
+    <!-- Top 3 Summary Tiles: فلوس لنا | فلوس علينا | الفرق -->
+    <div class="grid grid-3" style="margin-bottom:14px;">
+      <div class="card" style="border-top:4px solid #1f8a4c !important;">
+        <div class="kpi-label" style="font-weight:900;color:#1f8a4c;">🟢 ${ar ? 'فلوس لنا (نستلمها)' : 'TO RECEIVE (RECEIVABLES)'}</div>
+        <div class="kpi-val pos" style="font-size:26px;">${fmt(s.to_receive_egp)} <small style="font-size:12px;color:var(--muted);">LE</small></div>
+        <div class="kpi-sub">${ar ? 'عملاء الشركات B2B + باقي الحجوزات + عُهد بانتظار الخزنة' : 'B2B Tour Operators + Open Rest + Pending Safe Custody'}</div>
+      </div>
+
+      <div class="card" style="border-top:4px solid #c0392b !important;">
+        <div class="kpi-label" style="font-weight:900;color:#c0392b;">🔴 ${ar ? 'فلوس علينا (ندفعها)' : 'TO PAY (PAYABLES)'}</div>
+        <div class="kpi-val neg" style="font-size:26px;">${fmt(s.to_pay_egp)} <small style="font-size:12px;color:var(--muted);">LE</small></div>
+        <div class="kpi-sub">${ar ? 'الموردون + الترانسفير + فواتير السقالة + عمولات الغواصين والمناديب' : 'Suppliers + Transfers + Jetty Invoices + Divers & Sellers'}</div>
+      </div>
+
+      <div class="card" style="border-top:4px solid #0b6e8f !important;">
+        <div class="kpi-label" style="font-weight:900;color:#0b6e8f;">⚖️ ${ar ? 'الفرق (صافي المركز)' : 'NET POSITION (DIFFERENCE)'}</div>
+        <div class="kpi-val ${s.net_diff_egp >= 0 ? 'pos' : 'neg'}" style="font-size:26px;">${s.net_diff_egp >= 0 ? '+' : ''}${fmt(s.net_diff_egp)} <small style="font-size:12px;color:var(--muted);">LE</small></div>
+        <div class="kpi-sub">${s.net_diff_egp >= 0 ? (ar ? 'صافي فائض لصالح سي كوليدج' : 'Net Receivable Surplus') : (ar ? 'صافي التزامات مستحقة السداد' : 'Net Payable Balance')}</div>
+      </div>
+    </div>
+
+    <!-- 2-Column Side-by-Side: فلوس لنا vs فلوس علينا -->
+    <div class="grid grid-2" style="align-items:start;">
+      <div class="card" style="border-top:3px solid #1f8a4c !important;">
+        <h4 style="font-size:14.5px;font-weight:900;color:#1f8a4c;margin-bottom:10px;display:flex;justify-content:space-between;">
+          <span>🟢 ${ar ? 'فلوس لنا (نستلمها)' : 'Money Owed to Us (To Receive)'}</span>
+          <span>${fmt(s.to_receive_egp)} LE</span>
+        </h4>
+        <div style="display:grid;gap:9px;">
+          ${recItems.map((it) => `
+            <div class="card dash-click-card" style="padding:11px 13px;" onclick="openRecPayCategoryTarget('${esc(it.target_tab)}','${esc(it.filter_arg)}')">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div>
+                  <div style="font-weight:900;font-size:13.5px;">${esc(ar ? it.title_ar : it.title_en)}</div>
+                  <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${esc(ar ? it.sub_ar : it.sub_en)}</div>
+                </div>
+                <div style="text-align:end;">
+                  <div class="num pos" style="font-size:16px;font-weight:900;">${fmt(it.amount_egp)} LE</div>
+                  <span class="dash-open-chip">${ar ? 'فتح ↗' : 'Open ↗'}</span>
+                </div>
+              </div>
+              ${(it.top_items && it.top_items.length) ? `
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;" onclick="event.stopPropagation();">
+                  ${it.top_items.map((cp) => `
+                    <button type="button" class="pill" style="cursor:pointer;font-weight:800;" onclick="openB2bClientInvoiceModal('${esc(cp.code)}','ALL')">
+                      🏢 ${esc(cp.name)}: ${fmt(cp.amount_egp)} LE
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="card" style="border-top:3px solid #c0392b !important;">
+        <h4 style="font-size:14.5px;font-weight:900;color:#c0392b;margin-bottom:10px;display:flex;justify-content:space-between;">
+          <span>🔴 ${ar ? 'فلوس علينا (ندفعها)' : 'Money We Owe (To Pay)'}</span>
+          <span>${fmt(s.to_pay_egp)} LE</span>
+        </h4>
+        <div style="display:grid;gap:9px;">
+          ${payItems.map((it) => `
+            <div class="card dash-click-card" style="padding:11px 13px;" onclick="openRecPayCategoryTarget('${esc(it.target_tab)}','${esc(it.filter_arg)}')">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <div>
+                  <div style="font-weight:900;font-size:13.5px;">${esc(ar ? it.title_ar : it.title_en)}</div>
+                  <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${esc(ar ? it.sub_ar : it.sub_en)}</div>
+                </div>
+                <div style="text-align:end;">
+                  <div class="num neg" style="font-size:16px;font-weight:900;">${fmt(it.amount_egp)} LE</div>
+                  <span class="dash-open-chip">${ar ? 'فتح ↗' : 'Open ↗'}</span>
+                </div>
+              </div>
+              ${(it.top_items && it.top_items.length) ? `
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;" onclick="event.stopPropagation();">
+                  ${it.top_items.map((cp) => `
+                    <button type="button" class="pill" style="cursor:pointer;font-weight:800;" onclick="openEntityDossier('SUPPLIER','${esc(cp.code)}')">
+                      🏭 ${esc(cp.name)}: ${fmt(cp.amount_egp)} LE
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- 5) `SITUATION` TOP SUMMARY MATRIX & 7-SWATCH EXCEL ROW HIGHLIGHTER ---------------- */
+function renderOpsSituationTopMatrix(ws, boatSheets, ar) {
+  if (!boatSheets || !boatSheets.length) return '';
+  const td = (ws && ws.transfer_dispatch) || {};
+  const outCars = (td.out_cars || []).filter((c) => !c.is_unassigned);
+  const inCars = (td.in_cars || []).filter((c) => !c.is_unassigned);
+  const activeBoats = boatSheets.filter((b) => !b.is_unassigned_pool);
+  if (!activeBoats.length && !outCars.length && !inCars.length) return '';
+
+  return `
+    <div id="opsSituationTopMatrix" class="card" style="margin-bottom:10px;padding:10px 12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:${STATE.opsShowTopMatrix ? '8px' : '0'};">
+        <div style="font-size:12.5px;font-weight:900;color:var(--cyan);">
+          📊 ${ar ? 'ملخص SITUATION العلوي السريع (المراكب + الأفراد + الجنسيات | سيارات الذهاب والعودة)' : 'SITUATION Top Summary Matrix (Boats + PAX + Nationalities | OUT & IN Transfer Cars)'}
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button type="button" class="btn btn-emerald" style="padding:3px 10px;font-size:11px;font-weight:900;" onclick="openBoatClosingForDateBoat('${esc((ws && ws.active_date) || '')}','')">
+            🛥️✅ ${ar ? 'تقفيل مراكب اليوم' : 'Close Today Boats'}
+          </button>
+          <button type="button" class="btn" style="padding:3px 9px;font-size:11px;" onclick="STATE.opsShowTopMatrix=!STATE.opsShowTopMatrix;renderApp();">
+            ${STATE.opsShowTopMatrix ? (ar ? '▴ طي الملخص' : '▴ Hide Matrix') : (ar ? '▾ إظهار الملخص' : '▾ Show Matrix')}
+          </button>
+        </div>
+      </div>
+      ${STATE.opsShowTopMatrix ? `
+        <div class="grid grid-2" style="gap:10px;align-items:start;">
+          <div class="table-wrap">
+            <table style="font-size:11.5px;">
+              <thead>
+                <tr>
+                  <th>BOAT</th>
+                  <th>DEST</th>
+                  <th>PAX</th>
+                  <th>INTRO</th>
+                  <th>DIVE</th>
+                  <th>DIVERS</th>
+                  <th>NAT (${ar ? 'الجنسيات' : 'Nationalities'})</th>
+                  <th>${ar ? 'تقفيل' : 'Close'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${activeBoats.map((bs) => {
+                  const t = bs.totals || {};
+                  const nats = Object.entries(t.nat_breakdown || {}).slice(0, 5).map(([k, v]) => `${k}:${v}`).join(' · ') || '—';
+                  return `
+                    <tr>
+                      <td><b>🛥️ ${esc(bs.boat_code)}</b></td>
+                      <td>${esc(bs.destination_code || '—')}</td>
+                      <td class="num"><b>${Number(t.guest_pax || 0)}</b></td>
+                      <td class="num">${Number(t.booked_intro_units || 0)}</td>
+                      <td class="num">${Number((t.dive1 || 0) + (t.dive2 || 0))}</td>
+                      <td class="num">${Number((bs.allocated_divers || []).length)}</td>
+                      <td style="font-size:11px;">${esc(nats)}</td>
+                      <td><button type="button" class="btn btn-primary" style="padding:2px 8px;font-size:10.5px;" onclick="openBoatClosingForDateBoat('${esc(bs.trip_date)}','${esc(bs.boat_code)}')">✅</button></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-wrap">
+            <table style="font-size:11.5px;">
+              <thead>
+                <tr>
+                  <th>🚐 TRANSFER OUT (${ar ? 'ذهاب للسقالة' : 'To Jetty'})</th>
+                  <th>PAX</th>
+                  <th>🌇 TRANSFER IN (${ar ? 'عودة للفنادق' : 'To Hotels'})</th>
+                  <th>PAX</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${Array.from({ length: Math.max(1, outCars.length, inCars.length) }).map((_, idx) => {
+                  const oc = outCars[idx] || null;
+                  const ic = inCars[idx] || null;
+                  const ocPick = oc && oc.stops && oc.stops[0] ? (oc.stops[0].pickup_time || '') : '';
+                  const icRet = ic && ic.meta ? (ic.meta.return_time || '16:30') : '16:30';
+                  return `
+                    <tr>
+                      <td>${oc ? `<b>Car #${esc(oc.slot_key)}</b>${ocPick ? ` <small style="color:var(--muted);">(${esc(ocPick)})</small>` : ''}` : '—'}</td>
+                      <td class="num">${oc ? `<b>${Number(oc.total_pax || 0)}</b>` : ''}</td>
+                      <td>${ic ? `<b>Car #${esc(ic.slot_key)}</b> <small style="color:var(--muted);">(${esc(icRet)})</small>` : '—'}</td>
+                      <td class="num">${ic ? `<b>${Number(ic.total_pax || 0)}</b>` : ''}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function renderOpsRowColorSwatchBar(ar, selectedIds) {
+  const swatches = [
+    { code: 'yellow', hex: '#fef08a', label: 'Yellow' },
+    { code: 'green',  hex: '#bbf7d0', label: 'Green' },
+    { code: 'blue',   hex: '#bfdbfe', label: 'Blue' },
+    { code: 'pink',   hex: '#fbcfe8', label: 'Pink' },
+    { code: 'orange', hex: '#fed7aa', label: 'Orange' },
+    { code: 'purple', hex: '#e9d5ff', label: 'Purple' },
+    { code: 'gray',   hex: '#cbd5e1', label: 'Gray' }
+  ];
+  return `
+    <div id="opsColorSwatchBar" class="card" style="margin-bottom:10px;padding:7px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+        <span style="font-size:12px;font-weight:900;">🎨 ${ar ? 'لون الخلية / الصف (مثل Excel):' : 'Row Highlight Color (Excel Swatch):'}</span>
+        ${swatches.map((sw) => `
+          <button type="button" class="ae-swatch-btn" data-swatch-color="${sw.code}" style="background:${sw.hex};" title="${sw.label}" onclick="opsApplyRowColor('${sw.code}')"></button>
+        `).join('')}
+        <button type="button" class="btn" style="padding:2px 8px;font-size:11px;" onclick="opsApplyRowColor('')">✖ ${ar ? 'بدون لون' : 'Clear Color'}</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);">
+        ${selectedIds.length > 0
+          ? (ar ? `سيتم تلوين ${selectedIds.length} صف محدد` : `${selectedIds.length} row(s) selected for coloring`)
+          : (ar ? 'حدد مربع (✓) أمام أي حجز بالجدول ثم اضغط اللون لتمييزه' : 'Tick any row checkbox (✓) then tap a color swatch')}
+      </div>
+    </div>
+  `;
+}
+
+async function opsApplyRowColor(colorCode) {
+  const ids = getOpsSelectedIdsList();
+  if (!ids.length) {
+    showToast(STATE.lang === 'ar' ? 'اختر صفاً واحداً على الأقل أولاً (✓)' : 'Select at least one row checkbox (✓) first');
+    return;
+  }
+  const res = await apiPost({ action: 'ops_set_row_color', reservation_ids: ids, color: colorCode });
+  if (!res || !res.ok) {
+    alert((res && res.error) || 'Could not update row color');
+    return;
+  }
+  // Update rows immediately in DOM & in cached board
+  ids.forEach((id) => {
+    const tr = document.querySelector(`tr[data-ops-res-id="${Number(id)}"]`);
+    if (tr) {
+      tr.className = colorCode ? `ops-clr-${colorCode}` : '';
+    }
+  });
+  if (STATE.boatOpsBoard && STATE.boatOpsBoard.operation_workspace && Array.isArray(STATE.boatOpsBoard.operation_workspace.boat_sheets)) {
+    STATE.boatOpsBoard.operation_workspace.boat_sheets.forEach((bs) => {
+      (bs.rows || []).forEach((r) => {
+        if (ids.includes(Number(r.id))) r.ops_row_color = colorCode;
+      });
+    });
+  }
+  showToast(STATE.lang === 'ar' ? '🎨 تم تحديث لون الصف في شيت التشغيل' : '🎨 Row highlight updated!');
 }
 
 boot();

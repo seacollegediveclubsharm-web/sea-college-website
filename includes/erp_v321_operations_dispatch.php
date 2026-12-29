@@ -717,6 +717,8 @@ function sc_erp_build_daily_operations_workspace(PDO $pdo, string $tripDate, str
             'transfer_in_car'       => $inCar,
             'note_display'          => $noteDisp,
             'has_gear_highlight'    => $hasGearHighlight,
+            'ops_row_color'         => (string) ($rr['ops_row_color'] ?? ''),
+            'boat_closed_flag'      => (int) ($rr['boat_closed_flag'] ?? 0),
             'ops_dispatched_by'     => (string) ($rr['ops_dispatched_by'] ?? ''),
         ];
 
@@ -787,6 +789,7 @@ function sc_erp_build_daily_operations_workspace(PDO $pdo, string $tripDate, str
         $rLe = 0.0; $rUsd = 0.0; $rEur = 0.0; $rGbp = 0.0;
         $maskNotesPax = 0;
         $fullGearNotesPax = 0;
+        $natCounts = [];
 
         foreach ($rowsB as $rw) {
             $adl += $rw['adults'];
@@ -802,6 +805,11 @@ function sc_erp_build_daily_operations_workspace(PDO $pdo, string $tripDate, str
             $rEur = round($rEur + $rw['rest_eur'], 2);
             $rGbp = round($rGbp + $rw['rest_gbp'], 2);
 
+            $natKey = strtoupper(trim((string) ($rw['nat_short'] ?? '')));
+            if ($natKey !== '' && $natKey !== '—') {
+                $natCounts[$natKey] = ($natCounts[$natKey] ?? 0) + max(1, (int) $rw['total_pax']);
+            }
+
             $nd = $rw['note_display'];
             if ($nd !== '') {
                 if (preg_match('/شامل\s*عد[هة]|FULL\s*(EQUIP|GEAR)/ui', $nd)) {
@@ -811,6 +819,7 @@ function sc_erp_build_daily_operations_workspace(PDO $pdo, string $tripDate, str
                 }
             }
         }
+        arsort($natCounts);
 
         $allocs = $allocByBoat[$bCode] ?? [];
         $extras = $extrasByBoat[$bCode] ?? [];
@@ -929,6 +938,7 @@ function sc_erp_build_daily_operations_workspace(PDO $pdo, string $tripDate, str
                     'EUR' => $rEur,
                     'GBP' => $rGbp,
                 ],
+                'nat_breakdown'              => $natCounts,
             ],
             'allocated_divers'   => $allocs,
             'extra_dives'        => $extras,
