@@ -701,7 +701,14 @@ function sc_erp_save_boat_diver_allocation(PDO $pdo, array $in, array $user, arr
     $certD  = max(0, (int) ($in['cert_dives_executed'] ?? 0));
     $roleOnBoat = strtoupper(clean_line($in['role_on_boat'] ?? ($diver['specialty'] ?? 'DIVER'), 32));
     $branchCode = strtoupper(clean_line($in['branch_code'] ?? ($diver['branch_code'] ?: 'JETTY'), 24));
+    $tankNo     = clean_line($in['tank_number'] ?? '', 32);
     $notes      = clean_line($in['notes'] ?? '', 240);
+    if (function_exists('sc_erp_ensure_v321_ops_schema')) {
+        sc_erp_ensure_v321_ops_schema($pdo);
+    }
+    if (function_exists('sc_erp_canonicalize_executor_key')) {
+        $boatCode = sc_erp_canonicalize_executor_key($boatCode);
+    }
 
     $overrideQuota = ($canSeeCost && isset($in['free_intro_quota']) && is_numeric($in['free_intro_quota'])) ? (int) $in['free_intro_quota'] : null;
     $overrideWage  = ($canSeeCost && isset($in['daily_wage_egp']) && is_numeric($in['daily_wage_egp'])) ? (float) $in['daily_wage_egp'] : null;
@@ -721,11 +728,14 @@ function sc_erp_save_boat_diver_allocation(PDO $pdo, array $in, array $user, arr
             $paidEgp = max(0.0, round((float) $in['paid_egp'], 2));
         }
     } elseif ($id > 0) {
-        $prevSt = $pdo->prepare('SELECT cert_or_course_comm_egp, other_adj_egp, paid_egp FROM boat_daily_diver_allocations WHERE id = ?');
+        $prevSt = $pdo->prepare('SELECT cert_or_course_comm_egp, other_adj_egp, paid_egp, tank_number FROM boat_daily_diver_allocations WHERE id = ?');
         $prevSt->execute([$id]);
         if ($pr = $prevSt->fetch()) {
-            $otherAdj = (float) $pr['other_adj_egp'];
+            $otherAdj = (float) $pr['cert_or_course_comm_egp'] >= 0 ? (float) $pr['other_adj_egp'] : 0.0;
             $paidEgp  = (float) $pr['paid_egp'];
+            if (!array_key_exists('tank_number', $in)) {
+                $tankNo = (string) ($pr['tank_number'] ?? '');
+            }
         }
     }
 
@@ -739,14 +749,14 @@ function sc_erp_save_boat_diver_allocation(PDO $pdo, array $in, array $user, arr
                  employment_type = ?, role_on_boat = ?, snk_guided_pax = ?, intro1_executed = ?, intro2_executed = ?,
                  total_intro_units = ?, cert_dives_executed = ?, free_intro_quota = ?, paid_intro_units = ?,
                  intro_rate_egp = ?, intro_comm_egp = ?, daily_wage_egp = ?, cert_or_course_comm_egp = ?,
-                 other_adj_egp = ?, paid_egp = ?, notes = ?, allocated_by = ?, updated_at = ?
+                 other_adj_egp = ?, paid_egp = ?, tank_number = ?, notes = ?, allocated_by = ?, updated_at = ?
              WHERE id = ?'
         )->execute([
             $tripDate, $mo, $boatCode, $branchCode, $divCode,
             $math['employment_type'], $roleOnBoat, $snkPax, $math['intro1_executed'], $math['intro2_executed'],
             $math['total_intro_units'], $math['cert_dives_executed'], $math['free_intro_quota'], $math['paid_intro_units'],
             $math['intro_rate_egp'], $math['intro_comm_egp'], $math['daily_wage_egp'], $certOrCourseComm,
-            $otherAdj, $paidEgp, $notes, $actor, $now, $id,
+            $otherAdj, $paidEgp, $tankNo, $notes, $actor, $now, $id,
         ]);
     } else {
         $pdo->prepare(
@@ -754,13 +764,13 @@ function sc_erp_save_boat_diver_allocation(PDO $pdo, array $in, array $user, arr
              (trip_date, period_month, boat_code, branch_code, diver_code, employment_type, role_on_boat,
               snk_guided_pax, intro1_executed, intro2_executed, total_intro_units, cert_dives_executed,
               free_intro_quota, paid_intro_units, intro_rate_egp, intro_comm_egp, daily_wage_egp,
-              cert_or_course_comm_egp, other_adj_egp, paid_egp, notes, allocated_by, updated_at)
-             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?,?)'
+              cert_or_course_comm_egp, other_adj_egp, paid_egp, tank_number, notes, allocated_by, updated_at)
+             VALUES (?,?,?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?,?,?)'
         )->execute([
             $tripDate, $mo, $boatCode, $branchCode, $divCode, $math['employment_type'], $roleOnBoat,
             $snkPax, $math['intro1_executed'], $math['intro2_executed'], $math['total_intro_units'], $math['cert_dives_executed'],
             $math['free_intro_quota'], $math['paid_intro_units'], $math['intro_rate_egp'], $math['intro_comm_egp'], $math['daily_wage_egp'],
-            $certOrCourseComm, $otherAdj, $paidEgp, $notes, $actor, $now,
+            $certOrCourseComm, $otherAdj, $paidEgp, $tankNo, $notes, $actor, $now,
         ]);
         $id = (int) $pdo->lastInsertId();
     }
@@ -773,6 +783,7 @@ function sc_erp_save_boat_diver_allocation(PDO $pdo, array $in, array $user, arr
         'diver_name_ar'       => (string) $diver['name_ar'],
         'diver_name_en'       => (string) $diver['name_en'],
         'employment_type'     => $math['employment_type'],
+        'role_on_boat'        => $roleOnBoat,
         'snk_guided_pax'      => $snkPax,
         'intro1_executed'     => $math['intro1_executed'],
         'intro2_executed'     => $math['intro2_executed'],
@@ -780,6 +791,7 @@ function sc_erp_save_boat_diver_allocation(PDO $pdo, array $in, array $user, arr
         'cert_dives_executed' => $math['cert_dives_executed'],
         'free_intro_quota'    => $math['free_intro_quota'],
         'paid_intro_units'    => $math['paid_intro_units'],
+        'tank_number'         => $tankNo,
         'notes'               => $notes,
     ];
     if ($canSeeCost) {
@@ -1120,6 +1132,7 @@ function sc_erp_build_boat_daily_ops_board(PDO $pdo, array $q, array $user, arra
             'cert_dives_executed' => (int) $al['cert_dives_executed'],
             'free_intro_quota'    => (int) $al['free_intro_quota'],
             'paid_intro_units'    => (int) $al['paid_intro_units'],
+            'tank_number'         => (string) ($al['tank_number'] ?? ''),
             'notes'               => (string) $al['notes'],
         ];
         if ($canSeeCost) {
@@ -1252,16 +1265,32 @@ function sc_erp_build_boat_daily_ops_board(PDO $pdo, array $q, array $user, arra
     );
     $horizonOut = strtolower(trim((string) ($q['horizon'] ?? ($dateFilter !== '' ? 'day' : 'month'))));
 
+    $daysOut = array_values($daysMap);
+    $activeOpsDate = $dateFilter;
+    if ($activeOpsDate === '' && !empty($daysOut)) {
+        $activeOpsDate = (string) ($daysOut[0]['date'] ?? '');
+    }
+
+    $opsWorkspace = function_exists('sc_erp_build_daily_operations_workspace')
+        ? sc_erp_build_daily_operations_workspace($pdo, $activeOpsDate, $boatFilter, $user, $perms)
+        : null;
+
     return [
         'ok'                  => true,
         'can_view_trip_costs' => $canSeeCost,
-        'filters'             => ['horizon' => $horizonOut, 'date' => $dateFilter, 'month' => $month, 'boat' => $boatFilter],
+        'filters'             => [
+            'horizon' => $horizonOut,
+            'date'    => $dateFilter !== '' ? $dateFilter : ($opsWorkspace['active_date'] ?? ''),
+            'month'   => $month,
+            'boat'    => $boatFilter,
+        ],
         'available_dates'     => $availDates,
         'available_boats'     => $availBoats,
         'divers'              => sc_erp_get_divers_directory($pdo, $user, $perms)['all_divers'],
         'summary'             => $summary,
-        'days'                => array_values($daysMap),
+        'days'                => $daysOut,
         'cards'               => $cardsList,
+        'operation_workspace' => $opsWorkspace,
     ];
 }
 
@@ -1894,6 +1923,9 @@ function sc_erp_canonicalize_executor_key(string $rawExec): string
     $u = strtoupper(trim((string) preg_replace('/\s+/', ' ', $rawExec)));
     if ($u === '' || $u === '—' || $u === '-') {
         return 'UNASSIGNED';
+    }
+    if (str_starts_with($u, 'SEA COLLEGE') || str_contains($u, 'OWN FLEET')) {
+        return 'SEA COLLEGE';
     }
     $aliases = [
         'OMAR 4'       => ['OMAR 4', 'OMER 4', 'OMAR_4', 'OMAR4'],

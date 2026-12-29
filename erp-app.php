@@ -880,6 +880,185 @@ sc_erp_pdo();
     body.sheet-paper-mode .sc-nat-opt { color: #1e293b; }
     body.sheet-paper-mode .sc-nat-opt:hover, body.sheet-paper-mode .sc-nat-opt.is-highlighted { background: #eef2f6; color: #0f172a; }
     body.sheet-paper-mode .sc-nat-opt.is-selected { background: #e0f2fe; color: #0369a1; }
+
+    /* ================= ERP v3.21 — Authentic 20-Column Excel Boat & Operation Dispatch Sheet ================= */
+    .ops-excel-sheet-card {
+      margin-bottom: 16px; border-radius: 13px; overflow: hidden;
+      border: 2px solid rgba(56, 189, 248, 0.42);
+      background: rgba(5, 18, 33, 0.94);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+    }
+    body.sheet-paper-mode .ops-excel-sheet-card {
+      background: #ffffff !important; border-color: #64748b !important;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+    .ops-excel-banner {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 9px 12px;
+      background: linear-gradient(90deg, rgba(15, 38, 66, 0.96), rgba(8, 51, 68, 0.92));
+      border-bottom: 2px solid rgba(56, 189, 248, 0.38);
+    }
+    body.sheet-paper-mode .ops-excel-banner {
+      background: #e2e8f0 !important; border-bottom: 2px solid #475569 !important; color: #0f172a !important;
+    }
+    .ops-banner-kv {
+      display: inline-flex; align-items: stretch; border-radius: 7px; overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.42); font-size: 12px; font-weight: 900;
+    }
+    .ops-banner-k {
+      padding: 5px 9px; background: rgba(15, 23, 42, 0.85); color: #94a3b8; letter-spacing: 0.4px;
+      display: inline-flex; align-items: center;
+    }
+    .ops-banner-v {
+      padding: 5px 11px; background: rgba(2, 132, 199, 0.24); color: #f8fafc;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    body.sheet-paper-mode .ops-banner-k { background: #334155; color: #f8fafc; }
+    body.sheet-paper-mode .ops-banner-v { background: #ffffff; color: #0f172a; }
+
+    .ops-excel-wrap {
+      width: 100%; overflow-x: auto; background: rgba(3, 13, 25, 0.88);
+    }
+    body.sheet-paper-mode .ops-excel-wrap { background: #ffffff; }
+
+    .ops-excel-tbl {
+      width: 100%; min-width: 1180px; border-collapse: collapse; font-size: 11.5px;
+      direction: ltr; text-align: center;
+    }
+    .ops-excel-tbl th {
+      padding: 6px 4px; font-size: 10.5px; font-weight: 900; letter-spacing: 0.3px;
+      text-transform: uppercase; white-space: nowrap;
+      background: #0d3b2e; color: #ecfdf5; border: 1px solid rgba(148, 163, 184, 0.32);
+      position: sticky; top: 0; z-index: 4;
+    }
+    body.sheet-paper-mode .ops-excel-tbl th {
+      background: #cbd5e1 !important; color: #0f172a !important; border: 1px solid #64748b !important;
+    }
+    .ops-excel-tbl td {
+      padding: 3px 4px; border: 1px solid rgba(148, 163, 184, 0.22);
+      vertical-align: middle; white-space: nowrap; color: #f1f5f9;
+    }
+    body.sheet-paper-mode .ops-excel-tbl td {
+      border: 1px solid #94a3b8 !important; color: #0f172a !important; background: #ffffff;
+    }
+    .ops-excel-tbl tbody tr:hover td {
+      filter: brightness(1.08);
+    }
+    /* Authentic Excel Column Tints matching Sea College's Boat Dispatch Sheets */
+    .ops-excel-tbl td.ops-c-boat { background: rgba(234, 88, 12, 0.20); font-weight: 900; min-width: 112px; }
+    .ops-excel-tbl td.ops-c-vou  { background: rgba(37, 99, 235, 0.22); color: #93c5fd; font-weight: 900; }
+    .ops-excel-tbl td.ops-c-hotel{ text-align: left; font-weight: 800; max-width: 175px; overflow: hidden; text-overflow: ellipsis; padding-left: 6px; }
+    .ops-excel-tbl td.ops-c-pax  { background: rgba(22, 163, 74, 0.18); font-weight: 900; width: 32px; }
+    .ops-excel-tbl td.ops-c-pick { background: rgba(245, 158, 11, 0.14); font-weight: 900; min-width: 82px; }
+    .ops-excel-tbl td.ops-c-nat  { background: rgba(225, 29, 72, 0.18); color: #fecdd3; font-weight: 800; }
+    .ops-excel-tbl td.ops-c-dive { background: rgba(14, 165, 233, 0.18); font-weight: 900; width: 42px; }
+    .ops-excel-tbl td.ops-c-rest { background: rgba(139, 92, 246, 0.18); color: #ddd6fe; font-weight: 900; }
+    .ops-excel-tbl td.ops-c-guide{ background: rgba(217, 119, 6, 0.20); color: #fde68a; font-weight: 800; max-width: 115px; overflow: hidden; text-overflow: ellipsis; }
+    .ops-excel-tbl td.ops-c-out  { background: rgba(6, 182, 212, 0.20); font-weight: 900; min-width: 66px; }
+    .ops-excel-tbl td.ops-c-in   { background: rgba(16, 185, 129, 0.20); font-weight: 900; min-width: 66px; }
+    .ops-excel-tbl td.ops-c-note { text-align: right; min-width: 135px; }
+    .ops-excel-tbl td.ops-c-note-hl {
+      background: #fef08a !important; color: #0f172a !important; font-weight: 900 !important;
+    }
+    .ops-excel-tbl td.ops-c-note-hl input.ops-inline-inp {
+      background: transparent !important; color: #0f172a !important; font-weight: 900 !important; border-color: #ca8a04 !important;
+    }
+
+    body.sheet-paper-mode .ops-excel-tbl td.ops-c-boat { background: #fed7aa !important; color: #7c2d12 !important; }
+    body.sheet-paper-mode .ops-excel-tbl td.ops-c-vou  { background: #dbeafe !important; color: #1e3a8a !important; }
+    body.sheet-paper-mode .ops-excel-tbl td.ops-c-pax  { background: #dcfce7 !important; color: #14532d !important; }
+    body.sheet-paper-mode .ops-excel-tbl td.ops-c-pick { background: #fef3c7 !important; color: #78350f !important; }
+    body.sheet-paper-mode .ops-excel-tbl td.ops-c-nat  { background: #ffe4e6 !important; color: #881337 !important; }
+    body.sheet-paper-mode .ops-excel-tbl td.ops-c-dive { background: #e0f2fe !important; color: #0c4a6e !important; }
+    body.sheet-paper-mode .ops-excel-tbl td.ops-c-rest { background: #ede9fe !important; color: #4c1d95 !important; }
+    body.sheet-paper-mode .ops-excel-tbl td.ops-c-guide{ background: #fef3c7 !important; color: #78350f !important; }
+    body.sheet-paper-mode .ops-excel-tbl td.ops-c-out  { background: #cffafe !important; color: #164e63 !important; }
+    body.sheet-paper-mode .ops-excel-tbl td.ops-c-in   { background: #d1fae5 !important; color: #064e3b !important; }
+
+    .ops-excel-tbl tfoot tr.ops-yellow-tot td {
+      background: #fde047 !important; color: #0f172a !important;
+      font-weight: 900 !important; font-size: 12px; padding: 5px 4px;
+      border: 1px solid #ca8a04 !important;
+    }
+
+    /* Compact Inline Excel Cell Inputs & Searchable Select Triggers */
+    input.ops-inline-inp {
+      width: 100%; min-height: 24px !important; height: 24px; padding: 1px 5px !important;
+      border-radius: 4px; border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(4, 15, 28, 0.72); color: inherit; font-size: 11.5px !important;
+      font-weight: 800; text-align: center; box-sizing: border-box;
+    }
+    input.ops-inline-inp:focus {
+      outline: none; border-color: #38bdf8; background: rgba(2, 132, 199, 0.22);
+    }
+    body.sheet-paper-mode input.ops-inline-inp {
+      background: rgba(255, 255, 255, 0.86); color: #0f172a; border-color: #94a3b8;
+    }
+    .ops-excel-tbl .sc-ss-trigger,
+    .ops-compact-ss .sc-ss-trigger {
+      min-height: 24px !important; padding: 2px 6px !important;
+      font-size: 11px !important; font-weight: 800 !important;
+      border-radius: 5px !important; gap: 4px !important;
+    }
+
+    /* Bottom 3-Panel Boat Sheet Summary (PAX/INTRO/REST | GUIDE & TANK # | EQUIPMENT & EXTRA) */
+    .ops-summary-3col {
+      display: grid; grid-template-columns: 1fr 1.35fr 1.35fr; gap: 10px;
+      padding: 10px 12px; background: rgba(4, 15, 28, 0.82);
+      border-top: 2px solid rgba(56, 189, 248, 0.28);
+    }
+    body.sheet-paper-mode .ops-summary-3col {
+      background: #f8fafc !important; border-top-color: #94a3b8 !important;
+    }
+    @media (max-width: 1060px) {
+      .ops-summary-3col { grid-template-columns: 1fr; }
+    }
+    .ops-mini-box {
+      border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 9px; overflow: hidden;
+      background: rgba(8, 25, 44, 0.85);
+    }
+    body.sheet-paper-mode .ops-mini-box {
+      background: #ffffff !important; border-color: #94a3b8 !important;
+    }
+    .ops-mini-box-hdr {
+      padding: 5px 9px; font-size: 11px; font-weight: 900; letter-spacing: 0.3px;
+      background: rgba(15, 45, 74, 0.95); color: #7dd3fc;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    body.sheet-paper-mode .ops-mini-box-hdr {
+      background: #e2e8f0 !important; color: #0f172a !important; border-bottom-color: #94a3b8 !important;
+    }
+    .ops-mini-tbl {
+      width: 100%; border-collapse: collapse; font-size: 11px;
+    }
+    .ops-mini-tbl th, .ops-mini-tbl td {
+      padding: 4px 6px; border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    body.sheet-paper-mode .ops-mini-tbl th, body.sheet-paper-mode .ops-mini-tbl td {
+      border-color: #cbd5e1 !important; color: #0f172a !important;
+    }
+    .ops-eq-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 5px; padding: 7px;
+    }
+    .ops-eq-item {
+      padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(4, 15, 28, 0.65); text-align: center;
+    }
+    body.sheet-paper-mode .ops-eq-item {
+      background: #f8fafc !important; border-color: #cbd5e1 !important;
+    }
+    .ops-eq-lbl {
+      font-size: 9.5px; font-weight: 900; color: #94a3b8; display: block; margin-bottom: 2px;
+    }
+    body.sheet-paper-mode .ops-eq-lbl { color: #334155; }
+    .ops-mobile-card {
+      padding: 11px; border-radius: 11px; border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(7, 23, 40, 0.9); display: flex; flex-direction: column; gap: 8px;
+    }
+    body.sheet-paper-mode .ops-mobile-card {
+      background: #ffffff !important; border-color: #cbd5e1 !important;
+    }
   </style>
 </head>
 <body>
@@ -892,7 +1071,7 @@ sc_erp_pdo();
     <div>
       <div class="brand-overline">
         <span>⚓ PADI 5★ DIVE RESORT • CDWS SHARM EL SHEIKH</span>
-        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">📗 SHEETS v3.20 LIVE</span>
+        <span class="pill" style="padding:1px 7px;font-size:10px;background:rgba(16,185,129,0.2);color:#34d399;border-color:rgba(16,185,129,0.45);">📗 SHEETS v3.21 LIVE</span>
       </div>
       <h1 id="appTitle">SEA COLLEGE DIVE CLUB — Reservations &amp; Accounting Sheets</h1>
       <p id="appSub">RESERVATION • OPERTION • TRANSFIR • الخزينة • اجمالى الايراد • ACC P&amp;L</p>
@@ -3890,6 +4069,8 @@ async function doLogin(e) {
   STATE.inboxData = null;
   STATE.resSheetData = null;
   STATE.workbookData = null;
+  STATE.boatOpsBoard = null;
+  STATE.diverLedgersData = null;
   STATE.accSheetTab = 'all';
   STATE.resHorizon = 'auto';
   STATE.resDate = '';
@@ -4346,7 +4527,7 @@ function buildTabsForUser() {
       rTabs.push({ id: 'new_voucher', ico: '➕', short: ar ? 'حجز جديد' : 'New Booking', label: ar ? '➕ حجز جديد / إدخال فوتشر سريع' : '➕ Fast New Reservation / Voucher' });
     }
     if (hasOperationDeskPerm()) {
-      rTabs.push({ id: 'boat_divers_ops', ico: '🛥️', short: ar ? 'المراكب والغواصين' : 'Boats & Divers', label: ar ? '🛥️🤿 توزيع المراكب والغواصين والإكسترا' : '🛥️🤿 Boats, Divers & Extra Dives' });
+      rTabs.push({ id: 'boat_divers_ops', ico: '🛥️', short: ar ? 'التشغيل والمراكب' : 'Operation & Boats', label: ar ? '🛥️🚐 شيت التشغيل والمراكب والباصات والغواصين' : '🛥️🚐 Operation Sheet, Boats, Cars & Divers' });
     }
     rTabs.push(
       { id: 'company_inbox', ico: '📨', short: ar ? 'الرسائل' : 'Inbox', badge: STATE.unreadInbox, label: (ar ? '📨 صندوق الرسائل والتنبيهات' : '📨 Company Inbox') + inbBadgeTxt },
@@ -4358,7 +4539,7 @@ function buildTabsForUser() {
 
   if (rcUpper === 'TECHNICAL_MANAGER' && !canViewTripCosts()) {
     return [
-      { id: 'boat_divers_ops', ico: '🛥️', short: ar ? 'المراكب والغواصين' : 'Boats & Divers', label: ar ? '🛥️🤿 توزيع المراكب والغواصين والإكسترا' : '🛥️🤿 Boats, Divers & Extra Dives' },
+      { id: 'boat_divers_ops', ico: '🛥️', short: ar ? 'التشغيل والمراكب' : 'Operation & Boats', label: ar ? '🛥️🚐 شيت التشغيل والمراكب والباصات والغواصين' : '🛥️🚐 Operation Sheet, Boats, Cars & Divers' },
       { id: 'vouchers_ops', ico: '🎫', short: ar ? 'شيت الحجوزات' : 'Reservations', label: ar ? '🎫 شيت الحجوزات ورحلات الغوص' : '🎫 Reservations, Dive Trips & Jetty' },
       { id: 'gear_assets', ico: '🤿', short: ar ? 'معدات الغوص' : 'Dive Gear', label: ar ? '🤿 جرد معدات مركز الغوص S.C#' : '🤿 Dive Center Gear Assets (S.C #)' },
       { id: 'new_voucher', ico: '➕', short: ar ? 'حجز جديد' : 'New Booking', label: ar ? '➕ حجز جديد / دورات وغوص' : '➕ Fast New Dive / Trip Booking' },
@@ -4410,7 +4591,7 @@ function buildTabsForUser() {
     tabs.push({ id: 'vouchers_ops', ico: '🎫', short: 'Reservations', label: ar ? '🎫 الحجوزات والتشغيل والسقالة' : '🎫 Reservations, Dispatch & Jetty' });
   }
   if (hasOperationDeskPerm() || canViewTripCosts()) {
-    tabs.push({ id: 'boat_divers_ops', ico: '🛥️', short: ar ? 'المراكب والغواصين' : 'Boats & Divers', label: ar ? '🛥️🤿 توزيع المراكب والغواصين والإكسترا' : '🛥️🤿 Boat Daily Ops, Divers & Extra Dives' });
+    tabs.push({ id: 'boat_divers_ops', ico: '🛥️', short: ar ? 'التشغيل والمراكب' : 'Operation & Boats', label: ar ? '🛥️🚐 شيت التشغيل والمراكب والباصات والغواصين' : '🛥️🚐 Operation Sheet, Boats, Cars & Divers' });
   }
   if (hasPerm('sales.create_voucher')) {
     tabs.push({ id: 'seller_pitch', ico: '⚡', short: 'Pitch', label: ar ? '⚡ عرض المبيعات الذكي (Pitch)' : '⚡ Seller Pitch & Fast Book' });
@@ -8818,7 +8999,14 @@ function renderBoatOperationManifest(data, ar) {
 
   return `
     <div class="card" style="margin-bottom:12px;">
-      <h3 style="font-size:14px;margin-bottom:10px;">🛥️ ${ar ? 'شيت التشغيل وتوزيع المراكب والأنشطة (OPERATION Sheet — إجمالي كل مركب ومنفذ)' : 'OPERATION Sheet — Boat & Executor PAX + Activity Breakdown'}</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <h3 style="font-size:14px;margin:0;">🛥️ ${ar ? 'شيت التشغيل وتوزيع المراكب والأنشطة (OPERATION Sheet — إجمالي كل مركب ومنفذ)' : 'OPERATION Sheet — Boat & Executor PAX + Activity Breakdown'}</h3>
+        ${(hasOperationDeskPerm() || canViewTripCosts()) ? `
+          <button type="button" class="btn btn-emerald" style="font-weight:900;" onclick="STATE.opsSubMode='excel_sheet';jumpToBoatDiversOpsDate('${esc(data.active_date || '')}')">
+            ⚡📗 ${ar ? 'فتح شيت التشغيل التفاعلي (توزيع المراكب • سيارات الذهاب والعودة • المواعيد • الغواصين)' : 'Open Interactive Excel Operation Sheet (Boats • OUT/IN Cars • Pickups • Divers)'}
+          </button>
+        ` : ''}
+      </div>
       <div class="res-sheet-wrap">
         <table class="res-sheet-table" style="min-width:760px;">
           <thead>
@@ -8958,14 +9146,23 @@ function renderBusTransferManifest(data, ar) {
   return `
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <h3 style="font-size:14px;margin:0;">🚌 ${ar ? 'كشف تحرك الباصات والاستلام من الفنادق مرتب زمنياً (TRANSFER Sheet)' : 'TRANSFER Sheet — Chronological Hotel Bus Pickup Manifest'}</h3>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h3 style="font-size:14px;margin:0;">🚌 ${ar ? 'كشف تحرك الباصات والاستلام من الفنادق مرتب زمنياً (TRANSFER Sheet)' : 'TRANSFER Sheet — Chronological Hotel Bus Pickup Manifest'}</h3>
+          ${(hasOperationDeskPerm() || canViewTripCosts()) ? `
+            <button type="button" class="btn btn-primary" style="padding:5px 11px;font-size:11.5px;font-weight:900;" onclick="STATE.opsSubMode='transfer_cars';jumpToBoatDiversOpsDate('${esc(data.active_date || '')}')">
+              🚐 ${ar ? 'توزيع سيارات الذهاب والعودة (OUT / IN Cars)' : 'Dispatch OUT & IN Transfer Cars'}
+            </button>
+          ` : ''}
+        </div>
         ${renderUniversalDateControlsHtml(trScope, trGroups, ar)}
       </div>
       <div class="res-sheet-wrap res-freeze-pane">
-        <table class="res-sheet-table" style="min-width:860px;">
+        <table class="res-sheet-table" style="min-width:940px;">
           <thead>
             <tr class="res-th-row1">
               <th>Pick Up</th>
+              <th>OUT (${ar ? 'ذهاب للسقالة' : 'To Jetty'})</th>
+              <th>IN (${ar ? 'عودة للفندق' : 'To Hotel'})</th>
               <th>Hotel (${ar ? 'الفندق' : 'Resort'})</th>
               <th>Room / Guest</th>
               <th>Vou</th>
@@ -8984,13 +9181,17 @@ function renderBusTransferManifest(data, ar) {
               const dayPax = grp.rows.reduce((s, x) => s + Number(x.adults || 0) + Number(x.children || 0) + Number(x.infants || 0), 0);
               const isHidden = isUniversalSheetDateCollapsed(trScope, grp.date);
               const rightInfo = `<b>${fmt(grp.rows.length)}</b> ${ar ? 'استلام فندق' : 'Pickups'} • <b>${fmt(dayPax)}</b> PAX`;
-              return renderUniversalDateBannerTrHtml(trScope, grp.date, grp.rows.length, rightInfo, 12, ar)
+              return renderUniversalDateBannerTrHtml(trScope, grp.date, grp.rows.length, rightInfo, 14, ar)
                 + grp.rows.map((v) => {
                   const rs = String(v.rest_sheet_display || '—');
                   const rsColor = (rs === '—' || rs === '') ? 'var(--muted)' : (rs === 'PAID' ? '#34d399' : '#fda4af');
+                  const outCar = String(v.transfer_out_car || '').trim();
+                  const inCar = String(v.transfer_in_car || '').trim();
                   return `
                   <tr data-u-day-row="${esc(trScope)}:${esc(grp.date)}" style="${isHidden ? 'display:none;' : ''}">
                     <td class="c-center" style="font-weight:900;color:#fde68a;font-size:13px;">🚌 ${esc(v.pickup_time || '—')}</td>
+                    <td class="c-center" style="font-weight:900;color:#67e8f9;">${outCar ? `🚐 #${esc(outCar)}` : '<span style="color:var(--muted);">—</span>'}</td>
+                    <td class="c-center" style="font-weight:900;color:#6ee7b7;">${inCar ? `🌇 #${esc(inCar)}` : '<span style="color:var(--muted);">—</span>'}</td>
                     <td style="font-weight:800;">${esc(v.hotel_name || '—')}</td>
                     <td>${esc(v.room_no || '—')}${v.guest_name && v.guest_name !== v.room_no ? ` · ${esc(v.guest_name)}` : ''}</td>
                     <td style="font-weight:900;color:var(--cyan);">${esc(v.voucher_no)}</td>
@@ -9285,8 +9486,8 @@ function renderVouchersOps(ar) {
             </button>
           ` : ''}
           ${hasOperationDeskPerm() ? `
-            <button type="button" class="btn btn-primary" style="padding:10px 16px;font-size:13px;font-weight:900;border-radius:10px;" onclick="navigateErpTab('boat_divers_ops')">
-              🛥️🤿 ${ar ? 'تشغيل المراكب وتوزيع الغواصين والإكسترا' : 'Boats, Divers & Extra Dives Ops'}
+            <button type="button" class="btn btn-primary" style="padding:10px 16px;font-size:13px;font-weight:900;border-radius:10px;" onclick="STATE.opsSubMode='excel_sheet';jumpToBoatDiversOpsDate('${esc(data.active_date || '')}')">
+              🛥️🚐 ${ar ? 'شيت التشغيل وتوزيع المراكب والباصات والغواصين' : 'Operation Sheet: Boats, OUT/IN Cars & Divers'}
             </button>
           ` : ''}
         </div>
@@ -9584,7 +9785,7 @@ function renderVouchersOps(ar) {
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;">
         <button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;border-color:rgba(0,210,255,0.45);color:#7dd3fc;" onclick="openNationalityReportModal(STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">🌍 ${ar ? 'تقرير الجنسيات خلال الفترة' : 'Nationality Period Report'}</button>
         <button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;border-color:rgba(16,185,129,0.45);color:#6ee7b7;" onclick="openExecutorLedgerModal(STATE.resExecutor && STATE.resExecutor !== 'ALL' ? STATE.resExecutor : 'OCEANO', STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">🛥️ ${ar ? 'شيت وكشف المركب / المنفذ' : 'Boat / Executor Sheet'}</button>
-        ${hasOperationDeskPerm() ? `<button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:11.5px;" onclick="navigateErpTab('boat_divers_ops')">🤿 ${ar ? 'توزيع الغواصين والإكسترا على المراكب' : 'Allocate Divers & Extra Dives'}</button>` : ''}
+        ${hasOperationDeskPerm() ? `<button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:11.5px;" onclick="STATE.opsSubMode='excel_sheet';jumpToBoatDiversOpsDate('${esc(data.active_date || '')}')">🛥️🚐 ${ar ? 'شيت التشغيل والباصات والغواصين' : 'Operation Sheet, Cars & Divers'}</button>` : ''}
         ${!sellerOnlyView && (showCostReports || hasPerm('safe.view_balances')) ? `<button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;background:rgba(16,185,129,0.14);border-color:rgba(16,185,129,0.62);color:#34d399;font-weight:900;" onclick="openB2bClientInvoiceModal('AR_DARWISH', STATE.resMonth !== 'ALL' ? STATE.resMonth : 'ALL')">🏢 ${ar ? 'فواتير عملاء الشركات B2B (نحصل منهم)' : 'B2B Clients Receivable Invoices (Darwish & Partners)'}</button>` : ''}
         ${showCostReports ? `<button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;border-color:rgba(245,158,11,0.45);color:#fde68a;" onclick="openSupplierInvoiceModal('AP_BAKAR', STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">🧾 ${ar ? 'فواتير الموردين الخارجيين (التكلفة)' : 'Supplier Invoices (Trip Costs)'}</button>` : ''}
         ${canViewSellerLedgerUi() ? `<button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;border-color:rgba(245,158,11,0.52);color:#fde68a;font-weight:900;" onclick="openSellerLedgerFromResSheet()">📒 ${ar ? 'دفتر حسابات وعمولات البائع' : 'Seller Period Ledger'}</button>` : ''}
@@ -13544,11 +13745,12 @@ async function submitNewVoucher(e) {
   }
 }
 
-/* ================= v3.18 BOATS DAILY DIVER ALLOCATION, EXTRA DIVES & SEPARATED DIVER LEDGERS ================= */
-function jumpToBoatDiversOpsDate(dateIso, boatCode = 'ALL') {
+/* ================= v3.18 + v3.21 UNIFIED EXCEL OPERATION, BOAT DISPATCH, OUT/IN CARS, PICKUPS, DIVERS & EQUIPMENT ================= */
+function jumpToBoatDiversOpsDate(dateIso, boatCode = 'ALL', subMode = '') {
   STATE.boatOpsHorizon = 'day';
-  STATE.boatOpsDate = dateIso || '';
+  if (dateIso) STATE.boatOpsDate = dateIso;
   STATE.boatOpsBoat = boatCode || 'ALL';
+  if (subMode) STATE.opsSubMode = subMode;
   STATE.activeTab = 'boat_divers_ops';
   reloadBoatDiversOps();
 }
@@ -13558,6 +13760,7 @@ async function reloadBoatDiversOps(patch = {}) {
   if (patch.date !== undefined) STATE.boatOpsDate = patch.date;
   if (patch.month !== undefined) STATE.boatOpsMonth = patch.month;
   if (patch.boat !== undefined) STATE.boatOpsBoat = patch.boat;
+  if (patch.subMode !== undefined) STATE.opsSubMode = patch.subMode;
   const r = await apiGet({
     action: 'boat_daily_ops_board',
     horizon: STATE.boatOpsHorizon || 'day',
@@ -13567,6 +13770,9 @@ async function reloadBoatDiversOps(patch = {}) {
   });
   if (r && r.ok) {
     STATE.boatOpsBoard = r;
+    if (r.operation_workspace && r.operation_workspace.active_date && !STATE.boatOpsDate) {
+      STATE.boatOpsDate = r.operation_workspace.active_date;
+    }
   }
   renderApp();
 }
@@ -13586,6 +13792,1204 @@ async function reloadDiverCommissionsLedgers(patch = {}) {
   renderApp();
 }
 
+function getOpsSelectedIdsList() {
+  const map = STATE.opsSelectedIds || {};
+  return Object.keys(map).map((k) => Number(k)).filter((n) => n > 0 && map[n]);
+}
+
+function toggleOpsRowSelect(resId, checked) {
+  if (!STATE.opsSelectedIds) STATE.opsSelectedIds = {};
+  const idNum = Number(resId || 0);
+  if (idNum <= 0) return;
+  if (checked) {
+    STATE.opsSelectedIds[idNum] = true;
+  } else {
+    delete STATE.opsSelectedIds[idNum];
+  }
+  renderApp();
+}
+
+function toggleOpsBoatSelectAll(boatCode, checked) {
+  if (!STATE.opsSelectedIds) STATE.opsSelectedIds = {};
+  const ws = (STATE.boatOpsBoard && STATE.boatOpsBoard.operation_workspace) || {};
+  const sheets = ws.boat_sheets || [];
+  sheets.forEach((bs) => {
+    if (boatCode === 'ALL' || String(bs.boat_code) === String(boatCode)) {
+      (bs.rows || []).forEach((r) => {
+        if (checked) STATE.opsSelectedIds[Number(r.id)] = true;
+        else delete STATE.opsSelectedIds[Number(r.id)];
+      });
+    }
+  });
+  renderApp();
+}
+
+function clearOpsSelectedRows() {
+  STATE.opsSelectedIds = {};
+  renderApp();
+}
+
+async function opsDispatchRowField(resId, fieldPatch, silentToast = false) {
+  const ar = STATE.lang === 'ar';
+  const r = await apiPost({
+    action: 'ops_dispatch_voucher_row',
+    reservation_id: Number(resId),
+    ...fieldPatch
+  });
+  if (!r || !r.ok) {
+    showToast('❌ ' + ((r && r.error) || (ar ? 'تعذر حفظ تعديل التشغيل' : 'Failed to save dispatch update')));
+    return false;
+  }
+  // Keep Reservations, OPERTION, and TRANSFIR sheets unified and in sync!
+  STATE.resSheetData = null;
+  if (!silentToast) {
+    const ch = r.changes || {};
+    const parts = [];
+    if (ch.boat_code !== undefined) parts.push(`🛥️ ${ch.boat_code}`);
+    if (ch.pickup_time !== undefined) parts.push(`⏰ ${ch.pickup_time || '—'}`);
+    if (ch.transfer_out_car !== undefined) parts.push(`🚐 OUT:${ch.transfer_out_car || '—'}`);
+    if (ch.transfer_in_car !== undefined) parts.push(`🌇 IN:${ch.transfer_in_car || '—'}`);
+    if (ch.room_no !== undefined) parts.push(`🚪 #${ch.room_no || '—'}`);
+    if (ch.ops_note !== undefined) parts.push(`📝 Note`);
+    if (Number(r.hotel_synced_count || 0) > 1) {
+      parts.push(ar ? `🏨 تم توحيد موعد الفندق (${r.hotel_synced_count})` : `🏨 Synced ${r.hotel_synced_count} hotel rows`);
+    }
+    showToast(`✅ ${ar ? 'تم التحديث المباشر:' : 'Saved live:'} ${parts.join(' • ') || 'OK'}`);
+  }
+  await reloadBoatDiversOps({ horizon: 'day', date: r.trip_date || STATE.boatOpsDate || '' });
+  return true;
+}
+
+async function opsSyncHotelPickupToday(resId, pickupVal, hotelName) {
+  const ar = STATE.lang === 'ar';
+  const pk = String(pickupVal || '').trim();
+  if (!pk) {
+    showToast(ar ? '⚠️ أدخل موعد الاستلام أولاً (مثال 07:30)' : '⚠️ Enter pickup time first (e.g. 07:30)');
+    return;
+  }
+  await opsDispatchRowField(resId, { pickup_time: pk, apply_same_hotel_today: 1 });
+}
+
+async function opsBulkApplyDispatch() {
+  const ar = STATE.lang === 'ar';
+  const ids = getOpsSelectedIdsList();
+  if (!ids.length) {
+    showToast(ar ? '⚠️ اختر فوتشر واحد أو أكثر أولاً' : '⚠️ Select one or more vouchers first');
+    return;
+  }
+  const boatEl = document.getElementById('opsBulkBoatSel');
+  const outEl = document.getElementById('opsBulkOutCarSel');
+  const inEl = document.getElementById('opsBulkInCarSel');
+  const pickEl = document.getElementById('opsBulkPickInp');
+
+  const payload = {
+    action: 'ops_dispatch_voucher_row',
+    reservation_ids: ids
+  };
+  let changedAny = false;
+  if (boatEl && boatEl.value !== '__KEEP__') {
+    payload.boat_code = boatEl.value;
+    changedAny = true;
+  }
+  if (outEl && outEl.value !== '__KEEP__') {
+    payload.transfer_out_car = outEl.value;
+    changedAny = true;
+  }
+  if (inEl && inEl.value !== '__KEEP__') {
+    payload.transfer_in_car = inEl.value;
+    changedAny = true;
+  }
+  if (pickEl && pickEl.value.trim() !== '') {
+    payload.pickup_time = pickEl.value.trim();
+    changedAny = true;
+  }
+  if (!changedAny) {
+    showToast(ar ? '⚠️ اختر المركب أو سيارة الذهاب/العودة أو الموعد للتطبيق الجماعي' : '⚠️ Choose a Boat, OUT Car, IN Car, or Pickup Time to apply');
+    return;
+  }
+  const r = await apiPost(payload);
+  if (!r || !r.ok) {
+    alert((r && r.error) || 'Bulk dispatch failed');
+    return;
+  }
+  STATE.opsSelectedIds = {};
+  STATE.resSheetData = null;
+  showToast(`✅ ${ar ? `تم توزيع ${ids.length} حجز بنجاح!` : `Dispatched ${ids.length} voucher(s) live!`}`);
+  await reloadBoatDiversOps({ horizon: 'day', date: r.trip_date || STATE.boatOpsDate || '' });
+}
+
+async function opsAutoFillPickups(tripDate, overwrite = false) {
+  const ar = STATE.lang === 'ar';
+  if (!tripDate) return;
+  const r = await apiPost({
+    action: 'ops_auto_fill_hotel_pickups',
+    trip_date: tripDate,
+    overwrite_existing: overwrite ? 1 : 0
+  });
+  if (!r || !r.ok) {
+    alert((r && r.error) || 'Auto-fill pickups failed');
+    return;
+  }
+  STATE.resSheetData = null;
+  showToast(`⚡ ${ar ? `تم تحديد مواعيد الاستلام تلقائياً لـ ${r.updated_count} حجز حسب منطقة الفندق!` : `Auto-filled hotel pickup times for ${r.updated_count} booking(s)!`}`);
+  await reloadBoatDiversOps({ horizon: 'day', date: tripDate });
+}
+
+async function opsSaveBoatHeader(tripDate, boatCode, patch) {
+  const ar = STATE.lang === 'ar';
+  const r = await apiPost({
+    action: 'ops_save_boat_daily_header',
+    trip_date: tripDate,
+    boat_code: boatCode,
+    ...patch
+  });
+  if (!r || !r.ok) {
+    showToast('❌ ' + ((r && r.error) || 'Failed to save boat sheet header'));
+    return;
+  }
+  showToast(`✅ ${ar ? `تم تحديث شيت المركب ${r.boat_code}` : `Updated ${r.boat_code} Boat Sheet`}`);
+  await reloadBoatDiversOps({ horizon: 'day', date: tripDate });
+}
+
+async function opsResetBoatEquipmentAuto(tripDate, boatCode) {
+  await opsSaveBoatHeader(tripDate, boatCode, {
+    eq_tanks: -1, eq_bcd: -1, eq_reg: -1, eq_mask: -1, eq_suit: -1,
+    eq_weights: -1, eq_belts: -1, eq_wbox: -1, eq_o2_bar: 120, eq_fins: -1, eq_life_jackets: -1
+  });
+}
+
+function openOpsNewBoatSheetModal(tripDate) {
+  const ar = STATE.lang === 'ar';
+  const ws = (STATE.boatOpsBoard && STATE.boatOpsBoard.operation_workspace) || {};
+  const boatsCat = ws.boats_executors_catalog || [];
+  const destCat = ws.destinations_catalog || [];
+  const modal = document.getElementById('v318OpsModal');
+  const title = document.getElementById('v318OpsModalTitle');
+  const body = document.getElementById('v318OpsModalBody');
+  if (!modal || !body) return;
+  title.textContent = ar ? `🛥️ فتح شيت مركب / منفذ ليوم ${tripDate}` : `🛥️ Open Boat / Executor Sheet for ${tripDate}`;
+  modal.style.display = 'flex';
+  body.innerHTML = `
+    <form onsubmit="submitOpsNewBoatSheetModal(event)" class="grid grid-2" style="gap:10px;">
+      <input type="hidden" id="nbSheetDate" value="${esc(tripDate)}">
+      <div>
+        <label>🛥️ ${ar ? 'اختر المركب أو المنفذ' : 'Select Boat / Executor'}</label>
+        <select id="nbSheetBoat">
+          ${boatsCat.filter((b) => b.code !== 'UNASSIGNED').map((b) => `<option value="${esc(b.code)}">${esc(ar ? b.label_ar : b.label_en)}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label>🧭 ${ar ? 'وجهة الإبحار (DESTINATION)' : 'Destination (DESTINATION)'}</label>
+        <select id="nbSheetDest">
+          ${destCat.map((d) => `<option value="${esc(d.code)}">${esc(ar ? d.label_ar : d.label_en)}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label>📸 ${ar ? 'المصور (Ph)' : 'Photographer (Ph)'}</label>
+        <input type="text" id="nbSheetPhoto" placeholder="${ar ? 'مثال: Hamad' : 'e.g. Hamad'}">
+      </div>
+      <div>
+        <label>🦺 ${ar ? 'المساعد / الهيلبر (Helper)' : 'Helper'}</label>
+        <input type="text" id="nbSheetHelper" placeholder="${ar ? 'مثال: Mahmoud / Mostafa' : 'e.g. Mahmoud / Mostafa'}">
+      </div>
+      <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn" onclick="document.getElementById('v318OpsModal').style.display='none'">${ar ? 'إلغاء' : 'Cancel'}</button>
+        <button type="submit" class="btn btn-emerald">🛥️ ${ar ? 'فتح شيت المركب الآن' : 'Open Boat Sheet'}</button>
+      </div>
+    </form>
+  `;
+}
+
+async function submitOpsNewBoatSheetModal(e) {
+  e.preventDefault();
+  const tripDate = document.getElementById('nbSheetDate').value;
+  const boatCode = document.getElementById('nbSheetBoat').value;
+  const dest = document.getElementById('nbSheetDest').value;
+  const photo = document.getElementById('nbSheetPhoto').value.trim();
+  const helper = document.getElementById('nbSheetHelper').value.trim();
+  document.getElementById('v318OpsModal').style.display = 'none';
+  await opsSaveBoatHeader(tripDate, boatCode, {
+    destination_code: dest,
+    photographer_name: photo,
+    helper_names: helper
+  });
+}
+
+async function opsQuickAddDiverInline(tripDate, boatCode, slug) {
+  const ar = STATE.lang === 'ar';
+  const dvEl = document.getElementById(`opsQdDiver_${slug}`);
+  const tkEl = document.getElementById(`opsQdTank_${slug}`);
+  const snkEl = document.getElementById(`opsQdSnk_${slug}`);
+  const i1El = document.getElementById(`opsQdI1_${slug}`);
+  const i2El = document.getElementById(`opsQdI2_${slug}`);
+  const crtEl = document.getElementById(`opsQdCert_${slug}`);
+  if (!dvEl || !dvEl.value) {
+    showToast(ar ? '⚠️ اختر الغواص أولاً' : '⚠️ Select a diver first');
+    return;
+  }
+  const r = await apiPost({
+    action: 'save_boat_diver_allocation',
+    id: 0,
+    trip_date: tripDate,
+    boat_code: boatCode,
+    diver_code: dvEl.value,
+    tank_number: tkEl ? tkEl.value.trim() : '',
+    snk_guided_pax: snkEl ? Number(snkEl.value || 0) : 0,
+    intro1_executed: i1El ? Number(i1El.value || 0) : 0,
+    intro2_executed: i2El ? Number(i2El.value || 0) : 0,
+    cert_dives_executed: crtEl ? Number(crtEl.value || 0) : 0,
+    notes: ''
+  });
+  if (!r || !r.ok) {
+    alert((r && r.error) || 'Failed to allocate diver');
+    return;
+  }
+  showToast(`✅ ${ar ? 'تم توزيع الغواص' : 'Allocated'} ${r.allocation.diver_name_ar} → ${r.allocation.boat_code}!`);
+  await reloadBoatDiversOps({ horizon: 'day', date: tripDate });
+}
+
+async function opsSaveDailyTransferCarSlot(tripDate, carSlot, slug) {
+  const ar = STATE.lang === 'ar';
+  const vehEl = document.getElementById(`opsDcVeh_${slug}`);
+  const drvEl = document.getElementById(`opsDcDrv_${slug}`);
+  const phEl = document.getElementById(`opsDcPh_${slug}`);
+  const retEl = document.getElementById(`opsDcRet_${slug}`);
+  const r = await apiPost({
+    action: 'ops_save_daily_transfer_car',
+    trip_date: tripDate,
+    car_slot: carSlot,
+    vehicle_code: vehEl ? vehEl.value : '',
+    driver_name: drvEl ? drvEl.value.trim() : '',
+    driver_phone: phEl ? phEl.value.trim() : '',
+    return_time: retEl ? retEl.value.trim() : '16:30'
+  });
+  if (!r || !r.ok) {
+    alert((r && r.error) || 'Failed to save transfer car');
+    return;
+  }
+  showToast(`🚐 ${ar ? `تم حفظ بيانات سيارة رقم (${carSlot})` : `Saved Car #${carSlot} assignment`}`);
+  await reloadBoatDiversOps({ horizon: 'day', date: tripDate });
+}
+
+function openOpsTransferVehicleModal(vehCode = '') {
+  const ar = STATE.lang === 'ar';
+  const ws = (STATE.boatOpsBoard && STATE.boatOpsBoard.operation_workspace) || {};
+  const list = ws.transfer_vehicles || [];
+  const v = list.find((x) => String(x.vehicle_code) === String(vehCode)) || null;
+  const modal = document.getElementById('v318OpsModal');
+  const title = document.getElementById('v318OpsModalTitle');
+  const body = document.getElementById('v318OpsModalBody');
+  if (!modal || !body) return;
+  title.textContent = v
+    ? (ar ? `🚐 تعديل سيارة ترانسفير: ${v.name_ar}` : `🚐 Edit Transfer Vehicle: ${v.name_en}`)
+    : (ar ? '➕ إضافة باص / سيارة ترانسفير جديدة' : '➕ Add Transfer Bus / Car');
+  modal.style.display = 'flex';
+  body.innerHTML = `
+    <form onsubmit="submitOpsTransferVehicleForm(event)" class="grid grid-2" style="gap:10px;">
+      <input type="hidden" id="tvCode" value="${esc(v ? v.vehicle_code : '')}">
+      <div>
+        <label>${ar ? 'اسم الباص / السيارة (EN) *' : 'Vehicle Name (EN) *'}</label>
+        <input type="text" id="tvNameEn" required value="${esc(v ? v.name_en : '')}" placeholder="Hany Khadr Bus #3">
+      </div>
+      <div>
+        <label>${ar ? 'اسم الباص / السيارة (AR)' : 'Vehicle Name (AR)'}</label>
+        <input type="text" id="tvNameAr" value="${esc(v ? v.name_ar : '')}" placeholder="باص هاني خضر ٣">
+      </div>
+      <div>
+        <label>${ar ? 'مورد الترانسفير (يربط بعداد ذهاب/عودة المحاسبة)' : 'Transfer Supplier (Links OUT/IN Ride Tally)'}</label>
+        <select id="tvSupplier">
+          <option value="AP_S_C_H_S" ${v && v.supplier_code === 'AP_S_C_H_S' ? 'selected' : ''}>🚐 Sea College HiAce (S.C H.S)</option>
+          <option value="AP_HANY_KHADR" ${!v || v.supplier_code === 'AP_HANY_KHADR' ? 'selected' : ''}>🚌 Hany Khadr Transfers (هاني خضر)</option>
+          <option value="AP_EL_ARAYSHI" ${v && v.supplier_code === 'AP_EL_ARAYSHI' ? 'selected' : ''}>🚌 El-Arayshi Transfers (العريشي)</option>
+        </select>
+      </div>
+      <div>
+        <label>${ar ? 'نوع السيارة' : 'Vehicle Type'}</label>
+        <select id="tvType">
+          <option value="HIACE" ${!v || v.vehicle_type === 'HIACE' ? 'selected' : ''}>HiAce Microbus (14 Seats)</option>
+          <option value="COASTER" ${v && v.vehicle_type === 'COASTER' ? 'selected' : ''}>Coaster Bus (26 Seats)</option>
+          <option value="SEDAN" ${v && v.vehicle_type === 'SEDAN' ? 'selected' : ''}>Private VIP Car (4 Seats)</option>
+        </select>
+      </div>
+      <div>
+        <label>${ar ? 'عدد المقاعد' : 'Seat Capacity'}</label>
+        <input type="number" id="tvCap" min="1" max="60" value="${Number(v ? v.capacity_pax : 14)}">
+      </div>
+      <div>
+        <label>${ar ? 'رقم السيارة الافتراضي في الشيت (1..8 أو H.S)' : 'Default Sheet Car # (1..8 or H.S)'}</label>
+        <input type="text" id="tvSlot" value="${esc(v ? v.default_car_slot : '')}" placeholder="1">
+      </div>
+      <div>
+        <label>${ar ? 'اسم السائق' : 'Driver Name'}</label>
+        <input type="text" id="tvDriver" value="${esc(v ? v.driver_name : '')}">
+      </div>
+      <div>
+        <label>${ar ? 'موبايل السائق' : 'Driver Phone'}</label>
+        <input type="text" id="tvPhone" value="${esc(v ? v.driver_phone : '')}" placeholder="+2010...">
+      </div>
+      <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn" onclick="document.getElementById('v318OpsModal').style.display='none'">${ar ? 'إلغاء' : 'Cancel'}</button>
+        <button type="submit" class="btn btn-emerald">💾 ${ar ? 'حفظ السيارة' : 'Save Vehicle'}</button>
+      </div>
+    </form>
+  `;
+}
+
+async function submitOpsTransferVehicleForm(e) {
+  e.preventDefault();
+  const r = await apiPost({
+    action: 'ops_save_transfer_vehicle',
+    vehicle_code: document.getElementById('tvCode').value.trim(),
+    name_en: document.getElementById('tvNameEn').value.trim(),
+    name_ar: document.getElementById('tvNameAr').value.trim(),
+    supplier_code: document.getElementById('tvSupplier').value,
+    vehicle_type: document.getElementById('tvType').value,
+    capacity_pax: Number(document.getElementById('tvCap').value || 14),
+    default_car_slot: document.getElementById('tvSlot').value.trim(),
+    driver_name: document.getElementById('tvDriver').value.trim(),
+    driver_phone: document.getElementById('tvPhone').value.trim()
+  });
+  if (!r || !r.ok) {
+    alert((r && r.error) || 'Failed to save transfer vehicle');
+    return;
+  }
+  document.getElementById('v318OpsModal').style.display = 'none';
+  showToast('✅ Saved transfer vehicle!');
+  await reloadBoatDiversOps();
+}
+
+function copyOrWhatsAppOpsText(rawText, mode = 'copy') {
+  const txt = String(rawText || '').trim();
+  if (!txt) return;
+  if (mode === 'wa') {
+    window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+    return;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => {
+      showToast(STATE.lang === 'ar' ? '📋 تم نسخ كشف التشغيل / السائق!' : '📋 Copied dispatch manifest!');
+    }).catch(() => {});
+  }
+}
+
+function buildBoatWhatsAppSummary(bs) {
+  const tot = bs.totals || {};
+  const eq = (bs.equipment && bs.equipment.effective) || {};
+  const lines = [
+    `🛥️ *SEA COLLEGE BOAT SHEET — ${bs.boat_code}*`,
+    `📅 DATE: ${bs.date_head_excel || bs.trip_date} | 🧭 DEST: ${bs.destination_code || 'RAS.W'}`,
+    `👥 PAX: ${tot.guest_pax || 0} (${tot.adl || 0}A + ${tot.ch || 0}C + ${tot.inf || 0}I) | Intro:${tot.intro1 || 0} | 2-Int:${tot.intro2 || 0} | Dive:${(tot.dive1 || 0) + (tot.dive2 || 0)}`,
+    '────────────────────'
+  ];
+  (bs.rows || []).forEach((r) => {
+    lines.push(`• #${r.voucher_no || '—'} | ${r.pickup_time || 'TBD'} | ${r.hotel_name} (${r.room_excel_display}) | ${r.adults}+${r.children}+${r.infants} | OUT:${r.transfer_out_car || '-'} IN:${r.transfer_in_car || '-'}${r.note_display ? ' | ' + r.note_display : ''}`);
+  });
+  if ((bs.allocated_divers || []).length) {
+    lines.push('🤿 *DIVERS (GUIDE):* ' + bs.allocated_divers.map((d) => `${d.diver_name_en || d.diver_name_ar}${d.tank_number ? ' (Tank ' + d.tank_number + ')' : ''}`).join(', '));
+  }
+  lines.push(`🛢️ *GEAR:* Tanks:${eq.tanks || 0} | BCD:${eq.bcd || 0} | Reg:${eq.reg || 0} | Mask:${eq.mask || 0} | Suit:${eq.suit || 0} | Weights:${eq.weights || 0}kg | O2:${eq.o2_bar || 120}`);
+  return lines.join('\n');
+}
+
+function openPrintOpsBoatSheetModal(filterBoat = 'ALL') {
+  const ar = STATE.lang === 'ar';
+  const ws = (STATE.boatOpsBoard && STATE.boatOpsBoard.operation_workspace) || {};
+  const sheets = (ws.boat_sheets || []).filter((bs) => filterBoat === 'ALL' ? !bs.is_unassigned_pool || (bs.rows || []).length > 0 : String(bs.boat_code) === String(filterBoat));
+  const modal = document.getElementById('v318OpsModal');
+  const title = document.getElementById('v318OpsModalTitle');
+  const body = document.getElementById('v318OpsModalBody');
+  if (!modal || !body) return;
+  title.textContent = ar ? `🖨️ معاينة طباعة شيت التشغيل والمراكب (${ws.date_head_excel || ws.active_date || ''})` : `🖨️ Printable Official Boat Dispatch Sheet (${ws.date_head_excel || ws.active_date || ''})`;
+  modal.style.display = 'flex';
+
+  const htmlPages = sheets.map((bs) => {
+    const tot = bs.totals || {};
+    const rbc = tot.rest_by_currency || {};
+    const eq = (bs.equipment && bs.equipment.effective) || {};
+    const hd = bs.header || {};
+    return `
+      <div style="background:#ffffff;color:#0f172a;padding:12px;border:2px solid #0f172a;border-radius:8px;margin-bottom:16px;font-family:Arial,sans-serif;direction:ltr;text-align:left;">
+        <div style="display:flex;justify-content:space-between;align-items:center;border:2px solid #0f172a;background:#e2e8f0;padding:6px 10px;font-weight:900;font-size:13px;margin-bottom:6px;">
+          <span>DATE: ${esc(bs.date_head_excel || bs.trip_date)}</span>
+          <span style="font-size:15px;">BOAT: ${esc(bs.boat_code)}</span>
+          <span>DESTINATION: ${esc(bs.destination_code || 'RAS.W')}</span>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:10.5px;text-align:center;margin-bottom:8px;">
+          <thead>
+            <tr style="background:#cbd5e1;font-weight:900;">
+              <th style="border:1px solid #334155;padding:3px;">DATE</th>
+              <th style="border:1px solid #334155;padding:3px;">BOAT</th>
+              <th style="border:1px solid #334155;padding:3px;">TRIPS</th>
+              <th style="border:1px solid #334155;padding:3px;">VOUCHER</th>
+              <th style="border:1px solid #334155;padding:3px;">HOTEL</th>
+              <th style="border:1px solid #334155;padding:3px;">ROOM NO</th>
+              <th style="border:1px solid #334155;padding:3px;">ADL</th>
+              <th style="border:1px solid #334155;padding:3px;">CHI</th>
+              <th style="border:1px solid #334155;padding:3px;">INF</th>
+              <th style="border:1px solid #334155;padding:3px;">PICK</th>
+              <th style="border:1px solid #334155;padding:3px;">NAT</th>
+              <th style="border:1px solid #334155;padding:3px;">INTRO</th>
+              <th style="border:1px solid #334155;padding:3px;">2 INT</th>
+              <th style="border:1px solid #334155;padding:3px;">DIVE</th>
+              <th style="border:1px solid #334155;padding:3px;">DIVE2</th>
+              <th style="border:1px solid #334155;padding:3px;">REST</th>
+              <th style="border:1px solid #334155;padding:3px;">GUIDE</th>
+              <th style="border:1px solid #334155;padding:3px;">OUT</th>
+              <th style="border:1px solid #334155;padding:3px;">IN</th>
+              <th style="border:1px solid #334155;padding:3px;">NOTE</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${(bs.rows || []).map((r) => `
+              <tr>
+                <td style="border:1px solid #64748b;padding:3px;">${esc(r.date_short)}</td>
+                <td style="border:1px solid #64748b;padding:3px;background:#fed7aa;font-weight:800;">${esc(r.boat_code)}</td>
+                <td style="border:1px solid #64748b;padding:3px;">${esc(r.trip_short)}</td>
+                <td style="border:1px solid #64748b;padding:3px;background:#dbeafe;font-weight:800;">${esc(r.voucher_no)}</td>
+                <td style="border:1px solid #64748b;padding:3px;text-align:left;font-weight:700;">${esc(r.hotel_name)}</td>
+                <td style="border:1px solid #64748b;padding:3px;">${esc(r.room_excel_display)}</td>
+                <td style="border:1px solid #64748b;padding:3px;background:#dcfce7;font-weight:800;">${Number(r.adults || 0)}</td>
+                <td style="border:1px solid #64748b;padding:3px;background:#dcfce7;">${Number(r.children || 0)}</td>
+                <td style="border:1px solid #64748b;padding:3px;background:#dcfce7;">${Number(r.infants || 0)}</td>
+                <td style="border:1px solid #64748b;padding:3px;font-weight:800;">${esc(r.pickup_time || '—')}</td>
+                <td style="border:1px solid #64748b;padding:3px;background:#ffe4e6;">${esc(r.nat_short)}</td>
+                <td style="border:1px solid #64748b;padding:3px;background:#e0f2fe;">${Number(r.intro1_pax || 0) || ''}</td>
+                <td style="border:1px solid #64748b;padding:3px;background:#e0f2fe;">${Number(r.intro2_pax || 0) || ''}</td>
+                <td style="border:1px solid #64748b;padding:3px;background:#e0f2fe;">${Number(r.dives_1_pax || 0) || ''}</td>
+                <td style="border:1px solid #64748b;padding:3px;background:#e0f2fe;">${Number(r.dives_2_pax || 0) || ''}</td>
+                <td style="border:1px solid #64748b;padding:3px;background:#ede9fe;font-weight:800;">${esc(r.rest_display)}</td>
+                <td style="border:1px solid #64748b;padding:3px;background:#fef3c7;">${esc(r.guide_seller_display)}</td>
+                <td style="border:1px solid #64748b;padding:3px;font-weight:800;">${esc(r.transfer_out_car)}</td>
+                <td style="border:1px solid #64748b;padding:3px;font-weight:800;">${esc(r.transfer_in_car)}</td>
+                <td style="border:1px solid #64748b;padding:3px;${r.has_gear_highlight ? 'background:#fef08a;font-weight:900;' : ''}">${esc(r.note_display)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+          <tfoot>
+            <tr style="background:#fde047;font-weight:900;">
+              <td colspan="6" style="border:1px solid #334155;padding:4px;text-align:right;">TOTAL (${Number(tot.vouchers_count || 0)} Vouchers)</td>
+              <td style="border:1px solid #334155;padding:4px;">${Number(tot.adl || 0)}</td>
+              <td style="border:1px solid #334155;padding:4px;">${Number(tot.ch || 0)}</td>
+              <td style="border:1px solid #334155;padding:4px;">${Number(tot.inf || 0)}</td>
+              <td colspan="2" style="border:1px solid #334155;padding:4px;">PAX: ${Number(tot.guest_pax || 0)}</td>
+              <td style="border:1px solid #334155;padding:4px;">${Number(tot.intro1 || 0)}</td>
+              <td style="border:1px solid #334155;padding:4px;">${Number(tot.intro2 || 0)}</td>
+              <td style="border:1px solid #334155;padding:4px;">${Number(tot.dive1 || 0)}</td>
+              <td style="border:1px solid #334155;padding:4px;">${Number(tot.dive2 || 0)}</td>
+              <td colspan="5" style="border:1px solid #334155;padding:4px;text-align:left;">REST: LE ${fmt(rbc.LE || 0)} | $${fmt(rbc.USD || 0)} | €${fmt(rbc.EUR || 0)} | £${fmt(rbc.GBP || 0)}</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div style="display:grid;grid-template-columns:1fr 1.2fr 1.2fr;gap:8px;font-size:10.5px;">
+          <div style="border:1px solid #334155;padding:6px;">
+            <b>TOTAL PAX:</b> ADL:${Number(tot.adl || 0)} | CH:${Number(tot.ch || 0)} | INF:${Number(tot.inf || 0)} | T.G:${Number(tot.tour_guides_pax || 0)} | <b>TOTAL:${Number(tot.total_pax_on_boat || 0)}</b><br>
+            <b>TOTAL INTRO:</b> 1-INT:${Number(tot.intro1 || 0)} | 2-INT:${Number(tot.intro2 || 0)} | DIVE:${Number((tot.dive1 || 0) + (tot.dive2 || 0))} | EXTRA:${Number(tot.extra_dives_count || 0)}<br>
+            <b>TOTAL REST:</b> L.E:${fmt(rbc.LE || 0)} | $:${fmt(rbc.USD || 0)} | €:${fmt(rbc.EUR || 0)} | £:${fmt(rbc.GBP || 0)}
+          </div>
+          <div style="border:1px solid #334155;padding:6px;">
+            <b>GUIDE (DIVERS) &amp; TANK NO:</b><br>
+            ${(bs.allocated_divers || []).map((d) => `${esc(d.diver_name_en || d.diver_name_ar)} ${d.tank_number ? '[Tank #' + esc(d.tank_number) + ']' : ''} (1-Int:${d.intro1_executed}, 2-Int:${d.intro2_executed})`).join(' • ') || '—'}<br>
+            <b>Ph:</b> ${esc(hd.photographer_name || '—')} | <b>Helper:</b> ${esc(hd.helper_names || '—')} | <b>Capt:</b> ${esc(hd.captain_name || '—')}
+          </div>
+          <div style="border:1px solid #334155;padding:6px;">
+            <b>EQUIPMENT:</b> TANK:${eq.tanks || 0} | BCD:${eq.bcd || 0} | REG:${eq.reg || 0} | MASK:${eq.mask || 0} | SUIT:${eq.suit || 0} | WEIGHTS:${eq.weights || 0} | BELTS:${eq.belts || 0} | W.BOX:${eq.wbox || 0} | O2:${eq.o2_bar || 120} | FINS:${eq.fins || 0} | LIFE J:${eq.life_jackets || 0}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  body.innerHTML = `
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px;">
+      <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ ${ar ? 'طباعة الشيت الآن (A4)' : 'Print Now (A4)'}</button>
+    </div>
+    <div id="opsPrintableSheetsArea" style="max-height:70vh;overflow-y:auto;">${htmlPages || '<div style="padding:18px;text-align:center;">No active boat sheets on this date.</div>'}</div>
+  `;
+}
+
+function renderOpsBoatSelectOptionsHtml(boatsCat, currentBoat, ar) {
+  const groups = {
+    UNASSIGNED: ar ? '⏳ بانتظار التوزيع' : '⏳ Unassigned',
+    FLEET_BOATS: ar ? '🛥️ مراكب الأسطول الأساسية' : '🛥️ Core Fleet Boats',
+    SPEED_SHORE: ar ? '🚤 اللنشات والشاطئ' : '🚤 Speedboats & Shore',
+    SHARING_BOATS: ar ? '⚓ مراكب الشيرنج' : '⚓ Sharing Boats',
+    EXCURSIONS: ar ? '🏜️ السفاري والرحلات الخارجية' : '🏜️ Excursions & Safari'
+  };
+  const curUp = String(currentBoat || 'UNASSIGNED').toUpperCase();
+  const byGrp = {};
+  let matched = false;
+  (boatsCat || []).forEach((b) => {
+    const g = b.group || 'SHARING_BOATS';
+    if (!byGrp[g]) byGrp[g] = [];
+    const isSel = String(b.code).toUpperCase() === curUp || (curUp === 'SEA COLLEGE' && b.code === 'UNASSIGNED');
+    if (isSel) matched = true;
+    byGrp[g].push(`<option value="${esc(b.code)}" ${isSel ? 'selected' : ''}>${esc(b.code === 'UNASSIGNED' ? (ar ? '⏳ بدون مركب' : '⏳ Unassigned') : b.code)}</option>`);
+  });
+  let out = '';
+  if (!matched && curUp && curUp !== 'SEA COLLEGE') {
+    out += `<option value="${esc(currentBoat)}" selected>${esc(currentBoat)}</option>`;
+  }
+  Object.keys(groups).forEach((gk) => {
+    if (byGrp[gk] && byGrp[gk].length) {
+      out += `<optgroup label="${esc(groups[gk])}">${byGrp[gk].join('')}</optgroup>`;
+    }
+  });
+  return out;
+}
+
+function renderOpsCarSlotOptionsHtml(carSlots, selectedVal) {
+  const cur = String(selectedVal || '').trim().toUpperCase();
+  const slots = carSlots && carSlots.length ? carSlots : ['1', '2', '3', '4', '5', '6', '7', '8', 'H.S', 'PRIV', 'WALK'];
+  let hasCur = cur === '';
+  const opts = [`<option value="" ${cur === '' ? 'selected' : ''}>—</option>`];
+  slots.forEach((sl) => {
+    const isSel = String(sl).toUpperCase() === cur;
+    if (isSel) hasCur = true;
+    opts.push(`<option value="${esc(sl)}" ${isSel ? 'selected' : ''}>${esc(sl)}</option>`);
+  });
+  if (!hasCur && cur) {
+    opts.push(`<option value="${esc(cur)}" selected>${esc(cur)}</option>`);
+  }
+  return opts.join('');
+}
+
+function renderSingleOpsBoatSheetCard(bs, ws, divers, canSeeCost, ar) {
+  const tot = bs.totals || {};
+  const rbc = tot.rest_by_currency || {};
+  const hd = bs.header || {};
+  const eq = (bs.equipment && bs.equipment.effective) || {};
+  const boatsCat = ws.boats_executors_catalog || [];
+  const destCat = ws.destinations_catalog || [];
+  const carSlots = ws.car_slots_catalog || ['1', '2', '3', '4', '5', '6', '7', '8', 'H.S', 'PRIV', 'WALK'];
+  const selMap = STATE.opsSelectedIds || {};
+  const rows = bs.rows || [];
+  const allChecked = rows.length > 0 && rows.every((r) => Boolean(selMap[Number(r.id)]));
+  const slug = String(bs.boat_code || 'BOAT').replace(/[^A-Za-z0-9]/g, '_');
+  const layoutMode = STATE.opsLayoutMode || 'excel';
+
+  const restParts = [];
+  if (Number(rbc.LE || 0) > 0.01) restParts.push(`${fmt(rbc.LE)} LE`);
+  if (Number(rbc.USD || 0) > 0.01) restParts.push(`$${fmt(rbc.USD)}`);
+  if (Number(rbc.EUR || 0) > 0.01) restParts.push(`€${fmt(rbc.EUR)}`);
+  if (Number(rbc.GBP || 0) > 0.01) restParts.push(`£${fmt(rbc.GBP)}`);
+  const restFooterTxt = restParts.length ? restParts.join(' + ') : '0';
+
+  const waBoatText = buildBoatWhatsAppSummary(bs);
+
+  return `
+    <div class="ops-excel-sheet-card" data-boat-sheet="${esc(bs.boat_code)}" style="border-color:${esc(bs.border_rgba || 'rgba(56,189,248,0.45)')};">
+      <!-- Top Excel Boat Banner: DATE | BOAT | DESTINATION + Quick Actions -->
+      <div class="ops-excel-banner" style="background:linear-gradient(90deg, ${esc(bs.bg_rgba || 'rgba(14,165,233,0.2)')}, rgba(8,28,48,0.94));">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div class="ops-banner-kv">
+            <span class="ops-banner-k">DATE</span>
+            <span class="ops-banner-v">${esc(bs.date_head_excel || bs.trip_date)}</span>
+          </div>
+          <div class="ops-banner-kv">
+            <span class="ops-banner-k">BOAT</span>
+            <span class="ops-banner-v" style="color:${esc(bs.color_light || '#fde68a')};font-size:13.5px;">
+              ${bs.is_unassigned_pool ? '⏳ ' : '🛥️ '}${esc(bs.boat_display || bs.boat_code)}
+              <span class="pill" style="font-size:10.5px;">${Number(tot.vouchers_count || 0)} Vou • ${Number(tot.guest_pax || 0)} PAX</span>
+            </span>
+          </div>
+          ${!bs.is_unassigned_pool ? `
+            <div class="ops-banner-kv ops-compact-ss">
+              <span class="ops-banner-k">DESTINATION</span>
+              <span class="ops-banner-v" style="padding:2px 6px;">
+                <select aria-label="Destination for ${esc(bs.boat_code)}" onchange="opsSaveBoatHeader('${esc(bs.trip_date)}','${esc(bs.boat_code)}',{destination_code:this.value})">
+                  ${destCat.map((d) => `<option value="${esc(d.code)}" ${String(bs.destination_code || 'RAS.W').toUpperCase() === String(d.code).toUpperCase() ? 'selected' : ''}>${esc(d.code)}</option>`).join('')}
+                </select>
+              </span>
+            </div>
+          ` : `
+            <span style="font-size:11.5px;color:#fde68a;font-weight:800;">
+              ${ar ? '👈 اختر المركب من عمود BOAT أو حدد عدة حجوزات لنقلها دفعة واحدة للمركب والباص' : '👈 Pick a Boat in the BOAT column (or tick checkboxes for bulk dispatch) — zero copy-paste!'}
+            </span>
+          `}
+        </div>
+
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          ${!bs.is_unassigned_pool ? `
+            <button type="button" class="btn btn-emerald" style="padding:4px 9px;font-size:11px;font-weight:900;" onclick="openAllocateDiverModal('${esc(bs.trip_date)}','${esc(bs.boat_code)}')">➕ ${ar ? 'توزيع غواص' : 'Allocate Diver'}</button>
+            <button type="button" class="btn btn-amber" style="padding:4px 9px;font-size:11px;font-weight:900;" onclick="openExtraDiveModal('${esc(bs.trip_date)}','${esc(bs.boat_code)}')">⚡➕ ${ar ? 'إكسترا أون بورد' : 'Log Extra Dive'}</button>
+            <button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick="openPrintOpsBoatSheetModal('${esc(bs.boat_code)}')">🖨️ ${ar ? 'طباعة' : 'Print'}</button>
+            <button type="button" class="btn" style="padding:4px 9px;font-size:11px;color:#6ee7b7;border-color:rgba(16,185,129,0.45);" onclick='copyOrWhatsAppOpsText(${JSON.stringify(waBoatText)}, "wa")'>💬 WhatsApp</button>
+            <button type="button" class="btn" style="padding:4px 9px;font-size:11px;" onclick="openExecutorLedgerModal('${esc(bs.boat_code)}','${esc((bs.trip_date || '').slice(0, 7))}')">📒 ${ar ? 'دفتر المركب' : 'Boat Ledger'}</button>
+          ` : ''}
+        </div>
+      </div>
+
+      <!-- Voucher Rows: Either 20-Column Excel Sheet Grid OR Mobile Touch Cards -->
+      ${!rows.length ? `
+        <div style="padding:16px;text-align:center;font-size:12px;color:var(--muted);">
+          ${ar ? 'لا توجد حجوزات موزعة على هذا المركب بعد — اختر هذا المركب من عمود BOAT في الحجوزات أعلاه لينتقل إليها فوراً.' : 'No vouchers assigned to this boat yet — assign rows via the BOAT dropdown above.'}
+        </div>
+      ` : (layoutMode === 'mobile_cards' ? `
+        <div style="padding:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:9px;">
+          ${rows.map((r) => `
+            <div class="ops-mobile-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:900;color:#7dd3fc;cursor:pointer;">
+                  <input type="checkbox" style="width:17px;height:17px;min-height:17px;" ${selMap[Number(r.id)] ? 'checked' : ''} onchange="toggleOpsRowSelect(${Number(r.id)}, this.checked)">
+                  <span>#${esc(r.voucher_no || r.id)} • ${esc(r.trip_short)}</span>
+                </label>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <span class="pill" style="font-weight:900;">👥 ${Number(r.adults || 0)}+${Number(r.children || 0)}+${Number(r.infants || 0)} (${esc(r.nat_short)})</span>
+                  <button type="button" class="btn" style="padding:2px 7px;font-size:10.5px;" onclick="openAdjustVoucherModalById(${Number(r.id)})">✏️</button>
+                </div>
+              </div>
+              <div style="font-size:12.5px;font-weight:800;">
+                🏨 ${esc(r.hotel_name || '—')} <span style="color:#fde68a;">(${esc(r.room_excel_display)})</span>
+                • <span style="color:#c4b5fd;">Rest: ${esc(r.rest_display)}</span> • <span style="color:#fcd34d;">${esc(r.guide_seller_display)}</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1.25fr 0.9fr;gap:6px;">
+                <div>
+                  <label style="font-size:10px;">🛥️ BOAT / EXECUTOR</label>
+                  <select onchange="opsDispatchRowField(${Number(r.id)}, {boat_code: this.value})">
+                    ${renderOpsBoatSelectOptionsHtml(boatsCat, r.boat_code, ar)}
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:10px;">⏰ PICK TIME</label>
+                  <div style="display:flex;gap:3px;">
+                    <input type="text" value="${esc(r.pickup_time || '')}" placeholder="${esc(r.suggested_pickup_time || '07:45')}" onchange="opsDispatchRowField(${Number(r.id)}, {pickup_time: this.value})">
+                    <button type="button" class="btn" style="padding:4px 7px;" title="Sync same hotel" onclick="opsSyncHotelPickupToday(${Number(r.id)}, this.previousElementSibling.value || '${esc(r.suggested_pickup_time || '07:45')}', ${JSON.stringify(r.hotel_name || '')})">🏨</button>
+                  </div>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+                <div>
+                  <label style="font-size:10px;">🚐 OUT (To Jetty)</label>
+                  <select onchange="opsDispatchRowField(${Number(r.id)}, {transfer_out_car: this.value})">
+                    ${renderOpsCarSlotOptionsHtml(carSlots, r.transfer_out_car)}
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:10px;">🌇 IN (To Hotel)</label>
+                  <select onchange="opsDispatchRowField(${Number(r.id)}, {transfer_in_car: this.value})">
+                    ${renderOpsCarSlotOptionsHtml(carSlots, r.transfer_in_car)}
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:10px;">🚪 ROOM #</label>
+                  <input type="text" value="${esc(r.room_no || '')}" onchange="opsDispatchRowField(${Number(r.id)}, {room_no: this.value})">
+                </div>
+              </div>
+              <div>
+                <label style="font-size:10px;">📝 NOTE (${ar ? 'شامل مسكات / شامل عده' : 'Gear / Ops Note'})</label>
+                <input type="text" style="${r.has_gear_highlight ? 'background:#fef08a;color:#0f172a;font-weight:900;' : ''}" value="${esc(r.note_display || '')}" onchange="opsDispatchRowField(${Number(r.id)}, {ops_note: this.value})">
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      ` : `
+        <div class="ops-excel-wrap">
+          <table class="ops-excel-tbl">
+            <thead>
+              <tr>
+                <th style="width:26px;"><input type="checkbox" style="width:14px;height:14px;min-height:14px;" ${allChecked ? 'checked' : ''} onchange="toggleOpsBoatSelectAll('${esc(bs.boat_code)}', this.checked)"></th>
+                <th>DATE</th>
+                <th>BOAT</th>
+                <th>TRIPS</th>
+                <th>VOUCHER</th>
+                <th>HOTEL</th>
+                <th>ROOM NO</th>
+                <th>ADL</th>
+                <th>CHI</th>
+                <th>INF</th>
+                <th>PICK</th>
+                <th>NAT</th>
+                <th>INTRO</th>
+                <th>2 INT</th>
+                <th>DIVE</th>
+                <th>DIVE2</th>
+                <th>REST</th>
+                <th>GUIDE</th>
+                <th>OUT</th>
+                <th>IN</th>
+                <th>NOTE</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((r) => `
+                <tr data-ops-res-id="${Number(r.id)}">
+                  <td><input type="checkbox" style="width:14px;height:14px;min-height:14px;" ${selMap[Number(r.id)] ? 'checked' : ''} onchange="toggleOpsRowSelect(${Number(r.id)}, this.checked)"></td>
+                  <td>${esc(r.date_short)}</td>
+                  <td class="ops-c-boat">
+                    <select class="ops-row-boat-sel" data-res-id="${Number(r.id)}" aria-label="Boat for voucher ${esc(r.voucher_no)}" onchange="opsDispatchRowField(${Number(r.id)}, {boat_code: this.value})">
+                      ${renderOpsBoatSelectOptionsHtml(boatsCat, r.boat_code, ar)}
+                    </select>
+                  </td>
+                  <td title="${esc(r.trip_name)}"><b>${esc(r.trip_short)}</b></td>
+                  <td class="ops-c-vou" style="cursor:pointer;" onclick="openAdjustVoucherModalById(${Number(r.id)})" title="${ar ? 'اضغط لفتح وتعديل كامل تفاصيل الحجز' : 'Click to open full reservation details'}">
+                    <span style="text-decoration:underline;">${esc(r.voucher_no || ('#' + r.id))}</span>
+                  </td>
+                  <td class="ops-c-hotel" title="${esc(r.hotel_name)}">${esc(r.hotel_name || '—')}</td>
+                  <td>
+                    <input type="text" class="ops-inline-inp" style="width:78px;" value="${esc(r.room_no || '')}" placeholder="${esc(r.guest_phone ? 'T:' + r.guest_phone : (r.guest_name || '—'))}" title="${esc(r.room_excel_display)}" onchange="opsDispatchRowField(${Number(r.id)}, {room_no: this.value})">
+                  </td>
+                  <td class="ops-c-pax">${Number(r.adults || 0)}</td>
+                  <td class="ops-c-pax">${Number(r.children || 0)}</td>
+                  <td class="ops-c-pax">${Number(r.infants || 0)}</td>
+                  <td class="ops-c-pick">
+                    <div style="display:inline-flex;align-items:center;gap:2px;">
+                      <input type="text" class="ops-inline-inp ops-row-pick-inp" data-res-id="${Number(r.id)}" style="width:52px;" value="${esc(r.pickup_time || '')}" placeholder="${esc(r.suggested_pickup_time || '07:45')}" onchange="opsDispatchRowField(${Number(r.id)}, {pickup_time: this.value})">
+                      <button type="button" class="btn" style="padding:1px 4px;font-size:9.5px;min-height:22px;" title="${ar ? 'توحيد موعد الاستلام لكل حجوزات نفس الفندق اليوم' : 'Apply pickup time to all bookings at this hotel today'}" onclick="opsSyncHotelPickupToday(${Number(r.id)}, this.previousElementSibling.value || '${esc(r.suggested_pickup_time || '07:45')}', ${JSON.stringify(r.hotel_name || '')})">🏨</button>
+                    </div>
+                  </td>
+                  <td class="ops-c-nat">${esc(r.nat_short || '—')}</td>
+                  <td class="ops-c-dive">
+                    <input type="number" min="0" max="50" class="ops-inline-inp" style="width:38px;" value="${Number(r.intro1_pax || 0)}" onchange="opsDispatchRowField(${Number(r.id)}, {intro1_pax: Number(this.value || 0)})">
+                  </td>
+                  <td class="ops-c-dive">
+                    <input type="number" min="0" max="50" class="ops-inline-inp" style="width:38px;" value="${Number(r.intro2_pax || 0)}" onchange="opsDispatchRowField(${Number(r.id)}, {intro2_pax: Number(this.value || 0)})">
+                  </td>
+                  <td class="ops-c-dive">
+                    <input type="number" min="0" max="50" class="ops-inline-inp" style="width:38px;" value="${Number(r.dives_1_pax || 0)}" onchange="opsDispatchRowField(${Number(r.id)}, {dives_1_pax: Number(this.value || 0)})">
+                  </td>
+                  <td class="ops-c-dive">
+                    <input type="number" min="0" max="50" class="ops-inline-inp" style="width:38px;" value="${Number(r.dives_2_pax || 0)}" onchange="opsDispatchRowField(${Number(r.id)}, {dives_2_pax: Number(this.value || 0)})">
+                  </td>
+                  <td class="ops-c-rest">${esc(r.rest_display || '—')}</td>
+                  <td class="ops-c-guide" title="${esc(r.guide_seller_display)}">${r.is_b2b_booking ? '🏢 ' : ''}${esc(r.guide_seller_display)}</td>
+                  <td class="ops-c-out">
+                    <select class="ops-row-out-sel" data-res-id="${Number(r.id)}" aria-label="OUT car for voucher ${esc(r.voucher_no)}" onchange="opsDispatchRowField(${Number(r.id)}, {transfer_out_car: this.value})">
+                      ${renderOpsCarSlotOptionsHtml(carSlots, r.transfer_out_car)}
+                    </select>
+                  </td>
+                  <td class="ops-c-in">
+                    <select class="ops-row-in-sel" data-res-id="${Number(r.id)}" aria-label="IN car for voucher ${esc(r.voucher_no)}" onchange="opsDispatchRowField(${Number(r.id)}, {transfer_in_car: this.value})">
+                      ${renderOpsCarSlotOptionsHtml(carSlots, r.transfer_in_car)}
+                    </select>
+                  </td>
+                  <td class="ops-c-note ${r.has_gear_highlight ? 'ops-c-note-hl' : ''}">
+                    <input type="text" class="ops-inline-inp ops-row-note-inp" data-res-id="${Number(r.id)}" style="text-align:start;min-width:130px;" value="${esc(r.note_display || '')}" placeholder="${ar ? 'شامل مسكات / عده...' : 'شامل مسكات / Note'}" onchange="opsDispatchRowField(${Number(r.id)}, {ops_note: this.value})">
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+            <tfoot>
+              <tr class="ops-yellow-tot">
+                <td colspan="7" style="text-align:right;padding-right:10px;">TOTAL (${Number(tot.vouchers_count || 0)} Vouchers)</td>
+                <td>${Number(tot.adl || 0)}</td>
+                <td>${Number(tot.ch || 0)}</td>
+                <td>${Number(tot.inf || 0)}</td>
+                <td colspan="2">PAX: ${Number(tot.guest_pax || 0)}</td>
+                <td>${Number(tot.intro1 || 0)}</td>
+                <td>${Number(tot.intro2 || 0)}</td>
+                <td>${Number(tot.dive1 || 0)}</td>
+                <td>${Number(tot.dive2 || 0)}</td>
+                <td colspan="5" style="text-align:left;padding-left:8px;">REST: ${esc(restFooterTxt)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      `)}
+
+      <!-- Bottom 3-Panel Official Boat Sheet Summary (TOTAL PAX/INTRO/REST | GUIDE & TANK NO | EQUIPMENT & EXTRA) -->
+      ${!bs.is_unassigned_pool ? `
+        <div class="ops-summary-3col">
+          <!-- Panel 1: TOTAL PAX + TOTAL INTRO + TOTAL REST -->
+          <div style="display:grid;gap:8px;align-content:start;">
+            <div class="ops-mini-box">
+              <div class="ops-mini-box-hdr">
+                <span>👥 TOTAL PAX &amp; TOTAL INTRO</span>
+                <span style="color:#fde047;">ON BOAT: ${Number(tot.total_pax_on_boat || 0)}</span>
+              </div>
+              <table class="ops-mini-tbl">
+                <tr>
+                  <td><b>ADL:</b> ${Number(tot.adl || 0)}</td>
+                  <td><b>CHILD:</b> ${Number(tot.ch || 0)}</td>
+                  <td><b>INF:</b> ${Number(tot.inf || 0)}</td>
+                  <td>
+                    <b>T.GUIDE:</b>
+                    <input type="number" min="0" max="20" class="ops-inline-inp" style="width:40px;display:inline-block;" value="${Number(tot.tour_guides_pax || 0)}" onchange="opsSaveBoatHeader('${esc(bs.trip_date)}','${esc(bs.boat_code)}',{tour_guides_pax:this.value})">
+                  </td>
+                </tr>
+                <tr>
+                  <td><b>INTRO:</b> ${Number(tot.intro1 || 0)}</td>
+                  <td><b>2 INTRO:</b> ${Number(tot.intro2 || 0)}</td>
+                  <td><b>DIVE:</b> ${Number((tot.dive1 || 0) + (tot.dive2 || 0))}</td>
+                  <td style="color:#f472b6;font-weight:900;"><b>EXTRA:</b> ${Number(tot.extra_dives_count || 0)}</td>
+                </tr>
+                <tr>
+                  <td colspan="4" style="text-align:center;font-weight:900;color:#6ee7b7;">
+                    🤿 Booked Intro Units: ${Number(tot.booked_intro_units || 0)} • Executed w/ Extra: ${Number(tot.total_executed_intro_units || 0)}
+                  </td>
+                </tr>
+              </table>
+            </div>
+
+            <div class="ops-mini-box">
+              <div class="ops-mini-box-hdr"><span>💵 TOTAL REST ON BOAT (باقي التحصيل بالعملة الأصلية)</span></div>
+              <table class="ops-mini-tbl" style="text-align:center;font-weight:900;">
+                <tr>
+                  <th>L.E</th><th>$ (USD)</th><th>€ (EUR)</th><th>£ (GBP)</th>
+                </tr>
+                <tr>
+                  <td style="color:#fde68a;">${fmt(rbc.LE || 0)}</td>
+                  <td style="color:#6ee7b7;">${fmt(rbc.USD || 0)}</td>
+                  <td style="color:#93c5fd;">${fmt(rbc.EUR || 0)}</td>
+                  <td style="color:#f9a8d4;">${fmt(rbc.GBP || 0)}</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <!-- Panel 2: GUIDE (Divers on Boat + Tank Number + Quick Inline Add + Photographer/Helper/Captain) -->
+          <div class="ops-mini-box" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+              <div class="ops-mini-box-hdr">
+                <span>🤿 GUIDE (الغواصون على المركب ورقم التنك) (${(bs.allocated_divers || []).length})</span>
+                <button type="button" class="btn btn-emerald" style="padding:2px 7px;font-size:10px;" onclick="openAllocateDiverModal('${esc(bs.trip_date)}','${esc(bs.boat_code)}')">➕ ${ar ? 'تفصيلي' : 'Modal'}</button>
+              </div>
+              <table class="ops-mini-tbl" style="text-align:center;">
+                <thead>
+                  <tr>
+                    <th style="text-align:start;">GUIDE / DIVER</th>
+                    <th>TYPE</th>
+                    <th>TANK #</th>
+                    <th>Snk</th>
+                    <th>1-Int</th>
+                    <th>2-Int</th>
+                    <th>Units</th>
+                    ${canSeeCost ? '<th>EGP</th>' : ''}
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${!(bs.allocated_divers || []).length ? `<tr><td colspan="${canSeeCost ? 9 : 8}" style="color:var(--muted);padding:6px;">${ar ? 'اختر الغواص بالأسفل لتوزيعه فوراً على المركب' : 'Pick a diver below to assign to this boat'}</td></tr>` : (bs.allocated_divers || []).map((al) => {
+                    const isFree = String(al.employment_type || '').toUpperCase() === 'FREELANCE';
+                    return `
+                      <tr>
+                        <td style="text-align:start;font-weight:900;">${esc(ar ? (al.diver_name_ar || al.diver_name_en) : (al.diver_name_en || al.diver_name_ar))}</td>
+                        <td><span class="pill" style="font-size:9.5px;padding:1px 5px;border-color:${isFree ? '#f59e0b' : '#10b981'};color:${isFree ? '#fde68a' : '#6ee7b7'};">${isFree ? 'FREE 1+' : 'PERM 5+'}</span></td>
+                        <td style="font-weight:900;color:#7dd3fc;">${esc(al.tank_number || '—')}</td>
+                        <td>${Number(al.snk_guided_pax || 0)}</td>
+                        <td>${Number(al.intro1_executed || 0)}</td>
+                        <td>${Number(al.intro2_executed || 0)}</td>
+                        <td style="font-weight:900;color:#fde68a;">${Number(al.total_intro_units || 0)}</td>
+                        ${canSeeCost ? `<td style="font-weight:900;color:#6ee7b7;">${fmt(al.line_total_egp || 0)}</td>` : ''}
+                        <td style="white-space:nowrap;">
+                          <button type="button" class="btn" style="padding:1px 5px;font-size:10px;" onclick='openAllocateDiverModal(${JSON.stringify(bs.trip_date)}, ${JSON.stringify(bs.boat_code)}, ${JSON.stringify(al)})'>✏️</button>
+                          <button type="button" class="btn" style="padding:1px 5px;font-size:10px;color:#fda4af;" onclick="deleteBoatDiverAlloc(${Number(al.id)})">🗑️</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                  <!-- Fast 1-Row Inline Diver Allocation -->
+                  <tr style="background:rgba(16,185,129,0.09);">
+                    <td colspan="2" class="ops-compact-ss" style="text-align:start;">
+                      <select id="opsQdDiver_${esc(slug)}">
+                        ${divers.map((d) => `<option value="${esc(d.diver_code)}">${d.employment_type === 'FREELANCE' ? '🟠' : '🟢'} ${esc(ar ? d.name_ar : (d.name_en || d.name_ar))}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td><input type="text" id="opsQdTank_${esc(slug)}" class="ops-inline-inp" style="width:46px;" placeholder="135"></td>
+                    <td><input type="number" id="opsQdSnk_${esc(slug)}" min="0" class="ops-inline-inp" style="width:36px;" value="0"></td>
+                    <td><input type="number" id="opsQdI1_${esc(slug)}" min="0" class="ops-inline-inp" style="width:36px;" value="0"></td>
+                    <td><input type="number" id="opsQdI2_${esc(slug)}" min="0" class="ops-inline-inp" style="width:36px;" value="0"></td>
+                    <td colspan="${canSeeCost ? 3 : 2}">
+                      <button type="button" class="btn btn-emerald" style="padding:3px 8px;font-size:10.5px;width:100%;font-weight:900;" onclick="opsQuickAddDiverInline('${esc(bs.trip_date)}','${esc(bs.boat_code)}','${esc(slug)}')">➕ ${ar ? 'إضافة' : 'Add'}</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Crew Row: Photographer (Ph), Helper, Captain -->
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;padding:6px;border-top:1px solid rgba(148,163,184,0.2);">
+              <div>
+                <span class="ops-eq-lbl">📸 Ph (Photographer)</span>
+                <input type="text" class="ops-inline-inp" value="${esc(hd.photographer_name || '')}" placeholder="Hamad" onchange="opsSaveBoatHeader('${esc(bs.trip_date)}','${esc(bs.boat_code)}',{photographer_name:this.value})">
+              </div>
+              <div>
+                <span class="ops-eq-lbl">🦺 Helper (المساعد)</span>
+                <input type="text" class="ops-inline-inp" value="${esc(hd.helper_names || '')}" placeholder="Mahmoud / Mostafa" onchange="opsSaveBoatHeader('${esc(bs.trip_date)}','${esc(bs.boat_code)}',{helper_names:this.value})">
+              </div>
+              <div>
+                <span class="ops-eq-lbl">⚓ Captain (الريس)</span>
+                <input type="text" class="ops-inline-inp" value="${esc(hd.captain_name || '')}" placeholder="Captain" onchange="opsSaveBoatHeader('${esc(bs.trip_date)}','${esc(bs.boat_code)}',{captain_name:this.value})">
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 3: EQUIPMENT 11-Item Box + SITUATION EXTRA -->
+          <div style="display:grid;gap:8px;align-content:start;">
+            <div class="ops-mini-box">
+              <div class="ops-mini-box-hdr">
+                <span>🛢️ EQUIPMENT (معدات وتنكات المركب)</span>
+                <button type="button" class="btn" style="padding:1px 6px;font-size:9.5px;" onclick="opsResetBoatEquipmentAuto('${esc(bs.trip_date)}','${esc(bs.boat_code)}')" title="${ar ? 'إعادة الحساب الذكي حسب الأفراد والملاحظات' : 'Recalculate smart gear counts'}">🔄 Auto</button>
+              </div>
+              <div class="ops-eq-grid">
+                ${[
+                  ['TANK', 'eq_tanks', eq.tanks],
+                  ['BCD', 'eq_bcd', eq.bcd],
+                  ['REG', 'eq_reg', eq.reg],
+                  ['MASK', 'eq_mask', eq.mask],
+                  ['SUIT', 'eq_suit', eq.suit],
+                  ['WEIGHTS', 'eq_weights', eq.weights],
+                  ['BELTS', 'eq_belts', eq.belts],
+                  ['W.BOX', 'eq_wbox', eq.wbox],
+                  ['O2 (Bar)', 'eq_o2_bar', eq.o2_bar],
+                  ['FINS', 'eq_fins', eq.fins],
+                  ['LIFE J.', 'eq_life_jackets', eq.life_jackets]
+                ].map(([lbl, fieldKey, val]) => `
+                  <div class="ops-eq-item">
+                    <span class="ops-eq-lbl">${esc(lbl)}</span>
+                    <input type="number" min="0" class="ops-inline-inp" value="${Number(val || 0)}" onchange="opsSaveBoatHeader('${esc(bs.trip_date)}','${esc(bs.boat_code)}',{${fieldKey}:this.value})">
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="ops-mini-box">
+              <div class="ops-mini-box-hdr">
+                <span>⚡ SITUATION EXTRA (${(bs.extra_dives || []).length})</span>
+                <button type="button" class="btn btn-amber" style="padding:1px 7px;font-size:10px;" onclick="openExtraDiveModal('${esc(bs.trip_date)}','${esc(bs.boat_code)}')">⚡➕ ${ar ? 'إضافة إكسترا' : 'Add Extra'}</button>
+              </div>
+              ${!(bs.extra_dives || []).length ? `<div style="padding:6px 8px;font-size:11px;color:var(--muted);">${ar ? 'لا توجد غطسات إكسترا أون بورد مسجلة.' : 'No onboard extra dives logged.'}</div>` : `
+                <table class="ops-mini-tbl" style="text-align:center;">
+                  <tbody>
+                    ${(bs.extra_dives || []).map((ed) => `
+                      <tr>
+                        <td style="text-align:start;"><b>${esc(ed.guest_name || ed.voucher_no || 'Guest')}</b> ${ed.room_no ? '#' + esc(ed.room_no) : ''}</td>
+                        <td style="color:#f472b6;font-weight:900;">×${Number(ed.extra_dives_count || 1)}</td>
+                        <td>${esc(ed.diver_name_ar || ed.diver_code)}</td>
+                        ${canSeeCost ? `<td style="color:#6ee7b7;font-weight:800;">${fmt(ed.collected_amount_orig || 0)} ${esc(ed.collected_currency || '')}</td>` : ''}
+                        <td>
+                          <button type="button" class="btn" style="padding:1px 5px;font-size:9.5px;" onclick='openExtraDiveModal(${JSON.stringify(bs.trip_date)}, ${JSON.stringify(bs.boat_code)}, ${JSON.stringify(ed)})'>✏️</button>
+                          <button type="button" class="btn" style="padding:1px 5px;font-size:9.5px;color:#fda4af;" onclick="deleteBoatExtraDive(${Number(ed.id)})">🗑️</button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              `}
+            </div>
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function renderOpsTransferCarsView(ws, ar) {
+  const td = ws.transfer_dispatch || {};
+  const dailyCars = td.daily_cars || {};
+  const outCars = td.out_cars || [];
+  const inCars = td.in_cars || [];
+  const supTally = td.supplier_rides_tally || [];
+  const vehicles = ws.transfer_vehicles || [];
+  const tripDate = ws.active_date || '';
+
+  return `
+    <!-- 1. Daily Numbered Car Slots Fleet Assignment (Car 1..6, H.S -> S.C HiAce / Hany Khadr / El-Arayshi) -->
+    <div class="card" style="margin-bottom:12px;padding:12px;border-color:rgba(6,182,212,0.45);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h4 style="font-size:14.5px;margin:0;color:#67e8f9;">🚐 ${ar ? `ربط أرقام سيارات اليوم (${tripDate}) بالباصات والسائقين وموردي الترانسفير` : `Daily Transfer Cars Setup (${tripDate}) — Map Car #1..#6 to Buses & Drivers`}</h4>
+          <div style="font-size:11.5px;color:var(--muted);">
+            ${ar ? 'الرقم الذي تكتبه في عمود OUT (ذهاب للسقالة) وعمود IN (عودة للفندق) في شيت المركب يتجمع هنا تلقائياً من كل المراكب في كشف سائق واحد جاهز للواتساب!' : 'Every Car # entered in OUT (Hotel → Jetty) and IN (Jetty → Hotel) across ALL boats aggregates here automatically into unified driver manifests & supplier ride tallies.'}
+          </div>
+        </div>
+        <button type="button" class="btn btn-emerald" onclick="openOpsTransferVehicleModal('')">➕ ${ar ? 'إضافة باص / سيارة جديدة' : 'Add Bus / Vehicle'}</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:8px;">
+        ${Object.keys(dailyCars).map((slot) => {
+          const mc = dailyCars[slot] || {};
+          const slug = String(slot).replace(/[^A-Za-z0-9]/g, '_');
+          return `
+            <div style="padding:9px;border-radius:10px;background:rgba(4,16,30,0.75);border:1px solid rgba(56,189,248,0.28);display:grid;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <b style="color:#fde68a;font-size:13px;">🚐 ${esc(ar ? mc.car_title_ar : mc.car_title_en)}</b>
+                <span class="pill" style="font-size:10px;">${Number(mc.capacity_pax || 14)} Seats</span>
+              </div>
+              <div class="ops-compact-ss">
+                <select id="opsDcVeh_${esc(slug)}" onchange="opsSaveDailyTransferCarSlot('${esc(tripDate)}','${esc(slot)}','${esc(slug)}')">
+                  ${vehicles.map((vh) => `<option value="${esc(vh.vehicle_code)}" ${String(mc.vehicle_code) === String(vh.vehicle_code) ? 'selected' : ''}>${esc(ar ? vh.name_ar : vh.name_en)} (${vh.capacity_pax})</option>`).join('')}
+                </select>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 64px;gap:4px;">
+                <input type="text" id="opsDcDrv_${esc(slug)}" class="ops-inline-inp" value="${esc(mc.driver_name || '')}" placeholder="${ar ? 'السائق' : 'Driver'}" onchange="opsSaveDailyTransferCarSlot('${esc(tripDate)}','${esc(slot)}','${esc(slug)}')">
+                <input type="text" id="opsDcPh_${esc(slug)}" class="ops-inline-inp" value="${esc(mc.driver_phone || '')}" placeholder="${ar ? 'الموبايل' : 'Phone'}" onchange="opsSaveDailyTransferCarSlot('${esc(tripDate)}','${esc(slot)}','${esc(slug)}')">
+                <input type="text" id="opsDcRet_${esc(slug)}" class="ops-inline-inp" value="${esc(mc.return_time || '16:30')}" title="Return Time" onchange="opsSaveDailyTransferCarSlot('${esc(tripDate)}','${esc(slot)}','${esc(slug)}')">
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- 2. Supplier Ride Tally (ذهاب / عودة -> S.C H.S, Hany Khadr, El-Arayshi) -->
+    ${supTally.length ? `
+      <div class="card" style="margin-bottom:12px;padding:11px;border-color:rgba(16,185,129,0.4);">
+        <h4 style="font-size:13.5px;margin:0 0 8px 0;color:#6ee7b7;">📊 ${ar ? 'عداد نقلات الذهاب والعودة اليومي لموردي الترانسفير (متصل بشيتات TRANSFER و S.C H.S بالمحاسبة)' : 'Daily Transfer Suppliers Ride Tally (Connected to Accounting TRANSFER & S.C H.S Sheets)'}</h4>
+        <div class="res-sheet-wrap">
+          <table class="res-sheet-table" style="min-width:580px;">
+            <thead>
+              <tr>
+                <th>${ar ? 'مورد الترانسفير / الباص' : 'Transfer Supplier'}</th>
+                <th>${ar ? 'أرقام السيارات' : 'Car Slots'}</th>
+                <th>🌅 ${ar ? 'عدد نقلات الذهاب (OUT)' : 'OUT Rides (ذهاب)'}</th>
+                <th>👥 ${ar ? 'أفراد الذهاب' : 'OUT PAX'}</th>
+                <th>🌇 ${ar ? 'عدد نقلات العودة (IN)' : 'IN Rides (عودة)'}</th>
+                <th>👥 ${ar ? 'أفراد العودة' : 'IN PAX'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${supTally.map((st) => `
+                <tr>
+                  <td style="font-weight:900;color:var(--cyan);">${esc(ar ? st.supplier_label_ar : st.supplier_label_en)}</td>
+                  <td class="c-center">${(st.car_slots || []).map((c) => `<span class="pill">#${esc(c)}</span>`).join(' ')}</td>
+                  <td class="c-center" style="font-weight:900;color:#67e8f9;">${Number(st.out_rides_count || 0)}</td>
+                  <td class="c-center">${Number(st.out_pax || 0)}</td>
+                  <td class="c-center" style="font-weight:900;color:#6ee7b7;">${Number(st.in_rides_count || 0)}</td>
+                  <td class="c-center">${Number(st.in_pax || 0)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ` : ''}
+
+    <!-- 3. Side-by-Side Morning OUT Manifests (Hotel -> Jetty) & Afternoon IN Return Manifests (Jetty -> Hotel) -->
+    <div class="grid grid-2" style="gap:12px;align-items:start;">
+      <!-- Morning OUT Cars -->
+      <div class="card" style="padding:12px;border-color:rgba(6,182,212,0.45);">
+        <h4 style="font-size:14.5px;margin:0 0 10px 0;color:#67e8f9;">🌅 ${ar ? 'سيارات الذهاب صباحاً: من الفنادق إلى السقالة (OUT: Hotel → Jetty)' : 'Morning OUT Cars: Hotel Pickups → Jetty'}</h4>
+        <div style="display:grid;gap:10px;">
+          ${outCars.map((oc) => `
+            <div style="padding:10px;border-radius:10px;background:rgba(4,16,30,0.8);border:1px solid ${oc.is_unassigned ? 'rgba(245,158,11,0.55)' : (oc.is_over_cap ? 'rgba(244,63,94,0.65)' : 'rgba(6,182,212,0.4)')};">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                <div>
+                  <b style="font-size:13.5px;color:${oc.is_unassigned ? '#fde68a' : '#67e8f9'};">
+                    ${oc.is_unassigned ? (ar ? '⏳ بدون سيارة ذهاب (OUT فارغ)' : '⏳ Unassigned OUT Car') : `🚐 ${esc(ar ? oc.meta.car_title_ar : oc.meta.car_title_en)} — ${esc(ar ? oc.meta.vehicle_name_ar : oc.meta.vehicle_name_en)}`}
+                  </b>
+                  ${oc.meta && oc.meta.driver_name ? `<div style="font-size:11px;color:var(--muted);">👨‍✈️ ${esc(oc.meta.driver_name)} ${oc.meta.driver_phone ? '• 📞 ' + esc(oc.meta.driver_phone) : ''}</div>` : ''}
+                </div>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <span class="pill" style="border-color:${oc.is_over_cap ? '#f43f5e' : '#06b6d4'};color:${oc.is_over_cap ? '#fda4af' : '#a5f3fc'};font-weight:900;">
+                    👥 ${Number(oc.total_pax || 0)}${!oc.is_unassigned && oc.slot_key !== 'WALK' ? '/' + Number(oc.meta.capacity_pax || 14) : ''} PAX ${oc.is_over_cap ? '⚠️ OVER' : ''}
+                  </span>
+                  <button type="button" class="btn" style="padding:2px 7px;font-size:10.5px;" onclick='copyOrWhatsAppOpsText(${JSON.stringify(oc.whatsapp_text || '')}, "copy")'>📋</button>
+                  <button type="button" class="btn btn-emerald" style="padding:2px 7px;font-size:10.5px;" onclick='copyOrWhatsAppOpsText(${JSON.stringify(oc.whatsapp_text || '')}, "wa")'>💬 WA</button>
+                </div>
+              </div>
+              <table class="ops-mini-tbl">
+                <thead>
+                  <tr><th>PICK</th><th>HOTEL</th><th>ROOM / TEL</th><th>PAX</th><th>→ BOAT</th></tr>
+                </thead>
+                <tbody>
+                  ${(oc.stops || []).map((s) => `
+                    <tr>
+                      <td style="font-weight:900;color:#fde68a;text-align:center;">${esc(s.pickup_time || 'TBD')}</td>
+                      <td style="font-weight:800;">${esc(s.hotel_name || '—')}</td>
+                      <td>${esc(s.room_excel_display)}</td>
+                      <td style="text-align:center;font-weight:900;">${Number(s.total_pax || 0)}</td>
+                      <td style="text-align:center;font-weight:900;color:#7dd3fc;">${esc(s.boat_code)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Afternoon IN Return Cars -->
+      <div class="card" style="padding:12px;border-color:rgba(16,185,129,0.45);">
+        <h4 style="font-size:14.5px;margin:0 0 10px 0;color:#6ee7b7;">🌇 ${ar ? 'سيارات العودة عصراً: من السقالة إلى الفنادق (IN: Jetty → Hotel)' : 'Afternoon IN Cars: Jetty Return → Hotels'}</h4>
+        <div style="display:grid;gap:10px;">
+          ${inCars.map((ic) => `
+            <div style="padding:10px;border-radius:10px;background:rgba(4,16,30,0.8);border:1px solid ${ic.is_unassigned ? 'rgba(245,158,11,0.55)' : (ic.is_over_cap ? 'rgba(244,63,94,0.65)' : 'rgba(16,185,129,0.4)')};">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                <div>
+                  <b style="font-size:13.5px;color:${ic.is_unassigned ? '#fde68a' : '#6ee7b7'};">
+                    ${ic.is_unassigned ? (ar ? '⏳ بدون سيارة عودة (IN فارغ)' : '⏳ Unassigned IN Return Car') : `🌇 ${esc(ar ? ic.meta.car_title_ar : ic.meta.car_title_en)} — ${esc(ar ? ic.meta.vehicle_name_ar : ic.meta.vehicle_name_en)}`}
+                  </b>
+                  ${!ic.is_unassigned ? `<div style="font-size:11px;color:var(--muted);">🕓 Return: ${esc(ic.meta.return_time || '16:30')} ${ic.meta.driver_name ? '• 👨‍✈️ ' + esc(ic.meta.driver_name) : ''}</div>` : ''}
+                </div>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <span class="pill" style="border-color:${ic.is_over_cap ? '#f43f5e' : '#10b981'};color:${ic.is_over_cap ? '#fda4af' : '#6ee7b7'};font-weight:900;">
+                    👥 ${Number(ic.total_pax || 0)}${!ic.is_unassigned && ic.slot_key !== 'WALK' ? '/' + Number(ic.meta.capacity_pax || 14) : ''} PAX ${ic.is_over_cap ? '⚠️ OVER' : ''}
+                  </span>
+                  <button type="button" class="btn" style="padding:2px 7px;font-size:10.5px;" onclick='copyOrWhatsAppOpsText(${JSON.stringify(ic.whatsapp_text || '')}, "copy")'>📋</button>
+                  <button type="button" class="btn btn-emerald" style="padding:2px 7px;font-size:10.5px;" onclick='copyOrWhatsAppOpsText(${JSON.stringify(ic.whatsapp_text || '')}, "wa")'>💬 WA</button>
+                </div>
+              </div>
+              <table class="ops-mini-tbl">
+                <thead>
+                  <tr><th>FROM BOAT</th><th>→ TO HOTEL</th><th>ROOM / GUEST</th><th>PAX</th><th>VOUCHER</th></tr>
+                </thead>
+                <tbody>
+                  ${(ic.stops || []).map((s) => `
+                    <tr>
+                      <td style="text-align:center;font-weight:900;color:#7dd3fc;">${esc(s.boat_code)}</td>
+                      <td style="font-weight:800;">${esc(s.hotel_name || '—')}</td>
+                      <td>${esc(s.room_excel_display)}</td>
+                      <td style="text-align:center;font-weight:900;">${Number(s.total_pax || 0)}</td>
+                      <td style="text-align:center;color:#93c5fd;">#${esc(s.voucher_no)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderOpsMonthlyBoardView(days, canSeeCost, ar) {
+  if (!days.length) {
+    return `<div class="card" style="padding:26px;text-align:center;color:var(--muted);">🛥️ ${ar ? 'لا توجد رحلات مراكب أو توزيعات غواصين في هذا الفلتر.' : 'No boat trips or diver allocations in this date/boat filter.'}</div>`;
+  }
+  return days.map((dy) => `
+    <div class="card" style="margin-bottom:14px;padding:12px;border-color:rgba(56,189,248,0.42);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--border);">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="font-size:15px;font-weight:900;color:#7dd3fc;">📅 ${esc(dy.date)} ${dy.weekday_ar ? `— ${esc(dy.weekday_ar)}` : ''}</div>
+          <button type="button" class="btn btn-emerald" style="padding:3px 9px;font-size:11px;font-weight:900;" onclick="STATE.opsSubMode='excel_sheet';reloadBoatDiversOps({horizon:'day', date:'${esc(dy.date)}'})">
+            📗 ${ar ? 'فتح شيت التشغيل الكامل لهذا اليوم' : 'Open Excel Operation Sheet'}
+          </button>
+        </div>
+        <div style="font-size:12px;color:#e0f2fe;font-weight:800;">
+          🛥️ ${(dy.boats || []).length} ${ar ? 'مراكب' : 'Boats'} • 👥 ${fmt((dy.totals && dy.totals.booked_pax) || 0)} PAX • 🤿 Total Intro: ${fmt((dy.totals && dy.totals.booked_total_intro_dives) || 0)} • ⚡ Extra: ${fmt((dy.totals && dy.totals.extra_dives_count) || 0)}
+        </div>
+      </div>
+
+      <div style="display:grid;gap:12px;">
+        ${(dy.boats || []).map((bt) => `
+          <div style="padding:11px;border-radius:11px;background:rgba(4,16,30,0.68);border:1px solid rgba(16,185,129,0.35);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" style="padding:4px 10px;font-size:12.5px;font-weight:900;" onclick="openExecutorLedgerModal('${esc(bt.boat_code)}','${esc(String(dy.date || '').slice(0, 7))}')">
+                  🛥️ ${esc(bt.boat_code)}
+                </button>
+                <span style="font-size:12px;color:#e2e8f0;font-weight:800;">
+                  👥 ${fmt(bt.booked_pax || 0)} PAX • Snk:${fmt(bt.booked_snk || 0)} | 1-Int:${fmt(bt.booked_intro1 || 0)} | 2-Int:${fmt(bt.booked_intro2 || 0)} | <b style="color:#6ee7b7;">Total Intro:${fmt(bt.booked_total_intro_dives || 0)}</b> | Div:${fmt(bt.booked_divers || 0)}
+                </span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-emerald" style="padding:4px 10px;font-size:11.5px;font-weight:800;" onclick="openAllocateDiverModal('${esc(dy.date)}','${esc(bt.boat_code)}')">➕ ${ar ? 'توزيع غواص' : 'Allocate Diver'}</button>
+                <button type="button" class="btn btn-amber" style="padding:4px 10px;font-size:11.5px;font-weight:800;" onclick="openExtraDiveModal('${esc(dy.date)}','${esc(bt.boat_code)}')">⚡➕ ${ar ? 'تسجيل إكسترا' : 'Add Extra Dive'}</button>
+              </div>
+            </div>
+            ${(bt.allocations || []).length ? `
+              <div style="font-size:11.5px;color:#a7f3d0;">
+                🤿 ${(bt.allocations || []).map((al) => `${esc(al.diver_name_ar || al.diver_name_en)}${al.tank_number ? ' [Tank #' + esc(al.tank_number) + ']' : ''} (${al.total_intro_units} units)`).join(' • ')}
+              </div>
+            ` : ''}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
 function renderBoatDiversOpsTab(ar) {
   if (!STATE.boatOpsBoard && !STATE._boatOpsFetching) {
     STATE._boatOpsFetching = true;
@@ -13602,196 +15006,174 @@ function renderBoatDiversOpsTab(ar) {
         if (STATE.activeTab === 'boat_divers_ops') renderApp();
       }
     }).catch(() => { STATE._boatOpsFetching = false; });
-    return `<div class="card" style="padding:26px;text-align:center;">⏳ ${ar ? 'جاري تحميل لوحة تشغيل المراكب والغواصين والإكسترا...' : 'Loading Boat Daily Ops, Divers & Extra Dives...'}</div>`;
+    return `<div class="card" style="padding:26px;text-align:center;">⏳ ${ar ? 'جاري تحميل شيت التشغيل والمراكب والباصات والغواصين...' : 'Loading Unified Excel Operation Sheet, Boats, Cars & Divers...'}</div>`;
   }
+
   const board = STATE.boatOpsBoard || {};
   const canSeeCost = Boolean(board.can_view_trip_costs) && canViewTripCosts();
   const days = board.days || [];
   const flt = board.filters || {};
   const sum = board.summary || {};
-  const boats = board.available_boats || [];
+  const boats = board.available_boats || ['OCEANO', 'NIZAR', 'OMAR 4', 'SOHS'];
   const divers = board.divers || ((STATE.ws && STATE.ws.divers_directory) || []);
   const permCount = divers.filter((d) => String(d.employment_type || '').toUpperCase() === 'PERMANENT').length;
   const freeCount = divers.filter((d) => String(d.employment_type || '').toUpperCase() === 'FREELANCE').length;
 
+  const ws = board.operation_workspace || {};
+  const activeDate = ws.active_date || flt.date || '2026-11-28';
+  const kpis = ws.dispatch_kpis || {};
+  const boatSheets = ws.boat_sheets || [];
+  const boatsCat = ws.boats_executors_catalog || [];
+  const carSlots = ws.car_slots_catalog || ['1', '2', '3', '4', '5', '6', '7', '8', 'H.S', 'PRIV', 'WALK'];
+  const subMode = (flt.horizon === 'month' && !STATE.opsSubMode) ? 'monthly_board' : (STATE.opsSubMode || 'excel_sheet');
+  const layoutMode = STATE.opsLayoutMode || 'excel';
+  const selectedIds = getOpsSelectedIdsList();
+  const defaultBoatForBtn = (flt.boat && flt.boat !== 'ALL') ? flt.boat : (boats[0] || 'OCEANO');
+
   return `
-    <div class="card" style="margin-bottom:12px;padding:13px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+    <!-- Command Header & 3-Mode Operation Switcher -->
+    <div class="card" style="margin-bottom:12px;padding:13px;border-color:rgba(16,185,129,0.45);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
         <div>
-          <h3 style="font-size:16px;color:#6ee7b7;margin-bottom:3px;">🛥️🤿 ${ar ? 'تشغيل المراكب واللنشات والغواصين (معينين وفري لانس) وغطسات الإكسترا اليومية' : 'Boat Daily Ops, Permanent/Freelance Diver Allocation & Onboard Extra Dives'}</h3>
+          <h3 style="font-size:16px;color:#6ee7b7;margin-bottom:3px;">
+            🛥️🚐 ${ar ? 'شيت التشغيل اليومي الموحد: توزيع المراكب • سيارات الذهاب والعودة (OUT/IN) • مواعيد الفنادق • الغواصين والمعدات' : 'Unified Excel Operation Sheet: Boat Dispatch • OUT/IN Transfer Cars • Pickup Times • Divers & Equipment'}
+          </h3>
           <div style="font-size:12px;color:var(--muted);">
             ${ar
-              ? 'القاعدة المعتمدة: الغواص المعين (بمرتب) حده الأقصى ٤ إنترو أو ٢ دبل إنترو يومياً وتبدأ عمولته من الإنترو الخامس، أما الغواص الفري لانس فتُحسب عمولته من أول إنترو — وغطسات الإكسترا يسجلها التشغيل وتُراجع مالياً لدى المحاسبة فقط.'
-              : 'Permanent salaried divers cover up to 4 intro units (or 2 double intros) per day with commission from the 5th intro; Freelance divers earn commission from the 1st intro. Extra dive prices stay strictly in Accounting/GM/Owners.'}
+              ? 'بدون نسخ أو لصق يدوي: كل حجوزات اليوم تظهر تلقائياً من قسم الحجوزات — وزّع المركب، موعد الاستلام، سيارة الذهاب (OUT) وسيارة العودة (IN)، الغواصين، ومعدات المركب في شيت واحد مترابط مع كل النظام.'
+              : 'Zero manual copy-paste: Reservations flow here automatically. Assign Boat, Hotel Pickup Time, OUT Car (to Jetty), IN Car (back to Hotel), Divers & Boat Equipment in one familiar Excel sheet synced across the entire ERP.'}
           </div>
         </div>
-        <div style="display:flex;gap:7px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary" onclick="openDiversDirectoryModal()">🤿 ${ar ? `دليل الغواصين (${permCount} دائم • ${freeCount} فري لانس)` : `Divers Directory (${permCount} Perm · ${freeCount} Freelance)`}</button>
-          <button type="button" class="btn btn-emerald" onclick="openAllocateDiverModal('${esc(flt.date || '2026-11-01')}','${esc(flt.boat && flt.boat !== 'ALL' ? flt.boat : (boats[0] || 'OCEANO'))}')">➕ ${ar ? 'توزيع غواص على مركب' : 'Allocate Diver'}</button>
-          <button type="button" class="btn btn-amber" onclick="openExtraDiveModal('${esc(flt.date || '2026-11-01')}','${esc(flt.boat && flt.boat !== 'ALL' ? flt.boat : (boats[0] || 'OCEANO'))}')">➕ ${ar ? 'تسجيل إكسترا على المركب' : 'Log Extra Dive'}</button>
-          ${canSeeCost ? `<button type="button" class="btn" style="border-color:#a855f7;color:#e9d5ff;" onclick="navigateErpTab('diver_ledgers')">📒 ${ar ? 'دفاتر عمولات الغواصين المنفصلة' : 'Separated Diver Ledgers'}</button>` : ''}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="opsAutoFillPickupsBtn" class="btn btn-amber" onclick="opsAutoFillPickups('${esc(activeDate)}', false)">⚡ ${ar ? 'تحديد مواعيد الفنادق تلقائياً' : 'Auto-Fill Hotel Pickups'}</button>
+          <button type="button" id="opsOpenEmptyBoatBtn" class="btn btn-primary" onclick="openOpsNewBoatSheetModal('${esc(activeDate)}')">🛥️➕ ${ar ? 'فتح شيت مركب' : 'Open Boat Sheet'}</button>
+          <button type="button" class="btn" onclick="openDiversDirectoryModal()">🤿 ${ar ? `الغواصين (${permCount} دائم • ${freeCount} حر)` : `Divers (${permCount}P · ${freeCount}F)`}</button>
+          <button type="button" class="btn btn-emerald" onclick="openAllocateDiverModal('${esc(activeDate)}','${esc(defaultBoatForBtn)}')">➕ ${ar ? 'توزيع غواص' : 'Allocate Diver'}</button>
+          <button type="button" class="btn btn-amber" onclick="openExtraDiveModal('${esc(activeDate)}','${esc(defaultBoatForBtn)}')">⚡➕ ${ar ? 'تسجيل إكسترا' : 'Log Extra Dive'}</button>
+          <a class="btn" href="/api/erp?action=export_ops_boat_sheet_csv&amp;date=${encodeURIComponent(activeDate)}&amp;boat=${encodeURIComponent(flt.boat || 'ALL')}" target="_blank" rel="noopener">📥 CSV / Excel</a>
+          <button type="button" class="btn" onclick="openPrintOpsBoatSheetModal('${esc(flt.boat || 'ALL')}')">🖨️ ${ar ? 'طباعة الشيت' : 'Print Sheet'}</button>
+          ${canSeeCost ? `<button type="button" class="btn" style="border-color:#a855f7;color:#e9d5ff;" onclick="navigateErpTab('diver_ledgers')">📒 ${ar ? 'دفاتر عمولات الغواصين' : 'Diver Ledgers'}</button>` : ''}
         </div>
       </div>
 
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px;">
-        <div>
-          <label>${ar ? 'نطاق العرض' : 'View Range'}</label>
-          <select style="width:auto;" onchange="reloadBoatDiversOps({horizon:this.value})">
-            <option value="day" ${flt.horizon !== 'month' ? 'selected' : ''}>📋 ${ar ? 'يوم تشغيل محدد' : 'Single Day'}</option>
-            <option value="month" ${flt.horizon === 'month' ? 'selected' : ''}>📅 ${ar ? 'كل أيام الشهر' : 'Full Month'}</option>
-          </select>
+      <!-- Sub-View Tabs: 1) Excel Boat & Operation Sheet | 2) Transfer Cars (OUT / IN) | 3) Multi-Day Boats & Divers -->
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:rgba(4,16,30,0.72);border:1px solid rgba(56,189,248,0.25);margin-bottom:10px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="opsTabExcelSheetBtn" class="btn ${subMode === 'excel_sheet' ? 'btn-emerald' : ''}" style="font-weight:900;" onclick="STATE.opsSubMode='excel_sheet';STATE.boatOpsHorizon='day';renderApp();">
+            📗 ${ar ? 'شيت التشغيل والمراكب (Excel 20-Col)' : 'Excel Boat & Operation Sheet'} (${boatSheets.length})
+          </button>
+          <button type="button" id="opsTabTransferCarsBtn" class="btn ${subMode === 'transfer_cars' ? 'btn-primary' : ''}" style="font-weight:900;" onclick="STATE.opsSubMode='transfer_cars';STATE.boatOpsHorizon='day';renderApp();">
+            🚐 ${ar ? 'سيارات الذهاب والعودة (OUT / IN Cars)' : 'OUT & IN Transfer Cars'} (${Number(kpis.out_cars_used_count || 0)}/${Number(kpis.in_cars_used_count || 0)})
+          </button>
+          <button type="button" id="opsTabMonthlyBoardBtn" class="btn ${subMode === 'monthly_board' ? 'btn-amber' : ''}" style="font-weight:900;" onclick="STATE.opsSubMode='monthly_board';reloadBoatDiversOps({horizon:'month', month:STATE.boatOpsMonth || '${esc(activeDate.slice(0, 7))}', date:''});">
+            📅 ${ar ? 'ملخص أيام الشهر والغواصين' : 'Monthly Boats & Divers Overview'}
+          </button>
         </div>
-        <div>
-          <label>${ar ? 'التاريخ' : 'Date'}</label>
-          <input type="date" value="${esc(flt.date || '')}" style="width:auto;" onchange="reloadBoatDiversOps({horizon:'day', date:this.value})">
+
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+          <button type="button" id="opsLayoutExcelBtn" class="btn ${layoutMode === 'excel' ? 'btn-primary' : ''}" style="padding:4px 9px;font-size:11.5px;" onclick="STATE.opsLayoutMode='excel';renderApp();">📗 ${ar ? 'جدول Excel' : 'Excel Grid'}</button>
+          <button type="button" id="opsLayoutCardsBtn" class="btn ${layoutMode === 'mobile_cards' ? 'btn-emerald' : ''}" style="padding:4px 9px;font-size:11.5px;" onclick="STATE.opsLayoutMode='mobile_cards';renderApp();">📱 ${ar ? 'كروت موبايل سهلة' : 'Mobile Touch Cards'}</button>
         </div>
-        <div>
-          <label>${ar ? 'الشهر' : 'Month'}</label>
-          <select style="width:auto;" onchange="reloadBoatDiversOps({horizon:'month', month:this.value, date:''})">
-            <option value="2026-11" ${flt.month === '2026-11' ? 'selected' : ''}>2026-11 (Nov)</option>
-            <option value="2026-12" ${flt.month === '2026-12' ? 'selected' : ''}>2026-12 (Dec)</option>
-            <option value="2026-10" ${flt.month === '2026-10' ? 'selected' : ''}>2026-10 (Oct)</option>
-          </select>
-        </div>
-        <div>
-          <label>${ar ? 'المركب / الزودياك / اللنش' : 'Boat / Zodiac / Speedboat'}</label>
-          <select style="width:auto;" onchange="reloadBoatDiversOps({boat:this.value})">
-            <option value="ALL">${ar ? '🛥️ كل المراكب واللنشات' : '🛥️ All Boats & Vessels'}</option>
-            ${boats.map((b) => `<option value="${esc(b)}" ${String(flt.boat || 'ALL').toUpperCase() === String(b).toUpperCase() ? 'selected' : ''}>${esc(b)}</option>`).join('')}
-          </select>
-        </div>
-        <button type="button" class="btn" onclick="reloadBoatDiversOps({horizon:'day', date:'2026-11-01', month:'2026-11', boat:'ALL'})">📋 2026-11-01</button>
-        <button type="button" class="btn" onclick="reloadBoatDiversOps({horizon:'day', date:'<?= gmdate('Y-m-d') ?>'})">🟢 ${ar ? 'اليوم' : 'Today'}</button>
       </div>
 
-      <!-- Operational KPIs (Monetary values shown ONLY when canSeeCost) -->
-      <div class="grid grid-kpi">
-        <div class="card"><div class="kpi-label">${ar ? 'المراكب / أيام' : 'Boat-Days'}</div><div class="kpi-val" style="color:var(--cyan);">${fmt(sum.boat_days || 0)}</div></div>
-        <div class="card"><div class="kpi-label">${ar ? 'إجمالي الأفراد بالحجز' : 'Booked PAX'}</div><div class="kpi-val">${fmt(sum.booked_pax || 0)}</div><div class="kpi-sub">Snk: ${fmt(sum.booked_snk || 0)} • Div: ${fmt(sum.booked_divers || 0)}</div></div>
-        <div class="card"><div class="kpi-label">${ar ? 'إنترو الحجز (1+2×2)' : 'Booked Intro Units'}</div><div class="kpi-val" style="color:#6ee7b7;">${fmt(sum.booked_total_intro_dives || 0)}</div><div class="kpi-sub">1-Int: ${fmt(sum.booked_intro1 || 0)} · 2-Int: ${fmt(sum.booked_intro2 || 0)}</div></div>
-        <div class="card"><div class="kpi-label">${ar ? 'تعيينات الغواصين' : 'Diver Allocations'}</div><div class="kpi-val" style="color:#fde68a;">${fmt(sum.allocations_count || 0)}</div><div class="kpi-sub">🟢 Perm: ${fmt(sum.permanent_alloc_count || 0)} · 🟠 Free: ${fmt(sum.freelance_alloc_count || 0)}</div></div>
-        <div class="card"><div class="kpi-label">${ar ? 'غطسات الإكسترا بالمركب' : 'Onboard Extra Dives'}</div><div class="kpi-val" style="color:#f472b6;">${fmt(sum.extra_dives_count || 0)}</div><div class="kpi-sub">${canSeeCost ? `${fmt(sum.extra_dives_rev_egp || 0)} EGP (33% Comm: ${fmt(sum.extra_dives_comm_egp || 0)})` : (ar ? 'العدد والغواص المنفذ فقط' : 'Count & Diver Only (Finance Hidden)')}</div></div>
-      </div>
-    </div>
-
-    ${!days.length ? `<div class="card" style="padding:26px;text-align:center;color:var(--muted);">🛥️ ${ar ? 'لا توجد رحلات مراكب أو توزيعات غواصين في هذا الفلتر.' : 'No boat trips or diver allocations in this date/boat filter.'}</div>` : days.map((dy) => `
-      <div class="card" style="margin-bottom:14px;padding:12px;border-color:rgba(56,189,248,0.42);">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--border);">
-          <div style="font-size:15px;font-weight:900;color:#7dd3fc;">📅 ${esc(dy.date)} ${dy.weekday_ar ? `— ${esc(dy.weekday_ar)}` : ''}</div>
-          <div style="font-size:12px;color:#e0f2fe;font-weight:800;">
-            🛥️ ${(dy.boats || []).length} ${ar ? 'مراكب' : 'Boats'} • 👥 ${fmt(dy.totals && dy.totals.booked_pax)} PAX • 🤿 Total Intro: ${fmt(dy.totals && dy.totals.booked_total_intro_dives)} • ⚡ Extra: ${fmt(dy.totals && dy.totals.extra_dives_count)}
-          </div>
+      <!-- Date Navigator & Quick Boat Filter Bar -->
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          ${ws.prev_date ? `<button type="button" class="btn" style="padding:5px 9px;" onclick="reloadBoatDiversOps({horizon:'day', date:'${esc(ws.prev_date)}'})">◀ ${esc(ws.prev_date.slice(5))}</button>` : ''}
+          <input type="date" id="opsDateInput" aria-label="Operation Date" value="${esc(activeDate)}" style="width:auto;font-weight:900;" onchange="if(this.value)reloadBoatDiversOps({horizon:'day', date:this.value})">
+          ${ws.next_date ? `<button type="button" class="btn" style="padding:5px 9px;" onclick="reloadBoatDiversOps({horizon:'day', date:'${esc(ws.next_date)}'})">${esc(ws.next_date.slice(5))} ▶</button>` : ''}
+          <button type="button" class="btn" style="padding:5px 9px;" onclick="reloadBoatDiversOps({horizon:'day', date:'<?= gmdate('Y-m-d') ?>', boat:'ALL'})">🟢 ${ar ? 'اليوم' : 'Today'}</button>
+          <button type="button" class="btn" style="padding:5px 9px;" onclick="reloadBoatDiversOps({horizon:'day', date:'2026-11-28', month:'2026-11', boat:'ALL'})">📋 28-Nov</button>
+          ${subMode === 'monthly_board' ? `
+            <select style="width:auto;" onchange="reloadBoatDiversOps({horizon:'month', month:this.value, date:''})">
+              <option value="2026-12" ${flt.month === '2026-12' ? 'selected' : ''}>2026-12 (Dec)</option>
+              <option value="2026-11" ${flt.month === '2026-11' ? 'selected' : ''}>2026-11 (Nov)</option>
+              <option value="2026-10" ${flt.month === '2026-10' ? 'selected' : ''}>2026-10 (Oct)</option>
+            </select>
+          ` : ''}
         </div>
 
-        <div style="display:grid;gap:12px;">
-          ${(dy.boats || []).map((bt) => `
-            <div style="padding:11px;border-radius:11px;background:rgba(4,16,30,0.68);border:1px solid rgba(16,185,129,0.35);">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <button type="button" class="btn btn-primary" style="padding:4px 10px;font-size:12.5px;font-weight:900;" onclick="openExecutorLedgerModal('${esc(bt.boat_code)}','${esc(dy.date.slice(0, 7))}')">
-                    🛥️ ${esc(bt.boat_code)}
-                  </button>
-                  <span style="font-size:12px;color:#e2e8f0;font-weight:800;">
-                    👥 ${fmt(bt.booked_pax)} PAX • Snk:${fmt(bt.booked_snk)} | 1-Int:${fmt(bt.booked_intro1)} | 2-Int:${fmt(bt.booked_intro2)} | <b style="color:#6ee7b7;">Total Intro:${fmt(bt.booked_total_intro_dives)}</b> | Div:${fmt(bt.booked_divers)}
-                  </span>
-                </div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button type="button" class="btn btn-emerald" style="padding:4px 10px;font-size:11.5px;font-weight:800;" onclick="openAllocateDiverModal('${esc(dy.date)}','${esc(bt.boat_code)}')">➕ ${ar ? 'توزيع غواص' : 'Allocate Diver'}</button>
-                  <button type="button" class="btn btn-amber" style="padding:4px 10px;font-size:11.5px;font-weight:800;" onclick="openExtraDiveModal('${esc(dy.date)}','${esc(bt.boat_code)}')">⚡➕ ${ar ? 'تسجيل إكسترا' : 'Add Extra Dive'}</button>
-                </div>
-              </div>
-
-              <!-- Divers Allocated on this Boat + Date -->
-              <div style="margin-bottom:8px;">
-                <div style="font-size:11.5px;font-weight:900;color:#6ee7b7;margin-bottom:5px;">🤿 ${ar ? 'الغواصون الموزعون على المركب:' : 'Allocated Divers on Boat:'} (${(bt.allocations || []).length})</div>
-                ${!(bt.allocations || []).length ? `<div style="font-size:11.5px;color:var(--muted);padding:4px 0;">${ar ? 'لم يتم توزيع غواصين على هذا المركب بعد — اضغط (+ توزيع غواص).' : 'No divers allocated yet.'}</div>` : `
-                  <div class="res-sheet-wrap">
-                    <table class="res-sheet-table" style="min-width:${canSeeCost ? '860px' : '640px'};">
-                      <thead>
-                        <tr>
-                          <th>${ar ? 'الغواص' : 'Diver'}</th>
-                          <th>${ar ? 'التصنيف (معين / فري لانس)' : 'Type (Perm / Freelance)'}</th>
-                          <th>Snk</th><th>1-Int</th><th>2-Int</th><th>Total Intro</th><th>Quota</th><th>Paid Units</th>
-                          ${canSeeCost ? '<th>Daily Wage</th><th>Intro Comm</th><th>Total EGP</th>' : ''}
-                          <th>${ar ? 'ملاحظات' : 'Notes'}</th>
-                          <th>${ar ? 'تعديل' : 'Actions'}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        ${(bt.allocations || []).map((al) => {
-                          const isFree = String(al.employment_type || '').toUpperCase() === 'FREELANCE';
-                          return `
-                            <tr>
-                              <td style="font-weight:900;color:#fff;">${esc(al.diver_name_ar || al.diver_name_en || al.diver_code)}</td>
-                              <td class="c-center">
-                                <span class="pill" style="border-color:${isFree ? '#f59e0b' : '#10b981'};color:${isFree ? '#fde68a' : '#6ee7b7'};font-weight:900;">
-                                  ${isFree ? (ar ? '🟠 فري لانس (من الـ 1)' : '🟠 FREELANCE (1st+)') : (ar ? '🟢 معين بمرتب (من الـ 5)' : '🟢 PERMANENT (5th+)')}
-                                </span>
-                              </td>
-                              <td class="c-center">${fmt(al.snk_guided_pax)}</td>
-                              <td class="c-center">${fmt(al.intro1_executed)}</td>
-                              <td class="c-center">${fmt(al.intro2_executed)}</td>
-                              <td class="c-center" style="font-weight:900;color:#7dd3fc;">${fmt(al.total_intro_units)}</td>
-                              <td class="c-center">${fmt(al.free_intro_quota)}</td>
-                              <td class="c-center" style="font-weight:900;color:#fde68a;">${fmt(al.paid_intro_units)}</td>
-                              ${canSeeCost ? `<td class="c-num">${fmt(al.daily_wage_egp)}</td><td class="c-num pos">${fmt(al.intro_comm_egp)}</td><td class="c-num" style="font-weight:900;color:#6ee7b7;">${fmt(al.line_total_egp)}</td>` : ''}
-                              <td style="font-size:10.5px;">${esc(al.notes || '—')}</td>
-                              <td class="c-center" style="white-space:nowrap;">
-                                <button type="button" class="btn" style="padding:2px 7px;font-size:10.5px;" onclick='openAllocateDiverModal(${JSON.stringify(dy.date)}, ${JSON.stringify(bt.boat_code)}, ${JSON.stringify(al)})'>✏️</button>
-                                <button type="button" class="btn" style="padding:2px 7px;font-size:10.5px;color:#fda4af;" onclick="deleteBoatDiverAlloc(${Number(al.id)})">🗑️</button>
-                              </td>
-                            </tr>
-                          `;
-                        }).join('')}
-                      </tbody>
-                    </table>
-                  </div>
-                `}
-              </div>
-
-              <!-- Onboard Extra Dives on this Boat + Date -->
-              <div>
-                <div style="font-size:11.5px;font-weight:900;color:#fde68a;margin-bottom:5px;">⚡ ${ar ? 'غطسات الإكسترا المضافة على المركب (ترقية ضيوف أون بورد):' : 'Onboard Extra Dives:'} (${(bt.extra_dives || []).length})</div>
-                ${!(bt.extra_dives || []).length ? `<div style="font-size:11.5px;color:var(--muted);padding:2px 0;">${ar ? 'لا توجد إكسترا مسجلة على هذا المركب.' : 'No onboard extra dives recorded.'}</div>` : `
-                  <div class="res-sheet-wrap">
-                    <table class="res-sheet-table" style="min-width:${canSeeCost ? '860px' : '620px'};">
-                      <thead>
-                        <tr>
-                          <th>${ar ? 'الضيف / الغرفة' : 'Guest / Room'}</th>
-                          <th>${ar ? 'الفوتشر' : 'Voucher #'}</th>
-                          <th>${ar ? 'نوع الإكسترا' : 'Extra Type'}</th>
-                          <th>${ar ? 'العدد' : 'Count'}</th>
-                          <th>${ar ? 'الغواص المنفذ' : 'Executing Diver'}</th>
-                          ${canSeeCost ? '<th>Collected</th><th>EGP Equiv</th><th>Diver 33%</th><th>Status</th>' : '<th>Status</th>'}
-                          <th>${ar ? 'إجراء' : 'Actions'}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        ${(bt.extra_dives || []).map((ed) => `
-                          <tr>
-                            <td><b>${esc(ed.guest_name || '—')}</b> ${ed.room_no ? `<span style="color:var(--muted);">(#${esc(ed.room_no)})</span>` : ''}</td>
-                            <td class="c-center">${esc(ed.voucher_no || '—')}</td>
-                            <td>${esc(ed.extra_activity_type)}</td>
-                            <td class="c-center" style="font-weight:900;color:#f472b6;">${fmt(ed.extra_dives_count)}</td>
-                            <td><b>${esc(ed.diver_name_ar || ed.diver_code)}</b> <span class="pill" style="font-size:9.5px;">${esc(ed.diver_employment_type || '')}</span></td>
-                            ${canSeeCost ? `<td class="c-center">${fmt(ed.collected_amount_orig)} ${esc(ed.collected_currency)}</td><td class="c-num">${fmt(ed.collected_egp_equiv)}</td><td class="c-num pos">${fmt(ed.diver_comm_egp)}</td>` : ''}
-                            <td class="c-center"><span class="pill" style="border-color:${ed.pricing_status === 'PRICED_BY_ACCOUNTING' ? '#10b981' : '#f59e0b'};">${esc(ed.pricing_status || 'PENDING_ACCOUNTING')}</span></td>
-                            <td class="c-center" style="white-space:nowrap;">
-                              <button type="button" class="btn btn-amber" style="padding:2px 7px;font-size:10.5px;" onclick='openExtraDiveModal(${JSON.stringify(dy.date)}, ${JSON.stringify(bt.boat_code)}, ${JSON.stringify(ed)})'>✏️${canSeeCost ? ' Price/Edit' : ''}</button>
-                              <button type="button" class="btn" style="padding:2px 7px;font-size:10.5px;color:#fda4af;" onclick="deleteBoatExtraDive(${Number(ed.id)})">🗑️</button>
-                            </td>
-                          </tr>
-                        `).join('')}
-                      </tbody>
-                    </table>
-                  </div>
-                `}
-              </div>
-            </div>
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="btn ${(!flt.boat || flt.boat === 'ALL') ? 'btn-primary' : ''}" style="padding:4px 9px;font-size:11.5px;font-weight:800;" onclick="reloadBoatDiversOps({boat:'ALL'})">
+            🛥️ ${ar ? 'كل المراكب' : 'All Boats'} (${Number(kpis.total_vouchers || 0)})
+          </button>
+          ${boatSheets.map((bs) => `
+            <button type="button" class="btn ${String(flt.boat || '').toUpperCase() === String(bs.boat_code).toUpperCase() ? 'btn-emerald' : ''}" style="padding:4px 9px;font-size:11.5px;font-weight:800;border-color:${esc(bs.border_rgba || '')};" onclick="reloadBoatDiversOps({boat:'${esc(bs.boat_code)}'})">
+              ${bs.is_unassigned_pool ? '⏳' : '🛥️'} ${esc(bs.boat_code)} (${Number((bs.totals && bs.totals.guest_pax) || 0)}p)
+            </button>
           `).join('')}
         </div>
       </div>
-    `).join('')}
+
+      <!-- Operational Dispatch Readiness KPIs (Strictly Cost-Free for Operation/Reservation Roles!) -->
+      <div class="grid grid-kpi">
+        <div class="card" style="padding:9px;">
+          <div class="kpi-label">${ar ? 'حجوزات وأفراد اليوم' : 'Day Vouchers & PAX'}</div>
+          <div class="kpi-val" style="color:var(--cyan);">${fmt(kpis.total_pax ?? sum.booked_pax ?? 0)} <small style="font-size:12px;">PAX</small></div>
+          <div class="kpi-sub">${fmt(kpis.total_vouchers || 0)} ${ar ? 'فوتشر' : 'Vouchers'} • ${fmt(kpis.active_boats_count ?? sum.boat_days ?? 0)} ${ar ? 'مراكب' : 'Boats'}</div>
+        </div>
+        <div class="card" style="padding:9px;">
+          <div class="kpi-label">${ar ? 'بانتظار تحديد المركب' : 'Needs Boat Allocation'}</div>
+          <div class="kpi-val" style="color:${Number(kpis.unassigned_boat_count || 0) > 0 ? '#fbbf24' : '#34d399'};">${fmt(kpis.unassigned_boat_count || 0)}</div>
+          <div class="kpi-sub">${Number(kpis.unassigned_boat_count || 0) > 0 ? (ar ? 'اختر المركب من عمود BOAT' : 'Pick Boat in BOAT col') : (ar ? '✅ تم توزيع كل المراكب' : '✅ All Boats Assigned')}</div>
+        </div>
+        <div class="card" style="padding:9px;">
+          <div class="kpi-label">${ar ? 'بانتظار موعد الاستلام (PICK)' : 'Missing Pickup Time'}</div>
+          <div class="kpi-val" style="color:${Number(kpis.missing_pickup_count || 0) > 0 ? '#fbbf24' : '#34d399'};">${fmt(kpis.missing_pickup_count || 0)}</div>
+          <div class="kpi-sub">${Number(kpis.missing_pickup_count || 0) > 0 ? `<a href="javascript:void(0)" style="color:#fde68a;text-decoration:underline;" onclick="opsAutoFillPickups('${esc(activeDate)}', false)">⚡ ${ar ? 'تعبئة تلقائية الآن' : 'Auto-Fill Now'}</a>` : (ar ? '✅ كل المواعيد محددة' : '✅ All Pickups Set')}</div>
+        </div>
+        <div class="card" style="padding:9px;">
+          <div class="kpi-label">${ar ? 'سيارات الذهاب والعودة' : 'OUT & IN Transfer Cars'}</div>
+          <div class="kpi-val" style="color:#67e8f9;">${fmt(kpis.out_cars_used_count || 0)} <small style="font-size:12px;">OUT</small> / ${fmt(kpis.in_cars_used_count || 0)} <small style="font-size:12px;">IN</small></div>
+          <div class="kpi-sub">${ar ? 'بدون سيارة:' : 'Unassigned:'} OUT ${fmt(kpis.missing_out_car_count || 0)} • IN ${fmt(kpis.missing_in_car_count || 0)}</div>
+        </div>
+        <div class="card" style="padding:9px;">
+          <div class="kpi-label">${ar ? 'الغواصين والإكسترا' : 'Divers & Extra Dives'}</div>
+          <div class="kpi-val" style="color:#6ee7b7;">${fmt(kpis.allocated_divers_count ?? sum.allocations_count ?? 0)} <small style="font-size:12px;">🤿</small> / ${fmt(kpis.extra_dives_count ?? sum.extra_dives_count ?? 0)} <small style="font-size:12px;">⚡</small></div>
+          <div class="kpi-sub">${canSeeCost ? `Extra Rev: ${fmt(sum.extra_dives_rev_egp || 0)} EGP` : (ar ? 'العدد والغواص فقط (بدون أسعار)' : 'Counts & Divers Only')}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bulk Multi-Voucher Dispatch Bar (Appears whenever 1+ rows are checked) -->
+    ${selectedIds.length > 0 ? `
+      <div id="opsBulkDispatchBar" class="card" style="margin-bottom:12px;padding:10px 13px;background:linear-gradient(90deg,rgba(16,185,129,0.24),rgba(6,182,212,0.22));border:2px solid #10b981;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:64px;z-index:25;">
+        <div style="font-weight:900;color:#ecfdf5;font-size:13px;">
+          ✅ ${ar ? `تم تحديد ${selectedIds.length} حجز للتوزيع الجماعي:` : `${selectedIds.length} Voucher(s) Selected for Bulk Dispatch:`}
+        </div>
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;" class="ops-compact-ss">
+          <select id="opsBulkBoatSel">
+            <option value="__KEEP__">🛥️ ${ar ? '-- المركب (بدون تغيير) --' : '-- Boat (Keep) --'}</option>
+            ${renderOpsBoatSelectOptionsHtml(boatsCat, '__KEEP__', ar)}
+          </select>
+          <select id="opsBulkOutCarSel">
+            <option value="__KEEP__">🚐 ${ar ? '-- سيارة الذهاب OUT --' : '-- OUT Car (To Jetty) --'}</option>
+            ${carSlots.map((sl) => `<option value="${esc(sl)}">OUT Car: ${esc(sl)}</option>`).join('')}
+            <option value="">Clear OUT</option>
+          </select>
+          <select id="opsBulkInCarSel">
+            <option value="__KEEP__">🌇 ${ar ? '-- سيارة العودة IN --' : '-- IN Car (To Hotel) --'}</option>
+            ${carSlots.map((sl) => `<option value="${esc(sl)}">IN Car: ${esc(sl)}</option>`).join('')}
+            <option value="">Clear IN</option>
+          </select>
+          <input type="text" id="opsBulkPickInp" class="ops-inline-inp" style="width:78px;" placeholder="⏰ 07:30">
+          <button type="button" id="opsBulkApplyBtn" class="btn btn-emerald" style="font-weight:900;" onclick="opsBulkApplyDispatch()">⚡ ${ar ? 'تطبيق الآن' : 'Apply to Selected'}</button>
+          <button type="button" class="btn" onclick="clearOpsSelectedRows()">✖ ${ar ? 'إلغاء' : 'Clear'}</button>
+        </div>
+      </div>
+    ` : ''}
+
+    <!-- Active Operation Sub-View Body -->
+    ${subMode === 'transfer_cars'
+      ? renderOpsTransferCarsView(ws, ar)
+      : (subMode === 'monthly_board' || (!board.operation_workspace && days.length > 0)
+        ? renderOpsMonthlyBoardView(days, canSeeCost, ar)
+        : (!boatSheets.length
+          ? `<div class="card" style="padding:26px;text-align:center;color:var(--muted);">🛥️ ${ar ? `لا توجد حجوزات مسجلة في يوم ${activeDate} — اختر تاريخاً آخر أو اضغط (فتح شيت مركب).` : `No bookings on ${activeDate} — choose another date or click Open Boat Sheet.`}</div>`
+          : boatSheets.map((bs) => renderSingleOpsBoatSheetCard(bs, ws, divers, canSeeCost, ar)).join('')
+        )
+      )
+    }
   `;
 }
 
@@ -13961,7 +15343,7 @@ function openAllocateDiverModal(dateIso, boatCode, allocObj = null) {
         <input type="text" id="alBoat" list="alBoatOpts" required value="${esc(curBoat)}">
         <datalist id="alBoatOpts">${boats.map((b) => `<option value="${esc(b)}">`).join('')}</datalist>
       </div>
-      <div style="grid-column:1/-1;">
+      <div>
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <label>🤿 ${ar ? 'الغواص (دائم بمرتب أو فري لانس)' : 'Select Diver (Permanent or Freelance)'}</label>
           <button type="button" class="btn" style="padding:2px 8px;font-size:10.5px;" onclick="openEditDiverModal('')">➕ ${ar ? 'إضافة / تعديل غواص' : 'Add/Edit Diver'}</button>
@@ -13969,6 +15351,10 @@ function openAllocateDiverModal(dateIso, boatCode, allocObj = null) {
         <select id="alDiver" required>
           ${divers.map((d) => `<option value="${esc(d.diver_code)}" ${allocObj && allocObj.diver_code === d.diver_code ? 'selected' : ''}>${d.employment_type === 'FREELANCE' ? '🟠 فري لانس' : '🟢 معين بمرتب'} — ${esc(d.name_ar)} (${esc(d.name_en)})</option>`).join('')}
         </select>
+      </div>
+      <div>
+        <label>🛢️ ${ar ? 'رقم التنك (TANK NUMBER)' : 'Tank Number (TANK #)'}</label>
+        <input type="text" id="alTankNo" value="${esc((allocObj && allocObj.tank_number) || '')}" placeholder="${ar ? 'مثال: 135 أو 68' : 'e.g. 135 or 68'}">
       </div>
       <div><label>🏊 Snk Guided PAX</label><input type="number" id="alSnk" min="0" value="${Number(allocObj ? allocObj.snk_guided_pax : 0)}"></div>
       <div><label>🤿 1-Intro Guests</label><input type="number" id="alInt1" min="0" value="${Number(allocObj ? allocObj.intro1_executed : 0)}"></div>
@@ -13995,6 +15381,7 @@ async function submitBoatDiverAllocForm(e) {
     trip_date: document.getElementById('alDate').value,
     boat_code: document.getElementById('alBoat').value.trim(),
     diver_code: document.getElementById('alDiver').value,
+    tank_number: (document.getElementById('alTankNo') && document.getElementById('alTankNo').value.trim()) || '',
     snk_guided_pax: Number(document.getElementById('alSnk').value || 0),
     intro1_executed: Number(document.getElementById('alInt1').value || 0),
     intro2_executed: Number(document.getElementById('alInt2').value || 0),

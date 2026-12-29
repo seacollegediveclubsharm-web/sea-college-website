@@ -22,6 +22,7 @@ require_once __DIR__ . '/erp_v314_connected_ops.php';
 require_once __DIR__ . '/erp_v316_b2b_and_ledgers.php';
 require_once __DIR__ . '/erp_v318_roles_ops_divers.php';
 require_once __DIR__ . '/erp_v320_reservations_unification.php';
+require_once __DIR__ . '/erp_v321_operations_dispatch.php';
 require_once __DIR__ . '/eng_sayed_wa_confirm.php';
 
 /**
@@ -8002,6 +8003,9 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
             : "CASE WHEN source_file LIKE 'LIVE_%' OR source_file = 'SELLER_SHARE_LINK' THEN 0 ELSE 1 END, trip_date DESC, {$sortExprSql}",
     };
 
+    if (function_exists('sc_erp_ensure_v321_ops_schema')) {
+        sc_erp_ensure_v321_ops_schema($pdo);
+    }
     $rowsSt = $pdo->prepare("SELECT * FROM reservations_fact WHERE {$wSql} ORDER BY {$orderBy} LIMIT {$perPage} OFFSET {$offset}");
     $rowsSt->execute($params);
     $rawRows = $rowsSt->fetchAll();
@@ -8019,6 +8023,13 @@ function sc_erp_build_reservations_sheet_hub(PDO $pdo, array $user, array $perms
         $fr['sheet_sort_order']    = (int) ($rr['sheet_sort_order'] ?? 0);
         $fr['manual_category_key'] = (string) ($rr['manual_category_key'] ?? '');
         $fr['manual_section_key']  = (string) ($rr['manual_section_key'] ?? '');
+        $fr['transfer_out_car']    = (string) ($rr['transfer_out_car'] ?? '');
+        $fr['transfer_in_car']     = (string) ($rr['transfer_in_car'] ?? '');
+        if (function_exists('sc_erp_resolve_dive1_dive2_split')) {
+            [$d1Sp, $d2Sp] = sc_erp_resolve_dive1_dive2_split($rr);
+            $fr['dives_1_pax'] = $d1Sp;
+            $fr['dives_2_pax'] = $d2Sp;
+        }
         if (function_exists('sc_erp_classify_trip_category')) {
             $cMetaRow = sc_erp_classify_trip_category($fr);
             $fr['category_key']      = $cMetaRow['key'];

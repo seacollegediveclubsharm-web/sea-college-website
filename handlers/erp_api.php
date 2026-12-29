@@ -606,6 +606,7 @@ if ($method !== 'POST' && in_array($action, [
     'admin_manage_user', 'admin_save_role_permissions', 'admin_override_reservation', 'admin_switch_app_user',
     'crm_ingest_lead', 'crm_update_stage', 'crm_assign_lead', 'crm_append_message', 'crm_issue_voucher', 'crm_mark_paid',
     'save_diver_profile', 'save_boat_diver_allocation', 'delete_boat_diver_allocation', 'save_boat_extra_dive', 'delete_boat_extra_dive',
+    'ops_dispatch_voucher_row', 'ops_auto_fill_hotel_pickups', 'ops_save_boat_daily_header', 'ops_save_daily_transfer_car', 'ops_save_transfer_vehicle',
     'update_reservation_full', 'propose_new_trip_supplier', 'approve_pending_supplier',
 ], true)) {
     http_response_code(405);
@@ -4414,6 +4415,89 @@ if ($action === 'boat_daily_ops_board') {
         sc_erp_build_boat_daily_ops_board($pdo, $_GET, $ctx['user'], $ctx['perms']),
         JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
     );
+    exit;
+}
+
+if ($action === 'export_ops_boat_sheet_csv') {
+    erp_require_perm($ctx, 'ops.allocate_divers_extras', 'ops.assign_boat_driver', 'ops.view_manifests', 'jetty.scan_boarding_collect_rest', 'gl.view_all_ledgers', 'bi.view_executive', 'finance.view_costs');
+    $dtReq   = trim((string) ($_GET['date'] ?? ''));
+    $btReq   = trim((string) ($_GET['boat'] ?? 'ALL'));
+    $opsWs   = sc_erp_build_daily_operations_workspace($pdo, $dtReq, $btReq, $ctx['user'], $ctx['perms']);
+    $csvSafe = static function ($v): string {
+        $s = str_replace("\0", '', trim((string) ($v ?? '')));
+        $isFormula = function_exists('sc_is_csv_formula') ? sc_is_csv_formula($s) : (bool) preg_match('/^[=+\-@]/', $s);
+        return ($isFormula && !is_numeric($s)) ? ("'" . $s) : $s;
+    };
+    $dtTag = preg_replace('/[^A-Za-z0-9_-]/', '', (string) ($opsWs['active_date'] ?: 'DAY'));
+    $btTag = preg_replace('/[^A-Za-z0-9_-]/', '_', $btReq !== '' ? $btReq : 'ALL');
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="SeaCollege_Operation_Sheet_' . $dtTag . '_' . $btTag . '.csv"');
+    $outFp = fopen('php://output', 'wb');
+    fwrite($outFp, "\xEF\xBB\xBF");
+    foreach (($opsWs['boat_sheets'] ?? []) as $bs) {
+        fputcsv($outFp, [
+            'DATE', $csvSafe($bs['date_head_excel']),
+            'BOAT', $csvSafe($bs['boat_code']),
+            'DESTINATION', $csvSafe($bs['destination_code']),
+        ], ',', '"', '');
+        fputcsv($outFp, [
+            'DATE', 'BOAT', 'TRIPS', 'VOUCHER', 'HOTEL', 'ROOM NO',
+            'ADL', 'CHI', 'INF', 'PICK', 'NAT',
+            'INTRO', '2 INT', 'DIVE', 'DIVE2',
+            'REST', 'GUIDE', 'OUT', 'IN', 'NOTE',
+        ], ',', '"', '');
+        foreach (($bs['rows'] ?? []) as $rw) {
+            fputcsv($outFp, [
+                $csvSafe($rw['date_short']),
+                $csvSafe($rw['boat_code']),
+                $csvSafe($rw['trip_short']),
+                $csvSafe($rw['voucher_no']),
+                $csvSafe($rw['hotel_name']),
+                $csvSafe($rw['room_excel_display']),
+                $rw['adults'],
+                $rw['children'],
+                $rw['infants'],
+                $csvSafe($rw['pickup_time']),
+                $csvSafe($rw['nat_short']),
+                $rw['intro1_pax'] ?: '',
+                $rw['intro2_pax'] ?: '',
+                $rw['dives_1_pax'] ?: '',
+                $rw['dives_2_pax'] ?: '',
+                $csvSafe($rw['rest_display']),
+                $csvSafe($rw['guide_seller_display']),
+                $csvSafe($rw['transfer_out_car']),
+                $csvSafe($rw['transfer_in_car']),
+                $csvSafe($rw['note_display']),
+            ], ',', '"', '');
+        }
+        $tot = $bs['totals'] ?? [];
+        fputcsv($outFp, [
+            'TOTAL', $csvSafe($bs['boat_code']), '', ($tot['vouchers_count'] ?? 0) . ' VOU', '', '',
+            $tot['adl'] ?? 0, $tot['ch'] ?? 0, $tot['inf'] ?? 0, '', '',
+            $tot['intro1'] ?? 0, $tot['intro2'] ?? 0, $tot['dive1'] ?? 0, $tot['dive2'] ?? 0,
+            '', '', '', '', '',
+        ], ',', '"', '');
+        $eq = $bs['equipment']['effective'] ?? [];
+        fputcsv($outFp, [
+            'EQUIPMENT',
+            'TANK:' . ($eq['tanks'] ?? 0),
+            'BCD:' . ($eq['bcd'] ?? 0),
+            'REG:' . ($eq['reg'] ?? 0),
+            'MASK:' . ($eq['mask'] ?? 0),
+            'SUIT:' . ($eq['suit'] ?? 0),
+            'WEIGHTS:' . ($eq['weights'] ?? 0),
+            'BELTS:' . ($eq['belts'] ?? 0),
+            'O2:' . ($eq['o2_bar'] ?? 120),
+            'FINS:' . ($eq['fins'] ?? 0),
+            'LIFE_J:' . ($eq['life_jackets'] ?? 0),
+        ], ',', '"', '');
+        if (!empty($bs['allocated_divers'])) {
+            $dNames = array_map(static fn(array $d): string => ($d['diver_name_ar'] ?: $d['diver_code']) . ($d['tank_number'] !== '' ? ' [Tank ' . $d['tank_number'] . ']' : '') . ' (' . $d['total_intro_units'] . ' Intro)', $bs['allocated_divers']);
+            fputcsv($outFp, ['DIVERS ON BOAT', $csvSafe(implode(' | ', $dNames))], ',', '"', '');
+        }
+        fputcsv($outFp, [], ',', '"', '');
+    }
+    fclose($outFp);
     exit;
 }
 
@@ -9231,6 +9315,37 @@ if ($method === 'POST') {
         } catch (Throwable $mvErr) {
             http_response_code(422);
             echo json_encode(['ok' => false, 'error' => $mvErr->getMessage()]);
+        }
+        exit;
+    }
+
+    // =========================================================================
+    // ERP v3.21 — Unified Excel Operation Sheet, Boat/Executor Dispatch, Pickup Times & OUT/IN Transfer Cars
+    // =========================================================================
+    if (in_array($action, [
+        'ops_dispatch_voucher_row',
+        'ops_auto_fill_hotel_pickups',
+        'ops_save_boat_daily_header',
+        'ops_save_daily_transfer_car',
+        'ops_save_transfer_vehicle',
+    ], true)) {
+        erp_require_perm($ctx, 'ops.allocate_divers_extras', 'ops.assign_boat_driver', 'ops.view_manifests', 'jetty.scan_boarding_collect_rest', 'gl.view_all_ledgers', 'bi.view_executive', 'finance.view_costs');
+        try {
+            if ($action === 'ops_dispatch_voucher_row') {
+                $resOut = sc_erp_ops_dispatch_voucher_rows($pdo, $rawIn, $ctx['user'], $ctx['perms']);
+            } elseif ($action === 'ops_auto_fill_hotel_pickups') {
+                $resOut = sc_erp_ops_auto_fill_hotel_pickups($pdo, $rawIn, $ctx['user']);
+            } elseif ($action === 'ops_save_boat_daily_header') {
+                $resOut = sc_erp_ops_save_boat_daily_header($pdo, $rawIn, $ctx['user']);
+            } elseif ($action === 'ops_save_daily_transfer_car') {
+                $resOut = sc_erp_ops_save_daily_transfer_car($pdo, $rawIn, $ctx['user']);
+            } else {
+                $resOut = sc_erp_ops_save_transfer_vehicle($pdo, $rawIn, $ctx['user']);
+            }
+            echo json_encode($resOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (Throwable $opsErr) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $opsErr->getMessage()]);
         }
         exit;
     }
