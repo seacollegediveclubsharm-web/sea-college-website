@@ -195,6 +195,15 @@ function erp_auth_context(PDO $pdo, bool $forAdminPortal = false): ?array
     } catch (Throwable $e) {
     }
     $u['extra_permissions']               = $extraPerms;
+    $permOverridesMap                     = [];
+    if (function_exists('sc_erp_resolve_effective_user_permissions')) {
+        $eff = sc_erp_resolve_effective_user_permissions($pdo, (string) $u['username'], (string) $u['role_code'], $perms);
+        $perms            = $eff['perms'];
+        $permOverridesMap = $eff['overrides'];
+    }
+    $u['permission_overrides']            = $permOverridesMap;
+    $u['can_delete_reservations']         = in_array('res.delete_reservations', $perms, true);
+    $u['can_delete_trips']                = in_array('trips.delete_catalog', $perms, true);
     $u['can_view_trip_costs']             = function_exists('sc_erp_can_view_trip_costs') ? sc_erp_can_view_trip_costs($u, $perms) : false;
     $u['can_view_online_seller_revenues'] = function_exists('sc_erp_can_view_online_seller_revenues') ? sc_erp_can_view_online_seller_revenues($u, $perms) : false;
     $u['has_reservation_role']            = function_exists('sc_erp_user_has_reservation_role') ? sc_erp_user_has_reservation_role($u, $perms) : false;
@@ -315,7 +324,7 @@ function erp_snapshot_live_state(PDO $pdo): array
         $snap['live_fx_rates'] = $pdo->query('SELECT * FROM currencies_fx')->fetchAll();
     } catch (Throwable $e) {}
     try {
-        $snap['live_mtc_overrides'] = $pdo->query('SELECT * FROM master_trips_catalog WHERE has_admin_override = 1 OR is_custom_trip = 1 OR is_active = 0')->fetchAll();
+        $snap['live_mtc_overrides'] = $pdo->query('SELECT * FROM master_trips_catalog WHERE has_admin_override = 1 OR is_custom_trip = 1 OR is_active = 0 OR COALESCE(is_deleted, 0) = 1')->fetchAll();
     } catch (Throwable $e) {}
     try {
         $snap['live_hotels'] = $pdo->query('SELECT * FROM hotels_directory')->fetchAll();
@@ -328,6 +337,9 @@ function erp_snapshot_live_state(PDO $pdo): array
     } catch (Throwable $e) {}
     try {
         $snap['live_user_extra_perms'] = $pdo->query("SELECT * FROM user_extra_permissions")->fetchAll();
+    } catch (Throwable $e) {}
+    try {
+        $snap['live_user_perm_overrides'] = $pdo->query("SELECT * FROM user_permission_overrides")->fetchAll();
     } catch (Throwable $e) {}
     try {
         $snap['live_divers_dir'] = $pdo->query("SELECT * FROM divers_directory WHERE updated_by != 'SYSTEM'")->fetchAll();
@@ -511,6 +523,7 @@ function erp_restore_live_state(PDO $impPdo, array $snap): void
     $insertDynamic($impPdo, 'b2b_clients_directory', $snap['live_b2b_clients'] ?? [], 'OR REPLACE', []);
     $insertDynamic($impPdo, 'executors_directory', $snap['live_executors'] ?? [], 'OR REPLACE', []);
     $insertDynamic($impPdo, 'user_extra_permissions', $snap['live_user_extra_perms'] ?? [], 'OR REPLACE', []);
+    $insertDynamic($impPdo, 'user_permission_overrides', $snap['live_user_perm_overrides'] ?? [], 'OR REPLACE', []);
     $insertDynamic($impPdo, 'divers_directory', $snap['live_divers_dir'] ?? [], 'OR REPLACE', []);
     $insertDynamic($impPdo, 'boat_daily_diver_allocations', $snap['live_boat_diver_allocs'] ?? [], 'OR REPLACE', []);
     $insertDynamic($impPdo, 'boat_daily_extra_dives', $snap['live_boat_extra_dives'] ?? [], 'OR REPLACE', []);
@@ -608,6 +621,7 @@ if ($method !== 'POST' && in_array($action, [
     'save_diver_profile', 'save_boat_diver_allocation', 'delete_boat_diver_allocation', 'save_boat_extra_dive', 'delete_boat_extra_dive',
     'ops_dispatch_voucher_row', 'ops_auto_fill_hotel_pickups', 'ops_save_boat_daily_header', 'ops_save_daily_transfer_car', 'ops_save_transfer_vehicle',
     'update_reservation_full', 'propose_new_trip_supplier', 'approve_pending_supplier',
+    'save_delete_rbac_config', 'delete_reservations', 'delete_trips', 'ops_auto_add_next_hs_car',
 ], true)) {
     http_response_code(405);
     echo json_encode(['ok' => false, 'error' => 'POST required']);
@@ -841,7 +855,7 @@ if ($action === 'seller_catalog') {
             $tc = (string) ($row['code'] ?? $row['id'] ?? '');
             if ($tc !== '' && isset($liveMtcByCode[$tc])) {
                 $m = $liveMtcByCode[$tc];
-                if ((int) ($m['is_active'] ?? 1) === 0) {
+                if ((int) ($m['is_active'] ?? 1) === 0 || (int) ($m['is_deleted'] ?? 0) === 1) {
                     continue;
                 }
                 $hasOverride = (int) ($m['has_admin_override'] ?? 0) === 1;
@@ -2856,6 +2870,26 @@ if ($action === 'role_workspace') {
     }
     if (in_array('bi.view_executive', $perms, true)) {
         $out['all_roles'] = $pdo->query("SELECT role_code, name_en, name_ar, department FROM roles WHERE role_code != 'GUEST_CUSTOMER' ORDER BY hierarchy_level DESC")->fetchAll();
+        if (strtoupper((string) ($user['role_code'] ?? '')) === 'OWNER_ADMIN' && function_exists('sc_erp_get_delete_rbac_matrix')) {
+            $delMat = sc_erp_get_delete_rbac_matrix($pdo);
+            $out['delete_rbac_matrix'] = $delMat;
+            $uDelByName = [];
+            foreach (($delMat['users'] ?? []) as $du) {
+                $uDelByName[strtolower((string) $du['username'])] = $du;
+            }
+            if (!empty($out['team_profiles']) && is_array($out['team_profiles'])) {
+                foreach ($out['team_profiles'] as &$tpItem) {
+                    $dk = strtolower((string) ($tpItem['username'] ?? ''));
+                    if (isset($uDelByName[$dk])) {
+                        $tpItem['res_delete_override']           = $uDelByName[$dk]['res_delete_override'];
+                        $tpItem['trips_delete_override']         = $uDelByName[$dk]['trips_delete_override'];
+                        $tpItem['effective_delete_reservations'] = $uDelByName[$dk]['effective_delete_reservations'];
+                        $tpItem['effective_delete_trips']        = $uDelByName[$dk]['effective_delete_trips'];
+                    }
+                }
+                unset($tpItem);
+            }
+        }
     }
 
     if (function_exists('sc_erp_build_pending_approvals_strip') && strtoupper((string) ($user['role_code'] ?? '')) !== 'GUEST_CUSTOMER') {
@@ -2864,6 +2898,9 @@ if ($action === 'role_workspace') {
     if (function_exists('sc_erp_build_safe_handover_queue') && (in_array('safe.view_balances', $perms, true) || $canSeeCostWs)) {
         $out['safe_handover_queue'] = sc_erp_build_safe_handover_queue($pdo, $user, $perms);
     }
+
+    $out['user'] = $user;
+    $out['permissions'] = $perms;
 
     echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
@@ -3360,6 +3397,7 @@ if ($action === 'suppliers_hub') {
         'SELECT c.*, COALESCE(s.name_en, c.supplier_code) AS supplier_name_en, COALESCE(s.name_ar, c.supplier_code) AS supplier_name_ar
          FROM trip_supplier_cost_items c
          LEFT JOIN suppliers_directory s ON s.supplier_code = c.supplier_code
+         WHERE COALESCE(c.is_deleted, 0) = 0
          ORDER BY CASE c.category_group
              WHEN "DESERT_SAFARI" THEN 1
              WHEN "YACHT_SNORKELING" THEN 2
@@ -3404,7 +3442,7 @@ if ($action === 'suppliers_hub') {
     }
 
     $auditLogs = $pdo->query('SELECT * FROM trip_cost_audit_log ORDER BY id DESC LIMIT 60')->fetchAll();
-    $masterTripsList = $pdo->query('SELECT trip_code, unified_name_en, unified_name_ar, category_code FROM master_trips_catalog ORDER BY unified_name_en ASC')->fetchAll();
+    $masterTripsList = $pdo->query('SELECT trip_code, unified_name_en, unified_name_ar, category_code FROM master_trips_catalog WHERE COALESCE(is_deleted, 0) = 0 ORDER BY unified_name_en ASC')->fetchAll();
 
     echo json_encode([
         'ok'                   => true,
@@ -3661,6 +3699,17 @@ if ($action === 'receivables_payables_overview') {
         http_response_code(422);
         echo json_encode(['ok' => false, 'error' => $rpErr->getMessage()]);
     }
+    exit;
+}
+
+if ($action === 'get_delete_rbac_config') {
+    erp_require_perm($ctx, 'bi.view_executive');
+    if (strtoupper((string) ($ctx['user']['role_code'] ?? '')) !== 'OWNER_ADMIN') {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Only Owners / Admins can manage role & user delete permissions']);
+        exit;
+    }
+    echo json_encode(sc_erp_get_delete_rbac_matrix($pdo), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }
 
@@ -4909,6 +4958,19 @@ if ($method === 'POST') {
                 ]);
             }
             sc_erp_audit($pdo, (string) $meUser['username'], (string) $meUser['role_code'], 'UPDATE_USER_PROFILE', 'USER', $targetUsername, ['photo_updated' => $savedAvatarUrl !== null, 'phone' => $phone]);
+        }
+
+        if ($isAdmin && strtoupper((string) ($meUser['role_code'] ?? '')) === 'OWNER_ADMIN' && function_exists('sc_erp_save_user_permission_overrides')) {
+            $uOvr = [];
+            if (isset($rawIn['res_delete_override'])) {
+                $uOvr['res.delete_reservations'] = (string) $rawIn['res_delete_override'];
+            }
+            if (isset($rawIn['trips_delete_override'])) {
+                $uOvr['trips.delete_catalog'] = (string) $rawIn['trips_delete_override'];
+            }
+            if ($uOvr) {
+                sc_erp_save_user_permission_overrides($pdo, $targetUsername, $uOvr, (string) $meUser['username']);
+            }
         }
 
         $freshCtx = erp_auth_context($pdo, $isAdminPortalReq);
@@ -9486,6 +9548,76 @@ if ($method === 'POST') {
         } catch (Throwable $clrErr) {
             http_response_code(422);
             echo json_encode(['ok' => false, 'error' => $clrErr->getMessage()]);
+        }
+        exit;
+    }
+
+    // =========================================================================
+    // ERP v3.23 — Role/User Delete RBAC, Individual & Bulk Delete for Trips & Reservations, and Auto-Named HS Cars
+    // =========================================================================
+    if ($action === 'save_delete_rbac_config') {
+        erp_require_perm($ctx, 'bi.view_executive');
+        if (strtoupper((string) ($ctx['user']['role_code'] ?? '')) !== 'OWNER_ADMIN') {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Only Owners / Admins can modify role & user delete permissions']);
+            exit;
+        }
+        try {
+            $resOut = sc_erp_save_delete_rbac_matrix($pdo, $rawIn, $ctx['user']);
+            echo json_encode($resOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (Throwable $rbErr) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $rbErr->getMessage()]);
+        }
+        exit;
+    }
+
+    if ($action === 'delete_reservations') {
+        if (!$ctx) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'error' => 'Authentication required']);
+            exit;
+        }
+        try {
+            $resOut = sc_erp_delete_reservations($pdo, $rawIn, $ctx['user'], $ctx['perms']);
+            echo json_encode($resOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (RuntimeException $forbDel) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => $forbDel->getMessage()]);
+        } catch (Throwable $delErr) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $delErr->getMessage()]);
+        }
+        exit;
+    }
+
+    if ($action === 'delete_trips') {
+        if (!$ctx) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'error' => 'Authentication required']);
+            exit;
+        }
+        try {
+            $resOut = sc_erp_delete_trips($pdo, $rawIn, $ctx['user'], $ctx['perms']);
+            echo json_encode($resOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (RuntimeException $forbDelT) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => $forbDelT->getMessage()]);
+        } catch (Throwable $delTErr) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $delTErr->getMessage()]);
+        }
+        exit;
+    }
+
+    if ($action === 'ops_auto_add_next_hs_car') {
+        erp_require_perm($ctx, 'ops.allocate_divers_extras', 'ops.assign_boat_driver', 'ops.view_manifests', 'res.manage_bookings', 'finance.view_costs', 'gl.view_all_ledgers', 'bi.view_executive');
+        try {
+            $resOut = sc_erp_ops_auto_add_next_hs_car($pdo, $rawIn, $ctx['user']);
+            echo json_encode($resOut, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (Throwable $hsErr) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $hsErr->getMessage()]);
         }
         exit;
     }

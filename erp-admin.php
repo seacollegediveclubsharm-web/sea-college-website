@@ -526,7 +526,8 @@ $csrfToken = csrf_token();
           <div class="panel">
             <div class="panel-head">
               <div class="panel-title">🤿 <span data-i18n="nav_trips">إدارة كافة الرحلات والكورسات والأسعار والتكاليف</span></div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <button type="button" class="btn btn-sm btn-danger hidden" id="admBulkDeleteTripsBtn" onclick="adminBulkDeleteTrips()">🗑️ حذف الرحلات المحددة (<span id="admSelTripsCnt">0</span>)</button>
                 <input class="inp" style="width:220px" id="tripSearch" placeholder="🔍 بحث بالاسم أو الكود..." oninput="renderTrips()">
                 <button type="button" class="btn btn-gold" onclick="openTripModal(null)">➕ إضافة رحلة / برنامج جديد</button>
               </div>
@@ -535,6 +536,7 @@ $csrfToken = csrf_token();
               <table class="tbl">
                 <thead>
                   <tr>
+                    <th style="width:28px"><input type="checkbox" id="admTripSelAll" onchange="toggleAdminSelectAllTrips(this.checked)"></th>
                     <th>الكود</th>
                     <th>الرحلة / البرنامج</th>
                     <th>القسم / المورد</th>
@@ -745,6 +747,7 @@ $csrfToken = csrf_token();
                 <button type="button" class="btn btn-sm" id="admHzBtn_future" onclick="setAdminResHorizon('future')">🔵 القادمة (المستقبلية)</button>
                 <button type="button" class="btn btn-sm" id="admHzBtn_past" onclick="setAdminResHorizon('past')">⚪ السابقة (الأرشيف)</button>
                 <input type="date" class="inp" style="width:148px" id="resDateFilter" onchange="if(this.value)setAdminResHorizon('day_sheet', this.value)">
+                <button type="button" class="btn btn-sm btn-danger hidden" id="admBulkDeleteResBtn" onclick="adminBulkDeleteReservations()">🗑️ حذف الحجوزات المحددة (<span id="admSelResCnt">0</span>)</button>
                 <button type="button" class="btn btn-sm" style="background:rgba(245,158,11,0.18);border:1px solid rgba(245,158,11,0.45);color:#fde68a" onclick="adminRunDeduplicate()">🧹 دمج الحجوزات المكررة</button>
                 <button type="button" class="btn btn-sm btn-gold" onclick="exportAdminSheetCsv()">⬇️ تصدير الشيت CSV</button>
               </div>
@@ -772,6 +775,7 @@ $csrfToken = csrf_token();
               <table class="tbl" style="font-size:12px">
                 <thead>
                   <tr>
+                    <th style="width:26px"><input type="checkbox" id="admResSelAll" onchange="toggleAdminSelectAllRes(this.checked)"></th>
                     <th>Vou</th>
                     <th>التاريخ</th>
                     <th>Adl</th>
@@ -1373,7 +1377,58 @@ async function saveFxRates() {
   } catch (e) { toast(e.message, true); }
 }
 
-/* ---------------- TRIPS CRUD ---------------- */
+/* ---------------- TRIPS CRUD + INDIVIDUAL & BULK DELETE ---------------- */
+let ADM_SELECTED_TRIPS = {};
+
+function syncAdminTripsBulkBar() {
+  const codes = Object.keys(ADM_SELECTED_TRIPS).filter(k => ADM_SELECTED_TRIPS[k]);
+  const btn = document.getElementById('admBulkDeleteTripsBtn');
+  const cnt = document.getElementById('admSelTripsCnt');
+  if (cnt) cnt.textContent = String(codes.length);
+  if (btn) btn.classList.toggle('hidden', codes.length === 0);
+}
+
+function toggleAdminTripCheck(code, checked) {
+  if (checked) ADM_SELECTED_TRIPS[code] = true;
+  else delete ADM_SELECTED_TRIPS[code];
+  syncAdminTripsBulkBar();
+}
+
+function toggleAdminSelectAllTrips(checked) {
+  document.querySelectorAll('.adm-trip-chk').forEach(chk => {
+    chk.checked = checked;
+    if (checked) ADM_SELECTED_TRIPS[chk.value] = true;
+    else delete ADM_SELECTED_TRIPS[chk.value];
+  });
+  syncAdminTripsBulkBar();
+}
+
+async function adminDeleteSingleTrip(trip_code) {
+  if (!confirm(`🗑️ هل تريد حذف هذه الرحلة (${trip_code}) من الكتالوج؟`)) return;
+  try {
+    await apiPost('delete_trips', { trip_codes: [trip_code] });
+    delete ADM_SELECTED_TRIPS[trip_code];
+    closeModal();
+    toast(`🗑️ تم حذف الرحلة (${trip_code})`);
+    await loadPortalData(false);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function adminBulkDeleteTrips() {
+  const codes = Object.keys(ADM_SELECTED_TRIPS).filter(k => ADM_SELECTED_TRIPS[k]);
+  if (!codes.length) return;
+  if (!confirm(`🗑️ هل تريد حذف (${codes.length}) رحلة محددة دفعة واحدة؟`)) return;
+  try {
+    const res = await apiPost('delete_trips', { trip_codes: codes });
+    ADM_SELECTED_TRIPS = {};
+    const sa = document.getElementById('admTripSelAll');
+    if (sa) sa.checked = false;
+    syncAdminTripsBulkBar();
+    toast(`🗑️ تم حذف ${res.deleted_count || codes.length} رحلة بنجاح`);
+    await loadPortalData(false);
+  } catch (e) { toast(e.message, true); }
+}
+
 function renderTrips() {
   const q = (document.getElementById('tripSearch')?.value || '').trim().toLowerCase();
   const rows = (STATE.master_trips || []).filter(t =>
@@ -1381,7 +1436,9 @@ function renderTrips() {
   );
   document.getElementById('tripsTbody').innerHTML = rows.map(t => {
     const act = Number(t.is_active ?? 1) === 1;
+    const isChk = Boolean(ADM_SELECTED_TRIPS[t.trip_code]);
     return `<tr>
+      <td><input type="checkbox" class="adm-trip-chk" value="${esc(t.trip_code)}" ${isChk ? 'checked' : ''} onchange='toggleAdminTripCheck(${JSON.stringify(t.trip_code)}, this.checked)'></td>
       <td><code>${esc(t.trip_code)}</code> ${Number(t.is_custom_trip) ? '<span class="pill pill-gold">Custom</span>' : ''}</td>
       <td><strong>${esc(t.unified_name_en)}</strong><div style="font-size:11.5px;color:var(--muted)">${esc(t.unified_name_ar)}</div></td>
       <td><span class="pill">${esc(t.category_code)}</span><div style="font-size:11px;color:var(--muted)">${esc(t.supplier_code)}</div></td>
@@ -1389,12 +1446,14 @@ function renderTrips() {
       <td><strong>€${Number(t.adult_sell_eur).toFixed(0)}</strong> / €${Number(t.child_sell_eur).toFixed(0)}</td>
       <td>${Number(t.adult_cost_egp).toLocaleString()} / ${Number(t.child_cost_egp).toLocaleString()} ج.م</td>
       <td><span class="pill ${act ? 'pill-ok' : 'pill-off'}">${act ? 'نشط' : 'مخفي'}</span></td>
-      <td style="display:flex;gap:5px">
+      <td style="display:flex;gap:5px;flex-wrap:wrap">
         <button class="btn btn-sm" onclick='openTripModal(${JSON.stringify(t.trip_code)})'>✏️ تعديل</button>
-        <button class="btn btn-sm ${act ? 'btn-danger' : 'btn-green'}" onclick='toggleTripActive(${JSON.stringify(t.trip_code)}, ${act ? 0 : 1})'>${act ? 'إخفاء' : 'تفعيل'}</button>
+        <button class="btn btn-sm ${act ? 'btn-gold' : 'btn-green'}" onclick='toggleTripActive(${JSON.stringify(t.trip_code)}, ${act ? 0 : 1})'>${act ? 'إخفاء' : 'تفعيل'}</button>
+        <button class="btn btn-sm btn-danger" onclick='adminDeleteSingleTrip(${JSON.stringify(t.trip_code)})'>🗑️ حذف</button>
       </td>
     </tr>`;
   }).join('');
+  syncAdminTripsBulkBar();
 }
 
 async function toggleTripActive(trip_code, is_active) {
@@ -1429,7 +1488,7 @@ function openTripModal(code) {
         <div><label class="lbl">تكلفة الطفل (EGP Child Cost)</label><input type="number" step="1" class="inp" id="m_chd_cost" value="${esc(t?.child_cost_egp ?? 0)}"></div>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
-        ${t && Number(t.is_custom_trip) === 1 ? `<button type="button" class="btn btn-danger" onclick='deleteCustomTrip(${JSON.stringify(t.trip_code)})'>🗑️ حذف نهائي</button>` : ''}
+        ${t ? `<button type="button" class="btn btn-danger" onclick='adminDeleteSingleTrip(${JSON.stringify(t.trip_code)})'>🗑️ حذف نهائي</button>` : ''}
         <button type="submit" class="btn btn-primary">💾 حفظ وتزامن مع الكتالوج</button>
       </div>
     </form>
@@ -1460,12 +1519,7 @@ async function submitTripModal(ev) {
 }
 
 async function deleteCustomTrip(trip_code) {
-  try {
-    await apiPost('admin_save_master_trip', { op: 'delete', trip_code });
-    closeModal();
-    toast('🗑️ تم حذف الرحلة المخصصة');
-    await loadPortalData(false);
-  } catch (e) { toast(e.message, true); }
+  return adminDeleteSingleTrip(trip_code);
 }
 
 /* ---------------- SUPPLIERS & SAFARI COST MATRIX ---------------- */
@@ -1837,6 +1891,9 @@ function openUserModal(username) {
   const u = username ? (STATE.users || []).find(x => x.username === username) : null;
   const rolesOpts = (STATE.roles || []).map(r => `<option value="${esc(r.role_code)}" ${u?.role_code===r.role_code?'selected':(!u && r.role_code==='DIVE_INSTRUCTOR'?'selected':'')}>${esc(r.role_code)} — ${esc(r.name_en)}</option>`).join('');
   const exPerms = Array.isArray(u?.extra_permissions) ? u.extra_permissions : [];
+  const pOvr = (u && u.permission_overrides) ? u.permission_overrides : {};
+  const resDelOvr = pOvr['res.delete_reservations'] || 'INHERIT_ROLE';
+  const trpDelOvr = pOvr['trips.delete_catalog'] || 'INHERIT_ROLE';
   const hasResEx = exPerms.includes('res.manage_bookings');
   const hasOpsEx = exPerms.includes('ops.allocate_divers_extras');
   const curCombo = (hasResEx && hasOpsEx)
@@ -1864,6 +1921,22 @@ function openUserModal(username) {
             <option value="GRANT_OPERATION" ${curCombo==='GRANT_OPERATION'?'selected':''}>🛥️ إضافة صلاحية التشغيل وتوزيع المراكب والغواصين والإكسترا</option>
           </select>
         </div>
+        <div>
+          <label class="lbl">🗑️ صلاحية حذف الحجوزات (فردي / جماعي) لهذا المستخدم</label>
+          <select class="inp" id="mu_res_del_ovr">
+            <option value="INHERIT_ROLE" ${resDelOvr==='INHERIT_ROLE'?'selected':''}>⚙️ حسب إعداد الدور الوظيفي (Inherit Role)</option>
+            <option value="ALLOW" ${resDelOvr==='ALLOW'?'selected':''}>✅ تفعيل الحذف الفردي والجماعي لهذا المستخدم (Allow)</option>
+            <option value="DENY" ${resDelOvr==='DENY'?'selected':''}>🚫 إيقاف ومنع الحذف لهذا المستخدم (Deny)</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">🗑️ صلاحية حذف الرحلات من الكتالوج لهذا المستخدم</label>
+          <select class="inp" id="mu_trp_del_ovr">
+            <option value="INHERIT_ROLE" ${trpDelOvr==='INHERIT_ROLE'?'selected':''}>⚙️ حسب إعداد الدور الوظيفي (Inherit Role)</option>
+            <option value="ALLOW" ${trpDelOvr==='ALLOW'?'selected':''}>✅ تفعيل حذف الرحلات لهذا المستخدم (Allow)</option>
+            <option value="DENY" ${trpDelOvr==='DENY'?'selected':''}>🚫 إيقاف ومنع حذف الرحلات لهذا المستخدم (Deny)</option>
+          </select>
+        </div>
         <div><label class="lbl">كود المبيعات في الشيت (Rep Scope)</label><input class="inp" id="mu_rep" value="${esc(u?.rep_scope || '')}" placeholder="FADY"></div>
         <div><label class="lbl">كود رابط الـ QR (Referral Slug)</label><input class="inp" id="mu_ref" value="${esc(u?.referral_code || '')}" placeholder="fady"></div>
         <div><label class="lbl">عمولة In-Sheet (0.10 = 10%)</label><input type="number" step="0.01" class="inp" id="mu_in_pct" value="${esc(u?.default_comm_insheet_pct ?? 0.10)}"></div>
@@ -1873,7 +1946,7 @@ function openUserModal(username) {
           <select class="inp" id="mu_act"><option value="1">نشط (Active)</option><option value="0" ${u && !Number(u.is_active)?'selected':''}>موقوف (Suspended)</option></select>
         </div>
       </div>
-      <div style="text-align:end"><button type="submit" class="btn btn-primary">💾 حفظ بيانات الحساب</button></div>
+      <div style="text-align:end"><button type="submit" class="btn btn-primary">💾 حفظ بيانات الحساب والصلاحيات</button></div>
     </form>
   `);
 }
@@ -1891,6 +1964,8 @@ async function submitUserModal(ev, mode) {
       job_title_ar: document.getElementById('mu_tar').value,
       role_code: document.getElementById('mu_role').value,
       role_combo: document.getElementById('mu_role_combo') ? document.getElementById('mu_role_combo').value : 'SEPARATE_DEFAULT',
+      res_delete_override: document.getElementById('mu_res_del_ovr') ? document.getElementById('mu_res_del_ovr').value : 'INHERIT_ROLE',
+      trips_delete_override: document.getElementById('mu_trp_del_ovr') ? document.getElementById('mu_trp_del_ovr').value : 'INHERIT_ROLE',
       branch_scope: document.getElementById('mu_branch').value,
       rep_scope: document.getElementById('mu_rep').value,
       referral_code: document.getElementById('mu_ref').value,
@@ -2094,6 +2169,60 @@ async function loadVouchersPage(page = 1) {
   }
 }
 
+let ADM_SELECTED_RES = {};
+
+function syncAdminResBulkBar() {
+  const ids = Object.keys(ADM_SELECTED_RES).map(Number).filter(n => n > 0 && ADM_SELECTED_RES[n]);
+  const btn = document.getElementById('admBulkDeleteResBtn');
+  const cnt = document.getElementById('admSelResCnt');
+  if (cnt) cnt.textContent = String(ids.length);
+  if (btn) btn.classList.toggle('hidden', ids.length === 0);
+}
+
+function toggleAdminResCheck(id, checked) {
+  if (checked) ADM_SELECTED_RES[Number(id)] = true;
+  else delete ADM_SELECTED_RES[Number(id)];
+  syncAdminResBulkBar();
+}
+
+function toggleAdminSelectAllRes(checked) {
+  document.querySelectorAll('.adm-res-chk').forEach(chk => {
+    chk.checked = checked;
+    const id = Number(chk.value);
+    if (checked && id > 0) ADM_SELECTED_RES[id] = true;
+    else delete ADM_SELECTED_RES[id];
+  });
+  syncAdminResBulkBar();
+}
+
+async function adminDeleteSingleReservation(id, voucherNo = '') {
+  if (!confirm(`🗑️ هل تريد حذف الحجز (${voucherNo || '#' + id}) نهائياً؟ سيتم تسجيل العملية في سجل المراجعة.`)) return;
+  try {
+    await apiPost('delete_reservations', { ids: [Number(id)] });
+    delete ADM_SELECTED_RES[Number(id)];
+    syncAdminResBulkBar();
+    toast(`🗑️ تم حذف الحجز (${voucherNo || '#' + id})`);
+    await loadVouchersPage(1);
+    await loadPortalData(false);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function adminBulkDeleteReservations() {
+  const ids = Object.keys(ADM_SELECTED_RES).map(Number).filter(n => n > 0 && ADM_SELECTED_RES[n]);
+  if (!ids.length) return;
+  if (!confirm(`🗑️ هل تريد حذف (${ids.length}) حجز محدد دفعة واحدة؟`)) return;
+  try {
+    const res = await apiPost('delete_reservations', { ids });
+    ADM_SELECTED_RES = {};
+    const sa = document.getElementById('admResSelAll');
+    if (sa) sa.checked = false;
+    syncAdminResBulkBar();
+    toast(`🗑️ تم حذف ${res.deleted_count || ids.length} حجز بنجاح`);
+    await loadVouchersPage(1);
+    await loadPortalData(false);
+  } catch (e) { toast(e.message, true); }
+}
+
 function renderVoucherRows(rows) {
   const numTd = (v) => Number(v || 0) > 0 ? `<td style="text-align:center;font-weight:800">${Number(v)}</td>` : `<td style="text-align:center;color:rgba(148,163,184,0.35)">·</td>`;
   document.getElementById('resTbody').innerHTML = (rows || []).map(r => {
@@ -2103,8 +2232,10 @@ function renderVoucherRows(rows) {
     const roomGuest = (r.divers_names && r.divers_names !== r.room_no)
       ? `${r.room_no ? '#' + r.room_no + ' · ' : ''}${r.divers_names}`
       : (r.room_no || r.divers_names || '—');
+    const isChk = Boolean(ADM_SELECTED_RES[Number(r.id)]);
     return `
       <tr style="${isCancel ? 'background:rgba(239,68,68,0.14)' : (isUnver ? 'background:rgba(245,158,11,0.11)' : '')}">
+        <td><input type="checkbox" class="adm-res-chk" value="${Number(r.id)}" ${isChk ? 'checked' : ''} onchange="toggleAdminResCheck(${Number(r.id)}, this.checked)"></td>
         <td><code>${esc(r.voucher_no)}</code></td>
         <td style="white-space:nowrap">${esc(r.trip_date)}${r.weekday_ar ? `<div style="font-size:10px;color:var(--muted)">${esc(r.weekday_ar)}</div>` : ''}</td>
         ${numTd(r.adults)}
@@ -2127,10 +2258,12 @@ function renderVoucherRows(rows) {
         <td style="white-space:nowrap;display:flex;gap:4px">
           ${isUnver ? `<button class="btn btn-sm btn-gold" onclick='openAdminVerifyDepositModal(${r.id})'>🏦 إيصال خزينة</button>` : ''}
           <button class="btn btn-sm btn-primary" onclick='openResModal(${r.id})'>✏️ تعديل</button>
+          <button class="btn btn-sm btn-danger" onclick='adminDeleteSingleReservation(${Number(r.id)}, ${JSON.stringify(r.voucher_no || '')})'>🗑️</button>
         </td>
       </tr>
     `;
   }).join('');
+  syncAdminResBulkBar();
 }
 
 function openAdminVerifyDepositModal(id) {

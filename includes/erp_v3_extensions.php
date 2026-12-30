@@ -24,6 +24,7 @@ require_once __DIR__ . '/erp_v318_roles_ops_divers.php';
 require_once __DIR__ . '/erp_v320_reservations_unification.php';
 require_once __DIR__ . '/erp_v321_operations_dispatch.php';
 require_once __DIR__ . '/erp_v322_alleasy_workflows.php';
+require_once __DIR__ . '/erp_v323_delete_rbac_and_ops_sheets.php';
 require_once __DIR__ . '/eng_sayed_wa_confirm.php';
 
 /**
@@ -473,6 +474,12 @@ function sc_erp_ensure_v3_extensions(PDO $pdo): void
     sc_erp_ensure_v316_schema($pdo);
     sc_erp_ensure_v318_schema($pdo);
     sc_erp_ensure_v320_schema($pdo);
+    if (function_exists('sc_erp_ensure_v322_schema')) {
+        sc_erp_ensure_v322_schema($pdo);
+    }
+    if (function_exists('sc_erp_ensure_v323_schema')) {
+        sc_erp_ensure_v323_schema($pdo);
+    }
 }
 
 /**
@@ -6032,14 +6039,25 @@ function sc_erp_build_admin_control_overview(PDO $pdo): array
         }
     } catch (Throwable $e) {}
 
+    $userOverridesMap = [];
+    try {
+        if (function_exists('sc_erp_ensure_v323_schema')) {
+            sc_erp_ensure_v323_schema($pdo);
+        }
+        foreach ($pdo->query('SELECT username, perm_code, override_mode FROM user_permission_overrides ORDER BY username, perm_code')->fetchAll() as $upo) {
+            $uu = strtolower((string) $upo['username']);
+            $userOverridesMap[$uu][(string) $upo['perm_code']] = strtoupper((string) $upo['override_mode']);
+        }
+    } catch (Throwable $e) {}
+
     $whereOnl = sc_erp_online_seller_sql_where();
     $systemKpis = [
         'active_users_count'        => (int) $pdo->query("SELECT COUNT(*) FROM users WHERE is_active = 1 AND role_code != 'GUEST_CUSTOMER'")->fetchColumn(),
         'sellers_count'             => (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role_code IN ('SALES_REP', 'ONLINE_SELLER') AND is_active = 1")->fetchColumn(),
-        'trips_count'               => (int) $pdo->query('SELECT COUNT(*) FROM master_trips_catalog')->fetchColumn(),
-        'active_trips_count'        => (int) $pdo->query('SELECT COUNT(*) FROM master_trips_catalog WHERE is_active = 1')->fetchColumn(),
+        'trips_count'               => (int) $pdo->query('SELECT COUNT(*) FROM master_trips_catalog WHERE COALESCE(is_deleted, 0) = 0')->fetchColumn(),
+        'active_trips_count'        => (int) $pdo->query('SELECT COUNT(*) FROM master_trips_catalog WHERE is_active = 1 AND COALESCE(is_deleted, 0) = 0')->fetchColumn(),
         'suppliers_count'           => (int) $pdo->query('SELECT COUNT(*) FROM suppliers_directory WHERE is_active = 1')->fetchColumn(),
-        'cost_items_count'          => (int) $pdo->query('SELECT COUNT(*) FROM trip_supplier_cost_items WHERE is_active = 1')->fetchColumn(),
+        'cost_items_count'          => (int) $pdo->query('SELECT COUNT(*) FROM trip_supplier_cost_items WHERE is_active = 1 AND COALESCE(is_deleted, 0) = 0')->fetchColumn(),
         'hotels_count'              => (int) $pdo->query('SELECT COUNT(*) FROM hotels_directory')->fetchColumn(),
         'vessels_count'             => (int) $pdo->query('SELECT COUNT(*) FROM vessels')->fetchColumn(),
         'branches_count'            => (int) $pdo->query('SELECT COUNT(*) FROM branches')->fetchColumn(),
@@ -6067,7 +6085,9 @@ function sc_erp_build_admin_control_overview(PDO $pdo): array
          ORDER BY CASE WHEN u.role_code = 'OWNER_ADMIN' THEN 0 WHEN u.role_code = 'ONLINE_SELLER' THEN 1 WHEN u.role_code = 'SALES_REP' THEN 2 ELSE 3 END, u.id ASC"
     )->fetchAll();
     foreach ($users as &$uRow) {
-        $uRow['extra_permissions'] = $userExtraPermsMap[strtolower((string) $uRow['username'])] ?? [];
+        $uLowerKey = strtolower((string) $uRow['username']);
+        $uRow['extra_permissions']    = $userExtraPermsMap[$uLowerKey] ?? [];
+        $uRow['permission_overrides'] = $userOverridesMap[$uLowerKey] ?? [];
     }
     unset($uRow);
 
@@ -6121,9 +6141,9 @@ function sc_erp_build_admin_control_overview(PDO $pdo): array
         'system_kpis'          => $systemKpis,
         'settings'             => sc_erp_get_system_settings($pdo),
         'fx_rates_rows'        => $pdo->query('SELECT * FROM currencies_fx ORDER BY CASE currency WHEN "EUR" THEN 0 WHEN "USD" THEN 1 WHEN "GBP" THEN 2 ELSE 3 END')->fetchAll(),
-        'master_trips'         => $pdo->query('SELECT * FROM master_trips_catalog ORDER BY is_custom_trip DESC, category_code ASC, trip_code ASC')->fetchAll(),
+        'master_trips'         => $pdo->query('SELECT * FROM master_trips_catalog WHERE COALESCE(is_deleted, 0) = 0 ORDER BY is_custom_trip DESC, category_code ASC, trip_code ASC')->fetchAll(),
         'suppliers'            => $pdo->query('SELECT * FROM suppliers_directory ORDER BY supplier_code ASC')->fetchAll(),
-        'cost_items'           => $pdo->query('SELECT * FROM trip_supplier_cost_items ORDER BY category_group ASC, item_code ASC')->fetchAll(),
+        'cost_items'           => $pdo->query('SELECT * FROM trip_supplier_cost_items WHERE COALESCE(is_deleted, 0) = 0 ORDER BY category_group ASC, item_code ASC')->fetchAll(),
         'hotels'               => $pdo->query('SELECT * FROM hotels_directory ORDER BY zone_code ASC, name_en ASC')->fetchAll(),
         'vessels'              => $pdo->query('SELECT * FROM vessels ORDER BY code ASC')->fetchAll(),
         'branches'             => $pdo->query('SELECT * FROM branches ORDER BY code ASC')->fetchAll(),
@@ -6788,6 +6808,22 @@ function sc_erp_apply_user_role_combo_and_extra_perms(PDO $pdo, string $username
             if ($p !== '' && isset($validPerms[$p]) && $p !== 'finance.view_costs') {
                 $ins->execute([$uLower, $p, $by, $now]);
             }
+        }
+    }
+
+    if (function_exists('sc_erp_save_user_permission_overrides')) {
+        $ovrPatch = [];
+        if (isset($in['permission_overrides']) && is_array($in['permission_overrides'])) {
+            $ovrPatch = $in['permission_overrides'];
+        }
+        if (isset($in['res_delete_override'])) {
+            $ovrPatch['res.delete_reservations'] = (string) $in['res_delete_override'];
+        }
+        if (isset($in['trips_delete_override'])) {
+            $ovrPatch['trips.delete_catalog'] = (string) $in['trips_delete_override'];
+        }
+        if ($ovrPatch) {
+            sc_erp_save_user_permission_overrides($pdo, $uLower, $ovrPatch, (string) ($actor['username'] ?? 'admin'));
         }
     }
 

@@ -1540,6 +1540,7 @@ function sc_erp_build_unified_voucher_trips_catalog(PDO $pdo, array $user, array
         "SELECT m.*, COALESCE(s.sheet_tab_name, m.supplier_name) AS sup_tab
          FROM master_trips_catalog m
          LEFT JOIN suppliers_directory s ON LOWER(s.supplier_code) = LOWER(m.supplier_code)
+         WHERE COALESCE(m.is_deleted, 0) = 0 AND COALESCE(m.is_active, 1) = 1
          ORDER BY m.unified_name_en ASC"
     )->fetchAll();
     foreach ($mRows as $m) {

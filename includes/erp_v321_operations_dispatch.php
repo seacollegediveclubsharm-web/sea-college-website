@@ -191,10 +191,13 @@ function sc_erp_normalize_ops_car_slot(string $raw): string
     }
     $s = (string) preg_replace('/^CAR\s*#?\s*/i', '', $s);
     $s = trim($s);
-    if ($s === 'HS' || $s === 'HIACE' || $s === 'S.C H.S') {
+    if (in_array($s, ['HS', 'H.S', 'HIACE', 'S.C H.S', 'HS SEA COLLEGE', 'SEA COLLEGE HS', 'SC HS'], true)) {
         return 'H.S';
     }
-    return mb_substr($s, 0, 12, 'UTF-8');
+    if (preg_match('/^H\.?S\.?\s*[-#]?\s*(\d+)$/i', $s, $m)) {
+        return 'HS' . ((int) $m[1]);
+    }
+    return mb_substr($s, 0, 14, 'UTF-8');
 }
 
 /**
@@ -954,6 +957,9 @@ function sc_erp_build_daily_operations_workspace(PDO $pdo, string $tripDate, str
     });
 
     // Build Transfer Cars Dispatch (`OUT` Hotel->Jetty & `IN` Jetty->Hotel)
+    if (function_exists('sc_erp_ensure_v323_schema')) {
+        sc_erp_ensure_v323_schema($pdo);
+    }
     $vehiclesList = sc_erp_get_ops_transfer_vehicles($pdo);
     $vehByCode    = [];
     $vehByDefSlot = [];
@@ -975,6 +981,8 @@ function sc_erp_build_daily_operations_workspace(PDO $pdo, string $tripDate, str
         if ($slot === '' || $slot === 'UNASSIGNED') {
             return [
                 'car_slot'          => '',
+                'car_short_en'      => 'Unassigned',
+                'car_short_ar'      => 'بدون سيارة',
                 'car_title_en'      => 'Unassigned Car',
                 'car_title_ar'      => 'بدون سيارة محددة',
                 'vehicle_code'      => '',
@@ -996,16 +1004,28 @@ function sc_erp_build_daily_operations_workspace(PDO $pdo, string $tripDate, str
             ? $vehByCode[$vCode]
             : ($vehByDefSlot[$slot] ?? null);
 
+        $fmtLabels = function_exists('sc_erp_format_ops_car_labels')
+            ? sc_erp_format_ops_car_labels($slot)
+            : [
+                'short_en' => $slot,
+                'short_ar' => $slot,
+                'full_en'  => is_numeric($slot) ? "Car #{$slot}" : "Car {$slot}",
+                'full_ar'  => is_numeric($slot) ? "سيارة رقم ({$slot})" : "سيارة ({$slot})",
+            ];
+        $isMainSc = ($slot === 'H.S' || $slot === '1');
+
         return [
             'car_slot'          => $slot,
-            'car_title_en'      => is_numeric($slot) ? "Car #{$slot}" : "Car {$slot}",
-            'car_title_ar'      => is_numeric($slot) ? "سيارة رقم ({$slot})" : "سيارة ({$slot})",
+            'car_short_en'      => $fmtLabels['short_en'],
+            'car_short_ar'      => $fmtLabels['short_ar'],
+            'car_title_en'      => $fmtLabels['full_en'],
+            'car_title_ar'      => $fmtLabels['full_ar'],
             'vehicle_code'      => $vh ? $vh['vehicle_code'] : $vCode,
-            'vehicle_name_en'   => $vh ? $vh['name_en'] : (is_numeric($slot) ? "Transfer Bus #{$slot}" : "Transfer {$slot}"),
-            'vehicle_name_ar'   => $vh ? $vh['name_ar'] : (is_numeric($slot) ? "باص ترانسفير رقم {$slot}" : "انتقال {$slot}"),
-            'supplier_code'     => $vh ? $vh['supplier_code'] : 'AP_HANY_KHADR',
-            'supplier_label_en' => $vh ? $vh['supplier_label_en'] : 'External Transfer',
-            'supplier_label_ar' => $vh ? $vh['supplier_label_ar'] : 'ترانسفير خارجي',
+            'vehicle_name_en'   => $vh ? $vh['name_en'] : $fmtLabels['full_en'],
+            'vehicle_name_ar'   => $vh ? $vh['name_ar'] : $fmtLabels['full_ar'],
+            'supplier_code'     => $vh ? $vh['supplier_code'] : ($isMainSc ? 'AP_S_C_H_S' : 'AP_HANY_KHADR'),
+            'supplier_label_en' => $vh ? $vh['supplier_label_en'] : ($isMainSc ? 'Sea College HiAce (S.C H.S)' : 'External Transfer'),
+            'supplier_label_ar' => $vh ? $vh['supplier_label_ar'] : ($isMainSc ? 'باص هاي اس السنتر (S.C H.S)' : 'ترانسفير خارجي'),
             'capacity_pax'      => $vh ? (int) $vh['capacity_pax'] : 14,
             'driver_name'       => ($saved && $saved['driver_name'] !== '') ? (string) $saved['driver_name'] : ($vh ? $vh['driver_name'] : ''),
             'driver_phone'      => ($saved && $saved['driver_phone'] !== '') ? (string) $saved['driver_phone'] : ($vh ? $vh['driver_phone'] : ''),
@@ -1178,8 +1198,8 @@ function sc_erp_build_daily_operations_workspace(PDO $pdo, string $tripDate, str
         $supTallyOut[] = $stItem;
     }
 
-    // Build daily car slot cards 1..6 + any custom used slots
-    $activeSlots = ['1', '2', '3', '4', '5', '6'];
+    // Build daily car slot cards (`H.S` HS Sea College + `HS1..HS4` + `1..6` + any custom used slots)
+    $activeSlots = ['H.S', 'HS1', 'HS2', 'HS3', '1', '2', '3', '4', '5', '6'];
     foreach (array_map('strval', array_keys($dailyCarsSaved)) as $svSlot) {
         if ($svSlot !== '' && !in_array($svSlot, $activeSlots, true)) {
             $activeSlots[] = $svSlot;
@@ -1198,6 +1218,42 @@ function sc_erp_build_daily_operations_workspace(PDO $pdo, string $tripDate, str
         $dailyCarCards[$slStr] = $resolveCarSlotMeta($slStr);
     }
 
+    $carSlotsCatalog = ['H.S', 'HS1', 'HS2', 'HS3', 'HS4', 'HS5', 'HS6', '1', '2', '3', '4', '5', '6', '7', '8', 'PRIV', 'WALK'];
+    foreach ($activeSlots as $slExtra) {
+        $slExtraStr = (string) $slExtra;
+        if ($slExtraStr !== '' && !in_array($slExtraStr, $carSlotsCatalog, true)) {
+            $carSlotsCatalog[] = $slExtraStr;
+        }
+    }
+    $carSlotsLabeled = [];
+    foreach ($carSlotsCatalog as $cSlotCode) {
+        $lb = function_exists('sc_erp_format_ops_car_labels')
+            ? sc_erp_format_ops_car_labels($cSlotCode)
+            : ['short_en' => $cSlotCode, 'short_ar' => $cSlotCode, 'full_en' => $cSlotCode, 'full_ar' => $cSlotCode];
+        $carSlotsLabeled[] = [
+            'code'     => $cSlotCode,
+            'short_en' => $lb['short_en'],
+            'short_ar' => $lb['short_ar'],
+            'full_en'  => $lb['full_en'],
+            'full_ar'  => $lb['full_ar'],
+        ];
+    }
+
+    $dailySituationsSummary = function_exists('sc_erp_build_daily_situations_summary')
+        ? sc_erp_build_daily_situations_summary(
+            $pdo,
+            $tripDate,
+            $boatSheets,
+            $allocByBoat,
+            $extrasByBoat,
+            $diverMap,
+            $outCarsList,
+            $inCarsList,
+            $dailyCarCards,
+            $canSeeCost
+        )
+        : [];
+
     return [
         'active_date'               => $tripDate,
         'prev_date'                 => $prevDate,
@@ -1208,8 +1264,10 @@ function sc_erp_build_daily_operations_workspace(PDO $pdo, string $tripDate, str
         'dispatch_kpis'             => $kpis,
         'destinations_catalog'      => sc_erp_get_ops_destinations_catalog(),
         'boats_executors_catalog'   => sc_erp_get_ops_boats_executors_catalog($pdo),
-        'car_slots_catalog'         => ['1', '2', '3', '4', '5', '6', '7', '8', 'H.S', 'PRIV', 'WALK'],
+        'car_slots_catalog'         => $carSlotsCatalog,
+        'car_slots_labeled'         => $carSlotsLabeled,
         'boat_sheets'               => $boatSheets,
+        'daily_situations_summary'  => $dailySituationsSummary,
         'transfer_vehicles'         => $vehiclesList,
         'transfer_dispatch'         => [
             'daily_cars'           => $dailyCarCards,
