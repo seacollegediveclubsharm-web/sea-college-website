@@ -398,6 +398,21 @@ if ($nitroxReq === 'yes') {
     $gearLine .= ' + Nitrox 32%';
 }
 
+/* ---- Price guard: never forward a stale/guest-editable "(€N)" for dive packages + gear.
+ *  Full Equipment Set is €25 PER DAY PER DIVER (2 dives/day) → recompute from the catalog. ---- */
+if ($bookingSummary !== '' && !$ownGear && preg_match('/\b(\d{1,2})\s*Dives?\b/i', $bookingSummary, $pgM) && stripos($bookingSummary, 'Equipment') !== false) {
+    $pgIdx  = catalog_index();
+    $pgDive = $pgIdx['dive-' . (int) $pgM[1]]['price'] ?? null;
+    $pgEq   = $pgIdx['eq-full']['price'] ?? 25;
+    if ($pgDive !== null) {
+        $pgDays  = max(1, (int) ceil(((int) $pgM[1]) / 2));
+        $pgPer   = $pgDive + $pgEq * $pgDays;
+        $pgBase  = trim((string) preg_replace('/\s*\(\s*€\s*[\d.,]+[^)]*\)\s*$/u', '', $bookingSummary));
+        $bookingSummary = $pgBase . ' (€' . $pgPer . ' pp × ' . $diversCount . ' PAX = €' . ($pgPer * $diversCount)
+            . ' · gear ' . $pgDays . ' days × €' . $pgEq . ' pp; boat/park fees extra)';
+    }
+}
+
 $waLines = [
     '🤿 *CONFIRMED BOOKING — SEA COLLEGE*',
     '━━━━━━━━━━━━━━━━━━━━',
