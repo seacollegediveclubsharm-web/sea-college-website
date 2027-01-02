@@ -583,12 +583,13 @@ foreach (($payload['entry'] ?? []) as $entry) {
 
             if ($deliveredOrOffline) {
                 if ($dmQueueIdx !== null && isset($crmDmQueue[$dmQueueIdx])) {
-                    $crmDmQueue[$dmQueueIdx]['lara_reply']    = $replyText;
-                    $crmDmQueue[$dmQueueIdx]['out_mid']       = $outMid;
-                    $crmDmQueue[$dmQueueIdx]['lang']          = $plan['lang'];
-                    $crmDmQueue[$dmQueueIdx]['intent']        = $plan['intent'];
-                    $crmDmQueue[$dmQueueIdx]['booking_stage'] = (string) ($plan['booking_stage'] ?? 'inquiry');
-                    $crmDmQueue[$dmQueueIdx]['history']       = $history;
+                    $crmDmQueue[$dmQueueIdx]['lara_reply']      = $replyText;
+                    $crmDmQueue[$dmQueueIdx]['out_mid']         = $outMid;
+                    $crmDmQueue[$dmQueueIdx]['lang']            = $plan['lang'];
+                    $crmDmQueue[$dmQueueIdx]['intent']          = $plan['intent'];
+                    $crmDmQueue[$dmQueueIdx]['booking_stage']   = (string) ($plan['booking_stage'] ?? 'inquiry');
+                    $crmDmQueue[$dmQueueIdx]['booking_details'] = is_array($plan['booking_details'] ?? null) ? $plan['booking_details'] : [];
+                    $crmDmQueue[$dmQueueIdx]['history']         = $history;
                 }
                 $replied++;
             }
@@ -934,12 +935,13 @@ foreach (($payload['entry'] ?? []) as $entry) {
 
                 if ($waDeliveredOrOffline) {
                     if ($waQueueIdx !== null && isset($crmDmQueue[$waQueueIdx])) {
-                        $crmDmQueue[$waQueueIdx]['lara_reply']    = $replyText;
-                        $crmDmQueue[$waQueueIdx]['out_mid']       = $outWamid;
-                        $crmDmQueue[$waQueueIdx]['lang']          = $plan['lang'];
-                        $crmDmQueue[$waQueueIdx]['intent']        = $plan['intent'];
-                        $crmDmQueue[$waQueueIdx]['booking_stage'] = (string) ($plan['booking_stage'] ?? 'inquiry');
-                        $crmDmQueue[$waQueueIdx]['history']       = $history;
+                        $crmDmQueue[$waQueueIdx]['lara_reply']      = $replyText;
+                        $crmDmQueue[$waQueueIdx]['out_mid']         = $outWamid;
+                        $crmDmQueue[$waQueueIdx]['lang']            = $plan['lang'];
+                        $crmDmQueue[$waQueueIdx]['intent']          = $plan['intent'];
+                        $crmDmQueue[$waQueueIdx]['booking_stage']   = (string) ($plan['booking_stage'] ?? 'inquiry');
+                        $crmDmQueue[$waQueueIdx]['booking_details'] = is_array($plan['booking_details'] ?? null) ? $plan['booking_details'] : [];
+                        $crmDmQueue[$waQueueIdx]['history']         = $history;
                     }
                     $replied++;
                 }
@@ -1221,38 +1223,68 @@ if ($crmDmQueue !== []) {
         error_log('Lara Meta CRM sync warning: ' . $crmErr->getMessage());
     }
 
-    // Critical Rule 11: detect client-verified confirmed bookings across WhatsApp/IG/Messenger & dispatch to reservation team
+    // Critical Rule 11: detect genuine client-verified confirmed bookings across WhatsApp/IG/Messenger & dispatch full details to reservation team
     foreach ($crmDmQueue as &$dmEvRef) {
         if (($dmEvRef['kind'] ?? '') !== 'inbound') {
             continue;
         }
-        $confRes = function_exists('sc_detect_client_booking_confirmation')
+        $chNameConf = (string) ($dmEvRef['channel'] ?? 'meta_dm');
+        $extIdConf  = (string) ($dmEvRef['external_sender_id'] ?? '');
+        $gNameConf  = trim((string) ($dmEvRef['guest_name'] ?? '')) ?: ('Meta Guest ' . substr($extIdConf, -4));
+        $bDetRaw    = is_array($dmEvRef['booking_details'] ?? null) ? $dmEvRef['booking_details'] : [];
+        $confRes    = function_exists('sc_detect_client_booking_confirmation')
             ? sc_detect_client_booking_confirmation(
                 (string) ($dmEvRef['text'] ?? ''),
                 (string) ($dmEvRef['lara_reply'] ?? ''),
                 is_array($dmEvRef['history'] ?? null) ? $dmEvRef['history'] : [],
-                (string) ($dmEvRef['booking_stage'] ?? '')
+                (string) ($dmEvRef['booking_stage'] ?? ''),
+                $bDetRaw,
+                ['phone' => $extIdConf, 'sender_id' => $extIdConf, 'guest_name' => $gNameConf]
             )
-            : ['is_confirmed' => false, 'is_forwarded_card' => false, 'reason' => ''];
+            : ['is_confirmed' => false, 'is_forwarded_card' => false, 'reason' => '', 'parsed_fields' => []];
         $dmEvRef['booking_confirmed'] = !empty($confRes['is_confirmed']);
+        $pf = is_array($confRes['parsed_fields'] ?? null) ? $confRes['parsed_fields'] : [];
+        $dmEvRef['parsed_booking'] = $pf;
+
         if (!empty($confRes['is_confirmed']) && function_exists('sc_notify_reservation_team_from_channel')) {
-            $chNameConf = (string) ($dmEvRef['channel'] ?? 'meta_dm');
-            $extIdConf  = (string) ($dmEvRef['external_sender_id'] ?? '');
-            $midConf    = (string) ($dmEvRef['mid'] ?? '');
-            $evIdConf   = 'dm_' . substr(sha1($chNameConf . '|' . ($midConf !== '' ? $midConf : ($extIdConf . '|' . ($dmEvRef['ts'] ?? '')))), 0, 12);
-            $gNameConf  = trim((string) ($dmEvRef['guest_name'] ?? '')) ?: ('Meta Guest ' . substr($extIdConf, -4));
+            $midConf   = (string) ($dmEvRef['mid'] ?? '');
+            $evIdConf  = 'dm_' . substr(sha1($chNameConf . '|' . ($midConf !== '' ? $midConf : ($extIdConf . '|' . ($dmEvRef['ts'] ?? '')))), 0, 12);
+            $finalName = trim((string) ($pf['guest_name'] ?? '')) !== '' ? (string) $pf['guest_name'] : $gNameConf;
+            $finalTrip = trim((string) ($pf['trip_name'] ?? ''));
+            $finalDate = trim((string) ($pf['trip_date'] ?? ''));
+            $finalPax  = (int) ($pf['people'] ?? 1);
+            $finalHot  = trim((string) ($pf['hotel_name'] ?? $pf['hotel'] ?? ''));
+            $finalRoom = trim((string) ($pf['room_no'] ?? $pf['room'] ?? ''));
+            $finalEur  = (float) ($pf['estimated_eur'] ?? $pf['total_eur'] ?? 0);
+            $finalPay  = trim((string) ($pf['payment_instruction'] ?? $pf['payment_status'] ?? ''));
+            if ($finalPay === '' && $finalEur > 0) {
+                $finalPay = 'Collect €' . number_format($finalEur, 0, '.', '') . ' on arrival';
+            }
+            $finalFees = trim((string) ($pf['extra_fees'] ?? ''));
+            $finalNote = trim((string) ($pf['gear_notes'] ?? $pf['notes'] ?? ''));
             try {
                 sc_notify_reservation_team_from_channel([
-                    'booking_ref'   => $evIdConf,
-                    'source_label'  => strtoupper($chNameConf),
-                    'channel'       => $chNameConf,
-                    'submitted_by'  => 'Lara Customer Care',
-                    'guest_name'    => $gNameConf,
-                    'guest_phone'   => ($chNameConf === 'whatsapp_cloud' ? ('+' . ltrim($extIdConf, '+')) : ''),
-                    'trip_name'     => mb_substr((string) ($dmEvRef['text'] ?? ''), 0, 220, 'UTF-8'),
-                    'guest_message' => (string) ($dmEvRef['text'] ?? ''),
-                    'lara_reply'    => (string) ($dmEvRef['lara_reply'] ?? ''),
-                    'status'        => 'Confirmed',
+                    'booking_ref'         => (string) ($pf['booking_ref'] ?? $evIdConf),
+                    'source_label'        => strtoupper($chNameConf),
+                    'channel'             => $chNameConf,
+                    'submitted_by'        => 'Lara Customer Care',
+                    'guest_name'          => $finalName,
+                    'guest_phone'         => trim((string) ($pf['guest_phone'] ?? '')) !== '' ? (string) $pf['guest_phone'] : ($chNameConf === 'whatsapp_cloud' ? ('+' . ltrim($extIdConf, '+')) : ''),
+                    'guest_email'         => (string) ($pf['guest_email'] ?? ''),
+                    'lang'                => (string) ($dmEvRef['lang'] ?? 'en'),
+                    'trip_name'           => $finalTrip,
+                    'trip_date'           => $finalDate,
+                    'people'              => max(1, $finalPax),
+                    'pax_summary'         => (string) ($pf['pax_breakdown'] ?? $pf['pax_summary'] ?? ''),
+                    'hotel_name'          => $finalHot,
+                    'room_no'             => $finalRoom,
+                    'estimated_eur'       => $finalEur,
+                    'payment_instruction' => $finalPay,
+                    'extra_fees_line'     => $finalFees,
+                    'notes'               => $finalNote,
+                    'guest_message'       => (string) ($dmEvRef['text'] ?? ''),
+                    'lara_reply'          => (string) ($dmEvRef['lara_reply'] ?? ''),
+                    'status'              => 'Confirmed',
                 ], $crmPdo instanceof PDO ? $crmPdo : null);
             } catch (\Throwable $resErr) {
                 error_log('Lara Meta confirmed booking dispatch warning: ' . $resErr->getMessage());
@@ -1273,7 +1305,11 @@ if ($crmDmQueue !== []) {
             $gName     = trim((string) ($dmEv['guest_name'] ?? '')) ?: ('Meta Guest ' . substr($extId, -4));
             $hasReply  = !empty($dmEv['lara_reply']);
             $isConf    = !empty($dmEv['booking_confirmed']);
+            $pf        = is_array($dmEv['parsed_booking'] ?? null) ? $dmEv['parsed_booking'] : [];
             $repClean  = $hasReply ? mb_substr(str_replace(["\r", "\n"], ' ', (string) $dmEv['lara_reply']), 0, 150, 'UTF-8') : '';
+            $crmTrip   = $isConf && trim((string) ($pf['trip_name'] ?? '')) !== ''
+                ? (string) $pf['trip_name']
+                : mb_substr((string) ($dmEv['text'] ?? ''), 0, 140, 'UTF-8');
             $dmBody = json_encode([
                 'type'                => 'lead',
                 'received_at'         => (string) ($dmEv['ts'] ?? gmdate('c')),
@@ -1281,12 +1317,14 @@ if ($crmDmQueue !== []) {
                 'status'              => $isConf ? 'Confirmed' : ($hasReply ? 'Contacted' : 'New'),
                 'form'                => $chName,
                 'lang'                => (string) ($dmEv['lang'] ?? 'en'),
-                'name'                => $gName,
+                'name'                => trim((string) ($pf['guest_name'] ?? '')) !== '' ? (string) $pf['guest_name'] : $gName,
                 'phone'               => ($chName === 'whatsapp_cloud' ? $extId : ''),
-                'email'               => '',
-                'interest'            => mb_substr((string) ($dmEv['text'] ?? ''), 0, $isConf ? 400 : 140, 'UTF-8'),
-                'people'              => 1,
-                'estimated_total_eur' => 0,
+                'email'               => (string) ($pf['guest_email'] ?? ''),
+                'interest'            => $crmTrip,
+                'people'              => max(1, (int) ($pf['people'] ?? 1)),
+                'date'                => (string) ($pf['trip_date'] ?? ''),
+                'hotel'               => (string) ($pf['hotel_name'] ?? $pf['hotel'] ?? ''),
+                'estimated_total_eur' => (float) ($pf['estimated_eur'] ?? $pf['total_eur'] ?? 0),
                 'utm_source'          => $chName,
                 'utm_medium'          => 'dm_inbox',
                 'utm_campaign'        => 'lara_omnichannel',
@@ -1295,7 +1333,7 @@ if ($crmDmQueue !== []) {
                 'journey_path'        => strtoupper($chName) . ($isConf ? ' -> Confirmed Booking (Team Notified)' : (' -> Lara Inbox' . ($hasReply ? ' (Auto-Replied)' : ''))),
                 'lara_reply'          => $repClean,
                 'lara_last_update'    => $isConf
-                    ? (gmdate('Y-m-d') . ': ✅ CONFIRMED BOOKING dispatched to reservation team — ' . mb_substr(str_replace(["\r", "\n"], ' ', (string) ($dmEv['text'] ?? '')), 0, 260, 'UTF-8'))
+                    ? (gmdate('Y-m-d') . ': ✅ CONFIRMED BOOKING — ' . $crmTrip . (!empty($pf['trip_date']) ? (' on ' . $pf['trip_date']) : '') . (!empty($pf['hotel_name']) || !empty($pf['hotel']) ? (' | ' . ($pf['hotel_name'] ?? $pf['hotel'])) : '') . (((float) ($pf['estimated_eur'] ?? $pf['total_eur'] ?? 0)) > 0 ? (' | €' . ($pf['estimated_eur'] ?? $pf['total_eur'])) : ''))
                     : ($hasReply ? (gmdate('Y-m-d') . ': Lara Auto-Replied (' . (string) ($dmEv['intent'] ?? 'concierge') . ') — ' . $repClean) : ''),
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $whCh = curl_init(CRM_WEBHOOK_URL);

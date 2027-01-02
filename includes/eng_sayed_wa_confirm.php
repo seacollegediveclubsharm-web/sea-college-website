@@ -876,52 +876,131 @@ if (!function_exists('sc_build_client_confirm_forward_summary')) {
     }
 }
 
+if (!function_exists('sc_parse_structured_booking_card')) {
+    /**
+     * Extract structured booking fields from a client-forwarded `CONFIRMED BOOKING` or `RESERVATION SUMMARY` card.
+     *
+     * @return array<string, mixed>
+     */
+    function sc_parse_structured_booking_card(string $text): array
+    {
+        $out = [];
+        $patterns = [
+            'booking_ref'         => '/^(?:Ref|Booking(?:\s+Ref)?)\s*:\s*(.+)$/imu',
+            'guest_name'          => '/^(?:Guest(?:\s+Name)?|Name)\s*:\s*(.+)$/imu',
+            'guest_phone'         => '/^(?:WhatsApp(?:\s*\/\s*Phone)?|Phone)\s*:\s*(.+)$/imu',
+            'guest_email'         => '/^Email\s*:\s*(.+)$/imu',
+            'trip_name'           => '/^(?:Trip(?:\s*\/\s*Package)?|Package|Booking)\s*:\s*(.+)$/imu',
+            'trip_date'           => '/^Date\s*:\s*(.+)$/imu',
+            'pax_summary'         => '/^(?:Guests(?:\s*\(PAX\))?|PAX|Divers)\s*:\s*(.+)$/imu',
+            'hotel_name'          => '/^Hotel\s*:\s*(.+)$/imu',
+            'room_no'             => '/^Room(?:\s+Number)?\s*:\s*(.+)$/imu',
+            'payment_instruction' => '/^(?:Total\s+Price|Amount|Price|Total)\s*:\s*(.+)$/imu',
+            'gear_summary'        => '/^(?:Diving\s*\/\s*Gear|Equipment(?:\s+Size)?)\s*:\s*(.+)$/imu',
+            'notes'               => '/^Notes\s*:\s*(.+)$/imu',
+        ];
+        foreach ($patterns as $k => $rx) {
+            if (preg_match($rx, $text, $m)) {
+                $val = trim($m[1]);
+                if ($val !== '' && $val !== '—' && $val !== '-') {
+                    $out[$k] = $val;
+                }
+            }
+        }
+        if (!empty($out['hotel_name']) && preg_match('/^(.+?)\s*\(\s*Room\s*:\s*([^)]+)\)\s*$/iu', (string) $out['hotel_name'], $hm)) {
+            $out['hotel_name'] = trim($hm[1]);
+            if (empty($out['room_no'])) {
+                $out['room_no'] = trim($hm[2]);
+            }
+        }
+        if (!empty($out['pax_summary']) && preg_match('/\b(\d{1,2})\b/', (string) $out['pax_summary'], $pm)) {
+            $out['people'] = max(1, (int) $pm[1]);
+        }
+        if (!empty($out['payment_instruction']) && preg_match('/(?:€|EUR\s*)(\d+(?:[.,]\d+)?)/iu', (string) $out['payment_instruction'], $em)) {
+            $out['estimated_eur'] = (float) str_replace(',', '.', $em[1]);
+        }
+        return $out;
+    }
+}
+
 if (!function_exists('sc_detect_client_booking_confirmation')) {
     /**
-     * Detect whether an inbound client message across ANY channel is a client-verified confirmed booking
-     * (either a forwarded `CONFIRMED BOOKING — SEA COLLEGE` / `RESERVATION SUMMARY — SEA COLLEGE` card
-     * or an explicit client confirmation following a Lara reservation summary).
+     * Detect whether an inbound client message across ANY channel is a genuine client-verified confirmed booking.
+     * Guards against:
+     *   - Internal Sea College staff/admin numbers forwarding/testing cards (prevents nested card loops)
+     *   - Past-trip / billing / receipt / "I don't see a reservation number" messages with no real booking details
      *
      * @param array<int, array{role:string,text:string}> $history
-     * @return array{is_confirmed:bool,is_forwarded_card:bool,reason:string}
+     * @param array<string, mixed>                       $bookingDetails
+     * @param array<string, mixed>                       $senderMeta
+     * @return array{is_confirmed:bool,is_forwarded_card:bool,reason:string,parsed_fields:array<string,mixed>}
      */
-    function sc_detect_client_booking_confirmation(string $guestMessage, string $laraReply = '', array $history = [], string $bookingStage = ''): array
-    {
+    function sc_detect_client_booking_confirmation(
+        string $guestMessage,
+        string $laraReply = '',
+        array $history = [],
+        string $bookingStage = '',
+        array $bookingDetails = [],
+        array $senderMeta = []
+    ): array {
         $msg = trim($guestMessage);
         if ($msg === '') {
-            return ['is_confirmed' => false, 'is_forwarded_card' => false, 'reason' => 'empty'];
+            return ['is_confirmed' => false, 'is_forwarded_card' => false, 'reason' => 'empty', 'parsed_fields' => []];
         }
 
-        // 1) Client forwarded/sent the structured Sea College confirmation or summary card to Lara WhatsApp
+        // 0) Guard: ignore internal Sea College staff/admin echoes or forwarded branded cards to prevent nested loops
+        $senderDigits = preg_replace('/\D+/', '', (string) ($senderMeta['phone'] ?? $senderMeta['sender_id'] ?? ''));
+        $senderName   = strtolower(trim((string) ($senderMeta['guest_name'] ?? '')));
+        $staffPhones  = ['201006145500', '201033991525', '201114567886'];
+        if (($senderDigits !== '' && in_array($senderDigits, $staffPhones, true)) || str_contains($senderName, 'sea college')) {
+            return ['is_confirmed' => false, 'is_forwarded_card' => false, 'reason' => 'internal_staff_ignored', 'parsed_fields' => []];
+        }
+        if (preg_match('/SEA\s+COLLEGE\s+DIVE\s+CLUB\s*[·\-]\s*PADI\s*5/iu', $msg) && preg_match('/Booking\s+dm_/iu', $msg)) {
+            return ['is_confirmed' => false, 'is_forwarded_card' => false, 'reason' => 'nested_internal_card_ignored', 'parsed_fields' => []];
+        }
+
+        $parsedCard = sc_parse_structured_booking_card($msg);
+        $merged     = array_merge($parsedCard, array_filter($bookingDetails, static fn($v): bool => $v !== null && $v !== '' && $v !== 0));
+
+        $hasTripName = trim((string) ($merged['trip_name'] ?? '')) !== '';
+        $hasTripMeta = trim((string) ($merged['trip_date'] ?? '')) !== ''
+            || trim((string) ($merged['hotel_name'] ?? $merged['hotel'] ?? '')) !== ''
+            || ((float) ($merged['estimated_eur'] ?? $merged['total_eur'] ?? 0)) > 0;
+
+        // 1) Client forwarded/sent the structured Sea College confirmation or summary card with real fields
         $isForwardedCard = (bool) preg_match(
-            '/(?:CONFIRMED\s+BOOKING\s*[—–\-]\s*SEA\s+COLLEGE|RESERVATION\s+SUMMARY\s*[—–\-]\s*SEA\s+COLLEGE|SEA\s+COLLEGE\s+DIVE\s+CLUB\s*[·\-]\s*PADI\s*5|\[ref:\s*checkin_confirm\b)/iu',
+            '/(?:CONFIRMED\s+BOOKING\s*[—–\-]\s*SEA\s+COLLEGE|RESERVATION\s+SUMMARY\s*[—–\-]\s*SEA\s+COLLEGE|\[ref:\s*checkin_confirm\b)/iu',
             $msg
         );
-        if ($isForwardedCard) {
-            return ['is_confirmed' => true, 'is_forwarded_card' => true, 'reason' => 'forwarded_confirmation_card'];
+        if ($isForwardedCard && ($hasTripName || !empty($parsedCard))) {
+            return ['is_confirmed' => true, 'is_forwarded_card' => true, 'reason' => 'forwarded_confirmation_card', 'parsed_fields' => $merged];
         }
 
-        // 2) AI explicitly tagged booking_stage = confirmed
-        if (strtolower(trim($bookingStage)) === 'confirmed') {
-            return ['is_confirmed' => true, 'is_forwarded_card' => false, 'reason' => 'ai_booking_stage_confirmed'];
+        // 2) AI explicitly tagged booking_stage = confirmed AND extracted real trip details (trip_name + date/hotel/price)
+        if (strtolower(trim($bookingStage)) === 'confirmed' && $hasTripName && $hasTripMeta) {
+            return ['is_confirmed' => true, 'is_forwarded_card' => false, 'reason' => 'ai_booking_stage_confirmed', 'parsed_fields' => $merged];
         }
 
-        // 3) Client explicitly confirmed right after Lara sent a Reservation Summary in recent history
-        $hadSummaryInHistory = false;
-        foreach (array_slice($history, -6) as $turn) {
+        // 3) Client explicitly confirmed right after Lara sent a Reservation Summary in recent history (extracting fields from Lara's summary)
+        $lastSummaryText = '';
+        foreach (array_reverse(array_slice($history, -6)) as $turn) {
             if (($turn['role'] ?? '') === 'lara') {
                 $t = (string) ($turn['text'] ?? '');
                 if (preg_match('/(?:RESERVATION\s+SUMMARY|CONFIRMED\s+BOOKING|Trip\s*\/\s*Package:|Guests\s*\(PAX\):|ملخص\s+الحجز|تفاصيل\s+الحجز|Сводка\s+бронирования|Riepilogo\s+prenotazione|Buchungsübersicht|Récapitulatif\s+de\s+réservation)/iu', $t)) {
-                    $hadSummaryInHistory = true;
+                    $lastSummaryText = $t;
                     break;
                 }
             }
         }
-        if ($hadSummaryInHistory && preg_match('/\b(?:confirm(?:ed|ing)?|yes\s*(?:please|all\s+correct|correct|confirmed)|all\s+correct|looks\s+good|book\s+it|أؤكد|مؤكد|نعم\s+صحيح|подтверждаю|confermo|bestätige|je\s+confirme|potwierdzam|confirmo)\b/iu', $msg)) {
-            return ['is_confirmed' => true, 'is_forwarded_card' => false, 'reason' => 'client_confirmed_after_summary'];
+        if ($lastSummaryText !== '' && preg_match('/\b(?:confirm(?:ed|ing)?|yes\s*(?:please|all\s+correct|correct|confirmed)|all\s+correct|looks\s+good|book\s+it|أؤكد|مؤكد|نعم\s+صحيح|подтверждаю|confermo|bestätige|je\s+confirme|potwierdzam|confirmo)\b/iu', $msg)) {
+            $fromHistory = sc_parse_structured_booking_card($lastSummaryText);
+            $mergedHist  = array_merge($fromHistory, $merged);
+            if (trim((string) ($mergedHist['trip_name'] ?? '')) !== '') {
+                return ['is_confirmed' => true, 'is_forwarded_card' => false, 'reason' => 'client_confirmed_after_summary', 'parsed_fields' => $mergedHist];
+            }
         }
 
-        return ['is_confirmed' => false, 'is_forwarded_card' => false, 'reason' => 'not_confirmed'];
+        return ['is_confirmed' => false, 'is_forwarded_card' => false, 'reason' => 'not_confirmed', 'parsed_fields' => $merged];
     }
 }
 
@@ -930,12 +1009,13 @@ if (!function_exists('sc_notify_reservation_team_from_channel')) {
      * Universal omnichannel reservation-team dispatcher (works in BOTH `lara_only` and `dual` modes).
      * Sends the full structured confirmed booking details to the reservation team via:
      *   1) Branded Sea College card + 1-click Lara WhatsApp URL (`sc_eng_sayed_dispatch_confirmation`)
-     *   2) Reservation team email (`sc_send_reservation_notification` -> `LARA_RESERVATION_EMAIL` / `LEAD_NOTIFY_EMAIL`)
-     *   3) ERP in-app alert (`CONFIRMED_BOOKING` -> `lara.care`, plus `eng.sayed` in `dual` mode)
-     *   4) Persistent JSONL audit log (`storage/lara_confirmed_bookings.jsonl`)
+     *   2) Optional direct Lara WhatsApp bridge webhook (`LARA_WA_WEBHOOK_URL`) if configured
+     *   3) Reservation team email (`sc_send_reservation_notification` -> `LARA_RESERVATION_EMAIL` / `LEAD_NOTIFY_EMAIL`)
+     *   4) ERP in-app alert (`CONFIRMED_BOOKING` -> `lara.care`, plus `eng.sayed` in `dual` mode)
+     *   5) Persistent JSONL audit log (`storage/lara_confirmed_bookings.jsonl`)
      *
      * @param array<string, mixed> $booking
-     * @return array{ok:bool,card_text:string,lara_wa_url:string,email_sent:bool,erp_pushed:bool}
+     * @return array{ok:bool,card_text:string,lara_wa_url:string,email_sent:bool,erp_pushed:bool,wa_bridge_sent:bool}
      */
     function sc_notify_reservation_team_from_channel(array $booking, ?PDO $pdo = null): array
     {
@@ -963,7 +1043,10 @@ if (!function_exists('sc_notify_reservation_team_from_channel')) {
                         'guest'       => $guest,
                         'phone'       => sc_eng_sayed_clean_field($booking['guest_phone'] ?? $booking['phone'] ?? '', 48),
                         'email'       => $replyTo,
+                        'trip_name'   => sc_eng_sayed_clean_field($booking['trip_name'] ?? '', 220),
                         'date'        => $date,
+                        'hotel'       => sc_eng_sayed_clean_field($booking['hotel_name'] ?? $booking['hotel'] ?? '', 120),
+                        'total_eur'   => (float) ($booking['estimated_eur'] ?? $booking['total_eur'] ?? 0),
                         'card_text'   => $cardText,
                         'lara_wa_url' => $laraWaUrl,
                         'guest_text'  => mb_substr($guestMsg, 0, 1000, 'UTF-8'),
@@ -975,7 +1058,28 @@ if (!function_exists('sc_notify_reservation_team_from_channel')) {
             error_log('Lara confirmed booking log warning: ' . $e->getMessage());
         }
 
-        // 2) Push ERP in-app notification to reservation desk (`lara.care`, plus `eng.sayed` in dual mode)
+        // 2) Optional direct Lara WhatsApp HTTPS bridge (`LARA_WA_WEBHOOK_URL`) -> sends straight into Lara WhatsApp (+20 10 3399 1525)
+        $waBridgeSent = false;
+        $laraBridge   = defined('LARA_WA_WEBHOOK_URL') ? trim((string) LARA_WA_WEBHOOK_URL) : (function_exists('sc_env') ? trim((string) sc_env('LARA_WA_WEBHOOK_URL', '')) : '');
+        if ($laraBridge !== '' && str_starts_with($laraBridge, 'https://')) {
+            try {
+                $brRes = sc_eng_sayed_http_post_json($laraBridge, [
+                    'event'       => 'lara_confirmed_booking',
+                    'to'          => (string) ($dispatch['lara_whatsapp_number'] ?? '201033991525'),
+                    'ref'         => $ref,
+                    'channel'     => $channel,
+                    'message'     => $cardText,
+                    'lara_wa_url' => $laraWaUrl,
+                    'booking'     => $booking,
+                    'sent_at'     => gmdate('c'),
+                ], [], 4);
+                $waBridgeSent = !empty($brRes['ok']);
+            } catch (Throwable $e) {
+                error_log('Lara WA bridge dispatch warning: ' . $e->getMessage());
+            }
+        }
+
+        // 3) Push ERP in-app notification to reservation desk (`lara.care`, plus `eng.sayed` in dual mode)
         $erpPushed = false;
         if (empty($booking['skip_erp_notif'])) {
             try {
@@ -1010,7 +1114,7 @@ if (!function_exists('sc_notify_reservation_team_from_channel')) {
             }
         }
 
-        // 3) Email the full structured reservation details to the reservation team
+        // 4) Email the full structured reservation details to the reservation team
         $emailSent = false;
         if (empty($booking['skip_email'])) {
             try {
@@ -1022,7 +1126,7 @@ if (!function_exists('sc_notify_reservation_team_from_channel')) {
                     $body = "Confirmed booking received via {$channel}.\n\n"
                         . $cardText
                         . ($guestMsg !== '' ? "\n\n--- Client Confirmation Message ---\n" . mb_substr($guestMsg, 0, 1500, 'UTF-8') : '')
-                        . "\n\n1-Click Lara WhatsApp Card:\n" . $laraWaUrl . "\n";
+                        . "\n\n1-Click Forward to Lara WhatsApp (+20 10 3399 1525):\n" . $laraWaUrl . "\n";
                     $emailSent = sc_send_reservation_notification($subj, $body, $replyTo);
                 }
             } catch (Throwable $e) {
@@ -1031,11 +1135,12 @@ if (!function_exists('sc_notify_reservation_team_from_channel')) {
         }
 
         return [
-            'ok'          => true,
-            'card_text'   => $cardText,
-            'lara_wa_url' => $laraWaUrl,
-            'email_sent'  => $emailSent,
-            'erp_pushed'  => $erpPushed,
+            'ok'             => true,
+            'card_text'      => $cardText,
+            'lara_wa_url'    => $laraWaUrl,
+            'email_sent'     => $emailSent,
+            'erp_pushed'     => $erpPushed,
+            'wa_bridge_sent' => $waBridgeSent,
         ];
     }
 }

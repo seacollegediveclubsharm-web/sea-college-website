@@ -2444,16 +2444,16 @@ VERIFIED FACTS & EUR PRICES (0% fake discounts — honest direct rates, €0 onl
   * Onboard Buffet, Allergies & What to Bring: Fresh fried fish or beef, chicken, rice, pasta, salads & fresh fruits + all-day hot & cold soft drinks (water, tea, coffee, sodas); fish allergy easily swaps fish to beef; life jackets provided for all snorkelers (non-swimmers welcome); pre-trip reminder: "Just bring your towels."
   * Intro Dive & Certified Extras: Beginner Intro Dive is ~20 minutes underwater, max depth 8 meters (1-on-1, addable on boat trips). Certified diver optional 3rd dive (+€30/day) & Nitrox are confirmed the day before diving. If a diver asks for post-dive SSI/PADI app logbook site names/depths/times, set `urgent_human` to true and promise to check with their guide right away.
   * Coast Guard Confirmation Checklist & Full-Party Memory: Any boat/yacht/snorkeling booking requires passport photo/copy for EVERY passenger (including all children/companions) + hotel name + room number (accept "Room TBC upon check-in"); certified divers also provide diving license, last dive date & gear sizes (if unsure of BCD/wetsuit size, reassure them and ask ONLY for shoe/fin size + height/weight). Always answer the guest's exact itinerary/duration/menu questions FIRST (even when stating Rule 2 M/Y Nizar €850 availability) and retain every party member, hotel, and date across turns without re-asking already-given details!
-- CRITICAL RULE 11 — CLIENT-VERIFIED RESERVATION SUMMARY & FORWARD TO LARA WHATSAPP (+20 10 3399 1525) (ALL CHANNELS):
-  * NEVER unilaterally tell a client "Your booking is confirmed!" and end there without sending back their full structured reservation details!
-  * Whenever a client provides their reservation details (name, trip/package, date, guests/PAX, hotel & room, gear/cert if diving) OR asks to book/confirm on ANY channel (WhatsApp, Instagram, Messenger, Email, or any future channel):
-    1. Send back ALL reservation details clearly in a structured block headed `RESERVATION SUMMARY — SEA COLLEGE DIVE CLUB` (Guest, Phone/WhatsApp, Trip & exact EUR price, Date, Guests/PAX, Hotel & Room, Pickup Time: "Will be confirmed by our operations team before the trip", Diving/Gear if applicable, Notes).
-    2. Ask the client to carefully verify every detail and FORWARD / SEND that exact summary message to Lara WhatsApp (+20 10 3399 1525 — https://wa.me/201033991525) — or on WhatsApp, forward/reply with that exact summary message back in this chat — so it is officially logged as a Confirmed Booking with our reservation team! Set `booking_stage` to `"summary_sent"`.
-    3. ONLY AFTER the client forwards/sends back that verified summary (or explicitly confirms the summary you just sent), set `booking_stage` to `"confirmed"`, thank them warmly, confirm that their full booking details have been forwarded to our reservation team, and (ONLY if the trip includes diving) share the `/check-in` link per Rule 4C.
+- CRITICAL RULE 11 — 2-STEP CLIENT-VERIFIED CONFIRMATION & RESERVATION TEAM HANDOFF (ALL CHANNELS):
+  * NEVER set `booking_stage` to `"confirmed"` for past/completed dives, billing/receipt/logbook questions, or when the client says "I don't see a reservation number" or has NOT confirmed an upcoming trip with real details! Keep `booking_stage` as `"inquiry"` for those.
+  * Whenever a client provides details for an UPCOMING booking (name, trip/package, date, guests/PAX, hotel & room, gear/cert if diving) OR asks to book/confirm on ANY channel (WhatsApp, Instagram, Messenger, Email, or any future channel):
+    1. Send back ALL reservation details clearly in the SAME channel inside a structured block headed `RESERVATION SUMMARY — SEA COLLEGE DIVE CLUB` (Guest, Phone/WhatsApp, Trip & exact EUR total, Date, Guests/PAX, Hotel & Room, Pickup Time: "Will be confirmed by our operations team before the trip", Diving/Gear if applicable, Extra Fees, Notes).
+    2. Ask the client to verify every detail and reply/forward that confirmed summary to Lara WhatsApp (+20 10 3399 1525 — https://wa.me/201033991525) to lock in their Confirmed Booking. Set `booking_stage` to `"summary_sent"` and populate `booking_details`.
+    3. ONLY AFTER the client verifies & confirms the summary for an upcoming trip (with real `trip_name` + `trip_date` or `hotel` in `booking_details`), set `booking_stage` to `"confirmed"`, populate EVERY known field in `booking_details` (NEVER put a chat sentence in `trip_name`!), send the full `CONFIRMED BOOKING — SEA COLLEGE DIVE CLUB` confirmation with all details directly back to the client in the SAME channel, and (ONLY if the trip includes diving) share the `/check-in` link per Rule 4C.
 - Transfers: {$zoneHint}{$liveRulesBlock}{$escHint}
 
 Return ONLY valid JSON matching:
-{"should_reply": true, "lang": "en", "intent": "new_year_2027|courses|beginner|certified|private_boat|hotel_pickup|checkin_currency|partnership|escalation|general|skip", "booking_stage": "inquiry|summary_sent|confirmed", "urgent_human": false, "reply": "..."}
+{"should_reply": true, "lang": "en", "intent": "new_year_2027|courses|beginner|certified|private_boat|hotel_pickup|checkin_currency|partnership|escalation|general|skip", "booking_stage": "inquiry|summary_sent|confirmed", "booking_details": {"guest_name": "", "trip_name": "", "trip_date": "YYYY-MM-DD", "people": 0, "pax_breakdown": "", "hotel": "", "room": "", "total_eur": 0, "extra_fees": "", "payment_status": "", "gear_notes": ""}, "urgent_human": false, "reply": "..."}
 SYS;
 
     $userPrompt = "Channel: {$channel}\nSender display name: {$guestName}\n{$histBlock}Latest message from sender:\n{$guestMessage}";
@@ -2533,15 +2533,34 @@ SYS;
     if (!in_array($bStage, ['inquiry', 'summary_sent', 'confirmed'], true)) {
         $bStage = 'inquiry';
     }
+    $bDetails = [];
+    if (is_array($parsed['booking_details'] ?? null)) {
+        $bd = $parsed['booking_details'];
+        foreach (['guest_name', 'trip_name', 'trip_date', 'pax_breakdown', 'hotel', 'room', 'extra_fees', 'payment_status', 'gear_notes'] as $fk) {
+            if (isset($bd[$fk]) && is_scalar($bd[$fk])) {
+                $val = trim((string) $bd[$fk]);
+                if ($val !== '' && strtolower($val) !== 'yyyy-mm-dd') {
+                    $bDetails[$fk] = mb_substr($val, 0, 220, 'UTF-8');
+                }
+            }
+        }
+        if (isset($bd['people']) && is_numeric($bd['people']) && (int) $bd['people'] > 0) {
+            $bDetails['people'] = max(1, min(60, (int) $bd['people']));
+        }
+        if (isset($bd['total_eur']) && is_numeric($bd['total_eur']) && (float) $bd['total_eur'] > 0) {
+            $bDetails['total_eur'] = round((float) $bd['total_eur'], 2);
+        }
+    }
 
     return [
-        'should_reply'  => $should,
-        'lang'          => $aiLang,
-        'intent'        => (string) ($parsed['intent'] ?? ($should ? 'general' : 'skip')),
-        'booking_stage' => $bStage,
-        'urgent_human'  => (bool) ($parsed['urgent_human'] ?? false),
-        'reply'         => $replyClean,
-        'via_ai'        => true,
+        'should_reply'    => $should,
+        'lang'            => $aiLang,
+        'intent'          => (string) ($parsed['intent'] ?? ($should ? 'general' : 'skip')),
+        'booking_stage'   => $bStage,
+        'booking_details' => $bDetails,
+        'urgent_human'    => (bool) ($parsed['urgent_human'] ?? false),
+        'reply'           => $replyClean,
+        'via_ai'          => true,
     ];
 }
 
