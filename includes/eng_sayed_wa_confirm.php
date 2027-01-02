@@ -959,25 +959,46 @@ if (!function_exists('sc_detect_client_booking_confirmation')) {
             return ['is_confirmed' => false, 'is_forwarded_card' => false, 'reason' => 'nested_internal_card_ignored', 'parsed_fields' => []];
         }
 
+        // 0b) Guard: NEVER treat post-trip refunds, payment settlements, receipts, logbooks, or photo follow-ups as a new confirmed reservation
+        $isPostTripOrBilling = (bool) preg_match(
+            '/\b(?:refund|settle\s+the\s+final|initial\s+payment|was\s+charged|already\s+did|in\s+the\s+end\s+i\s+did|receipt|invoice|logbook|forgot\s+to\s+ask\s+about\s+the\s+photos|don\'t\s+see\s+any\s+reservation\s+number)\b/iu',
+            $msg
+        );
+        if ($isPostTripOrBilling) {
+            return ['is_confirmed' => false, 'is_forwarded_card' => false, 'reason' => 'post_trip_refund_or_billing_ignored', 'parsed_fields' => []];
+        }
+
         $parsedCard = sc_parse_structured_booking_card($msg);
         $merged     = array_merge($parsedCard, array_filter($bookingDetails, static fn($v): bool => $v !== null && $v !== '' && $v !== 0));
 
-        $hasTripName = trim((string) ($merged['trip_name'] ?? '')) !== '';
-        $hasTripMeta = trim((string) ($merged['trip_date'] ?? '')) !== ''
-            || trim((string) ($merged['hotel_name'] ?? $merged['hotel'] ?? '')) !== ''
-            || ((float) ($merged['estimated_eur'] ?? $merged['total_eur'] ?? 0)) > 0;
+        $tripNameStr = trim((string) ($merged['trip_name'] ?? ''));
+        $tripDateStr = trim((string) ($merged['trip_date'] ?? ''));
+        $hotelStr    = trim((string) ($merged['hotel_name'] ?? $merged['hotel'] ?? ''));
+        $eurVal      = (float) ($merged['estimated_eur'] ?? $merged['total_eur'] ?? 0);
 
-        // 1) Client forwarded/sent the structured Sea College confirmation or summary card with real fields
+        // Reject past dates (must be today or an upcoming date)
+        $isPastDate = false;
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $tripDateStr)) {
+            $isPastDate = ($tripDateStr < gmdate('Y-m-d'));
+        }
+        if ($isPastDate) {
+            return ['is_confirmed' => false, 'is_forwarded_card' => false, 'reason' => 'past_trip_date_ignored', 'parsed_fields' => $merged];
+        }
+
+        // Require FULL new-reservation details: trip_name + trip_date + (hotel OR price > 0)
+        $hasFullDetails = ($tripNameStr !== '' && $tripDateStr !== '' && ($hotelStr !== '' || $eurVal > 0));
+
+        // 1) Client forwarded/sent the structured Sea College confirmation or summary card with full details
         $isForwardedCard = (bool) preg_match(
             '/(?:CONFIRMED\s+BOOKING\s*[—–\-]\s*SEA\s+COLLEGE|RESERVATION\s+SUMMARY\s*[—–\-]\s*SEA\s+COLLEGE|\[ref:\s*checkin_confirm\b)/iu',
             $msg
         );
-        if ($isForwardedCard && ($hasTripName || !empty($parsedCard))) {
+        if ($isForwardedCard && $hasFullDetails) {
             return ['is_confirmed' => true, 'is_forwarded_card' => true, 'reason' => 'forwarded_confirmation_card', 'parsed_fields' => $merged];
         }
 
-        // 2) AI explicitly tagged booking_stage = confirmed AND extracted real trip details (trip_name + date/hotel/price)
-        if (strtolower(trim($bookingStage)) === 'confirmed' && $hasTripName && $hasTripMeta) {
+        // 2) AI explicitly tagged booking_stage = confirmed AND extracted FULL upcoming trip details
+        if (strtolower(trim($bookingStage)) === 'confirmed' && $hasFullDetails) {
             return ['is_confirmed' => true, 'is_forwarded_card' => false, 'reason' => 'ai_booking_stage_confirmed', 'parsed_fields' => $merged];
         }
 
@@ -995,7 +1016,12 @@ if (!function_exists('sc_detect_client_booking_confirmation')) {
         if ($lastSummaryText !== '' && preg_match('/\b(?:confirm(?:ed|ing)?|yes\s*(?:please|all\s+correct|correct|confirmed)|all\s+correct|looks\s+good|book\s+it|أؤكد|مؤكد|نعم\s+صحيح|подтверждаю|confermo|bestätige|je\s+confirme|potwierdzam|confirmo)\b/iu', $msg)) {
             $fromHistory = sc_parse_structured_booking_card($lastSummaryText);
             $mergedHist  = array_merge($fromHistory, $merged);
-            if (trim((string) ($mergedHist['trip_name'] ?? '')) !== '') {
+            $hTrip = trim((string) ($mergedHist['trip_name'] ?? ''));
+            $hDate = trim((string) ($mergedHist['trip_date'] ?? ''));
+            $hHot  = trim((string) ($mergedHist['hotel_name'] ?? $mergedHist['hotel'] ?? ''));
+            $hEur  = (float) ($mergedHist['estimated_eur'] ?? $mergedHist['total_eur'] ?? 0);
+            $hPast = preg_match('/^\d{4}-\d{2}-\d{2}$/', $hDate) && ($hDate < gmdate('Y-m-d'));
+            if ($hTrip !== '' && $hDate !== '' && !$hPast && ($hHot !== '' || $hEur > 0)) {
                 return ['is_confirmed' => true, 'is_forwarded_card' => false, 'reason' => 'client_confirmed_after_summary', 'parsed_fields' => $mergedHist];
             }
         }

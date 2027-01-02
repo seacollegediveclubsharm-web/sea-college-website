@@ -1301,7 +1301,9 @@ if ($crmDmQueue !== []) {
             $chName    = (string) ($dmEv['channel'] ?? 'meta_dm');
             $extId     = (string) ($dmEv['external_sender_id'] ?? '');
             $midKey    = (string) ($dmEv['mid'] ?? '');
-            $evId      = 'dm_' . substr(sha1($chName . '|' . ($midKey !== '' ? $midKey : ($extId . '|' . ($dmEv['ts'] ?? '')))), 0, 12);
+            $evId      = $extId !== ''
+                ? ('dm_' . substr(sha1($chName . '|' . $extId), 0, 12))
+                : ('dm_' . substr(sha1($chName . '|' . ($midKey !== '' ? $midKey : ($dmEv['ts'] ?? ''))), 0, 12));
             $gName     = trim((string) ($dmEv['guest_name'] ?? '')) ?: ('Meta Guest ' . substr($extId, -4));
             $hasReply  = !empty($dmEv['lara_reply']);
             $isConf    = !empty($dmEv['booking_confirmed']);
