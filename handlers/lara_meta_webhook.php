@@ -583,10 +583,12 @@ foreach (($payload['entry'] ?? []) as $entry) {
 
             if ($deliveredOrOffline) {
                 if ($dmQueueIdx !== null && isset($crmDmQueue[$dmQueueIdx])) {
-                    $crmDmQueue[$dmQueueIdx]['lara_reply'] = $replyText;
-                    $crmDmQueue[$dmQueueIdx]['out_mid']    = $outMid;
-                    $crmDmQueue[$dmQueueIdx]['lang']       = $plan['lang'];
-                    $crmDmQueue[$dmQueueIdx]['intent']     = $plan['intent'];
+                    $crmDmQueue[$dmQueueIdx]['lara_reply']    = $replyText;
+                    $crmDmQueue[$dmQueueIdx]['out_mid']       = $outMid;
+                    $crmDmQueue[$dmQueueIdx]['lang']          = $plan['lang'];
+                    $crmDmQueue[$dmQueueIdx]['intent']        = $plan['intent'];
+                    $crmDmQueue[$dmQueueIdx]['booking_stage'] = (string) ($plan['booking_stage'] ?? 'inquiry');
+                    $crmDmQueue[$dmQueueIdx]['history']       = $history;
                 }
                 $replied++;
             }
@@ -932,10 +934,12 @@ foreach (($payload['entry'] ?? []) as $entry) {
 
                 if ($waDeliveredOrOffline) {
                     if ($waQueueIdx !== null && isset($crmDmQueue[$waQueueIdx])) {
-                        $crmDmQueue[$waQueueIdx]['lara_reply'] = $replyText;
-                        $crmDmQueue[$waQueueIdx]['out_mid']    = $outWamid;
-                        $crmDmQueue[$waQueueIdx]['lang']       = $plan['lang'];
-                        $crmDmQueue[$waQueueIdx]['intent']     = $plan['intent'];
+                        $crmDmQueue[$waQueueIdx]['lara_reply']    = $replyText;
+                        $crmDmQueue[$waQueueIdx]['out_mid']       = $outWamid;
+                        $crmDmQueue[$waQueueIdx]['lang']          = $plan['lang'];
+                        $crmDmQueue[$waQueueIdx]['intent']        = $plan['intent'];
+                        $crmDmQueue[$waQueueIdx]['booking_stage'] = (string) ($plan['booking_stage'] ?? 'inquiry');
+                        $crmDmQueue[$waQueueIdx]['history']       = $history;
                     }
                     $replied++;
                 }
@@ -1184,11 +1188,15 @@ foreach (($payload['entry'] ?? []) as $entry) {
     }
 }
 
-// Flush queued Meta DMs into Unified Omnichannel CRM & Google Lead Sheet (zero file lock held)
+// Flush queued Meta DMs into Unified Omnichannel CRM, Reservation Team Dispatch & Google Lead Sheet (zero file lock held)
 if ($crmDmQueue !== []) {
+    $crmPdo = null;
     try {
         require_once dirname(__DIR__) . '/includes/erp_db.php';
         require_once dirname(__DIR__) . '/includes/omnichannel_crm.php';
+        if (is_file(dirname(__DIR__) . '/includes/eng_sayed_wa_confirm.php')) {
+            require_once dirname(__DIR__) . '/includes/eng_sayed_wa_confirm.php';
+        }
         $crmPdo = sc_erp_pdo();
         if ($crmPdo && function_exists('sc_crm_ingest_meta_dm_batch')) {
             sc_crm_ingest_meta_dm_batch($crmPdo, $crmDmQueue);
@@ -1213,6 +1221,46 @@ if ($crmDmQueue !== []) {
         error_log('Lara Meta CRM sync warning: ' . $crmErr->getMessage());
     }
 
+    // Critical Rule 11: detect client-verified confirmed bookings across WhatsApp/IG/Messenger & dispatch to reservation team
+    foreach ($crmDmQueue as &$dmEvRef) {
+        if (($dmEvRef['kind'] ?? '') !== 'inbound') {
+            continue;
+        }
+        $confRes = function_exists('sc_detect_client_booking_confirmation')
+            ? sc_detect_client_booking_confirmation(
+                (string) ($dmEvRef['text'] ?? ''),
+                (string) ($dmEvRef['lara_reply'] ?? ''),
+                is_array($dmEvRef['history'] ?? null) ? $dmEvRef['history'] : [],
+                (string) ($dmEvRef['booking_stage'] ?? '')
+            )
+            : ['is_confirmed' => false, 'is_forwarded_card' => false, 'reason' => ''];
+        $dmEvRef['booking_confirmed'] = !empty($confRes['is_confirmed']);
+        if (!empty($confRes['is_confirmed']) && function_exists('sc_notify_reservation_team_from_channel')) {
+            $chNameConf = (string) ($dmEvRef['channel'] ?? 'meta_dm');
+            $extIdConf  = (string) ($dmEvRef['external_sender_id'] ?? '');
+            $midConf    = (string) ($dmEvRef['mid'] ?? '');
+            $evIdConf   = 'dm_' . substr(sha1($chNameConf . '|' . ($midConf !== '' ? $midConf : ($extIdConf . '|' . ($dmEvRef['ts'] ?? '')))), 0, 12);
+            $gNameConf  = trim((string) ($dmEvRef['guest_name'] ?? '')) ?: ('Meta Guest ' . substr($extIdConf, -4));
+            try {
+                sc_notify_reservation_team_from_channel([
+                    'booking_ref'   => $evIdConf,
+                    'source_label'  => strtoupper($chNameConf),
+                    'channel'       => $chNameConf,
+                    'submitted_by'  => 'Lara Customer Care',
+                    'guest_name'    => $gNameConf,
+                    'guest_phone'   => ($chNameConf === 'whatsapp_cloud' ? ('+' . ltrim($extIdConf, '+')) : ''),
+                    'trip_name'     => mb_substr((string) ($dmEvRef['text'] ?? ''), 0, 220, 'UTF-8'),
+                    'guest_message' => (string) ($dmEvRef['text'] ?? ''),
+                    'lara_reply'    => (string) ($dmEvRef['lara_reply'] ?? ''),
+                    'status'        => 'Confirmed',
+                ], $crmPdo instanceof PDO ? $crmPdo : null);
+            } catch (\Throwable $resErr) {
+                error_log('Lara Meta confirmed booking dispatch warning: ' . $resErr->getMessage());
+            }
+        }
+    }
+    unset($dmEvRef);
+
     if (defined('CRM_WEBHOOK_URL') && CRM_WEBHOOK_URL !== '' && function_exists('curl_init')) {
         foreach ($crmDmQueue as $dmEv) {
             if (($dmEv['kind'] ?? '') !== 'inbound') {
@@ -1224,18 +1272,19 @@ if ($crmDmQueue !== []) {
             $evId      = 'dm_' . substr(sha1($chName . '|' . ($midKey !== '' ? $midKey : ($extId . '|' . ($dmEv['ts'] ?? '')))), 0, 12);
             $gName     = trim((string) ($dmEv['guest_name'] ?? '')) ?: ('Meta Guest ' . substr($extId, -4));
             $hasReply  = !empty($dmEv['lara_reply']);
+            $isConf    = !empty($dmEv['booking_confirmed']);
             $repClean  = $hasReply ? mb_substr(str_replace(["\r", "\n"], ' ', (string) $dmEv['lara_reply']), 0, 150, 'UTF-8') : '';
             $dmBody = json_encode([
                 'type'                => 'lead',
                 'received_at'         => (string) ($dmEv['ts'] ?? gmdate('c')),
                 'event_id'            => $evId,
-                'status'              => $hasReply ? 'Contacted' : 'New',
+                'status'              => $isConf ? 'Confirmed' : ($hasReply ? 'Contacted' : 'New'),
                 'form'                => $chName,
                 'lang'                => (string) ($dmEv['lang'] ?? 'en'),
                 'name'                => $gName,
                 'phone'               => ($chName === 'whatsapp_cloud' ? $extId : ''),
                 'email'               => '',
-                'interest'            => mb_substr((string) ($dmEv['text'] ?? ''), 0, 140, 'UTF-8'),
+                'interest'            => mb_substr((string) ($dmEv['text'] ?? ''), 0, $isConf ? 400 : 140, 'UTF-8'),
                 'people'              => 1,
                 'estimated_total_eur' => 0,
                 'utm_source'          => $chName,
@@ -1243,9 +1292,11 @@ if ($crmDmQueue !== []) {
                 'utm_campaign'        => 'lara_omnichannel',
                 'channel_source'      => strtoupper($chName),
                 'first_channel'       => strtoupper($chName),
-                'journey_path'        => strtoupper($chName) . ' -> Lara Inbox' . ($hasReply ? ' (Auto-Replied)' : ''),
+                'journey_path'        => strtoupper($chName) . ($isConf ? ' -> Confirmed Booking (Team Notified)' : (' -> Lara Inbox' . ($hasReply ? ' (Auto-Replied)' : ''))),
                 'lara_reply'          => $repClean,
-                'lara_last_update'    => $hasReply ? (gmdate('Y-m-d') . ': Lara Auto-Replied (' . (string) ($dmEv['intent'] ?? 'concierge') . ') — ' . $repClean) : '',
+                'lara_last_update'    => $isConf
+                    ? (gmdate('Y-m-d') . ': ✅ CONFIRMED BOOKING dispatched to reservation team — ' . mb_substr(str_replace(["\r", "\n"], ' ', (string) ($dmEv['text'] ?? '')), 0, 260, 'UTF-8'))
+                    : ($hasReply ? (gmdate('Y-m-d') . ': Lara Auto-Replied (' . (string) ($dmEv['intent'] ?? 'concierge') . ') — ' . $repClean) : ''),
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $whCh = curl_init(CRM_WEBHOOK_URL);
             curl_setopt_array($whCh, [

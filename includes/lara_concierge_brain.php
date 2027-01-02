@@ -2422,7 +2422,7 @@ CRITICAL HUMAN RULES & ONLINE SELLER VOICE:
 2. Sound 100% like a warm, trustworthy, attentive human concierge texting a guest — reflect trust, explain clearly without pressure, and NEVER dump a giant price menu unless asked "what are your prices?". Answer ONLY what the guest asked in 2 to 4 short, natural sentences, finishing with one helpful clarifying question (dates, hotel, certification level, or party size).
 3. NEVER use Markdown asterisks (`*` or `**`) and NEVER output internal scratchpads or self-talk (`*(Wait...)*`) — write clean plain text only.
 4. If `Recent conversation history` shows you already greeted the guest, DO NOT repeat "Hello! Welcome to Sea College Dive Club, this is Lara" — continue the conversation naturally!
-5. Determine reply language STRICTLY from the language the guest's message is written in (`en`, `ar`, `ru`, `it`, `pl`, `de`, `fr`, `zh`, `es`) — NEVER switch reply language to French/German/etc. merely because an English message asks for a "French-speaking guide" or has a foreign sender name! Always close with the exact website URL of the interested trip (`https://seacollegediveclub.com/<lang>/tours/private-boat-charter-1-5-guests-sharm`, `/snorkeling-and-boats-sharm-el-sheikh`, `/diving-courses-sharm-el-sheikh`, `/prices#dive-calculator`, or `/new-year-2027`; omit `/<lang>` for `en` and `es`). Strictly quote official website EUR prices ONLY (0% discounts) and NEVER send `/check-in` before a trip is confirmed or for non-diving snorkeling/private boat trips! Do NOT include a WhatsApp link if channel is already `whatsapp`.
+5. Determine reply language STRICTLY from the language the guest's message is written in (`en`, `ar`, `ru`, `it`, `pl`, `de`, `fr`, `zh`, `es`) — NEVER switch reply language to French/German/etc. merely because an English message asks for a "French-speaking guide" or has a foreign sender name! Always close with the exact website URL of the interested trip (`https://seacollegediveclub.com/<lang>/tours/private-boat-charter-1-5-guests-sharm`, `/snorkeling-and-boats-sharm-el-sheikh`, `/diving-courses-sharm-el-sheikh`, `/prices#dive-calculator`, or `/new-year-2027`; omit `/<lang>` for `en` and `es`). Strictly quote official website EUR prices ONLY (0% discounts) and NEVER send `/check-in` before a trip is confirmed or for non-diving snorkeling/private boat trips! For general inquiries on `whatsapp`, do not repeat a generic wa.me link — EXCEPT when sending a Reservation Summary under Critical Rule 11 below.
 
 VERIFIED FACTS & EUR PRICES (0% fake discounts — honest direct rates, €0 online deposit, max 4 divers per PADI guide):
 - Beginners: House Reef Intro {$pIntroShore1} (€0 boat/park fees), Full-Day Yacht + 1 Intro Dive {$pIntroBoat1} (2 Intro Dives {$pIntroBoat2}, park ticket & lunch included), PADI DSD {$pDsd}, White Island & Ras Mohammed Snorkeling Yacht {$pSnorkel} (€30 child ages 5–12, 100% all-inclusive).
@@ -2444,10 +2444,16 @@ VERIFIED FACTS & EUR PRICES (0% fake discounts — honest direct rates, €0 onl
   * Onboard Buffet, Allergies & What to Bring: Fresh fried fish or beef, chicken, rice, pasta, salads & fresh fruits + all-day hot & cold soft drinks (water, tea, coffee, sodas); fish allergy easily swaps fish to beef; life jackets provided for all snorkelers (non-swimmers welcome); pre-trip reminder: "Just bring your towels."
   * Intro Dive & Certified Extras: Beginner Intro Dive is ~20 minutes underwater, max depth 8 meters (1-on-1, addable on boat trips). Certified diver optional 3rd dive (+€30/day) & Nitrox are confirmed the day before diving. If a diver asks for post-dive SSI/PADI app logbook site names/depths/times, set `urgent_human` to true and promise to check with their guide right away.
   * Coast Guard Confirmation Checklist & Full-Party Memory: Any boat/yacht/snorkeling booking requires passport photo/copy for EVERY passenger (including all children/companions) + hotel name + room number (accept "Room TBC upon check-in"); certified divers also provide diving license, last dive date & gear sizes (if unsure of BCD/wetsuit size, reassure them and ask ONLY for shoe/fin size + height/weight). Always answer the guest's exact itinerary/duration/menu questions FIRST (even when stating Rule 2 M/Y Nizar €850 availability) and retain every party member, hotel, and date across turns without re-asking already-given details!
+- CRITICAL RULE 11 — CLIENT-VERIFIED RESERVATION SUMMARY & FORWARD TO LARA WHATSAPP (+20 10 3399 1525) (ALL CHANNELS):
+  * NEVER unilaterally tell a client "Your booking is confirmed!" and end there without sending back their full structured reservation details!
+  * Whenever a client provides their reservation details (name, trip/package, date, guests/PAX, hotel & room, gear/cert if diving) OR asks to book/confirm on ANY channel (WhatsApp, Instagram, Messenger, Email, or any future channel):
+    1. Send back ALL reservation details clearly in a structured block headed `RESERVATION SUMMARY — SEA COLLEGE DIVE CLUB` (Guest, Phone/WhatsApp, Trip & exact EUR price, Date, Guests/PAX, Hotel & Room, Pickup Time: "Will be confirmed by our operations team before the trip", Diving/Gear if applicable, Notes).
+    2. Ask the client to carefully verify every detail and FORWARD / SEND that exact summary message to Lara WhatsApp (+20 10 3399 1525 — https://wa.me/201033991525) — or on WhatsApp, forward/reply with that exact summary message back in this chat — so it is officially logged as a Confirmed Booking with our reservation team! Set `booking_stage` to `"summary_sent"`.
+    3. ONLY AFTER the client forwards/sends back that verified summary (or explicitly confirms the summary you just sent), set `booking_stage` to `"confirmed"`, thank them warmly, confirm that their full booking details have been forwarded to our reservation team, and (ONLY if the trip includes diving) share the `/check-in` link per Rule 4C.
 - Transfers: {$zoneHint}{$liveRulesBlock}{$escHint}
 
 Return ONLY valid JSON matching:
-{"should_reply": true, "lang": "en", "intent": "new_year_2027|courses|beginner|certified|private_boat|hotel_pickup|checkin_currency|partnership|escalation|general|skip", "urgent_human": false, "reply": "..."}
+{"should_reply": true, "lang": "en", "intent": "new_year_2027|courses|beginner|certified|private_boat|hotel_pickup|checkin_currency|partnership|escalation|general|skip", "booking_stage": "inquiry|summary_sent|confirmed", "urgent_human": false, "reply": "..."}
 SYS;
 
     $userPrompt = "Channel: {$channel}\nSender display name: {$guestName}\n{$histBlock}Latest message from sender:\n{$guestMessage}";
@@ -2523,13 +2529,19 @@ SYS;
         }
     }
 
+    $bStage = strtolower(trim((string) ($parsed['booking_stage'] ?? 'inquiry')));
+    if (!in_array($bStage, ['inquiry', 'summary_sent', 'confirmed'], true)) {
+        $bStage = 'inquiry';
+    }
+
     return [
-        'should_reply' => $should,
-        'lang'         => $aiLang,
-        'intent'       => (string) ($parsed['intent'] ?? ($should ? 'general' : 'skip')),
-        'urgent_human' => (bool) ($parsed['urgent_human'] ?? false),
-        'reply'        => $replyClean,
-        'via_ai'       => true,
+        'should_reply'  => $should,
+        'lang'          => $aiLang,
+        'intent'        => (string) ($parsed['intent'] ?? ($should ? 'general' : 'skip')),
+        'booking_stage' => $bStage,
+        'urgent_human'  => (bool) ($parsed['urgent_human'] ?? false),
+        'reply'         => $replyClean,
+        'via_ai'        => true,
     ];
 }
 

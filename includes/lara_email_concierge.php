@@ -617,6 +617,7 @@ C) TEAM, PICKUP ZONES, SEASONAL CONDITIONS, SAFETY & NEW YEAR 2027:
      * Field-Proven Schedules, Menu & Dive Specs: Shared daily big yacht (~25 guests) runs 08:00–17:00 (afternoon hotel return ~16:30–17:00); Ras Mohammed & White Island route departs from marina/port for 2 snorkeling/diving stops at Ras Mohammed (~1 hour each) + 1 White Island stop (~40 minutes), with specific reefs selected on board by the captain & instructor based on morning sea conditions. Private full-day yacht runs 09:00–17:00 (Ras Mohammed requires a big yacht; speedboats are snorkeling-only at Tiran Island 1–4h off-peak and never go to Ras Mohammed). Shore / check-dive day (House Reef or Ras Um Sid) returns around 14:00 (never confuse afternoon return-to-hotel questions with hotel front-desk check-in, and hold exact morning pickup times until confirmed with our operations schedule!). Onboard hot buffet includes fried fish or beef (fish allergy easily swapped to beef), chicken, rice, pasta, salads, fresh fruits & all-day hot/cold soft drinks; life jackets for all snorkelers; guests just bring their towels. Beginner Intro Dive is ~20 minutes underwater up to 8 meters max depth. Certified optional 3rd dive (+€30/day) & Nitrox are confirmed the day before diving.
      * Coast Guard Confirmation Checklist: Locking in any boat/yacht/snorkeling trip requires passport photo/copy for EVERY passenger (including children/companions) + hotel name + room number (Room TBC upon check-in accepted); certified divers also share diving license, last dive date & gear sizes (or just shoe/fin size + height/weight if unsure of wetsuit/BCD size).
      * CRITICAL RULE 4A & 4C (EXACT CLOSING TRIP URL & POST-CONFIRMATION DIVING-ONLY CHECK-IN GATE): Always close quotes and inquiries with the exact official website URL of the interested trip (e.g. https://seacollegediveclub.com/tours/private-boat-charter-1-5-guests-sharm, https://seacollegediveclub.com/snorkeling-and-boats-sharm-el-sheikh, https://seacollegediveclub.com/tours/ss-thistlegorm-wreck-dive-sharm-el-sheikh, https://seacollegediveclub.com/diving-courses-sharm-el-sheikh, or https://seacollegediveclub.com/prices#dive-calculator, localized with /<lang>/ for ru, it, pl, de, fr, ar, zh) so guests can complete their reservation directly on our website (€0 online deposit). STRICTLY NEVER include any online diver check-in link on unconfirmed inquiries/quotes OR on non-diving trips (pure snorkeling, private boat snorkeling without diving, desert safari, or overland excursions)!
+     * CRITICAL RULE 11 — CLIENT-VERIFIED RESERVATION SUMMARY & FORWARD TO LARA WHATSAPP (+20 10 3399 1525) (ALL EMAIL BOOKINGS): Whenever a guest sends their reservation details (name, trip/package, date, guests/PAX, hotel & room, gear/cert if diving) OR asks to confirm/book a trip by email, NEVER silently mark it confirmed without sending their details back! Always include a clean structured `### RESERVATION SUMMARY — SEA COLLEGE DIVE CLUB` block listing EVERY detail (Guest, Phone/WhatsApp, Email, Trip & exact itemized EUR total, Date, Guests/PAX, Hotel & Room, Pickup Time: "Will be confirmed by our operations team before the trip", Diving/Gear if applicable, Notes) and explicitly ask the guest to review every detail and **forward / send that confirmed reservation summary to Lara WhatsApp (+20 10 3399 1525 — https://wa.me/201033991525)** (or reply "Confirm" after verifying) so it is officially logged as a Confirmed Booking with our reservation team!
      * When a guest asks for recent yacht photos, include BOTH the gallery album link AND 2–3 direct `.jpg` photo links from section A above!
      * Free cancellation up to 48 hours before departure on shared trips (24 hours on private boat deposits) with zero fee.
      * Weather / Sea Safety Guarantee: If Port Authority closes the marina or wind/sea conditions are unsuitable for safe family snorkeling/diving, guests receive FREE rescheduling to another suitable day during their stay OR a 100% full refund with zero penalty.
@@ -1042,14 +1043,31 @@ function lara_email_sync_lead_to_crm(int $uid, array $parsed, array $plan = [], 
     ];
 
     require_once __DIR__ . '/eng_sayed_wa_confirm.php';
+    $emailConfCheck = function_exists('sc_detect_client_booking_confirmation')
+        ? sc_detect_client_booking_confirmation((string) ($parsed['body'] ?? ''), (string) ($plan['reply_text'] ?? ''))
+        : ['is_confirmed' => false, 'is_forwarded_card' => false, 'reason' => ''];
+    if (!empty($emailConfCheck['is_confirmed'])) {
+        $crmPayload['status'] = 'Confirmed';
+        $crmPayload['journey_path'] = 'Direct Email -> Confirmed Booking (Team Notified)';
+    }
     $sayedWa = sc_eng_sayed_dispatch_confirmation($crmPayload + [
         'source_label' => 'Lara Email Concierge (info@)',
         'submitted_by' => 'Lara Customer Care',
         'subject'      => (string) ($parsed['subject'] ?? ''),
         'lara_reply'   => mb_substr((string) ($plan['reply_text'] ?? ''), 0, 240, 'UTF-8'),
     ]);
+    if (!empty($emailConfCheck['is_confirmed']) && function_exists('sc_notify_reservation_team_from_channel')) {
+        sc_notify_reservation_team_from_channel($crmPayload + [
+            'source_label'  => 'Email Booking',
+            'submitted_by'  => 'Lara Customer Care',
+            'subject'       => (string) ($parsed['subject'] ?? ''),
+            'guest_message' => (string) ($parsed['body'] ?? ''),
+            'lara_reply'    => mb_substr((string) ($plan['reply_text'] ?? ''), 0, 400, 'UTF-8'),
+        ]);
+    }
     $crmPayload['eng_sayed_wa_number'] = $sayedWa['whatsapp_number'];
     $crmPayload['eng_sayed_wa_url']    = $sayedWa['wa_url'];
+    $crmPayload['lara_wa_url']         = $sayedWa['lara_wa_url'] ?? '';
 
     $okCrm = false;
     if (defined('CRM_WEBHOOK_URL') && CRM_WEBHOOK_URL !== '') {
