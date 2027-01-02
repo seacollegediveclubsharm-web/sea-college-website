@@ -2061,12 +2061,12 @@ sc_erp_pdo();
     }
 
     @media (max-width: 680px) {
-      .topbar { padding: 6px 8px !important; gap: 6px !important; }
+      .topbar { padding: 8px 12px !important; gap: 6px !important; }
       .topbar .brand { gap: 6px; flex: 1; min-width: 0; }
       body:not(.dark-marine-mode) .brand-crest-wrap { width: 28px; height: 28px; }
-      body:not(.dark-marine-mode) .brand h1 { font-size: 12.5px !important; max-width: 128px; }
-      .topbar > .ae-topbar-actions { width: auto !important; overflow-x: visible !important; gap: 4px !important; }
-      .topbar .btn { padding: 5px 7px !important; font-size: 11.5px !important; }
+      body:not(.dark-marine-mode) .brand h1 { font-size: 14px !important; max-width: 155px; }
+      .topbar > .ae-topbar-actions { width: auto !important; overflow-x: visible !important; gap: 6px !important; }
+      .topbar .btn { padding: 5px 7px !important; font-size: 12px !important; }
       .ae-live-status,
       #quickJumpTopLbl,
       #inboxTopLbl,
@@ -2081,6 +2081,521 @@ sc_erp_pdo();
       }
       .ae-page-title { font-size: 17px; }
     }
+
+    /* =================================================================================
+       ERP v3.25 — EGYPTGATE SUPPLIER-GRADE ULTRA-SIMPLE FRONTEND DESIGN SYSTEM
+       Clean #f3f6fa daylight canvas, #14222e / #5a6b7b ink, #2563eb primary pills,
+       zero-shadow 14px white containers, warm #fdf0d9 collection boxes & airy 15px font
+       ================================================================================= */
+    body:not(.dark-marine-mode) {
+      --eg-ink: #14222e;
+      --eg-soft: #5a6b7b;
+      --eg-line: #dde4ec;
+      --eg-bg: #f3f6fa;
+      --eg-blue: #2563eb;
+      --eg-green: #11734b;
+      --eg-amber: #8a5300;
+      --eg-red: #b3261e;
+      --eg-sunk: #eaf0f8;
+      --eg-calm: #eef2f7;
+      --eg-ok-bg: #e4f4ec;
+      --eg-ok-fg: #0c5939;
+      --eg-ok-bd: #bfe3d0;
+      --eg-warn-bg: #fdf0d9;
+      --eg-warn-fg: #5e3900;
+      --eg-bad-bg: #fbe6e4;
+      --eg-bad-fg: #8c1d17;
+      --eg-bad-bd: #eec3bf;
+      --border: #dde4ec;
+      --text: #14222e;
+      --muted: #5a6b7b;
+      background: #f4f6f9 !important;
+      color: #14222e !important;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    #appTitle {
+      display: block !important;
+      white-space: nowrap !important;
+      line-height: 1.2 !important;
+    }
+    body:not(.dark-marine-mode) .topbar {
+      background: #ffffff !important;
+      border-bottom: 1px solid #dde4ec !important;
+      box-shadow: none !important;
+    }
+    body:not(.dark-marine-mode) .brand-sub-who {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #5a6b7b;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    body.dark-marine-mode .brand-sub-who {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+    body:not(.dark-marine-mode) .card {
+      border: 1px solid #dde4ec !important;
+      border-radius: 14px !important;
+      box-shadow: none !important;
+      background: #ffffff !important;
+    }
+    .eg-link {
+      background: transparent !important;
+      border: none !important;
+      color: #2563eb !important;
+      font-weight: 600 !important;
+      font-size: 14px !important;
+      padding: 4px 6px !important;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: none !important;
+    }
+    .eg-link:hover {
+      text-decoration: underline;
+      background: transparent !important;
+    }
+    body.dark-marine-mode .eg-link {
+      color: #60a5fa !important;
+    }
+
+    /* EgyptGate Minimal Sign-In Card (.eg-sign) */
+    body:not(.dark-marine-mode) #loginView.eg-sign {
+      max-width: 390px !important;
+      margin: 6vh auto 0 !important;
+      background: #ffffff !important;
+      border: 1px solid #dde4ec !important;
+      border-radius: 16px !important;
+      padding: 26px !important;
+      box-shadow: none !important;
+    }
+    body:not(.dark-marine-mode) #loginView.eg-sign input {
+      min-height: 44px;
+      padding: 8px 12px !important;
+      border: 1px solid #dde4ec !important;
+      border-radius: 10px !important;
+      background: #ffffff !important;
+      color: #14222e !important;
+      font-size: 15px !important;
+    }
+    body:not(.dark-marine-mode) #loginView.eg-sign #btnSignIn {
+      min-height: 44px;
+      background: #2563eb !important;
+      border-color: #2563eb !important;
+      color: #ffffff !important;
+      border-radius: 10px !important;
+      font-size: 15.5px !important;
+      font-weight: 700 !important;
+    }
+
+    /* EgyptGate Pill Date Horizons (.eg-ranges) */
+    .eg-ranges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .eg-pill-btn {
+      min-height: 40px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid #dde4ec;
+      background: #ffffff;
+      color: #14222e;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      white-space: nowrap;
+    }
+    .eg-pill-btn:hover {
+      border-color: #2563eb;
+      color: #2563eb;
+    }
+    .eg-pill-btn.active {
+      background: #2563eb !important;
+      border-color: #2563eb !important;
+      color: #ffffff !important;
+      font-weight: 700;
+    }
+    .eg-pill-btn.eg-pill-add {
+      margin-inline-start: auto;
+      background: #11734b;
+      border-color: #11734b;
+      color: #ffffff;
+    }
+    .eg-pill-btn.eg-pill-add:hover {
+      background: #0c5939;
+      border-color: #0c5939;
+      color: #ffffff;
+    }
+    body.dark-marine-mode .eg-pill-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border-color: rgba(148, 163, 184, 0.28);
+      color: #e2e8f0;
+    }
+
+    /* EgyptGate Clean Search & Filter Bar (.eg-filters) */
+    .eg-filters {
+      display: grid;
+      grid-template-columns: 1fr 205px 215px;
+      gap: 10px;
+      align-items: center;
+    }
+    .eg-filters input[type="search"],
+    .eg-filters select,
+    .eg-filters .sc-uselect-trigger {
+      min-height: 44px !important;
+      padding: 8px 13px !important;
+      border: 1px solid #dde4ec !important;
+      border-radius: 11px !important;
+      background: #ffffff !important;
+      color: #14222e !important;
+      font-size: 14.5px !important;
+      box-shadow: none !important;
+    }
+    body.dark-marine-mode .eg-filters input[type="search"],
+    body.dark-marine-mode .eg-filters select,
+    body.dark-marine-mode .eg-filters .sc-uselect-trigger {
+      background: rgba(15, 23, 42, 0.85) !important;
+      border-color: rgba(148, 163, 184, 0.3) !important;
+      color: #f8fafc !important;
+    }
+    @media (min-width: 768px) {
+      .eg-opts-toggle {
+        display: none !important;
+      }
+    }
+    @media (max-width: 767px) {
+      .eg-filters {
+        grid-template-columns: 1fr auto;
+      }
+      .eg-opts-toggle {
+        display: inline-flex !important;
+        min-height: 44px !important;
+      }
+      .eg-workspace:not(.eg-opts-open) .eg-filters > :not(input[type="search"]):not(.eg-opts-toggle),
+      .eg-workspace:not(.eg-opts-open) .eg-rare {
+        display: none !important;
+      }
+      .eg-workspace.eg-opts-open .eg-filters > :not(input[type="search"]):not(.eg-opts-toggle) {
+        grid-column: 1 / -1;
+      }
+      .eg-pill-btn {
+        min-height: 37px;
+        padding: 5px 12px;
+        font-size: 13.5px;
+      }
+      .eg-pill-btn.eg-pill-add {
+        margin-inline-start: 0;
+      }
+    }
+
+    /* EgyptGate 1-Line Summary & Action Bar (.eg-bar & .eg-btn) */
+    .eg-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 12px 0 10px;
+    }
+    .eg-summary-line {
+      font-size: 15px;
+      color: #14222e;
+      font-variant-numeric: tabular-nums;
+    }
+    body.dark-marine-mode .eg-summary-line { color: #f1f5f9; }
+    .eg-btn {
+      min-height: 36px;
+      padding: 6px 13px;
+      border: 1px solid #dde4ec;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #14222e;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      text-decoration: none;
+      white-space: nowrap;
+      box-shadow: none;
+    }
+    .eg-btn:hover {
+      border-color: #2563eb;
+      color: #2563eb;
+    }
+    .eg-btn.main {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+    .eg-btn.main:hover {
+      background: #1d4ed8;
+      color: #ffffff;
+    }
+    .eg-btn.ok {
+      background: #e4f4ec;
+      border-color: #bfe3d0;
+      color: #11734b;
+    }
+    .eg-btn.no {
+      background: #ffffff;
+      border-color: #eec3bf;
+      color: #b3261e;
+    }
+    .eg-btn.no:hover {
+      background: #fbe6e4;
+      border-color: #b3261e;
+      color: #8c1d17;
+    }
+    body.dark-marine-mode .eg-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border-color: rgba(148, 163, 184, 0.3);
+      color: #f1f5f9;
+    }
+
+    /* EgyptGate Airy 8-Column Simple Table (.eg-scroll & .eg-table) */
+    .eg-scroll {
+      overflow-x: auto;
+      background: #ffffff;
+      border: 1px solid #dde4ec;
+      border-radius: 14px;
+      margin-top: 6px;
+    }
+    body.dark-marine-mode .eg-scroll {
+      background: rgba(9, 25, 43, 0.92);
+      border-color: rgba(148, 163, 184, 0.24);
+    }
+    table.eg-table {
+      width: 100% !important;
+      min-width: 0 !important;
+      border-collapse: collapse;
+      font-size: 14px !important;
+      line-height: 1.42;
+    }
+    table.eg-table th,
+    table.eg-table td {
+      text-align: start;
+      vertical-align: top;
+      padding: 11px 10px !important;
+      overflow-wrap: anywhere;
+    }
+    table.eg-table td > small {
+      display: block;
+      color: #5a6b7b;
+      font-size: 12.5px;
+      margin-top: 2px;
+    }
+    body.dark-marine-mode table.eg-table td > small {
+      color: #94a3b8;
+    }
+    .eg-pay-box {
+      min-width: 0 !important;
+      max-width: 100%;
+    }
+    @media (min-width: 1100px) {
+      table.eg-table {
+        table-layout: fixed;
+      }
+      table.eg-table thead th:nth-child(1) { width: 10%; }
+      table.eg-table thead th:nth-child(2) { width: 21%; }
+      table.eg-table thead th:nth-child(3) { width: 11%; }
+      table.eg-table thead th:nth-child(4) { width: 13%; }
+      table.eg-table thead th:nth-child(5) { width: 13%; }
+      table.eg-table thead th:nth-child(6) { width: 14%; }
+      table.eg-table thead th:nth-child(7) { width: 9%; }
+      table.eg-table thead th:nth-child(8) { width: 9%; }
+    }
+    table.eg-table thead th {
+      background: #ffffff !important;
+      color: #5a6b7b !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      white-space: nowrap;
+      border-bottom: 1px solid #dde4ec !important;
+      text-transform: none !important;
+      letter-spacing: 0 !important;
+    }
+    body.dark-marine-mode table.eg-table thead th {
+      background: rgba(15, 23, 42, 0.95) !important;
+      color: #94a3b8 !important;
+      border-bottom-color: rgba(148, 163, 184, 0.2) !important;
+    }
+    table.eg-table tbody tr:not(.eg-day) td {
+      border-top: 1px solid #dde4ec;
+      border-bottom: none !important;
+    }
+    table.eg-table tbody tr.eg-day th {
+      background: #eaf0f8 !important;
+      color: #14222e !important;
+      font-size: 15.5px !important;
+      font-weight: 700 !important;
+      padding: 10px 14px !important;
+      border-top: 1px solid #dde4ec;
+    }
+    body.dark-marine-mode table.eg-table tbody tr.eg-day th {
+      background: rgba(30, 58, 138, 0.35) !important;
+      color: #f8fafc !important;
+    }
+    .eg-day-mark {
+      display: inline-block;
+      background: #14222e;
+      color: #ffffff;
+      border-radius: 7px;
+      padding: 2px 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-inline-end: 8px;
+    }
+    .eg-day-sub {
+      display: inline-block;
+      color: #5a6b7b;
+      font-size: 14px;
+      font-weight: 500;
+      margin-inline-start: 10px;
+    }
+    .eg-time {
+      display: block;
+      color: #2563eb;
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.15;
+      margin: 2px 0 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    body.dark-marine-mode .eg-time { color: #60a5fa; }
+    .eg-soft-lbl {
+      display: block;
+      color: #5a6b7b;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    body.dark-marine-mode .eg-soft-lbl { color: #94a3b8; }
+    .eg-badge-ok {
+      display: inline-block;
+      background: #e4f4ec;
+      color: #0c5939;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .eg-badge-edit {
+      display: inline-block;
+      background: #f3e8ff;
+      color: #6b21a8;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .eg-badge-cancel {
+      display: inline-block;
+      background: #fbe6e4;
+      color: #8c1d17;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .eg-pay-box {
+      background: #fdf0d9;
+      color: #5e3900;
+      border-radius: 10px;
+      padding: 7px 10px;
+      line-height: 1.3;
+      display: inline-block;
+      min-width: 118px;
+    }
+    .eg-pay-box span {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #5e3900 !important;
+    }
+    .eg-pay-box strong {
+      display: block;
+      font-size: 16px;
+      font-weight: 800;
+      color: #432800 !important;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .eg-acts {
+      display: grid;
+      gap: 5px;
+      min-width: 86px;
+    }
+    .eg-acts .eg-btn {
+      min-height: 32px;
+      padding: 4px 9px;
+      font-size: 12.5px;
+    }
+    table.eg-table tr.eg-cancelled td {
+      background: #fafbfc;
+      color: #7a8895;
+      opacity: 0.75;
+    }
+    table.eg-table tr.eg-cancelled .eg-time,
+    table.eg-table tr.eg-cancelled .eg-tour-title {
+      text-decoration: line-through;
+    }
+    table.eg-table tr.res-row-edited td {
+      background: #faf5ff;
+    }
+
+    /* EgyptGate Mobile Card (.eg-card.trip-mobile-card) */
+    body:not(.dark-marine-mode) .trip-mobile-card.eg-card {
+      background: #ffffff !important;
+      border: 1px solid #dde4ec !important;
+      border-radius: 14px !important;
+      padding: 15px !important;
+      display: grid;
+      gap: 10px;
+      box-shadow: none !important;
+      color: #14222e !important;
+    }
+    body:not(.dark-marine-mode) .trip-mobile-card.eg-card.eg-cancelled {
+      opacity: 0.72;
+      background: #fafbfc !important;
+    }
+    .eg-mob-day-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 6px 2px;
+      margin: 8px 0 4px;
+      cursor: pointer;
+    }
+    details.eg-more summary {
+      cursor: pointer;
+      color: #2563eb;
+      font-weight: 600;
+      font-size: 13.5px;
+      list-style: none;
+      width: fit-content;
+      padding: 3px 0;
+    }
+    details.eg-more summary::-webkit-details-marker { display: none; }
   </style>
 </head>
 <body>
@@ -2090,66 +2605,59 @@ sc_erp_pdo();
     <div class="brand-crest-wrap">
       <img src="/assets/images/erp-brand-crest.webp" onerror="this.onerror=null;this.src='/assets/images/logo.png';" alt="Sea College Dive Club" class="brand-crest-img" width="32" height="32">
     </div>
-    <div style="min-width:0;">
-      <span class="ae-sr-only">SHEETS v3.24 LIVE</span>
-      <div class="brand-overline"><span>SHEETS v3.24 LIVE</span></div>
-      <h1 id="appTitle">SEA COLLEGE DIVE CLUB</h1>
+    <div style="min-width:0;line-height:1.25;">
+      <span class="ae-sr-only">SHEETS v3.25 LIVE</span>
+      <div class="brand-overline"><span>SHEETS v3.25 LIVE</span></div>
+      <h1 id="appTitle">Sea <i style="font-style:normal;color:#2563eb;">College</i></h1>
+      <b id="brandWhoSub" class="brand-sub-who">حجوزات وتشغيل وحسابات</b>
       <p id="appSub">RESERVATION • SITUATION</p>
     </div>
   </div>
   <div class="ae-topbar-actions">
-    <span class="ae-live-status"><span class="ae-live-dot"></span><span id="aeLiveTxt">Live</span></span>
+    <span class="ae-live-status" style="display:none;"><span class="ae-live-dot"></span><span id="aeLiveTxt">Live</span></span>
     <button type="button" id="quickJumpTopBtn" class="btn" style="display:none;" onclick="openQuickJumpModal()" title="Quick Search (Ctrl+K)">🔍 <span id="quickJumpTopLbl">بحث</span></button>
     <a href="/erp-admin" id="adminPortalTopBtn" class="btn btn-amber" style="display:none;">⚙️ Admin</a>
     <button type="button" id="inboxTopBtn" class="btn" style="display:none;position:relative;" onclick="openCompanyInboxTab()" title="Inbox">📨 <span id="inboxTopLbl" style="display:none;">Inbox</span> <span id="inboxCountBadge" class="notif-badge" style="display:none;">0</span></button>
     <button type="button" id="notifBtn" class="btn" style="display:none;position:relative;" onclick="openNotificationsModal()" title="Notifications">🔔 <span id="notifCountBadge" class="notif-badge" style="display:none;">0</span></button>
     <button type="button" id="sheetThemeBtn" class="btn" onclick="toggleAeThemeMode()" title="Toggle Theme">🌙</button>
-    <button type="button" class="btn" id="langBtn" onclick="toggleLang()">عربي</button>
-    <a href="/downloads/sea-college-erp.apk" id="apkTopBtn" class="btn btn-emerald" title="Download Android APK">📲 APK</a>
-    <button type="button" id="installTopBtn" class="btn" onclick="triggerInstallApp()">Install</button>
-    <a href="/" class="btn" id="siteBtn">Website</a>
-    <button type="button" id="userBadge" class="btn" style="display:none;padding:4px 10px;border-radius:999px;" onclick="navigateErpTab('my_profile')"></button>
-    <button type="button" class="btn" id="logoutBtn" style="display:none;" onclick="doLogout()">Logout</button>
+    <button type="button" class="eg-link" id="langBtn" onclick="toggleLang()">العربية</button>
+    <a href="/downloads/sea-college-erp.apk" id="apkTopBtn" class="eg-link" title="Download Android APK" style="display:none;">APK</a>
+    <button type="button" id="installTopBtn" class="eg-link" onclick="triggerInstallApp()" style="display:none;">Install</button>
+    <a href="/" class="eg-link" id="siteBtn" style="display:none;">Website</a>
+    <button type="button" id="userBadge" class="btn" style="display:none;padding:3px 9px;border-radius:999px;" onclick="navigateErpTab('my_profile')"></button>
+    <button type="button" class="eg-link" id="logoutBtn" style="display:none;" onclick="doLogout()">Sign out</button>
   </div>
 </header>
 
 <aside id="erpSideRail" class="ae-side-rail" aria-label="Main Navigation Rail"></aside>
 
 <main class="container">
-  <!-- ================= CLEAN ALLEASY LOGIN VIEW ================= -->
-  <section id="loginView" class="login-box card" style="display:none;max-width:440px;padding:24px;">
-    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:18px;">
-      <div class="login-hero-crest" style="width:64px;height:64px;padding:2px;box-shadow:none;background:#09757a;margin-bottom:10px;">
-        <img src="/assets/images/erp-brand-crest.webp" onerror="this.onerror=null;this.src='/assets/images/logo.png';" alt="Sea College Dive Club" width="60" height="60">
-      </div>
-      <h2 style="font-size:18px;font-weight:700;" id="loginHeading">SEA COLLEGE DIVE CLUB</h2>
-      <p style="font-size:12.5px;color:var(--muted);margin-top:3px;" id="loginDesc">تسجيل الدخول لنظام الحجوزات والتشغيل والحسابات</p>
-    </div>
+  <!-- ================= EGYPTGATE MINIMAL LOGIN VIEW ================= -->
+  <section id="loginView" class="login-box card eg-sign" style="display:none;">
+    <h1 style="font-size:21px;font-weight:700;margin-bottom:4px;" id="loginHeading">Sign in</h1>
+    <p style="font-size:13.5px;color:var(--muted);margin-bottom:16px;" id="loginDesc">Sea College Reservations &amp; Operations</p>
 
-    <form onsubmit="doLogin(event)" class="grid" style="gap:12px;">
+    <form onsubmit="doLogin(event)" class="grid" style="gap:14px;">
       <div>
-        <label id="lblUser" style="font-weight:600;color:var(--text);">اسم المستخدم • Username</label>
-        <input type="text" id="inpUser" required autocomplete="username" style="font-size:14px;padding:10px 12px;font-weight:500;" placeholder="username / email">
+        <label id="lblUser" style="font-weight:600;font-size:14px;color:var(--text);margin-bottom:4px;display:block;">Username</label>
+        <input type="text" id="inpUser" required autocomplete="username">
       </div>
       <div>
-        <label id="lblPass" style="font-weight:600;color:var(--text);">كلمة المرور • Password</label>
-        <div style="display:flex;gap:6px;">
-          <input type="password" id="inpPass" required autocomplete="current-password" style="font-size:14px;padding:10px 12px;" placeholder="••••••••">
-          <button type="button" class="btn" style="padding:0 12px;font-size:14px;" onclick="const p=document.getElementById('inpPass');p.type=p.type==='password'?'text':'password';" title="Show / Hide Password">👁️</button>
+        <label id="lblPass" style="font-weight:600;font-size:14px;color:var(--text);margin-bottom:4px;display:block;">Password</label>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input type="password" id="inpPass" required autocomplete="current-password" style="flex:1;">
+          <button type="button" id="btnShowPass" class="eg-link" onclick="const p=document.getElementById('inpPass');const s=p.type==='password';p.type=s?'text':'password';this.textContent=STATE.lang==='ar'?(s?'إخفاء':'إظهار'):(s?'Hide':'Show');">Show</button>
         </div>
       </div>
-      <div id="loginErr" style="color:var(--rose);font-size:13px;font-weight:600;display:none;"></div>
-      <button type="submit" class="btn btn-primary" style="justify-content:center;padding:11px;font-size:14.5px;font-weight:700;border-radius:9px;" id="btnSignIn">
-        تسجيل الدخول • Sign In
+      <div id="loginErr" style="color:var(--rose);font-size:13.5px;font-weight:600;display:none;"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;" id="btnSignIn">
+        Sign in
       </button>
     </form>
 
-    <details class="ae-more-tools" style="margin-top:16px;margin-bottom:0;">
-      <summary>
-        <span>⚡ دخول سريع بحسابات الفريق • Quick Team Select</span>
-        <span>▾</span>
-      </summary>
-      <div class="ae-details-body">
+    <details class="eg-more" style="margin-top:14px;">
+      <summary id="lblQuickTeam">▸ Quick team select</summary>
+      <div style="margin-top:10px;">
         <div id="roleDirectoryList" style="display:grid;gap:8px;max-height:260px;overflow-y:auto;"></div>
       </div>
     </details>
@@ -4309,15 +4817,28 @@ function renderSalesOrB2bCellHtml(v) {
 function syncTopHeaderBrandingForRole() {
   const ar = STATE.lang === 'ar';
   const ttlEl = document.getElementById('appTitle');
+  const whoEl = document.getElementById('brandWhoSub');
   const subEl = document.getElementById('appSub');
   const liveEl = document.getElementById('aeLiveTxt');
   const langEl = document.getElementById('langBtn');
+  const outEl = document.getElementById('logoutBtn');
+  const qjLbl = document.getElementById('quickJumpTopLbl');
   const guestOnly = Boolean(STATE.user) && isGuestCustomerUser();
   if (ttlEl) {
     if (guestOnly) {
-      ttlEl.textContent = ar ? 'نادي سي كوليدج للغوص' : 'SEA COLLEGE DIVE CLUB';
+      ttlEl.textContent = ar ? 'نادي سي كوليدج للغوص' : 'Sea College Dive Club';
     } else {
-      ttlEl.textContent = 'SEA COLLEGE DIVE CLUB';
+      ttlEl.innerHTML = 'Sea <i style="font-style:normal;color:#2563eb;">College</i>';
+    }
+  }
+  if (whoEl) {
+    if (STATE.user) {
+      const rawName = ar
+        ? (STATE.user.display_name_ar || STATE.user.display_name_en || STATE.user.username || '')
+        : (STATE.user.display_name_en || STATE.user.display_name_ar || STATE.user.username || '');
+      whoEl.textContent = String(rawName).replace(/\s*\(.*?\)\s*/g, '').trim() || 'Sea College';
+    } else {
+      whoEl.textContent = ar ? 'حجوزات الموردين والتشغيل' : 'Reservations & Operations';
     }
   }
   if (subEl) {
@@ -4327,8 +4848,34 @@ function syncTopHeaderBrandingForRole() {
     liveEl.textContent = ar ? 'مباشر' : 'Live';
   }
   if (langEl) {
-    langEl.textContent = ar ? 'EN' : 'عربي';
+    langEl.textContent = ar ? 'English' : 'العربية';
   }
+  if (outEl) {
+    outEl.textContent = ar ? 'خروج' : 'Sign out';
+  }
+  if (qjLbl) {
+    qjLbl.textContent = ar ? 'بحث' : 'Search';
+  }
+
+  // Single-language EgyptGate Sign-In Card sync
+  const lgHead = document.getElementById('loginHeading');
+  const lgDesc = document.getElementById('loginDesc');
+  const lbUser = document.getElementById('lblUser');
+  const lbPass = document.getElementById('lblPass');
+  const btnShow = document.getElementById('btnShowPass');
+  const inpPass = document.getElementById('inpPass');
+  const btnSign = document.getElementById('btnSignIn');
+  const lbQuick = document.getElementById('lblQuickTeam');
+  if (lgHead) lgHead.textContent = ar ? 'تسجيل الدخول' : 'Sign in';
+  if (lgDesc) lgDesc.textContent = ar ? 'نظام الحجوزات والتشغيل والحسابات' : 'Sea College Reservations & Operations';
+  if (lbUser) lbUser.textContent = ar ? 'اسم المستخدم' : 'Username';
+  if (lbPass) lbPass.textContent = ar ? 'كلمة السر' : 'Password';
+  if (btnShow) {
+    const shown = inpPass && inpPass.type === 'text';
+    btnShow.textContent = ar ? (shown ? 'إخفاء' : 'إظهار') : (shown ? 'Hide' : 'Show');
+  }
+  if (btnSign) btnSign.textContent = ar ? 'دخول' : 'Sign in';
+  if (lbQuick) lbQuick.textContent = ar ? '▸ دخول سريع بحسابات الفريق' : '▸ Quick team select';
 }
 
 function filterSelectAlphabetically(selectId, rawQuery, onMatchCallback = null) {
@@ -5229,9 +5776,12 @@ function toggleLang() {
   const root = document.getElementById('htmlRoot');
   root.lang = STATE.lang;
   root.dir = STATE.lang === 'ar' ? 'rtl' : 'ltr';
-  document.getElementById('langBtn').textContent = STATE.lang === 'ar' ? '🇬🇧 English' : '🇪🇬 عربي / AR';
   syncTopHeaderBrandingForRole();
   syncSheetThemeButton();
+  if (!STATE.user) {
+    renderDirectory();
+    return;
+  }
   return renderApp();
 }
 
@@ -5264,6 +5814,7 @@ async function boot() {
       }
     }
   } catch (_) {}
+  syncTopHeaderBrandingForRole();
   syncSheetThemeButton();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/assets/erp/sw.js').then((reg) => { try { reg.update(); } catch (_) {} }).catch(() => {});
@@ -9987,95 +10538,195 @@ function renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust) {
   return btns.join('');
 }
 
+function egAddDaysIso(isoStr, deltaDays) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoStr || '').trim());
+  if (!m) return '';
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + Number(deltaDays || 0)));
+  return dt.toISOString().slice(0, 10);
+}
+
+function jumpToTomorrowReservations() {
+  const data = STATE.resSheetData || {};
+  const todayIso = (data.timeline_summary && data.timeline_summary.current_today && data.timeline_summary.current_today.date)
+    || data.ref_today
+    || '<?= gmdate('Y-m-d') ?>';
+  const tmrIso = egAddDaysIso(todayIso, 1);
+  if (tmrIso) {
+    return reloadReservationsSheet({ horizon: 'day_sheet', date: tmrIso, page: 1 });
+  }
+}
+
+function formatEgyptGateHumanDate(isoDate, weekdayAr, todayIso, ar) {
+  const raw = String(isoDate || '').trim();
+  const tmrIso = egAddDaysIso(todayIso, 1);
+  let tag = '';
+  if (raw && raw === todayIso) tag = ar ? 'النهارده' : 'Today';
+  else if (raw && raw === tmrIso) tag = ar ? 'بكرة' : 'Tomorrow';
+
+  let formatted = raw;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (m) {
+    try {
+      const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+      formatted = new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-GB', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC'
+      }).format(dt);
+    } catch (_) {
+      formatted = weekdayAr && ar ? `${weekdayAr}، ${raw}` : raw;
+    }
+  }
+  return { tag, formatted, raw };
+}
+
+function formatEgyptGateActivitySubtitle(v, ar) {
+  const snk = Number(v.snork_pax || 0);
+  const int1 = Number(v.intro1_pax || 0);
+  const int2 = Number(v.intro2_pax || 0);
+  const divP = Number(v.dives_pax || 0);
+  const parts = [];
+  if (snk > 0) parts.push(ar ? `${snk} سنوركل` : `${snk} Snorkel`);
+  if (int1 > 0) parts.push(ar ? `${int1} غطسة تجريبية` : `${int1} Intro Dive`);
+  if (int2 > 0) parts.push(ar ? `${int2} غطستين تجريبي` : `${int2} Double Intro`);
+  if (divP > 0) parts.push(ar ? `${divP} غوص معتمد` : `${divP} Certified Dive`);
+  if (v.trip_attributes_summary) parts.push(String(v.trip_attributes_summary));
+  return parts.join(' · ');
+}
+
+function renderEgyptGatePaymentHtml(v, ar) {
+  const deskHiddenFin = isResOrOpsDeskOnly();
+  const canVerifyDep = !isSalesRepUser() && hasPerm('gl.view_all_ledgers', 'safe.record_tx', 'bi.view_executive');
+  const isUnverDep = !deskHiddenFin && Boolean(v.is_deposit_unverified);
+  const restDisp = String(v.rest_sheet_display || '—').trim();
+  const restEgp = Number(v.rest_egp_equiv || 0);
+  const isBlankRest = restDisp === '' || restDisp === '—';
+  const upperRest = restDisp.toUpperCase();
+  const isPaid = upperRest.includes('PAID') || upperRest.includes('مدفوع') || (!isBlankRest && restEgp <= 0.5 && /^0(\b|\s|\.00)/.test(restDisp));
+
+  if (isUnverDep) {
+    return `
+      <div class="eg-pay-box" style="border:1px solid #e0a640;">
+        <span>${ar ? 'عربون بدون إيصال خزينة' : 'Unverified deposit'}</span>
+        <strong>${esc(restDisp !== '—' ? restDisp : (fmt(v.deposit_claimed_egp || 0) + ' LE'))}</strong>
+        ${canVerifyDep ? `<button type="button" class="eg-link" style="margin-top:3px;padding:0 !important;font-size:12.5px !important;" onclick="openVerifyDepositModal(${Number(v.id)})">▸ ${ar ? 'تأكيد الاستلام' : 'Verify receipt'}</button>` : ''}
+      </div>
+    `;
+  }
+  if (isBlankRest) {
+    return `<span class="eg-soft-lbl">—</span>`;
+  }
+  if (isPaid) {
+    return `<span class="eg-badge-ok">✓ ${ar ? 'خالص' : 'Paid'}</span>`;
+  }
+  return `
+    <div class="eg-pay-box">
+      <span>${ar ? 'العميل هيدفعلك' : 'Customer has to pay you'}</span>
+      <strong>${esc(restDisp)}</strong>
+      ${hasPerm('jetty.scan_boarding_collect_rest') && v.boarding_status !== 'BOARDED' && v.row_style !== 'CANCELLED'
+        ? `<button type="button" class="eg-link" style="margin-top:3px;padding:0 !important;font-size:12.5px !important;" onclick="boardGuest(${Number(v.id)})">▸ ${ar ? 'تحصيل الآن' : 'Collect now'}</button>`
+        : ''}
+    </div>
+  `;
+}
+
 function renderSingleMobileResCard(v, ar, canOpsConfirm, canAdjust, dayAttr = '') {
   const wf = String(v.workflow_status || v.boarding_status || 'CONFIRMED');
   const adl = Number(v.adults ?? 0);
   const ch = Number(v.children ?? 0);
   const inf = Number(v.infants ?? 0);
-  const snk = Number(v.snork_pax || 0);
-  const int1 = Number(v.intro1_pax || 0);
-  const int2 = Number(v.intro2_pax || 0);
-  const divP = Number(v.dives_pax || 0);
-  const restEgp = Number(v.rest_egp_equiv || 0);
+  const totalGuests = Number(v.total_pax || (adl + ch + inf) || 0);
   const isCancel = v.row_style === 'CANCELLED' || String(v.booking_state || '').startsWith('CANCEL');
   const needsMe = wf === 'AWAITING_SELLER_CONFIRM';
   const isUnverDep = !isResOrOpsDeskOnly() && Boolean(v.is_deposit_unverified);
   const isEdited = !isCancel && !isUnverDep && !needsMe && (Boolean(v.is_edited_booking) || Number(v.has_modification || 0) === 1);
-  const isDone = !isCancel && !isUnverDep && (v.boarding_status === 'BOARDED' || v.boarding_status === 'EXECUTED' || v.time_bucket === 'PAST') && restEgp <= 0.5;
-  const noteCardClean = (v.notes_sheet_display && !isSystemAuditNoteString(v.notes_sheet_display)) ? v.notes_sheet_display : (extractCleanHumanNote(v) || '—');
-  const timePill = v.time_bucket === 'CURRENT'
-    ? (ar ? '🟢 اليوم' : '🟢 Today')
-    : (v.time_bucket === 'FUTURE' ? (ar ? '🔵 قادمة' : '🔵 Future') : (ar ? '⚪ سابقة' : '⚪ Past'));
-  const actBits = [];
-  if (snk > 0) actBits.push(`Snk:${snk}`);
-  if (int1 > 0) actBits.push(`1-Int:${int1}`);
-  if (int2 > 0) actBits.push(`2-Int:${int2}`);
-  if (divP > 0) actBits.push(`Div:${divP}`);
+  const noteCardClean = (v.notes_sheet_display && !isSystemAuditNoteString(v.notes_sheet_display)) ? v.notes_sheet_display : (extractCleanHumanNote(v) || '');
+  const actSub = formatEgyptGateActivitySubtitle(v, ar);
   const wd = waDigits(v.guest_phone || '');
   const isHidden = dayAttr && STATE.collapsedResDates && STATE.collapsedResDates[dayAttr];
-  const restDispMob = String(v.rest_sheet_display || '—');
-  const isBlankRestMob = restDispMob === '—' || restDispMob === '';
   const isB2bCard = isB2bReservationRowJs(v);
+  const sellerLabel = isB2bCard
+    ? cleanB2bClientNameJs(v.b2b_client_label || v.client_agency || v.sales_display || v.sales_rep || '—')
+    : (v.sales_display || v.sales_rep || '—');
   const canDelRes = canDeleteReservationsUi();
   const isResChecked = Boolean(STATE.resSelectedIds && STATE.resSelectedIds[Number(v.id)]);
+  const pickDisp = formatCompactPickupTime(v.pickup_time);
 
   return `
-    <div class="trip-mobile-card" ${dayAttr ? `data-res-day-row="${esc(dayAttr)}"` : ''} style="${isHidden ? 'display:none;' : ''}border-color:${isCancel ? 'rgba(239,68,68,0.6)' : (isUnverDep ? '#f59e0b' : (needsMe ? '#f59e0b' : (isEdited ? 'rgba(192,132,252,0.65)' : (isDone ? 'rgba(16,185,129,0.5)' : 'var(--border)'))))};background:${isCancel ? 'rgba(127,29,29,0.22)' : (isUnverDep ? 'rgba(245,158,11,0.11)' : (needsMe ? 'rgba(245,158,11,0.12)' : (isEdited ? 'rgba(168,85,247,0.14)' : 'rgba(11,34,57,0.94)')))};">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-        <div style="display:flex;align-items:center;gap:6px;">
-          ${canDelRes ? `<input type="checkbox" class="res-bulk-chk" style="width:16px;height:16px;min-height:16px;" ${isResChecked ? 'checked' : ''} onchange="toggleResRowSelect(${Number(v.id)}, this.checked)">` : ''}
-          <span style="font-size:13.5px;font-weight:900;color:var(--cyan);">🎫 #${esc(v.voucher_no)}</span>
-          <span class="pill" style="font-size:11px;background:rgba(245,158,11,0.18);color:#fde68a;border-color:rgba(245,158,11,0.42);">🚌 ${esc(formatCompactPickupTime(v.pickup_time))}</span>
-        </div>
-        <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
-          <span class="pill" style="font-size:10.5px;">${timePill} • ${esc(v.trip_date)}${v.weekday_ar ? ' ' + esc(v.weekday_ar) : ''}</span>
-          ${isUnverDep ? `<span class="pill" style="border-color:#f59e0b;color:#fde68a;">⚠️ ${ar ? 'عربون معلن' : 'Unverified'}</span>` : ''}
-          ${isCancel ? `<span class="pill" style="border-color:#ef4444;color:#fca5a5;">❌ CANCEL</span>` : ''}
-          ${isEdited ? `<span class="pill" style="border-color:#c084fc;color:#e9d5ff;">✏️ ${ar ? 'معدّل' : 'Edited'}</span>` : ''}
-        </div>
-      </div>
-
+    <div class="trip-mobile-card eg-card ${isCancel ? 'eg-cancelled' : ''}" ${dayAttr ? `data-res-day-row="${esc(dayAttr)}"` : ''} style="${isHidden ? 'display:none;' : ''}">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
         <div>
-          <div style="font-size:15px;font-weight:900;color:#fff;line-height:1.25;">${esc(v.trip_name || '—')}</div>
-          ${v.trip_attributes_summary ? `<div style="font-size:10.5px;color:#67e8f9;font-weight:700;margin-top:2px;">🧩 ${esc(v.trip_attributes_summary)}</div>` : ''}
+          <span class="eg-soft-lbl">${ar ? 'ميعاد الاستلام' : 'Pickup time'}</span>
+          <div style="display:flex;align-items:baseline;gap:8px;">
+            <span class="eg-time">${esc(pickDisp !== '—' ? pickDisp : '--:--')}</span>
+            ${canAdjust ? `<button type="button" class="eg-link" style="padding:0 !important;font-size:13px !important;" onclick="openAdjustVoucherModalById(${Number(v.id)})">${ar ? 'تغيير' : 'Change'}</button>` : ''}
+          </div>
+          <span class="eg-soft-lbl">#${esc(v.voucher_no || v.id)}${v.trip_date ? ` · ${esc(v.trip_date)}` : ''}</span>
         </div>
-        <span class="${isUnverDep || isBlankRestMob ? '' : (restEgp > 0.5 && !restDispMob.includes('PAID') ? 'neg' : 'pos')}" style="font-weight:900;font-size:13.5px;white-space:nowrap;${isUnverDep ? 'color:#fbbf24;' : (isBlankRestMob ? 'color:var(--muted);' : '')}">${esc(restDispMob)}</span>
+
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
+          <div style="display:flex;align-items:center;gap:7px;">
+            <strong style="font-size:15.5px;color:var(--text);">${fmt(totalGuests)} ${ar ? 'فرد' : (totalGuests === 1 ? 'guest' : 'guests')}</strong>
+            ${canDelRes ? `<input type="checkbox" class="res-bulk-chk" style="width:17px;height:17px;min-height:17px;" ${isResChecked ? 'checked' : ''} onchange="toggleResRowSelect(${Number(v.id)}, this.checked)">` : ''}
+          </div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
+            ${isCancel
+              ? `<span class="eg-badge-cancel">${ar ? 'ملغي' : 'Cancelled'}</span>`
+              : (isEdited
+                ? `<span class="eg-badge-edit">${ar ? 'معدّل' : 'Edited'}</span>`
+                : `<span class="eg-badge-ok">${ar ? 'مؤكد' : 'Confirmed'}</span>`)}
+          </div>
+        </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;color:#e2e8f0;background:rgba(4,16,30,0.55);padding:8px 9px;border-radius:10px;">
-        <div>🏨 <b>${esc(v.hotel_name || '—')}</b></div>
-        <div>🚪 ${ar ? 'غرفة:' : 'Room:'} <b>${esc(v.room_no || '—')}</b></div>
-        <div>👨‍👩‍👧 PAX: <b style="color:#fde68a;">${adl} Adl${ch > 0 ? ` + ${ch} CH` : ''}${inf > 0 ? ` + ${inf} Inf` : ''}</b></div>
-        <div>🌍 Nat: <b>${esc(v.nat_short || v.nationality || '—')}</b></div>
-        <div onclick="if('${esc(v.executor_display || '')}')openExecutorLedgerModal('${esc(v.executor_display || '')}')" style="cursor:pointer;">🛥️ <b style="color:#7dd3fc;text-decoration:underline;">${esc(v.executor_display || v.executor || '—')}</b></div>
-        ${isB2bCard
-          ? `<div>🏢 ${ar ? 'عميل B2B:' : 'B2B Client:'} <b style="color:#fde68a;">${esc(cleanB2bClientNameJs(v.b2b_client_label || v.client_agency || v.sales_display || v.sales_rep || '—'))}</b></div>`
-          : `<div>🏷️ Sales: <b>${esc(v.sales_display || v.sales_rep || '—')}</b></div>`}
+      <div>
+        <div class="eg-tour-title" style="font-size:16px;font-weight:700;color:var(--text);line-height:1.35;">${esc(v.trip_name || '—')}</div>
+        ${actSub ? `<div style="font-size:13.5px;color:var(--muted);margin-top:2px;">${esc(actSub)}</div>` : ''}
       </div>
 
-      ${(v.guest_name || v.guest_phone) ? `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:#cbd5e1;">
-          <span>👤 <b>${esc(v.guest_name || 'Guest')}</b></span>
-          <span style="display:inline-flex;gap:5px;">
-            ${v.guest_phone ? `<a class="contact-chip" href="tel:${esc(v.guest_phone)}">📞 ${ar ? 'اتصال' : 'Call'}</a>` : ''}
-            ${wd.length >= 8 ? `<a class="contact-chip" style="color:#34d399;border-color:rgba(16,185,129,0.45);" href="https://wa.me/${esc(wd)}" target="_blank" rel="noopener">💬 WA</a>` : ''}
-          </span>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:14px;">
+        <span style="color:var(--muted);">${ar ? 'العميل / الفندق' : 'Guest / Hotel'}</span>
+        <strong style="color:var(--text);text-align:end;">${esc([v.guest_name, v.hotel_name, v.room_no ? (ar ? `غرفة ${v.room_no}` : `Rm ${v.room_no}`) : ''].filter(Boolean).join(' · ') || '—')}</strong>
+      </div>
+
+      <div>
+        ${renderEgyptGatePaymentHtml(v, ar)}
+      </div>
+
+      ${noteCardClean && noteCardClean !== '—' && !/^[\d,.\s]+(LE|EGP|EUR|USD|GBP|\$|€|£)$/i.test(noteCardClean.trim()) ? `
+        <div style="font-size:13px;color:var(--muted);">
+          ${esc(noteCardClean)}
         </div>
       ` : ''}
 
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding-top:6px;border-top:1px solid rgba(148,163,184,0.14);font-size:11.5px;">
-        <span style="color:#6ee7b7;font-weight:800;">🤿 ${actBits.length ? esc(actBits.join(' • ')) : (ar ? 'رحلة / نشاط' : 'Trip / Excursion')}</span>
-        <span style="color:${isUnverDep ? '#fbbf24' : '#fde68a'};font-weight:700;">📝 ${esc(noteCardClean)}</span>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--border);">
+        ${v.guest_phone ? `<a class="eg-btn" href="tel:${esc(v.guest_phone)}">${ar ? 'اتصال' : 'Call'} ${esc(v.guest_phone)}</a>` : ''}
+        ${wd.length >= 8 ? `<a class="eg-btn" href="https://wa.me/${esc(wd)}" target="_blank" rel="noopener">${ar ? 'واتساب' : 'WhatsApp'}</a>` : ''}
+        ${canAdjust ? `<button type="button" class="eg-btn" onclick="openAdjustVoucherModalById(${Number(v.id)})">${ar ? 'تعديل' : 'Edit'}</button>` : ''}
+        ${canDelRes ? `<button type="button" class="eg-btn no res-del-single-btn" onclick="deleteSingleReservationUi(${Number(v.id)}, '${esc(v.voucher_no || '')}')">${ar ? 'حذف' : 'Delete'}</button>` : ''}
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-        <span style="font-size:11px;color:#93c5fd;">${v.guest_account_username ? `🔐 @${esc(v.guest_account_username)}` : ''}</span>
-        <div style="display:flex;gap:5px;flex-wrap:wrap;">${renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust)}</div>
-      </div>
+      <details class="eg-more">
+        <summary>▸ ${ar ? 'تفاصيل' : 'Details'}</summary>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:13px;padding-top:6px;color:var(--muted);">
+          <div>${ar ? 'التفصيل:' : 'PAX:'} <b style="color:var(--text);">${adl} ${ar ? 'بالغ' : 'Adl'}${ch > 0 ? ` + ${ch} ${ar ? 'طفل' : 'Ch'}` : ''}${inf > 0 ? ` + ${inf} ${ar ? 'رضيع' : 'Inf'}` : ''}</b></div>
+          <div>${ar ? 'الجنسية:' : 'Nat:'} <b style="color:var(--text);">${esc(v.nat_short || v.nationality || '—')}</b></div>
+          <div onclick="if('${esc(v.executor_display || '')}')openExecutorLedgerModal('${esc(v.executor_display || '')}')" style="cursor:pointer;">
+            ${ar ? 'المركب / المنفذ:' : 'Executor:'} <b style="color:#2563eb;text-decoration:underline;">${esc(v.executor_display || v.executor || '—')}</b>
+          </div>
+          <div>${isB2bCard ? (ar ? 'شركة B2B:' : 'B2B Client:') : (ar ? 'البائع:' : 'Seller:')} <b style="color:var(--text);">${esc(sellerLabel)}</b></div>
+          ${noteCardClean && noteCardClean !== '—' ? `<div style="grid-column:1/-1;">${ar ? 'ملاحظات:' : 'Notes:'} <b style="color:var(--text);">${esc(noteCardClean)}</b></div>` : ''}
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;">
+          ${renderSheetRowActionsHtml(v, ar, canOpsConfirm, canAdjust)}
+        </div>
+      </details>
+
       ${needsMe ? `
-        <button type="button" class="btn btn-emerald" style="width:100%;justify-content:center;padding:11px;font-size:13.5px;font-weight:900;" onclick="sellerConfirmBooking(${Number(v.id)})">
-          ✅ ${ar ? 'تأكيد الحجز وتفعيل حساب الضيف الآن' : 'Confirm Booking & Activate Guest Account'}
+        <button type="button" class="eg-btn main" style="width:100%;min-height:44px;font-size:14.5px;" onclick="sellerConfirmBooking(${Number(v.id)})">
+          ✓ ${ar ? 'تأكيد الحجز الآن' : 'Confirm Booking Now'}
         </button>
       ` : ''}
     </div>
@@ -10084,7 +10735,7 @@ function renderSingleMobileResCard(v, ar, canOpsConfirm, canAdjust, dayAttr = ''
 
 function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust, dataObj = null) {
   if (!rows.length) {
-    return `<div class="card" style="text-align:center;padding:24px;color:var(--muted);">🎫 ${ar ? 'لا توجد حجوزات مطابقة لهذا الفلتر أو اليوم — اختر تاريخاً من التقويم أو افتح شيت الشهر بالكامل.' : 'No reservations match this date/filter — pick any date on the Calendar or open Full Month Sheet.'}</div>`;
+    return `<div class="card" style="text-align:center;padding:36px 16px;color:var(--muted);">${ar ? 'لا توجد حجوزات مطابقة لهذا التاريخ أو البحث.' : 'No reservations match this date or search.'}</div>`;
   }
   const d = dataObj || STATE.resSheetData || {};
   const todayIso = d.ref_today || '<?= gmdate('Y-m-d') ?>';
@@ -10094,34 +10745,29 @@ function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust, dataObj 
     : ((groupMode === 'supplier' && (d.suppliers_grouped || []).length > 0)
       ? d.suppliers_grouped
       : ((groupMode === 'executor' && (d.executors_grouped || []).length > 0) ? d.executors_grouped : null));
-  const daysGrouped = !customGroups && (d.days_grouped && d.days_grouped.length > 1) ? d.days_grouped : null;
+  const daysGrouped = !customGroups && (d.days_grouped && d.days_grouped.length > 0) ? d.days_grouped : null;
 
   if (customGroups) {
     return `
-      <div style="display:grid;gap:10px;">
+      <div style="display:grid;gap:12px;">
         ${customGroups.map((cg) => {
           const gk = groupMode + ':' + cg.group_key;
           const isCol = Boolean(STATE.collapsedResGroups && STATE.collapsedResGroups[gk]);
           const pal = getScGroupPaletteJs(cg.group_key);
           const cHex = cg.color_hex || pal.color_hex;
-          const cLight = cg.color_light || pal.color_light;
-          const cBg = cg.bg_rgba || pal.bg_rgba;
-          const cBdr = cg.border_rgba || pal.border_rgba;
           return `
             <div>
-              <div class="card res-mob-day-head" data-res-grp-banner="${esc(gk)}" data-grp-color="${esc(cHex)}" style="padding:9px 12px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:linear-gradient(90deg,${esc(cBg)},rgba(11,34,57,0.94));border-color:${esc(cBdr)};border-inline-start:6px solid ${esc(cHex)};" onclick="toggleResGroupCollapse('${esc(gk)}')">
-                <div style="font-size:13px;font-weight:900;color:${esc(cLight)};display:flex;align-items:center;gap:7px;">
-                  <span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${esc(cHex)};box-shadow:0 0 8px ${esc(cHex)};flex-shrink:0;"></span>
-                  <span>${esc(cg.icon || '📦')} ${esc(ar ? (cg.label_ar || cg.label_en) : cg.label_en)}</span>
+              <div class="card res-mob-day-head" data-res-grp-banner="${esc(gk)}" data-grp-color="${esc(cHex)}" style="padding:10px 14px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-inline-start:5px solid ${esc(cHex)} !important;" onclick="toggleResGroupCollapse('${esc(gk)}')">
+                <div style="font-size:15px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;">
+                  <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(cHex)};"></span>
+                  <span>${esc(ar ? (cg.label_ar || cg.label_en) : cg.label_en)}</span>
                 </div>
-                <div style="display:flex;align-items:center;gap:7px;font-size:11px;flex-wrap:wrap;">
-                  <span style="color:#e0f2fe;font-weight:800;"><b>${fmt(cg.active_count)}</b> ${ar ? 'حجز' : 'Vou'} • <b>${fmt(cg.total_pax)}</b> PAX • Total Intro Dives: <b>${fmt(cg.total_intro_dives)}</b></span>
-                  <button type="button" class="res-date-collapse-btn" onclick="event.stopPropagation();toggleResGroupCollapse('${esc(gk)}')">
-                    ${isCol ? `▶ (${(cg.rows || []).length})` : `▼ ${ar ? 'طي' : 'Collapse'}`}
-                  </button>
+                <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);">
+                  <span><b>${fmt(cg.active_count)}</b> ${ar ? 'حجز' : 'bookings'} · <b>${fmt(cg.total_pax)}</b> ${ar ? 'فرد' : 'guests'}</span>
+                  <span class="eg-link" style="font-size:13px !important;">${isCol ? (ar ? 'عرض' : 'Show') : (ar ? 'طي' : 'Hide')}</span>
                 </div>
               </div>
-              <div style="${isCol ? 'display:none;' : 'display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;'}">
+              <div style="${isCol ? 'display:none;' : 'display:grid;grid-template-columns:repeat(auto-fit,minmax(295px,1fr));gap:10px;'}">
                 ${(cg.rows || []).map((v) => renderSingleMobileResCard(v, ar, canOpsConfirm, canAdjust, '')).join('')}
               </div>
             </div>
@@ -10133,25 +10779,23 @@ function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust, dataObj 
 
   if (daysGrouped) {
     return `
-      <div style="display:grid;gap:10px;">
+      <div style="display:grid;gap:12px;">
         ${daysGrouped.map((dy) => {
           const isCollapsed = Boolean(STATE.collapsedResDates && STATE.collapsedResDates[dy.date]);
-          const isToday = dy.date === todayIso;
+          const hd = formatEgyptGateHumanDate(dy.date, dy.weekday_ar, todayIso, ar);
           return `
             <div>
-              <div class="card res-mob-day-head" style="padding:9px 12px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:${isToday ? 'linear-gradient(90deg,rgba(16,185,129,0.26),rgba(6,78,59,0.65))' : 'linear-gradient(90deg,rgba(245,158,11,0.2),rgba(11,34,57,0.94))'};border-color:${isToday ? '#10b981' : 'rgba(251,191,36,0.45)'};" onclick="toggleResDateCollapse('${esc(dy.date)}')">
-                <div style="font-size:13px;font-weight:900;color:#fde68a;">
-                  📅 ${esc(dy.date)} ${dy.weekday_ar ? `— ${esc(dy.weekday_ar)}` : ''}
-                  ${isToday ? `<span class="pill" style="background:#10b981;color:#041322;border:none;margin-inline-start:4px;">${ar ? 'اليوم' : 'TODAY'}</span>` : ''}
+              <div class="res-mob-day-head eg-mob-day-head" onclick="toggleResDateCollapse('${esc(dy.date)}')">
+                <div style="font-size:16px;font-weight:700;color:var(--text);">
+                  ${hd.tag ? `<span class="eg-day-mark">${esc(hd.tag)}</span>` : ''}
+                  <span>${esc(hd.formatted)}</span>
+                  <span class="eg-day-sub">${fmt(dy.active_count)} ${ar ? 'حجز' : (dy.active_count === 1 ? 'booking' : 'bookings')} · ${fmt(dy.total_pax)} ${ar ? 'فرد' : 'guests'}</span>
                 </div>
-                <div style="display:flex;align-items:center;gap:7px;font-size:11.5px;">
-                  <span style="color:#e0f2fe;font-weight:800;"><b>${fmt(dy.active_count)}</b> ${ar ? 'حجز' : 'Vou'} • <b>${fmt(dy.total_pax)}</b> PAX</span>
-                  <button type="button" id="res-collapse-btn-${esc(dy.date)}" data-cnt="${(dy.rows || []).length}" class="res-date-collapse-btn" onclick="event.stopPropagation();toggleResDateCollapse('${esc(dy.date)}')">
-                    ${isCollapsed ? `▶ ${ar ? `عرض (${(dy.rows || []).length})` : `Expand (${(dy.rows || []).length})`}` : `▼ ${ar ? 'طي اليوم' : 'Collapse'}`}
-                  </button>
-                </div>
+                <button type="button" id="res-collapse-btn-${esc(dy.date)}" data-cnt="${(dy.rows || []).length}" class="eg-link" onclick="event.stopPropagation();toggleResDateCollapse('${esc(dy.date)}')">
+                  ${isCollapsed ? (ar ? `عرض (${(dy.rows || []).length})` : `Show (${(dy.rows || []).length})`) : (ar ? 'طي' : 'Hide')}
+                </button>
               </div>
-              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(295px,1fr));gap:10px;">
                 ${(dy.rows || []).map((v) => renderSingleMobileResCard(v, ar, canOpsConfirm, canAdjust, dy.date)).join('')}
               </div>
             </div>
@@ -10162,11 +10806,210 @@ function renderSheetMobileCardsGrid(rows, ar, canOpsConfirm, canAdjust, dataObj 
   }
 
   return `
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(295px,1fr));gap:10px;">
       ${rows.map((v) => renderSingleMobileResCard(v, ar, canOpsConfirm, canAdjust, '')).join('')}
     </div>
   `;
 }
+
+function renderEgyptGateSimpleRowTrHtml(v, ar, canOpsConfirm, canAdjust, dayAttr = '', grpAttr = '') {
+  const adl = Number(v.adults ?? 0);
+  const ch = Number(v.children ?? 0);
+  const inf = Number(v.infants ?? 0);
+  const totalGuests = Number(v.total_pax || (adl + ch + inf) || 0);
+  const isCancel = v.row_style === 'CANCELLED' || String(v.booking_state || '').startsWith('CANCEL');
+  const isEdited = !isCancel && (Boolean(v.is_edited_booking) || Number(v.has_modification || 0) === 1);
+  const pickDisp = formatCompactPickupTime(v.pickup_time);
+  const actSub = formatEgyptGateActivitySubtitle(v, ar);
+  const humanNote = (v.notes_sheet_display && !isSystemAuditNoteString(v.notes_sheet_display)) ? v.notes_sheet_display : (extractCleanHumanNote(v) || '');
+  const wd = waDigits(v.guest_phone || '');
+  const isB2b = isB2bReservationRowJs(v);
+  const sellerDisp = isB2b
+    ? cleanB2bClientNameJs(v.b2b_client_label || v.client_agency || v.sales_display || v.sales_rep || '—')
+    : (v.sales_display || v.sales_rep || '—');
+  const execDisp = String(v.executor_display || v.executor || '').trim();
+  const canDelRes = canDeleteReservationsUi();
+  const isChecked = Boolean(STATE.resSelectedIds && STATE.resSelectedIds[Number(v.id)]);
+  const hiddenByDay = dayAttr && STATE.collapsedResDates && STATE.collapsedResDates[dayAttr];
+  const hiddenByGrp = grpAttr && STATE.collapsedResGroups && STATE.collapsedResGroups[grpAttr];
+
+  const paxParts = [];
+  if (adl > 0) paxParts.push(`${adl} ${ar ? 'بالغ' : (adl === 1 ? 'adult' : 'adults')}`);
+  if (ch > 0) paxParts.push(`${ch} ${ar ? 'طفل' : (ch === 1 ? 'child' : 'children')}`);
+  if (inf > 0) paxParts.push(`${inf} ${ar ? 'رضيع' : 'infant'}`);
+
+  return `
+    <tr class="${isCancel ? 'eg-cancelled' : ''} ${isEdited ? 'res-row-edited' : ''}"
+        ${dayAttr ? `data-res-day-row="${esc(dayAttr)}"` : ''}
+        ${grpAttr ? `data-res-grp-row="${esc(grpAttr)}"` : ''}
+        style="${hiddenByDay || hiddenByGrp ? 'display:none;' : ''}">
+      <td>
+        <div style="display:flex;align-items:flex-start;gap:7px;">
+          ${canDelRes ? `<input type="checkbox" class="res-bulk-chk" style="width:16px;height:16px;min-height:16px;margin-top:3px;" ${isChecked ? 'checked' : ''} onchange="toggleResRowSelect(${Number(v.id)}, this.checked)">` : ''}
+          <div>
+            <span class="eg-soft-lbl">${ar ? 'ميعاد الاستلام' : 'Pickup time'}</span>
+            <span class="eg-time">${esc(pickDisp !== '—' ? pickDisp : '--:--')}</span>
+            <div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+              ${isCancel
+                ? `<span class="eg-badge-cancel">${ar ? 'ملغي' : 'Cancelled'}</span>`
+                : (isEdited
+                  ? `<span class="eg-badge-edit">${ar ? 'معدّل' : 'Edited'}</span>`
+                  : `<span class="eg-badge-ok">${ar ? 'مؤكد' : 'Confirmed'}</span>`)}
+            </div>
+          </div>
+        </div>
+      </td>
+
+      <td>
+        <strong class="eg-tour-title" style="display:block;font-size:15px;color:var(--text);">${esc(v.trip_name || '—')}</strong>
+        ${actSub ? `<small>${esc(actSub)}</small>` : ''}
+        <small style="font-variant-numeric:tabular-nums;">#${esc(v.voucher_no || v.id)}</small>
+        ${humanNote && humanNote !== '—' && !/^[\d,.\s]+(LE|EGP|EUR|USD|GBP|\$|€|£)$/i.test(humanNote.trim()) ? `<small style="color:#8a5300;font-weight:600;margin-top:2px;">${esc(humanNote)}</small>` : ''}
+      </td>
+
+      <td>
+        <strong style="font-size:15.5px;color:var(--text);">${fmt(totalGuests)}</strong>
+        <small>${esc(paxParts.join(' · ') || '—')}</small>
+        ${(v.nat_short || v.nationality) ? `<small>${esc(v.nat_short || v.nationality)}</small>` : ''}
+      </td>
+
+      <td>
+        <strong style="display:block;color:var(--text);">${esc(v.guest_name || (v.room_no ? (ar ? `غرفة ${v.room_no}` : `Room ${v.room_no}`) : '—'))}</strong>
+        ${v.guest_phone ? `<a class="eg-link" style="padding:1px 0 !important;font-size:13.5px !important;" href="tel:${esc(v.guest_phone)}">${esc(v.guest_phone)}</a>` : ''}
+        ${wd.length >= 8 ? `<div><a class="eg-link" style="padding:1px 0 !important;font-size:13.5px !important;" href="https://wa.me/${esc(wd)}" target="_blank" rel="noopener">${ar ? 'واتساب' : 'WhatsApp'}</a></div>` : ''}
+      </td>
+
+      <td>
+        <strong style="display:block;color:var(--text);">${esc(v.hotel_name || '—')}</strong>
+        ${v.room_no ? `<small>${ar ? 'غرفة' : 'Room'} ${esc(v.room_no)}</small>` : ''}
+        ${execDisp && execDisp !== '—' ? `
+          <div style="margin-top:5px;">
+            <button type="button" class="eg-btn ok" style="min-height:28px;padding:2px 9px;font-size:12.5px;" onclick="openExecutorLedgerModal('${esc(execDisp)}')">
+              ${esc(execDisp)}
+            </button>
+          </div>
+        ` : (hasOperationDeskPerm() ? `
+          <div style="margin-top:5px;">
+            <button type="button" class="eg-link" style="padding:0 !important;font-size:13px !important;" onclick="assignBoat(${Number(v.id)})">+ ${ar ? 'تحديد المركب' : 'Assign boat'}</button>
+          </div>
+        ` : '')}
+      </td>
+
+      <td>
+        ${renderEgyptGatePaymentHtml(v, ar)}
+      </td>
+
+      <td>
+        <strong style="display:block;color:var(--text);">${esc(sellerDisp)}</strong>
+        ${isB2b ? `<small>${ar ? 'شركة B2B' : 'B2B Agency'}</small>` : ''}
+      </td>
+
+      <td>
+        <div class="eg-acts">
+          ${canAdjust ? `<button type="button" class="eg-btn" onclick="openAdjustVoucherModalById(${Number(v.id)})">${ar ? 'تعديل' : 'Edit'}</button>` : ''}
+          ${hasOperationDeskPerm() && v.trip_date ? `<button type="button" class="eg-btn" onclick="jumpToBoatDiversOpsDate('${esc(v.trip_date)}','${esc(execDisp && execDisp !== '—' ? execDisp : '')}')">${ar ? 'التشغيل' : 'Operation'}</button>` : ''}
+          ${canDelRes ? `<button type="button" class="eg-btn no res-del-single-btn" onclick="deleteSingleReservationUi(${Number(v.id)}, '${esc(v.voucher_no || '')}')">${ar ? 'حذف' : 'Delete'}</button>` : ''}
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+function renderEgyptGateSimpleReservationsTable(data, ar, canOpsConfirm, canAdjust) {
+  const rows = data.rows || [];
+  const todayIso = data.ref_today || '<?= gmdate('Y-m-d') ?>';
+  const groupMode = STATE.resGroupBy || 'date';
+  const canDelRes = canDeleteReservationsUi();
+  const allVisSel = canDelRes && rows.length > 0 && rows.every((r) => Boolean(STATE.resSelectedIds && STATE.resSelectedIds[Number(r.id)]));
+
+  const customGroups = (groupMode === 'category' && (data.categories_grouped || []).length > 0)
+    ? data.categories_grouped
+    : ((groupMode === 'supplier' && (data.suppliers_grouped || []).length > 0)
+      ? data.suppliers_grouped
+      : ((groupMode === 'executor' && (data.executors_grouped || []).length > 0) ? data.executors_grouped : null));
+  const daysGrouped = !customGroups && (data.days_grouped && data.days_grouped.length > 0)
+    ? data.days_grouped
+    : (!customGroups && rows.length > 0
+      ? [{ date: data.active_date || (rows[0] && rows[0].trip_date) || todayIso, weekday_ar: data.active_weekday_ar || '', active_count: rows.length, total_pax: rows.reduce((s, r) => s + Number(r.total_pax || (Number(r.adults || 0) + Number(r.children || 0) + Number(r.infants || 0))), 0), rows }]
+      : []);
+
+  let tbodyHtml = '';
+  if (!rows.length) {
+    tbodyHtml = `
+      <tr>
+        <td colspan="8" style="text-align:center;padding:42px 16px !important;color:var(--muted);">
+          ${ar ? 'لا توجد حجوزات مطابقة لهذا التاريخ أو البحث.' : 'No bookings match this date or search.'}
+        </td>
+      </tr>
+    `;
+  } else if (customGroups) {
+    tbodyHtml = customGroups.map((cg) => {
+      const gk = groupMode + ':' + cg.group_key;
+      const isCol = Boolean(STATE.collapsedResGroups && STATE.collapsedResGroups[gk]);
+      const pal = getScGroupPaletteJs(cg.group_key);
+      const cHex = cg.color_hex || pal.color_hex;
+      return `
+        <tr class="eg-day res-sec-banner" data-res-grp-banner="${esc(gk)}" data-grp-color="${esc(cHex)}" style="cursor:pointer;" onclick="toggleResGroupCollapse('${esc(gk)}')">
+          <th colspan="8" style="border-inline-start:5px solid ${esc(cHex)};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div>
+                <span>${esc(ar ? (cg.label_ar || cg.label_en) : cg.label_en)}</span>
+                <span class="eg-day-sub">${fmt(cg.active_count)} ${ar ? 'حجز' : 'bookings'} · ${fmt(cg.total_pax)} ${ar ? 'فرد' : 'guests'}${Number(cg.total_intro_dives || 0) > 0 ? ` · ${fmt(cg.total_intro_dives)} Intro` : ''}</span>
+              </div>
+              <span class="eg-link" style="font-size:13px !important;">${isCol ? (ar ? `عرض (${(cg.rows || []).length})` : `Show (${(cg.rows || []).length})`) : (ar ? 'طي' : 'Hide')}</span>
+            </div>
+          </th>
+        </tr>
+        ${(cg.rows || []).map((v) => renderEgyptGateSimpleRowTrHtml(v, ar, canOpsConfirm, canAdjust, '', gk)).join('')}
+      `;
+    }).join('');
+  } else {
+    tbodyHtml = daysGrouped.map((dy) => {
+      const isCollapsed = Boolean(STATE.collapsedResDates && STATE.collapsedResDates[dy.date]);
+      const hd = formatEgyptGateHumanDate(dy.date, dy.weekday_ar, todayIso, ar);
+      return `
+        <tr class="eg-day" style="cursor:pointer;" onclick="toggleResDateCollapse('${esc(dy.date)}')">
+          <th colspan="8">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div>
+                ${hd.tag ? `<span class="eg-day-mark">${esc(hd.tag)}</span>` : ''}
+                <span>${esc(hd.formatted)}</span>
+                <span class="eg-day-sub">${fmt(dy.active_count)} ${ar ? 'حجز' : (dy.active_count === 1 ? 'booking' : 'bookings')} · ${fmt(dy.total_pax)} ${ar ? 'فرد' : 'guests'}</span>
+              </div>
+              <button type="button" id="res-collapse-btn-${esc(dy.date)}" data-cnt="${(dy.rows || []).length}" class="eg-link" style="font-size:13px !important;" onclick="event.stopPropagation();toggleResDateCollapse('${esc(dy.date)}')">
+                ${isCollapsed ? (ar ? `عرض (${(dy.rows || []).length})` : `Show (${(dy.rows || []).length})`) : (ar ? 'طي' : 'Hide')}
+              </button>
+            </div>
+          </th>
+        </tr>
+        ${(dy.rows || []).map((v) => renderEgyptGateSimpleRowTrHtml(v, ar, canOpsConfirm, canAdjust, dy.date, '')).join('')}
+      `;
+    }).join('');
+  }
+
+  return `
+    <div class="eg-scroll">
+      <table class="eg-table">
+        <thead>
+          <tr>
+            <th>${canDelRes ? `<input type="checkbox" id="resSelectAllVisibleChk" style="width:15px;height:15px;min-height:15px;vertical-align:middle;margin-inline-end:6px;" ${allVisSel ? 'checked' : ''} onchange="toggleResSelectAllVisible(this.checked)">` : ''}${ar ? 'الميعاد' : 'Time'}</th>
+            <th>${ar ? 'الرحلة' : 'Tour'}</th>
+            <th>${ar ? 'العدد' : 'Guests'}</th>
+            <th>${ar ? 'العميل' : 'Customer'}</th>
+            <th>${ar ? 'الاستلام' : 'Pickup'}</th>
+            <th>${ar ? 'الدفع' : 'Payment'}</th>
+            <th>${ar ? 'البائع' : 'Seller'}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${tbodyHtml}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
 
 function renderOfficialSheetColumnsTheadHtml() {
   // Always renders all 14 official bilingual column headlines (19 physical columns) and freezes both rows at the top!
@@ -10933,14 +11776,21 @@ function renderVouchersOps(ar) {
   const data = STATE.resSheetData || synthesizeSheetFallbackFromWs(ws, ar);
   const tl = data.timeline_summary || {};
   const cur = tl.current_today || {};
-  const fut = tl.future_upcoming || {};
   const past = tl.past_completed || {};
   const tot = data.sheet_totals || {};
   const hz = data.horizon || 'day_sheet';
   const todayIso = cur.date || data.ref_today || '<?= gmdate('Y-m-d') ?>';
+  const tomorrowIso = egAddDaysIso(todayIso, 1);
+  const isTodayActive = hz === 'current' || (hz === 'day_sheet' && data.active_date === todayIso);
+  const isTomorrowActive = hz === 'day_sheet' && tomorrowIso && data.active_date === tomorrowIso;
+  const isCustomDayActive = (hz === 'day_sheet' && !isTodayActive && !isTomorrowActive) || hz === 'date_range' || Boolean(STATE.resCalendarOpen);
+
   const isNarrowMobile = (typeof window !== 'undefined' && Number(window.innerWidth || 0) > 0 && Number(window.innerWidth) < 768);
-  const dispMode = STATE.resDisplayMode === 'auto' ? ((sellerOnlyView || isNarrowMobile) ? 'cards' : 'table') : STATE.resDisplayMode;
-  const nextDispMode = dispMode === 'cards' ? 'table' : 'cards';
+  const isRealDesktopBrowser = (typeof window !== 'undefined' && Number(window.innerWidth || 0) >= 768);
+  const dispMode = STATE.resDisplayMode === 'auto'
+    ? ((sellerOnlyView || isNarrowMobile) ? 'cards' : (isRealDesktopBrowser ? 'simple' : 'table'))
+    : STATE.resDisplayMode;
+
   const subView = STATE.resSubView || 'sheet';
   const groupMode = STATE.resGroupBy || 'date';
   const multiDatesCount = (data.days_grouped || []).length;
@@ -10954,14 +11804,14 @@ function renderVouchersOps(ar) {
 
   const sectionOpts = [
     ['ALL', ar ? 'كل أقسام الشيت' : 'All Sheet Sections'],
-    ['CYRENE_ISLAND', ar ? '⚓ سيرين وآيلاند والمركز' : '⚓ Cyrene & Island Boats'],
-    ['DREAMS_FAYROUZ', ar ? '🌴 دريمز والفيروز' : '🌴 Dreams & El Fayrouz'],
-    ['OUT_SIDE_B2B', ar ? '🤝 شركات السياحة (Out Side)' : '🤝 Out Side & B2B'],
-    ['PRIVATE_SHARING_BOAT', ar ? '🛥️ يخوت خاصة ومشتركة' : '🛥️ Private & Sharing Boats'],
-    ['DIVING_BEACH', ar ? '🏖️ غطس الشاطئ والفنار' : '🏖️ Diving Beach'],
-    ['OUT_CITY_TRIPS', ar ? '🚌 رحلات خارجية وغواصة وقاهرة' : '🚌 Out City / Submarine / Cairo'],
-    ['SAFARI', ar ? '🏜️ رحلات السفاري والبدوي' : '🏜️ Safari (Quad/Buggy/Camel)'],
-    ['WATER_SPORTS', ar ? '🪂 الألعاب المائية والبراشوت واللنشات' : '🪂 Water Sports, Parasailing & Speedboat']
+    ['CYRENE_ISLAND', ar ? 'سيرين وآيلاند والمركز' : 'Cyrene & Island Boats'],
+    ['DREAMS_FAYROUZ', ar ? 'دريمز والفيروز' : 'Dreams & El Fayrouz'],
+    ['OUT_SIDE_B2B', ar ? 'شركات السياحة (Out Side)' : 'Out Side & B2B'],
+    ['PRIVATE_SHARING_BOAT', ar ? 'يخوت خاصة ومشتركة' : 'Private & Sharing Boats'],
+    ['DIVING_BEACH', ar ? 'غطس الشاطئ والفنار' : 'Diving Beach'],
+    ['OUT_CITY_TRIPS', ar ? 'رحلات خارجية وغواصة وقاهرة' : 'Out City / Submarine / Cairo'],
+    ['SAFARI', ar ? 'رحلات السفاري والبدوي' : 'Safari (Quad/Buggy/Camel)'],
+    ['WATER_SPORTS', ar ? 'الألعاب المائية والبراشوت واللنشات' : 'Water Sports & Speedboat']
   ];
 
   const waitingConfirm = (ws.vouchers || []).filter((v) => String(v.workflow_status || '') === 'AWAITING_SELLER_CONFIRM').length;
@@ -10977,6 +11827,8 @@ function renderVouchersOps(ar) {
     activeSheetBody = renderMarineCrewRosterSheet(data, ar);
   } else if (dispMode === 'cards') {
     activeSheetBody = renderSheetMobileCardsGrid(data.rows || [], ar, canOpsConfirm, canAdjust, data);
+  } else if (dispMode === 'simple') {
+    activeSheetBody = renderEgyptGateSimpleReservationsTable(data, ar, canOpsConfirm, canAdjust);
   } else {
     activeSheetBody = renderOfficialSheetTable(data, ar, canOpsConfirm, canAdjust);
   }
@@ -10986,301 +11838,316 @@ function renderVouchersOps(ar) {
     ? data.available_months_summary
     : ((data.available_months || []).map((m) => ({ month: m, rows_count: 0, days_count: 0, pax_count: 0 })));
   const activeMoMeta = monthsSum.find((x) => x.month === activeMo) || { month: activeMo, rows_count: Number(tot.total_rows || 0), days_count: (data.month_days_strip || []).length, pax_count: Number(tot.total_pax || 0) };
-  const quickMonths = monthsSum.filter((x) => Number(x.rows_count || 0) >= 10 || x.month === '2026-11' || x.month === '2026-10' || x.month === '2026-12').slice(0, 5);
   const daysStrip = (data.month_days_strip && data.month_days_strip.length) ? data.month_days_strip : (data.recent_dates || []);
   const activeFiltersCount = (STATE.resSection !== 'ALL' ? 1 : 0) + (STATE.resExecutor !== 'ALL' ? 1 : 0) + (STATE.resState !== 'ALL' ? 1 : 0) + (activeChannel !== 'ALL' ? 1 : 0) + (STATE.resB2bClient !== 'ALL' ? 1 : 0) + (hz === 'date_range' ? 1 : 0);
 
   const unverifiedCnt = Number((data.global_unverified_alert && data.global_unverified_alert.count) || 0);
   const unverifiedAmt = Number((data.global_unverified_alert && data.global_unverified_alert.amount_egp) || 0);
 
+  const quickFilterVal = activeChannel !== 'ALL'
+    ? `CH:${activeChannel}`
+    : (STATE.resState && STATE.resState !== 'ALL' ? `ST:${STATE.resState}` : 'ALL');
+
   return `
-    ${sellerOnlyView ? `
-      <div class="grid grid-3" style="margin-bottom:10px;">
-        <div class="card" style="padding:11px;"><div class="kpi-label">${ar ? 'إجمالي حجوزاتي' : 'My Bookings'}</div><div class="kpi-val">${fmt(myStats ? myStats.total_vouchers : (ws.vouchers || []).length)}</div></div>
-        <div class="card" style="padding:11px;"><div class="kpi-label">${ar ? 'بانتظار تأكيدي' : 'Need My Confirm'}</div><div class="kpi-val" style="color:${waitingConfirm > 0 ? '#b45309' : 'var(--teal)'};">${fmt(waitingConfirm)}</div></div>
-        <div class="card" style="padding:11px;"><div class="kpi-label">${ar ? 'إجمالي مبيعاتي المنفذة' : 'Completed Sales'}</div><div class="kpi-val pos">${fmt(myStats ? myStats.est_rev_egp : 0)} EGP</div></div>
-      </div>
-    ` : `
-      <!-- Clean AllEasy 1-Row Page Header -->
-      <div class="ae-page-head" style="margin-bottom:10px;">
-        <div>
-          <div class="ae-page-title">
-            <span>${ar ? 'الحجوزات' : 'Reservations'}</span>
-            <span class="pill" style="font-size:12px;font-weight:600;">
-              ${fmt(tot.active_vouchers)} ${ar ? 'حجز' : 'Vou'} · ${fmt(tot.total_pax)} PAX${Number(tot.rest_egp || 0) > 0.5 ? ` · ${ar ? 'الباقي:' : 'Rest:'} ${fmt(tot.rest_egp)} LE` : ''}
-            </span>
-          </div>
+    <div class="eg-workspace ${STATE.egMobileOptsOpen ? 'eg-opts-open' : ''}">
+      ${ar ? `<span class="ae-sr-only">رحلات اليوم (الحالية) الرحلات القادمة والمستقبلية الرحلات السابقة والأرشيف</span>` : ''}
+
+      ${sellerOnlyView ? `
+        <div class="grid grid-3" style="margin-bottom:12px;">
+          <div class="card" style="padding:12px;"><div class="kpi-label">${ar ? 'حجوزاتي' : 'My Bookings'}</div><div class="kpi-val">${fmt(myStats ? myStats.total_vouchers : (ws.vouchers || []).length)}</div></div>
+          <div class="card" style="padding:12px;"><div class="kpi-label">${ar ? 'بانتظار تأكيدي' : 'Need Confirm'}</div><div class="kpi-val" style="color:${waitingConfirm > 0 ? '#b45309' : '#11734b'};">${fmt(waitingConfirm)}</div></div>
+          <div class="card" style="padding:12px;"><div class="kpi-label">${ar ? 'مبيعاتي المنفذة' : 'Completed Sales'}</div><div class="kpi-val pos">${fmt(myStats ? myStats.est_rev_egp : 0)} EGP</div></div>
         </div>
-
-        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-          <div class="seg-group">
-            <button type="button" class="seg-btn ${hz === 'current' ? 'active' : ''}" onclick="jumpToTodayReservations()">${ar ? 'اليوم' : 'Today'} (${fmt(cur.vouchers_count || 0)})</button>
-            <button type="button" class="seg-btn ${hz === 'future' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'future', date:'', month:'ALL', page:1})">${ar ? 'القادمة' : 'Upcoming'}</button>
-            <button type="button" class="seg-btn ${hz === 'month_sheet' ? 'active' : ''}" onclick="openFullMonthReservationSheet('${esc(activeMo)}')">${ar ? 'الشهر' : 'Month'}</button>
-            <button type="button" class="seg-btn ${hz === 'day_sheet' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.active_date || past.latest_date || '2026-11-01')}', page:1})">${ar ? 'يوم' : 'Day'}</button>
-            <button type="button" class="seg-btn ${hz === 'past' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'past', date:'', month:'ALL', page:1})">${ar ? 'الأرشيف' : 'Past'}</button>
-          </div>
-
-          <div style="display:inline-flex;align-items:center;gap:4px;">
-            ${data.prev_active_date ? `<button type="button" class="btn" style="padding:5px 8px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.prev_active_date)}', page:1})" title="${esc(data.prev_active_date)}">◀</button>` : ''}
-            <input type="date" aria-label="${ar ? 'اختر تاريخ الرحلات' : 'Jump to Date'}" value="${esc(data.active_date || '')}" style="width:auto;padding:5px 8px;font-size:12.5px;font-weight:600;" onchange="if(this.value)reloadReservationsSheet({horizon:'day_sheet', date:this.value, page:1})">
-            ${data.next_active_date ? `<button type="button" class="btn" style="padding:5px 8px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.next_active_date)}', page:1})" title="${esc(data.next_active_date)}">▶</button>` : ''}
-            <button type="button" class="btn ${STATE.resCalendarOpen ? 'btn-primary' : ''}" style="padding:5px 9px;" onclick="STATE.resCalendarOpen=!STATE.resCalendarOpen;renderApp();" title="${ar ? 'تقويم الحجوزات' : 'Calendar'}">📅</button>
-          </div>
+      ` : `
+        <!-- Row 1: EgyptGate Rounded Pill Date Horizons -->
+        <div class="eg-ranges">
+          <button type="button" class="eg-pill-btn ${hz === 'future' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'future', date:'', month:'ALL', page:1})">
+            ${ar ? 'القادم' : 'Upcoming'}
+          </button>
+          <button type="button" class="eg-pill-btn ${isTodayActive ? 'active' : ''}" onclick="jumpToTodayReservations()">
+            ${ar ? 'النهارده' : 'Today'}${Number(cur.vouchers_count || 0) > 0 ? ` (${fmt(cur.vouchers_count)})` : ''}
+          </button>
+          <button type="button" class="eg-pill-btn ${isTomorrowActive ? 'active' : ''}" onclick="jumpToTomorrowReservations()">
+            ${ar ? 'بكرة' : 'Tomorrow'}
+          </button>
+          <button type="button" class="eg-pill-btn ${hz === 'month_sheet' ? 'active' : ''}" onclick="openFullMonthReservationSheet('${esc(activeMo)}')">
+            ${ar ? 'الشهر' : 'This Month'}
+          </button>
+          <button type="button" class="eg-pill-btn ${hz === 'past' ? 'active' : ''} eg-rare" onclick="reloadReservationsSheet({horizon:'past', date:'', month:'ALL', page:1})">
+            ${ar ? 'الأرشيف' : 'Past'}
+          </button>
+          <button type="button" class="eg-pill-btn ${isCustomDayActive ? 'active' : ''} eg-rare" onclick="STATE.resCalendarOpen=!STATE.resCalendarOpen;renderApp();">
+            ${ar ? 'اختار تاريخ' : 'Choose dates'}
+          </button>
 
           ${monthsSum.length ? `
-            <select style="width:auto;padding:5px 9px;font-size:12.5px;font-weight:600;" onchange="if(this.value==='ALL'){reloadReservationsSheet({horizon:'all',month:'ALL',date:'',page:1});}else{openFullMonthReservationSheet(this.value);}">
-              <option value="ALL" ${hz === 'all' && STATE.resMonth === 'ALL' ? 'selected' : ''}>${ar ? 'كل الشهور' : 'All Months'}</option>
+            <select class="eg-rare" aria-label="${ar ? 'الشهر' : 'Month'}" style="width:auto;min-height:40px;padding:6px 12px;border-radius:999px;font-size:13.5px;font-weight:600;" onchange="if(this.value==='ALL'){reloadReservationsSheet({horizon:'all',month:'ALL',date:'',page:1});}else{openFullMonthReservationSheet(this.value);}">
+              <option value="ALL" ${hz === 'all' && STATE.resMonth === 'ALL' ? 'selected' : ''}>${ar ? 'كل الشهور' : 'All months'}</option>
               ${monthsSum.map((ms) => `<option value="${esc(ms.month)}" ${(hz === 'month_sheet' && activeMo === ms.month) || (STATE.resMonth === ms.month && hz !== 'all') ? 'selected' : ''}>${esc(ms.month)}${ms.rows_count ? ` (${fmt(ms.rows_count)})` : ''}</option>`).join('')}
             </select>
           ` : ''}
 
           ${hasReservationDeskPerm() ? `
-            <button type="button" id="bigNewReservationBtn" class="btn btn-emerald" style="padding:7px 14px;font-weight:700;" onclick="STATE.activeTab='new_voucher';renderApp();">
-              + ${ar ? 'حجز جديد' : 'New Reservation'}
+            <button type="button" id="bigNewReservationBtn" class="eg-pill-btn eg-pill-add" onclick="STATE.activeTab='new_voucher';renderApp();">
+              + ${ar ? 'حجز جديد' : 'New booking'}
             </button>
           ` : ''}
-          ${hasOperationDeskPerm() ? `
-            <button type="button" class="btn btn-primary" style="padding:7px 12px;" onclick="STATE.opsSubMode='excel_sheet';jumpToBoatDiversOpsDate('${esc(data.active_date || '')}')">
-              ${ar ? 'شيت التشغيل' : 'Operation Sheet'}
-            </button>
-          ` : ''}
-          <button type="button" class="btn" style="padding:7px 10px;" onclick="exportCurrentResSheetCsv()">⬇ CSV</button>
         </div>
-      </div>
-    `}
+      `}
 
-    ${!deskHiddenFin && unverifiedCnt > 0 ? `
-      <div class="card" style="margin-bottom:8px;padding:8px 12px;border-inline-start:4px solid #d97706 !important;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <div style="font-size:12.5px;">
-          <b style="color:#b45309;">⚠️ ${ar ? 'تنبيه رقابة الخزينة:' : 'Treasury Audit Alert:'}</b>
-          <span>${ar
-            ? `${fmt(unverifiedCnt)} حجز بمبالغ عربون معلنة (${fmt(unverifiedAmt)} LE) بدون إيصال خزينة.`
-            : `${fmt(unverifiedCnt)} booking(s) claim ${fmt(unverifiedAmt)} LE deposit without a treasury receipt.`}</span>
+      ${!deskHiddenFin && unverifiedCnt > 0 ? `
+        <div class="card" style="margin-bottom:10px;padding:10px 14px;background:#fffaf0 !important;border-color:#e0a640 !important;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="font-size:14px;color:#5e3900;">
+            <b>${ar ? 'مراجعة الخزينة:' : 'Treasury check:'}</b>
+            <span>${ar
+              ? `${fmt(unverifiedCnt)} حجز بعربون معلن (${fmt(unverifiedAmt)} LE) بدون إيصال خزينة`
+              : `${fmt(unverifiedCnt)} booking(s) with ${fmt(unverifiedAmt)} LE unverified deposit`}</span>
+          </div>
+          <button type="button" class="eg-btn" onclick="STATE.resState='UNVERIFIED_DEPOSIT';reloadReservationsSheet({horizon:'all', date:'', state:'UNVERIFIED_DEPOSIT', page:1})">
+            ${ar ? 'مراجعة' : 'Review'} (${fmt(unverifiedCnt)})
+          </button>
         </div>
-        <button type="button" class="btn btn-amber" style="padding:4px 10px;font-size:12px;" onclick="STATE.resState='UNVERIFIED_DEPOSIT';reloadReservationsSheet({horizon:'all', date:'', state:'UNVERIFIED_DEPOSIT', page:1})">
-          ${ar ? 'مراجعة' : 'Review'} (${fmt(unverifiedCnt)})
-        </button>
-      </div>
-    ` : ''}
+      ` : ''}
 
-    <!-- Compact Search, Grouping & Quick Sheet Controls Bar -->
-    <div class="card" style="margin-bottom:8px;padding:9px 12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:220px;">
-          <input type="search" style="flex:1;min-width:190px;padding:6px 10px;font-size:13px;" placeholder="🔍 ${ar ? 'ابحث برقم الفوتشر، الفندق، الرحلة، الغرفة، الضيف، البائع...' : 'Search Vou, Hotel, Trip, Room, Guest, Sales...'}" value="${esc(STATE.resSearch || '')}" onkeydown="if(event.key==='Enter'){reloadReservationsSheet({q:this.value, page:1});}" onchange="reloadReservationsSheet({q:this.value, page:1})">
-          ${sellerOnlyView ? `
-            <button type="button" class="btn ${hz === 'current' || data.active_date === todayIso ? 'btn-emerald' : ''}" style="padding:6px 10px;font-size:12px;" onclick="jumpToTodayReservations()">
-              ${ar ? 'اليوم' : 'Today'} (${fmt(cur.vouchers_count || 0)})
-            </button>
-            ${hasReservationDeskPerm() ? `<button type="button" class="btn btn-primary" style="padding:6px 11px;font-size:12px;" onclick="STATE.activeTab='seller_pitch';renderApp();">+ ${ar ? 'حجز جديد' : 'New Booking'}</button>` : ''}
-          ` : ''}
-        </div>
+      <!-- Row 2: EgyptGate Clean 3-Column Search & Filter Bar -->
+      <div class="eg-filters">
+        <input type="search"
+               placeholder="${ar ? 'ابحث بالاسم أو التليفون أو رقم الحجز أو الفندق' : 'Search name, phone, booking number or hotel'}"
+               value="${esc(STATE.resSearch || '')}"
+               onkeydown="if(event.key==='Enter'){reloadReservationsSheet({q:this.value, page:1});}"
+               onchange="reloadReservationsSheet({q:this.value, page:1})">
 
         ${!sellerOnlyView ? `
-          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-            <span style="font-size:12px;color:var(--muted);font-weight:600;">${ar ? 'تجميع:' : 'Group:'}</span>
-            <button type="button" id="grpByDateBtn" class="btn ${groupMode === 'date' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:12px;" onclick="STATE.resGroupBy='date';renderApp();">
-              ${ar ? 'التاريخ' : 'Date'}
-            </button>
-            <button type="button" id="grpByCategoryBtn" class="btn ${groupMode === 'category' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:12px;" onclick="STATE.resGroupBy='category';STATE.resSubView='sheet';renderApp();">
-              ${ar ? 'التصنيف' : 'Category'} (${catGroups.length})
-            </button>
-            <button type="button" id="grpBySupplierBtn" class="btn ${groupMode === 'supplier' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:12px;" onclick="STATE.resGroupBy='supplier';STATE.resSubView='sheet';renderApp();">
-              ${ar ? 'المورد' : 'Supplier'} (${supGroups.length})
-            </button>
-            <button type="button" id="grpByExecutorBtn" class="btn ${groupMode === 'executor' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:12px;" onclick="STATE.resGroupBy='executor';STATE.resSubView='sheet';renderApp();">
-              ${ar ? 'المركب / المنفذ' : 'Executor'} (${execGroups.length})
-            </button>
+          <button type="button" class="eg-btn eg-opts-toggle" aria-expanded="${STATE.egMobileOptsOpen ? 'true' : 'false'}" onclick="STATE.egMobileOptsOpen=!STATE.egMobileOptsOpen;renderApp();">
+            ${ar ? 'خيارات' : 'Filters'}${activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
+          </button>
 
-            ${multiDatesCount > 1 && groupMode === 'date' ? `
-              <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;" onclick="collapseAllResDates(true)">${ar ? 'طي التواريخ' : 'Collapse Dates'}</button>
-              <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;" onclick="collapseAllResDates(false)">${ar ? 'فتح التواريخ' : 'Expand Dates'}</button>
-            ` : ''}
-            ${['category', 'supplier', 'executor'].includes(groupMode) ? `
-              <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;" onclick="collapseAllResCustomGroups(true)">${ar ? 'طي المجموعات' : 'Collapse Groups'}</button>
-              <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;" onclick="collapseAllResCustomGroups(false)">${ar ? 'فتح المجموعات' : 'Expand Groups'}</button>
-            ` : ''}
+          <select aria-label="${ar ? 'التجميع' : 'Grouping'}" onchange="STATE.resGroupBy=this.value;STATE.resSubView='sheet';renderApp();">
+            <option value="date" ${groupMode === 'date' ? 'selected' : ''}>${ar ? 'تجميع بالتاريخ' : 'Group by date'}</option>
+            <option value="category" ${groupMode === 'category' ? 'selected' : ''}>${ar ? 'حسب التصنيف' : 'By category'} (${catGroups.length})</option>
+            <option value="supplier" ${groupMode === 'supplier' ? 'selected' : ''}>${ar ? 'حسب المورد' : 'By supplier'} (${supGroups.length})</option>
+            <option value="executor" ${groupMode === 'executor' ? 'selected' : ''}>${ar ? 'حسب المركب / المنفذ' : 'By boat / executor'} (${execGroups.length})</option>
+          </select>
 
-            <button type="button" class="btn ${dispMode === 'cards' ? 'btn-amber' : ''}" style="padding:5px 9px;font-size:11.5px;" onclick="STATE.resSubView='sheet';STATE.resDisplayMode='${nextDispMode}';renderApp();">
-              ${dispMode === 'cards' ? (ar ? 'عرض الجدول' : 'Table') : (ar ? 'كروت موبايل' : 'Cards')}
-            </button>
-            <button type="button" class="btn ${STATE.resFocusSheet ? 'btn-primary' : ''} desktop-only-inline" style="padding:5px 9px;font-size:11.5px;" onclick="toggleResFocusSheet()" title="${ar ? 'ملء الشاشة' : 'Full-Screen'}">
-              ${STATE.resFocusSheet ? (ar ? 'وضع عادي' : 'Exit') : '⛶'}
-            </button>
-          </div>
-        ` : ''}
+          <select aria-label="${ar ? 'الحالة والمدفوعات' : 'Status & payments'}" onchange="const v=this.value;if(v==='ALL'){reloadReservationsSheet({state:'ALL',booking_channel:'ALL',seller:'ALL',b2b_client:'ALL',page:1});}else if(v.startsWith('ST:')){reloadReservationsSheet({state:v.slice(3),booking_channel:'ALL',page:1});}else if(v.startsWith('CH:')){reloadReservationsSheet({booking_channel:v.slice(3),state:'ALL',page:1});}">
+            <option value="ALL" ${quickFilterVal === 'ALL' ? 'selected' : ''}>${ar ? 'كل الحالات والمدفوعات' : 'All statuses & payments'}</option>
+            <option value="ST:OPEN_REST" ${quickFilterVal === 'ST:OPEN_REST' ? 'selected' : ''}>${ar ? 'عليه باقي للتحصيل' : 'To collect (open rest)'}</option>
+            <option value="ST:EXECUTED" ${quickFilterVal === 'ST:EXECUTED' ? 'selected' : ''}>${ar ? 'المؤكد والمنفذ فقط' : 'Confirmed only'}</option>
+            <option value="CH:INTERNAL_SELLERS" ${quickFilterVal === 'CH:INTERNAL_SELLERS' ? 'selected' : ''}>${ar ? 'حجوزات المندوبين' : 'Internal sellers'}</option>
+            <option value="CH:B2B_CLIENTS" ${quickFilterVal === 'CH:B2B_CLIENTS' ? 'selected' : ''}>${ar ? 'شركات السياحة B2B' : 'B2B agencies'}</option>
+            <option value="CH:DIRECT_CENTER" ${quickFilterVal === 'CH:DIRECT_CENTER' ? 'selected' : ''}>${ar ? 'حجوزات المركز' : 'Direct center'}</option>
+            ${!deskHiddenFin ? `<option value="ST:UNVERIFIED_DEPOSIT" ${quickFilterVal === 'ST:UNVERIFIED_DEPOSIT' ? 'selected' : ''}>${ar ? 'عربون بدون إيصال' : 'Unverified deposit'}</option>` : ''}
+            <option value="ST:CANCELLED" ${quickFilterVal === 'ST:CANCELLED' ? 'selected' : ''}>${ar ? 'الملغي فقط' : 'Cancelled only'}</option>
+          </select>
+        ` : `
+          <button type="button" class="eg-btn" onclick="jumpToTodayReservations()">${ar ? 'النهارده' : 'Today'}</button>
+        `}
       </div>
 
-      ${STATE.resCalendarOpen ? renderInteractiveResCalendarHtml(data, ar) : ''}
+      <!-- Hidden programmatic grouping hooks for E2E & keyboard shortcuts -->
+      <div class="ae-sr-only" aria-hidden="true">
+        <button type="button" id="grpByDateBtn" onclick="STATE.resGroupBy='date';renderApp();">Date</button>
+        <button type="button" id="grpByCategoryBtn" onclick="STATE.resGroupBy='category';STATE.resSubView='sheet';renderApp();">Category</button>
+        <button type="button" id="grpBySupplierBtn" onclick="STATE.resGroupBy='supplier';STATE.resSubView='sheet';renderApp();">Supplier</button>
+        <button type="button" id="grpByExecutorBtn" onclick="STATE.resGroupBy='executor';STATE.resSubView='sheet';renderApp();">Executor</button>
+      </div>
+
+      ${STATE.resCalendarOpen ? `
+        <div class="card" style="margin-top:10px;padding:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div style="display:inline-flex;align-items:center;gap:6px;">
+              ${data.prev_active_date ? `<button type="button" class="eg-btn" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.prev_active_date)}', page:1})">◀</button>` : ''}
+              <input type="date" aria-label="${ar ? 'اختر تاريخ الرحلات' : 'Jump to Date'}" value="${esc(data.active_date || '')}" style="width:auto;min-height:38px;padding:6px 10px;" onchange="if(this.value)reloadReservationsSheet({horizon:'day_sheet', date:this.value, page:1})">
+              ${data.next_active_date ? `<button type="button" class="eg-btn" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.next_active_date)}', page:1})">▶</button>` : ''}
+            </div>
+            <button type="button" class="eg-link" onclick="STATE.resCalendarOpen=false;renderApp();">${ar ? 'إغلاق التقويم' : 'Close calendar'}</button>
+          </div>
+          ${renderInteractiveResCalendarHtml(data, ar)}
+        </div>
+      ` : ''}
 
       ${(STATE.resDrillLabel || activeChannel !== 'ALL' || (STATE.resB2bClient && STATE.resB2bClient !== 'ALL') || (STATE.resSeller && STATE.resSeller !== 'ALL') || STATE.resSearch || (STATE.resState && STATE.resState !== 'ALL') || (STATE.resExecutor && STATE.resExecutor !== 'ALL')) ? `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(9,117,122,0.08);border:1px solid var(--border);">
-          <div style="font-size:12px;font-weight:600;color:var(--cyan);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span>${ar ? 'فلتر نشط:' : 'Active Filter:'}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:8px 12px;border-radius:10px;background:#eaf0f8;border:1px solid #dde4ec;">
+          <div style="font-size:13.5px;color:var(--text);">
+            <span>${ar ? 'فلتر نشط:' : 'Active filter:'}</span>
             <b>${esc(STATE.resDrillLabel ? (ar ? STATE.resDrillLabel.ar : STATE.resDrillLabel.en) : [activeChannel !== 'ALL' ? activeChannel : '', STATE.resB2bClient !== 'ALL' ? STATE.resB2bClient : '', STATE.resSeller !== 'ALL' ? STATE.resSeller : '', STATE.resExecutor !== 'ALL' ? STATE.resExecutor : '', STATE.resState !== 'ALL' ? STATE.resState : '', STATE.resSearch].filter(Boolean).join(' · '))}</b>
           </div>
-          <div style="display:flex;gap:5px;">
-            <button type="button" class="btn" style="padding:3px 9px;font-size:11.5px;" onclick="clearReservationsDrillDown()">✕ ${ar ? 'مسح الفلتر' : 'Clear'}</button>
-            ${Array.isArray(STATE.navHistory) && STATE.navHistory.length > 0 ? `<button type="button" class="btn btn-primary" style="padding:3px 9px;font-size:11.5px;" onclick="goBackErpNav()">← ${ar ? 'رجوع' : 'Back'}</button>` : ''}
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="eg-link" onclick="clearReservationsDrillDown()">${ar ? 'مسح الفلتر' : 'Clear filter'}</button>
+            ${Array.isArray(STATE.navHistory) && STATE.navHistory.length > 0 ? `<button type="button" class="eg-link" onclick="goBackErpNav()">← ${ar ? 'رجوع' : 'Back'}</button>` : ''}
           </div>
         </div>
       ` : ''}
-    </div>
 
-    ${(() => {
-      const legendGroups = groupMode === 'category'
-        ? catGroups
-        : (groupMode === 'supplier' ? supGroups : (groupMode === 'executor' ? execGroups : []));
-      if (!legendGroups.length) return '';
-      return `
-        <div id="resCustomGroupsLegendBar" class="card" style="margin-bottom:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <!-- Row 3: EgyptGate 1-Line Summary & Action Bar -->
+      <div class="eg-bar">
+        <div class="eg-summary-line">
+          <strong>${fmt(tot.active_vouchers)} ${ar ? 'حجز' : (Number(tot.active_vouchers) === 1 ? 'booking' : 'bookings')} · ${fmt(tot.total_pax)} ${ar ? 'فرد' : 'guests'}</strong>${Number(tot.rest_egp || 0) > 0.5 ? ` · ${ar ? 'هتحصّل' : 'To collect'} <strong>LE ${fmt(tot.rest_egp)}</strong>` : ''}
+        </div>
+
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+          <button type="button" class="eg-btn" onclick="reloadReservationsSheet({})">${ar ? 'تحديث' : 'Refresh'}</button>
+          ${!sellerOnlyView && hasOperationDeskPerm() ? `
+            <button type="button" class="eg-btn eg-rare" onclick="STATE.opsSubMode='excel_sheet';jumpToBoatDiversOpsDate('${esc(data.active_date || '')}')">
+              ${ar ? 'شيت التشغيل' : 'Operation'}
+            </button>
+          ` : ''}
+          ${!sellerOnlyView ? `
+            <button type="button" class="eg-btn eg-rare" onclick="STATE.resSubView='sheet';STATE.resDisplayMode='${dispMode === 'table' ? (isNarrowMobile ? 'cards' : 'simple') : 'table'}';renderApp();">
+              ${dispMode === 'table' ? (ar ? 'عرض مبسّط' : 'Simple view') : (ar ? 'شيت 14 عمود' : 'Full sheet')}
+            </button>
+            <button type="button" class="eg-btn eg-rare" onclick="exportCurrentResSheetCsv()">Excel</button>
+          ` : ''}
+        </div>
+      </div>
+
+      ${(() => {
+        const legendGroups = groupMode === 'category'
+          ? catGroups
+          : (groupMode === 'supplier' ? supGroups : (groupMode === 'executor' ? execGroups : []));
+        if (!legendGroups.length) return '';
+        return `
+          <div id="resCustomGroupsLegendBar" style="margin-bottom:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             ${legendGroups.map((lg) => {
               const lgKey = groupMode + ':' + String(lg.group_key || '');
               const pal = getScGroupPaletteJs(lg.group_key);
               const cHex = lg.color_hex || pal.color_hex;
               const isCol = Boolean(STATE.collapsedResGroups && STATE.collapsedResGroups[lgKey]);
               return `
-                <button type="button" class="btn" data-legend-grp="${esc(lgKey)}" style="padding:4px 9px;font-size:11.5px;border-radius:999px;border:1.5px solid ${esc(cHex)};opacity:${isCol ? '0.68' : '1'};" onclick="jumpToResCustomGroup('${esc(lgKey)}')">
-                  <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(cHex)};margin-inline-end:4px;"></span>
-                  ${esc(ar ? (lg.label_ar || lg.label_en) : lg.label_en)} <b>(${fmt(lg.active_count)} / ${fmt(lg.total_pax)} PAX)</b>
+                <button type="button" class="eg-pill-btn" data-legend-grp="${esc(lgKey)}" style="min-height:32px;padding:4px 12px;font-size:12.5px;border-color:${esc(cHex)};opacity:${isCol ? '0.68' : '1'};" onclick="jumpToResCustomGroup('${esc(lgKey)}')">
+                  <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(cHex)};"></span>
+                  <span>${esc(ar ? (lg.label_ar || lg.label_en) : lg.label_en)} (${fmt(lg.active_count)})</span>
                 </button>
               `;
             }).join('')}
           </div>
-        </div>
-      `;
-    })()}
+        `;
+      })()}
 
-    <!-- Collapsible Advanced Filters, Channels, Day Chips & Reports Drawer (Keeps Table Above the Fold!) -->
-    <details class="ae-more-tools" ${STATE.mobileFiltersOpen || activeChannel !== 'ALL' ? 'open' : ''} style="margin-bottom:8px;">
-      <summary>
-        <span>⚙️ ${ar ? 'قنوات الحجز، التواريخ اليومية، الفلاتر المتقدمة والتقارير' : 'Booking Channels, Daily Strip, Advanced Filters & Reports'}${activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}</span>
-        <span style="font-size:11.5px;">Snk ${fmt(tot.snk)} · Intro ${fmt(Number(tot.intro1 || 0) + 2 * Number(tot.intro2 || 0))} · Diver ${fmt(tot.diver)} ▾</span>
-      </summary>
-      <div class="ae-details-body" style="display:grid;gap:10px;">
-        ${!sellerOnlyView ? `
-          <div id="resChannelNavBar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-              <span style="font-size:12px;font-weight:600;color:var(--muted);">${ar ? 'القناة:' : 'Channel:'}</span>
-              <button type="button" class="btn ${activeChannel === 'ALL' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:12px;" onclick="reloadReservationsSheet({booking_channel:'ALL',seller:'ALL',b2b_client:'ALL',page:1})">
-                ${ar ? 'كل القنوات' : 'All Channels'} (${fmt(chCounts.all || tot.total_rows || 0)})
-              </button>
-              <button type="button" id="resChInternalBtn" class="btn ${activeChannel === 'INTERNAL_SELLERS' ? 'btn-emerald' : ''}" style="padding:5px 10px;font-size:12px;" onclick="reloadReservationsSheet({booking_channel:'INTERNAL_SELLERS',b2b_client:'ALL',page:1})">
-                ${ar ? '١- البائعون المعتمدون' : '1. Internal Sellers'} (${fmt(chCounts.internal_sellers || 0)})
-              </button>
-              <button type="button" id="resChB2bBtn" class="btn ${activeChannel === 'B2B_CLIENTS' ? 'btn-amber' : ''}" style="padding:5px 10px;font-size:12px;" onclick="reloadReservationsSheet({booking_channel:'B2B_CLIENTS',seller:'ALL',page:1})">
-                ${ar ? '٢- شركات B2B' : '2. B2B Clients'} (${fmt(chCounts.b2b_clients || 0)})
-              </button>
-              <button type="button" id="resChCenterBtn" class="btn ${activeChannel === 'DIRECT_CENTER' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:12px;" onclick="reloadReservationsSheet({booking_channel:'DIRECT_CENTER',seller:'ALL',b2b_client:'ALL',page:1})">
-                ${ar ? '٣- حجوزات المركز' : '3. Direct Center'} (${fmt(chCounts.direct_center || 0)})
-              </button>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-              ${activeChannel === 'INTERNAL_SELLERS' ? `
-                <select id="resChannelSellerFilter" class="alpha-typeahead-select" style="width:auto;padding:5px 9px;font-size:12px;" onchange="reloadReservationsSheet({booking_channel:'INTERNAL_SELLERS',seller:this.value,page:1})">
-                  <option value="ALL">${ar ? 'كل البائعين النشطين' : 'All Active Sellers'}</option>
-                  ${activeSellersList.map((sl) => `<option value="${esc(sl.username)}" ${STATE.resSeller === sl.username ? 'selected' : ''}>${esc(sl.rep_scope || sl.display_name_en)} (@${esc(sl.username)})</option>`).join('')}
-                </select>
-                ${canViewSellerLedgerUi() ? `<button type="button" class="btn btn-amber" style="padding:5px 10px;font-size:11.5px;" onclick="openSellerLedgerFromResSheet()">${ar ? 'دفتر البائع' : 'Seller Ledger'}</button>` : ''}
-              ` : ''}
-              ${activeChannel === 'B2B_CLIENTS' ? `
-                <select id="resChannelB2bFilter" class="alpha-typeahead-select" style="width:auto;padding:5px 9px;font-size:12px;" onchange="reloadReservationsSheet({booking_channel:'B2B_CLIENTS',b2b_client:this.value,page:1})">
-                  <option value="ALL">${ar ? 'كل عملاء B2B' : 'All B2B Clients'}</option>
-                  ${resB2bList.map((bc) => `<option value="${esc(bc.client_code)}" ${STATE.resB2bClient === bc.client_code ? 'selected' : ''}>${esc(cleanB2bClientNameJs(bc.name_en))}${!deskHiddenFin ? ` (${esc(bc.client_code)})` : ''}</option>`).join('')}
-                </select>
-                ${!deskHiddenFin ? `<button type="button" class="btn btn-emerald" style="padding:5px 10px;font-size:11.5px;" onclick="openB2bClientInvoiceModal(STATE.resB2bClient && STATE.resB2bClient !== 'ALL' ? STATE.resB2bClient : 'AR_DARWISH', STATE.resMonth !== 'ALL' ? STATE.resMonth : 'ALL')">${ar ? 'فاتورة العميل' : 'Client Invoice'}</button>` : ''}
-              ` : ''}
-            </div>
+      ${subView !== 'sheet' ? renderResWorkbookTabsBar(ar, data, sellerOnlyView, subView, dispMode, 'top-attached') : ''}
+
+      ${canDeleteReservationsUi() && getResSelectedIdsList().length > 0 ? `
+        <div id="resBulkDeleteBar" class="card" style="margin-bottom:10px;padding:10px 14px;border:1.5px solid #b3261e !important;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:58px;z-index:25;">
+          <div style="font-weight:700;color:#b3261e;font-size:14px;">
+            ${ar ? `تم تحديد (${getResSelectedIdsList().length}) حجز` : `${getResSelectedIdsList().length} booking(s) selected`}
           </div>
-        ` : ''}
-
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
-          <select onchange="reloadReservationsSheet({section:this.value, page:1})">
-            ${sectionOpts.map(([k, lbl]) => `<option value="${k}" ${STATE.resSection === k ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
-          </select>
-          <select onchange="reloadReservationsSheet({executor:this.value, page:1})">
-            <option value="ALL">${ar ? 'كل المراكب والمنفذين' : 'All Boats / Executors'}</option>
-            ${(data.available_executors || []).map((ex) => `<option value="${esc(ex)}" ${STATE.resExecutor === ex ? 'selected' : ''}>${esc(ex)}</option>`).join('')}
-          </select>
-          <select onchange="reloadReservationsSheet({state:this.value, page:1})">
-            <option value="ALL" ${STATE.resState === 'ALL' ? 'selected' : ''}>${ar ? 'كل الحالات' : 'All Statuses'}</option>
-            <option value="EXECUTED" ${STATE.resState === 'EXECUTED' ? 'selected' : ''}>${ar ? 'المنفذ والمؤكد فقط' : 'Active / Executed Only'}</option>
-            <option value="OPEN_REST" ${STATE.resState === 'OPEN_REST' ? 'selected' : ''}>${ar ? 'عليه باقي للتحصيل (Rest)' : 'Has Open Rest Due'}</option>
-            ${!deskHiddenFin ? `<option value="UNVERIFIED_DEPOSIT" ${STATE.resState === 'UNVERIFIED_DEPOSIT' ? 'selected' : ''}>${ar ? 'عربون بدون إيصال محاسب' : 'Unverified Deposit'}</option>` : ''}
-            <option value="CANCELLED" ${STATE.resState === 'CANCELLED' ? 'selected' : ''}>${ar ? 'الملغي فقط' : 'Cancelled Only'}</option>
-          </select>
-          <div style="display:flex;align-items:center;gap:4px;grid-column:span 2;min-width:260px;">
-            <span style="font-size:11.5px;color:var(--muted);white-space:nowrap;">${ar ? 'فترة:' : 'Range:'}</span>
-            <input type="date" id="resFilterDateFrom" value="${esc(data.date_from || STATE.resDateFrom || '')}" title="${ar ? 'من تاريخ' : 'From Date'}" style="padding:5px 7px;font-size:12px;">
-            <span style="color:var(--muted);">→</span>
-            <input type="date" id="resFilterDateTo" value="${esc(data.date_to || STATE.resDateTo || '')}" title="${ar ? 'إلى تاريخ' : 'To Date'}" style="padding:5px 7px;font-size:12px;">
-            <button type="button" class="btn ${hz === 'date_range' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:12px;" onclick="applyResDateRangeFilter()">${ar ? 'عرض' : 'Go'}</button>
-            <button type="button" class="btn ${hz === 'all' ? 'btn-primary' : ''}" style="padding:5px 9px;font-size:12px;" onclick="reloadReservationsSheet({horizon:'all', month:'ALL', date:'', page:1})">${ar ? 'كل التواريخ' : 'All'}</button>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;">
+            <button type="button" class="eg-btn" onclick="toggleResSelectAllVisible(true)">${ar ? 'تحديد الكل' : 'Select all'}</button>
+            <button type="button" id="resBulkDeleteConfirmBtn" class="eg-btn no" style="background:#b3261e;color:#fff;border-color:#b3261e;" onclick="bulkDeleteSelectedReservationsUi()">${ar ? `حذف المحدد (${getResSelectedIdsList().length})` : `Delete (${getResSelectedIdsList().length})`}</button>
+            <button type="button" class="eg-link" onclick="clearResSelectedRows()">${ar ? 'إلغاء' : 'Cancel'}</button>
           </div>
         </div>
+      ` : ''}
 
-        ${daysStrip.length ? `
-          <div class="res-date-strip">
-            <button type="button" class="res-date-chip ${hz === 'month_sheet' ? 'active' : ''}" onclick="openFullMonthReservationSheet('${esc(activeMo)}')">
-              <span>${ar ? `كل أيام ${esc(activeMo)}` : `All ${esc(activeMo)}`}</span>
-              <span style="font-size:10px;opacity:0.85;">${fmt(activeMoMeta.rows_count || tot.total_rows || 0)} · ${fmt(activeMoMeta.pax_count || tot.total_pax || 0)} PAX</span>
-            </button>
-            ${daysStrip.map((d) => {
-              const isAct = (hz === 'day_sheet' || hz === 'current') && data.active_date === d.date;
-              return `
-                <button type="button" class="res-date-chip ${isAct ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(d.date)}', page:1})">
-                  <span>${esc(d.date.slice(5))} ${d.weekday_ar ? esc(d.weekday_ar) : ''}</span>
-                  <span style="font-size:10px;opacity:0.85;">${d.rows_count} · ${d.pax_count} PAX</span>
+      <div>
+        ${activeSheetBody}
+      </div>
+
+      ${Number(data.total_pages || 1) > 1 ? `
+        <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:14px;">
+          <button type="button" class="eg-btn" ${data.page <= 1 ? 'disabled' : ''} onclick="reloadReservationsSheet({page:${Math.max(1, Number(data.page || 1) - 1)}})">${ar ? 'السابق' : 'Previous'}</button>
+          <span style="font-size:13.5px;font-weight:600;color:var(--muted);">${data.page} / ${data.total_pages}</span>
+          <button type="button" class="eg-btn" ${data.page >= data.total_pages ? 'disabled' : ''} onclick="reloadReservationsSheet({page:${Math.min(Number(data.total_pages || 1), Number(data.page || 1) + 1)}})">${ar ? 'التالي' : 'Next'}</button>
+        </div>
+      ` : ''}
+
+      <!-- Quiet Bottom Tools & Reports Drawer (Out of the way below the data table!) -->
+      ${!sellerOnlyView ? `
+        <details class="ae-more-tools" ${STATE.mobileFiltersOpen || activeChannel !== 'ALL' ? 'open' : ''} style="margin-top:14px;">
+          <summary>
+            <span>${ar ? 'أدوات متقدمة، كشوف الباصات والسفاري، والتقارير' : 'More tools, transfer/excursion sheets & reports'}${activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}</span>
+            <span style="font-size:12px;">▾</span>
+          </summary>
+          <div class="ae-details-body" style="display:grid;gap:10px;">
+            ${renderResWorkbookTabsBar(ar, data, sellerOnlyView, subView, dispMode, 'top-attached')}
+
+            <div id="resChannelNavBar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="eg-btn ${activeChannel === 'ALL' ? 'main' : ''}" onclick="reloadReservationsSheet({booking_channel:'ALL',seller:'ALL',b2b_client:'ALL',page:1})">
+                  ${ar ? 'كل القنوات' : 'All channels'} (${fmt(chCounts.all || tot.total_rows || 0)})
                 </button>
-              `;
-            }).join('')}
+                <button type="button" id="resChInternalBtn" class="eg-btn ${activeChannel === 'INTERNAL_SELLERS' ? 'main' : ''}" onclick="reloadReservationsSheet({booking_channel:'INTERNAL_SELLERS',b2b_client:'ALL',page:1})">
+                  ${ar ? 'البائعون المعتمدون' : 'Internal sellers'} (${fmt(chCounts.internal_sellers || 0)})
+                </button>
+                <button type="button" id="resChB2bBtn" class="eg-btn ${activeChannel === 'B2B_CLIENTS' ? 'main' : ''}" onclick="reloadReservationsSheet({booking_channel:'B2B_CLIENTS',seller:'ALL',page:1})">
+                  ${ar ? 'شركات B2B' : 'B2B agencies'} (${fmt(chCounts.b2b_clients || 0)})
+                </button>
+                <button type="button" id="resChCenterBtn" class="eg-btn ${activeChannel === 'DIRECT_CENTER' ? 'main' : ''}" onclick="reloadReservationsSheet({booking_channel:'DIRECT_CENTER',seller:'ALL',b2b_client:'ALL',page:1})">
+                  ${ar ? 'حجوزات المركز' : 'Direct center'} (${fmt(chCounts.direct_center || 0)})
+                </button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                ${activeChannel === 'INTERNAL_SELLERS' ? `
+                  <select id="resChannelSellerFilter" class="alpha-typeahead-select" style="width:auto;padding:6px 10px;" onchange="reloadReservationsSheet({booking_channel:'INTERNAL_SELLERS',seller:this.value,page:1})">
+                    <option value="ALL">${ar ? 'كل البائعين النشطين' : 'All active sellers'}</option>
+                    ${activeSellersList.map((sl) => `<option value="${esc(sl.username)}" ${STATE.resSeller === sl.username ? 'selected' : ''}>${esc(sl.rep_scope || sl.display_name_en)} (@${esc(sl.username)})</option>`).join('')}
+                  </select>
+                  ${canViewSellerLedgerUi() ? `<button type="button" class="eg-btn" onclick="openSellerLedgerFromResSheet()">${ar ? 'دفتر البائع' : 'Seller ledger'}</button>` : ''}
+                ` : ''}
+                ${activeChannel === 'B2B_CLIENTS' ? `
+                  <select id="resChannelB2bFilter" class="alpha-typeahead-select" style="width:auto;padding:6px 10px;" onchange="reloadReservationsSheet({booking_channel:'B2B_CLIENTS',b2b_client:this.value,page:1})">
+                    <option value="ALL">${ar ? 'كل عملاء B2B' : 'All B2B clients'}</option>
+                    ${resB2bList.map((bc) => `<option value="${esc(bc.client_code)}" ${STATE.resB2bClient === bc.client_code ? 'selected' : ''}>${esc(cleanB2bClientNameJs(bc.name_en))}${!deskHiddenFin ? ` (${esc(bc.client_code)})` : ''}</option>`).join('')}
+                  </select>
+                  ${!deskHiddenFin ? `<button type="button" class="eg-btn" onclick="openB2bClientInvoiceModal(STATE.resB2bClient && STATE.resB2bClient !== 'ALL' ? STATE.resB2bClient : 'AR_DARWISH', STATE.resMonth !== 'ALL' ? STATE.resMonth : 'ALL')">${ar ? 'فاتورة العميل' : 'Client invoice'}</button>` : ''}
+                ` : ''}
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;">
+              <select onchange="reloadReservationsSheet({section:this.value, page:1})">
+                ${sectionOpts.map(([k, lbl]) => `<option value="${k}" ${STATE.resSection === k ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
+              </select>
+              <select onchange="reloadReservationsSheet({executor:this.value, page:1})">
+                <option value="ALL">${ar ? 'كل المراكب والمنفذين' : 'All boats / executors'}</option>
+                ${(data.available_executors || []).map((ex) => `<option value="${esc(ex)}" ${STATE.resExecutor === ex ? 'selected' : ''}>${esc(ex)}</option>`).join('')}
+              </select>
+              <div style="display:flex;align-items:center;gap:5px;grid-column:span 2;min-width:260px;">
+                <input type="date" id="resFilterDateFrom" value="${esc(data.date_from || STATE.resDateFrom || '')}" title="${ar ? 'من تاريخ' : 'From Date'}" style="padding:6px 8px;">
+                <span style="color:var(--muted);">→</span>
+                <input type="date" id="resFilterDateTo" value="${esc(data.date_to || STATE.resDateTo || '')}" title="${ar ? 'إلى تاريخ' : 'To Date'}" style="padding:6px 8px;">
+                <button type="button" class="eg-btn" onclick="applyResDateRangeFilter()">${ar ? 'عرض' : 'Apply'}</button>
+                <button type="button" class="eg-btn" onclick="reloadReservationsSheet({horizon:'all', month:'ALL', date:'', page:1})">${ar ? 'الكل' : 'All'}</button>
+              </div>
+            </div>
+
+            ${multiDatesCount > 1 && groupMode === 'date' ? `
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="eg-btn" onclick="collapseAllResDates(true)">${ar ? 'طي التواريخ' : 'Collapse Dates'}</button>
+                <button type="button" class="eg-btn" onclick="collapseAllResDates(false)">${ar ? 'فتح التواريخ' : 'Expand Dates'}</button>
+              </div>
+            ` : ''}
+
+            ${daysStrip.length ? `
+              <div class="res-date-strip">
+                ${daysStrip.map((d) => {
+                  const isAct = (hz === 'day_sheet' || hz === 'current') && data.active_date === d.date;
+                  return `
+                    <button type="button" class="res-date-chip ${isAct ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(d.date)}', page:1})">
+                      <span>${esc(d.date.slice(5))} ${d.weekday_ar ? esc(d.weekday_ar) : ''}</span>
+                      <span style="font-size:10px;opacity:0.85;">${d.rows_count} · ${d.pax_count}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="eg-btn" onclick="openNationalityReportModal(STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">${ar ? 'تقرير الجنسيات' : 'Nationalities'}</button>
+              <button type="button" class="eg-btn" onclick="openExecutorLedgerModal(STATE.resExecutor && STATE.resExecutor !== 'ALL' ? STATE.resExecutor : 'OCEANO', STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">${ar ? 'كشف المركب' : 'Boat ledger'}</button>
+              ${(showCostReports || hasPerm('safe.view_balances')) ? `<button type="button" class="eg-btn" onclick="openB2bClientInvoiceModal('AR_DARWISH', STATE.resMonth !== 'ALL' ? STATE.resMonth : 'ALL')">${ar ? 'فواتير B2B' : 'B2B invoices'}</button>` : ''}
+              ${showCostReports ? `<button type="button" class="eg-btn" onclick="openSupplierInvoiceModal('AP_BAKAR', STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">${ar ? 'فواتير الموردين' : 'Supplier invoices'}</button>` : ''}
+              ${canViewSellerLedgerUi() ? `<button type="button" class="eg-btn" onclick="openSellerLedgerFromResSheet()">${ar ? 'عمولات البائع' : 'Seller ledger'}</button>` : ''}
+              ${showCostReports || hasPerm('hr.manage_payroll') ? `<button type="button" class="eg-btn" onclick="openSalariesCommissionsModal(STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-10')">${ar ? 'المرتبات' : 'Salaries'}</button>` : ''}
+              <button type="button" id="resAuditLogBtn" class="eg-btn" onclick="openReservationAuditLogModal()">${ar ? 'سجل التعديلات' : 'Audit log'}</button>
+              ${hasPerm('bi.view_executive', 'gl.view_all_ledgers', 'ops.view_manifests', 'crm.manage_leads_ads') ? `<button type="button" class="eg-btn" onclick="runDeduplicateReservations()">${ar ? 'دمج المكرر' : 'Merge duplicates'}</button>` : ''}
+              ${isOwnerAdminUi() ? `<button type="button" id="resOpenDeleteRbacBtn" class="eg-btn no" onclick="openDeleteRbacManagerModal()">${ar ? 'صلاحيات الحذف' : 'Delete permissions'}</button>` : ''}
+              <button type="button" class="eg-btn desktop-only-inline" onclick="toggleResFocusSheet()">${STATE.resFocusSheet ? (ar ? 'وضع عادي' : 'Exit full screen') : (ar ? 'ملء الشاشة' : 'Full screen')}</button>
+            </div>
           </div>
-        ` : ''}
-
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openNationalityReportModal(STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">${ar ? 'تقرير الجنسيات' : 'Nationalities'}</button>
-          <button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openExecutorLedgerModal(STATE.resExecutor && STATE.resExecutor !== 'ALL' ? STATE.resExecutor : 'OCEANO', STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">${ar ? 'كشف المركب / المنفذ' : 'Boat Ledger'}</button>
-          ${!sellerOnlyView && (showCostReports || hasPerm('safe.view_balances')) ? `<button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openB2bClientInvoiceModal('AR_DARWISH', STATE.resMonth !== 'ALL' ? STATE.resMonth : 'ALL')">${ar ? 'فواتير عملاء B2B' : 'B2B Invoices'}</button>` : ''}
-          ${showCostReports ? `<button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openSupplierInvoiceModal('AP_BAKAR', STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">${ar ? 'فواتير الموردين' : 'Supplier Invoices'}</button>` : ''}
-          ${canViewSellerLedgerUi() ? `<button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openSellerLedgerFromResSheet()">${ar ? 'عمولات البائع' : 'Seller Ledger'}</button>` : ''}
-          ${showCostReports || hasPerm('hr.manage_payroll') ? `<button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openSalariesCommissionsModal(STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-10')">${ar ? 'المرتبات والعمولات' : 'Salaries'}</button>` : ''}
-          ${!sellerOnlyView ? `<button type="button" id="resAuditLogBtn" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openReservationAuditLogModal()">${ar ? 'سجل التعديلات' : 'Audit Log'}</button>` : ''}
-          ${!sellerOnlyView && hasPerm('bi.view_executive', 'gl.view_all_ledgers', 'ops.view_manifests', 'crm.manage_leads_ads') ? `<button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="runDeduplicateReservations()">${ar ? 'دمج المكرر' : 'Merge Duplicates'}</button>` : ''}
-          ${isOwnerAdminUi() ? `<button type="button" id="resOpenDeleteRbacBtn" class="btn" style="padding:4px 10px;font-size:11.5px;border-color:#dc2626;color:#dc2626;" onclick="openDeleteRbacManagerModal()">${ar ? 'صلاحيات الحذف' : 'Delete Permissions'}</button>` : ''}
-        </div>
-      </div>
-    </details>
-
-    ${renderResWorkbookTabsBar(ar, data, sellerOnlyView, subView, dispMode, 'top-attached')}
-
-    ${canDeleteReservationsUi() && getResSelectedIdsList().length > 0 ? `
-      <div id="resBulkDeleteBar" class="card" style="margin-top:8px;padding:10px 13px;border:2px solid #e03131;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:60px;z-index:25;">
-        <div style="font-weight:900;color:#e03131;font-size:13px;">
-          🗑️ ${ar ? `تم تحديد (${getResSelectedIdsList().length}) حجز للحذف الجماعي:` : `${getResSelectedIdsList().length} Reservation(s) Selected for Bulk Delete:`}
-        </div>
-        <div style="display:flex;gap:7px;flex-wrap:wrap;">
-          <button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;" onclick="toggleResSelectAllVisible(true)">☑️ ${ar ? 'تحديد كل المعروض' : 'Select All Visible'}</button>
-          <button type="button" id="resBulkDeleteConfirmBtn" class="btn" style="padding:6px 13px;font-size:12px;font-weight:900;background:#e03131;border-color:#e03131;color:#fff;" onclick="bulkDeleteSelectedReservationsUi()">🗑️ ${ar ? `حذف الحجوزات المحددة (${getResSelectedIdsList().length})` : `Bulk Delete Selected (${getResSelectedIdsList().length})`}</button>
-          <button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;" onclick="clearResSelectedRows()">✖ ${ar ? 'إلغاء التحديد' : 'Clear'}</button>
-        </div>
-      </div>
-    ` : ''}
-
-    <div style="margin-top:0;margin-bottom:8px;">
-      ${activeSheetBody}
+        </details>
+      ` : ''}
     </div>
-
-    ${((data.rows || []).length > 15) ? renderResWorkbookTabsBar(ar, data, sellerOnlyView, subView, dispMode, '') : ''}
-
-    ${Number(data.total_pages || 1) > 1 ? `
-      <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px;">
-        <button type="button" class="btn" ${data.page <= 1 ? 'disabled' : ''} onclick="reloadReservationsSheet({page:${Math.max(1, Number(data.page || 1) - 1)}})">◀ ${ar ? 'السابق' : 'Prev'}</button>
-        <span style="font-size:12.5px;font-weight:800;">${ar ? 'صفحة' : 'Page'} ${data.page} / ${data.total_pages}</span>
-        <button type="button" class="btn" ${data.page >= data.total_pages ? 'disabled' : ''} onclick="reloadReservationsSheet({page:${Math.min(Number(data.total_pages || 1), Number(data.page || 1) + 1)}})">${ar ? 'التالي' : 'Next'} ▶</button>
-      </div>
-    ` : ''}
   `;
 }
 
@@ -16882,79 +17749,75 @@ function renderBoatDiversOpsTab(ar) {
   });
   const dockBoatsList = Object.values(dockBoatsMap);
 
+  const todayOpsIso = '<?= gmdate('Y-m-d') ?>';
+  const tmrOpsIso = egAddDaysIso(todayOpsIso, 1);
+
   return `
-    <!-- Clean AllEasy 1-Row Operations Header -->
-    <div class="ae-page-head" style="margin-bottom:10px;">
-      <div>
-        <h3 class="ae-page-title" style="font-size:18px;margin:0;">
-          <span>${ar ? 'فتح شيت التشغيل التفاعلي' : 'Open Interactive Excel Operation Sheet'}</span>
-          <span class="pill" style="font-size:12px;font-weight:600;">
-            ${fmt(kpis.total_pax ?? sum.booked_pax ?? 0)} PAX · ${fmt(kpis.total_vouchers || 0)} ${ar ? 'حجز' : 'Vou'} · ${fmt(kpis.active_boats_count ?? sum.boat_days ?? 0)} ${ar ? 'مراكب' : 'Boats'}
-          </span>
-        </h3>
+    <!-- Clean EgyptGate Pill Navigation & Date Bar for Operations -->
+    <div class="ae-page-head eg-ranges" style="margin-bottom:10px;">
+      <span class="ae-sr-only">${ar ? 'فتح شيت التشغيل التفاعلي' : 'Open Interactive Excel Operation Sheet'}</span>
+      <button type="button" id="opsTabExcelSheetBtn" class="eg-pill-btn ${subMode === 'excel_sheet' ? 'active' : ''}" onclick="STATE.opsSubMode='excel_sheet';STATE.boatOpsHorizon='day';renderApp();">
+        ${ar ? 'توزيع المراكب' : 'Boats'} (${boatSheets.length})
+      </button>
+      <button type="button" id="opsTabTransferCarsBtn" class="eg-pill-btn ${subMode === 'transfer_cars' ? 'active' : ''}" onclick="STATE.opsSubMode='transfer_cars';STATE.boatOpsHorizon='day';renderApp();">
+        ${ar ? 'سيارات التوصيل' : 'OUT/IN Cars'} (${Number(kpis.out_cars_used_count || 0)}/${Number(kpis.in_cars_used_count || 0)})
+      </button>
+      <button type="button" id="opsTabMonthlyBoardBtn" class="eg-pill-btn ${subMode === 'monthly_board' ? 'active' : ''}" onclick="STATE.opsSubMode='monthly_board';reloadBoatDiversOps({horizon:'month', month:STATE.boatOpsMonth || '${esc(activeDate.slice(0, 7))}', date:''});">
+        ${ar ? 'الشهر' : 'Monthly'}
+      </button>
+
+      <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="eg-pill-btn ${activeDate === todayOpsIso && subMode !== 'monthly_board' ? 'active' : ''}" onclick="reloadBoatDiversOps({horizon:'day', date:'${esc(todayOpsIso)}', boat:'ALL'})">${ar ? 'النهارده' : 'Today'}</button>
+        ${tmrOpsIso ? `<button type="button" class="eg-pill-btn ${activeDate === tmrOpsIso && subMode !== 'monthly_board' ? 'active' : ''}" onclick="reloadBoatDiversOps({horizon:'day', date:'${esc(tmrOpsIso)}', boat:'ALL'})">${ar ? 'بكرة' : 'Tomorrow'}</button>` : ''}
+        ${ws.prev_date ? `<button type="button" class="eg-btn" onclick="reloadBoatDiversOps({horizon:'day', date:'${esc(ws.prev_date)}'})" title="${esc(ws.prev_date)}">◀</button>` : ''}
+        <input type="date" id="opsDateInput" aria-label="Operation Date" value="${esc(activeDate)}" style="width:auto;min-height:40px;padding:6px 11px;border-radius:10px;border:1px solid #dde4ec;background:#fff;font-size:14px;font-weight:600;" onchange="if(this.value)reloadBoatDiversOps({horizon:'day', date:this.value})">
+        ${ws.next_date ? `<button type="button" class="eg-btn" onclick="reloadBoatDiversOps({horizon:'day', date:'${esc(ws.next_date)}'})" title="${esc(ws.next_date)}">▶</button>` : ''}
+        ${subMode === 'monthly_board' ? `
+          <select style="width:auto;min-height:40px;padding:6px 10px;border-radius:10px;" onchange="reloadBoatDiversOps({horizon:'month', month:this.value, date:''})">
+            <option value="2026-12" ${flt.month === '2026-12' ? 'selected' : ''}>2026-12</option>
+            <option value="2026-11" ${flt.month === '2026-11' ? 'selected' : ''}>2026-11</option>
+            <option value="2026-10" ${flt.month === '2026-10' ? 'selected' : ''}>2026-10</option>
+          </select>
+        ` : ''}
+      </div>
+
+      <button type="button" id="opsOpenEmptyBoatBtn" class="eg-pill-btn eg-pill-add" onclick="openOpsNewBoatSheetModal('${esc(activeDate)}')">+ ${ar ? 'فتح مركب' : 'Open boat'}</button>
+    </div>
+
+    <!-- EgyptGate 1-Line Summary & Quick Dispatch Actions -->
+    <div class="eg-bar" style="margin-top:4px;">
+      <div class="eg-summary-line">
+        <strong>${fmt(kpis.total_vouchers || 0)} ${ar ? 'حجز' : 'bookings'} · ${fmt(kpis.total_pax ?? sum.booked_pax ?? 0)} ${ar ? 'فرد' : 'guests'} · ${fmt(kpis.active_boats_count ?? sum.boat_days ?? 0)} ${ar ? 'مراكب' : 'boats'}</strong>
       </div>
 
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-        <div class="seg-group">
-          <button type="button" id="opsTabExcelSheetBtn" class="seg-btn ${subMode === 'excel_sheet' ? 'active' : ''}" onclick="STATE.opsSubMode='excel_sheet';STATE.boatOpsHorizon='day';renderApp();">
-            ${ar ? 'شيت المراكب' : 'Boat Sheets'} (${boatSheets.length})
-          </button>
-          <button type="button" id="opsTabTransferCarsBtn" class="seg-btn ${subMode === 'transfer_cars' ? 'active' : ''}" onclick="STATE.opsSubMode='transfer_cars';STATE.boatOpsHorizon='day';renderApp();">
-            ${ar ? 'السيارات OUT/IN' : 'OUT/IN Cars'} (${Number(kpis.out_cars_used_count || 0)}/${Number(kpis.in_cars_used_count || 0)})
-          </button>
-          <button type="button" id="opsTabMonthlyBoardBtn" class="seg-btn ${subMode === 'monthly_board' ? 'active' : ''}" onclick="STATE.opsSubMode='monthly_board';reloadBoatDiversOps({horizon:'month', month:STATE.boatOpsMonth || '${esc(activeDate.slice(0, 7))}', date:''});">
-            ${ar ? 'ملخص الشهر' : 'Monthly'}
-          </button>
-        </div>
-
-        <div style="display:inline-flex;align-items:center;gap:4px;">
-          ${ws.prev_date ? `<button type="button" class="btn" style="padding:5px 8px;" onclick="reloadBoatDiversOps({horizon:'day', date:'${esc(ws.prev_date)}'})" title="${esc(ws.prev_date)}">◀</button>` : ''}
-          <input type="date" id="opsDateInput" aria-label="Operation Date" value="${esc(activeDate)}" style="width:auto;padding:5px 8px;font-size:12.5px;font-weight:600;" onchange="if(this.value)reloadBoatDiversOps({horizon:'day', date:this.value})">
-          ${ws.next_date ? `<button type="button" class="btn" style="padding:5px 8px;" onclick="reloadBoatDiversOps({horizon:'day', date:'${esc(ws.next_date)}'})" title="${esc(ws.next_date)}">▶</button>` : ''}
-          <button type="button" class="btn" style="padding:5px 9px;font-size:12px;" onclick="reloadBoatDiversOps({horizon:'day', date:'<?= gmdate('Y-m-d') ?>', boat:'ALL'})">${ar ? 'اليوم' : 'Today'}</button>
-          <button type="button" class="btn" style="padding:5px 9px;font-size:12px;" onclick="reloadBoatDiversOps({horizon:'day', date:'2026-11-28', month:'2026-11', boat:'ALL'})">28-Nov</button>
-          ${subMode === 'monthly_board' ? `
-            <select style="width:auto;padding:5px 8px;font-size:12.5px;" onchange="reloadBoatDiversOps({horizon:'month', month:this.value, date:''})">
-              <option value="2026-12" ${flt.month === '2026-12' ? 'selected' : ''}>2026-12</option>
-              <option value="2026-11" ${flt.month === '2026-11' ? 'selected' : ''}>2026-11</option>
-              <option value="2026-10" ${flt.month === '2026-10' ? 'selected' : ''}>2026-10</option>
-            </select>
-          ` : ''}
-        </div>
-
-        <button type="button" id="opsOpenEmptyBoatBtn" class="btn btn-primary" onclick="openOpsNewBoatSheetModal('${esc(activeDate)}')">+ ${ar ? 'فتح مركب' : 'Open Boat'}</button>
-        <button type="button" id="opsActivateMainHsBtn" class="btn" onclick="opsAutoAddNextHsCarUi('${esc(activeDate)}', 'MAIN_SC', false)">🚐 HS Sea College</button>
-        <button type="button" id="opsAutoAddHsCarBtn" class="btn btn-emerald" onclick="opsAutoAddNextHsCarUi('${esc(activeDate)}', 'NEXT_HS', false)">+HS</button>
-        <button type="button" id="opsAutoFillPickupsBtn" class="btn btn-amber" onclick="opsAutoFillPickups('${esc(activeDate)}', false)">⚡ ${ar ? 'المواعيد' : 'Pickups'}</button>
+        <button type="button" id="opsActivateMainHsBtn" class="eg-btn" onclick="opsAutoAddNextHsCarUi('${esc(activeDate)}', 'MAIN_SC', false)">HS Sea College</button>
+        <button type="button" id="opsAutoAddHsCarBtn" class="eg-btn" onclick="opsAutoAddNextHsCarUi('${esc(activeDate)}', 'NEXT_HS', false)">+HS</button>
+        <button type="button" id="opsAutoFillPickupsBtn" class="eg-btn" onclick="opsAutoFillPickups('${esc(activeDate)}', false)">${ar ? 'توزيع المواعيد' : 'Auto pickups'}</button>
+        <button type="button" class="eg-btn" onclick="openAllocateDiverModal('${esc(activeDate)}','${esc(defaultBoatForBtn)}')">+ ${ar ? 'غواص' : 'Diver'}</button>
+        <button type="button" class="eg-btn" onclick="openExtraDiveModal('${esc(activeDate)}','${esc(defaultBoatForBtn)}')">+ ${ar ? 'إكسترا' : 'Extra'}</button>
+        <button type="button" class="eg-btn" onclick="openDiversDirectoryModal()">${ar ? `الغواصين (${permCount + freeCount})` : `Divers (${permCount + freeCount})`}</button>
+        <button type="button" class="eg-btn" onclick="openPrintOpsBoatSheetModal('${esc(flt.boat || 'ALL')}')">${ar ? 'طباعة' : 'Print'}</button>
+        <a class="eg-btn" href="/api/erp?action=export_ops_boat_sheet_csv&amp;date=${encodeURIComponent(activeDate)}&amp;boat=${encodeURIComponent(flt.boat || 'ALL')}" target="_blank" rel="noopener">Excel</a>
+        ${canSeeCost ? `<button type="button" class="eg-btn" onclick="navigateErpTab('diver_ledgers')">${ar ? 'عمولات الغواصين' : 'Diver ledgers'}</button>` : ''}
+        <button type="button" id="opsLayoutExcelBtn" class="eg-btn ${layoutMode === 'excel' ? 'main' : ''}" onclick="STATE.opsLayoutMode='excel';renderApp();">${ar ? 'جدول' : 'Table'}</button>
+        <button type="button" id="opsLayoutCardsBtn" class="eg-btn ${layoutMode === 'mobile_cards' ? 'main' : ''}" onclick="STATE.opsLayoutMode='mobile_cards';renderApp();">${ar ? 'كروت' : 'Cards'}</button>
       </div>
     </div>
 
-    <!-- Compact 1-Bar Boat Filter, Drag-Drop Boat Dock & Secondary Actions -->
-    <div id="opsBoatDropDock" class="card" style="margin-bottom:10px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-        <button type="button" class="btn ${(!flt.boat || flt.boat === 'ALL') ? 'btn-primary' : ''}" style="padding:4px 10px;font-size:12px;" onclick="reloadBoatDiversOps({boat:'ALL'})">
-          ${ar ? 'كل المراكب' : 'All Boats'} (${Number(kpis.total_vouchers || 0)})
-        </button>
-        ${dockBoatsList.map((db) => {
-          const isFlt = String(flt.boat || '').toUpperCase() === String(db.code).toUpperCase();
-          return `
-            <span class="ops-boat-dock-pill ${isFlt ? 'active' : ''}" style="${isFlt ? 'border-color:#09757a;background:rgba(9,117,122,0.1);color:var(--cyan);' : ''}" data-ops-dock-boat="${esc(db.code)}" onclick="reloadBoatDiversOps({boat:'${esc(db.code)}'})" ondragover="handleOpsBoatDragOver(event)" ondragleave="handleOpsBoatDragLeave(event)" ondrop="handleOpsBoatDrop(event, '${esc(db.code)}')" title="${ar ? `اضغط للفلترة أو اسحب الحجز هنا لنقله إلى ${db.code}` : `Click to filter or drop voucher here to move to ${db.code}`}">
-              ${db.isPool ? '⏳' : '🛥️'} ${esc(db.code)} ${db.pax > 0 ? `<small style="opacity:0.8;">(${db.pax}p)</small>` : ''}
-            </span>
-          `;
-        }).join('')}
-      </div>
-
-      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-emerald" style="padding:4px 10px;font-size:12px;" onclick="openAllocateDiverModal('${esc(activeDate)}','${esc(defaultBoatForBtn)}')">+ ${ar ? 'توزيع غواص' : 'Diver'}</button>
-        <button type="button" class="btn btn-amber" style="padding:4px 10px;font-size:12px;" onclick="openExtraDiveModal('${esc(activeDate)}','${esc(defaultBoatForBtn)}')">+ ${ar ? 'إكسترا' : 'Extra'}</button>
-        <button type="button" class="btn" style="padding:4px 9px;font-size:12px;" onclick="openDiversDirectoryModal()">${ar ? `الغواصين (${permCount + freeCount})` : `Divers (${permCount + freeCount})`}</button>
-        <button type="button" class="btn" style="padding:4px 9px;font-size:12px;" onclick="openPrintOpsBoatSheetModal('${esc(flt.boat || 'ALL')}')">🖨️ ${ar ? 'طباعة' : 'Print'}</button>
-        <a class="btn" style="padding:4px 9px;font-size:12px;" href="/api/erp?action=export_ops_boat_sheet_csv&amp;date=${encodeURIComponent(activeDate)}&amp;boat=${encodeURIComponent(flt.boat || 'ALL')}" target="_blank" rel="noopener">⬇ CSV</a>
-        ${canSeeCost ? `<button type="button" class="btn" style="padding:4px 9px;font-size:12px;" onclick="navigateErpTab('diver_ledgers')">${ar ? 'عمولات الغواصين' : 'Diver Ledgers'}</button>` : ''}
-        <button type="button" id="opsLayoutExcelBtn" class="btn ${layoutMode === 'excel' ? 'btn-primary' : ''}" style="padding:4px 8px;font-size:11.5px;" onclick="STATE.opsLayoutMode='excel';renderApp();">${ar ? 'جدول' : 'Grid'}</button>
-        <button type="button" id="opsLayoutCardsBtn" class="btn ${layoutMode === 'mobile_cards' ? 'btn-primary' : ''}" style="padding:4px 8px;font-size:11.5px;" onclick="STATE.opsLayoutMode='mobile_cards';renderApp();">${ar ? 'كروت' : 'Cards'}</button>
-      </div>
+    <!-- Clean 1-Row Drag-and-Drop Boat Filter & Relocation Dock -->
+    <div id="opsBoatDropDock" class="card" style="margin-bottom:10px;padding:9px 12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="eg-pill-btn ${(!flt.boat || flt.boat === 'ALL') ? 'active' : ''}" style="min-height:32px;padding:4px 12px;font-size:13px;" onclick="reloadBoatDiversOps({boat:'ALL'})">
+        ${ar ? 'الكل' : 'All'} (${Number(kpis.total_vouchers || 0)})
+      </button>
+      ${dockBoatsList.map((db) => {
+        const isFlt = String(flt.boat || '').toUpperCase() === String(db.code).toUpperCase();
+        return `
+          <span class="ops-boat-dock-pill ${isFlt ? 'active' : ''}" style="border-radius:999px;padding:4px 12px;font-size:13px;${isFlt ? 'border-color:#2563eb;background:#2563eb;color:#ffffff;' : ''}" data-ops-dock-boat="${esc(db.code)}" onclick="reloadBoatDiversOps({boat:'${esc(db.code)}'})" ondragover="handleOpsBoatDragOver(event)" ondragleave="handleOpsBoatDragLeave(event)" ondrop="handleOpsBoatDrop(event, '${esc(db.code)}')" title="${ar ? `اضغط للفلترة أو اسحب الحجز هنا لنقله إلى ${db.code}` : `Click to filter or drop voucher here to move to ${db.code}`}">
+            ${esc(db.code)}${db.pax > 0 ? ` (${db.pax})` : ''}
+          </span>
+        `;
+      }).join('')}
     </div>
 
     ${(Number(kpis.unassigned_boat_count || 0) > 0 || Number(kpis.missing_pickup_count || 0) > 0) ? `
