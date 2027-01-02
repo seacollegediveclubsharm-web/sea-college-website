@@ -27,7 +27,10 @@ sc_erp_pdo();
   <link rel="manifest" href="/assets/erp/manifest.json">
   <link rel="icon" href="/assets/images/logo.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/images/logo.png">
-  <title>Sea College Dive Club — Official Ecosystem &amp; Mobile App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <title>Sea College Dive Club — ERP</title>
   <style>
     :root {
       --bg: #051322;
@@ -44,8 +47,15 @@ sc_erp_pdo();
       --indigo: #6366f1;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    body, button, input, select, textarea {
+      font-family: 'IBM Plex Sans Arabic', 'Inter', 'Cairo', system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif;
+    }
     body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Cairo", Tahoma, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
       background:
         radial-gradient(circle at 88% 0%, rgba(0, 210, 255, 0.16) 0%, transparent 42%),
         radial-gradient(circle at 10% 12%, rgba(245, 158, 11, 0.09) 0%, transparent 36%),
@@ -53,6 +63,17 @@ sc_erp_pdo();
       color: var(--text);
       min-height: 100vh;
       padding-bottom: 84px;
+    }
+    .ae-sr-only {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
     }
     .topbar {
       position: sticky; top: 0; z-index: 50;
@@ -1585,89 +1606,553 @@ sc_erp_pdo();
       cursor: pointer; transition: all 0.14s ease;
     }
     .ops-boat-dock-pill:hover { border-color: #0b6e8f; }
+
+    /* =================================================================================
+       ERP v3.24 — ALLEASY ULTRA-SIMPLE TYPOGRAPHY, CONTRAST NORMALIZATION & ZERO CLUTTER
+       Matches https://demo.getalleasy.com/utility/statements/ simplicity & legibility.
+       ================================================================================= */
+    #fabFeedback,
+    #pinnedInboxBannerSlot,
+    #workbookDeskSlot {
+      display: none !important;
+    }
+    body:not(.dark-marine-mode) {
+      --border: #dfe5ec;
+      --text: #1d2733;
+      --muted: #64748b;
+      --cyan: #09757a;
+      --teal: #15803d;
+      --amber: #b45309;
+      --rose: #dc2626;
+      color: #1d2733;
+    }
+
+    /* 1) Slim 52px Single-Row AllEasy Header (Never wraps onto 2 noisy rows) */
+    .topbar {
+      min-height: 52px;
+      padding: 6px 18px !important;
+      flex-wrap: nowrap;
+      gap: 12px;
+    }
+    .topbar .brand {
+      gap: 10px;
+      min-width: 0;
+    }
+    .topbar .brand-overline,
+    .topbar #appSub {
+      display: none !important;
+    }
+    body:not(.dark-marine-mode) .brand-crest-wrap {
+      width: 32px;
+      height: 32px;
+      padding: 1.5px;
+      background: #09757a;
+      box-shadow: none;
+    }
+    body:not(.dark-marine-mode) .brand h1 {
+      font-size: 15px !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.3px;
+      color: #1d2733 !important;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ae-topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+    .ae-live-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #15803d;
+      padding: 4px 8px;
+      white-space: nowrap;
+    }
+    body.dark-marine-mode .ae-live-status { color: #34d399; }
+    body[data-auth="1"] #apkTopBtn,
+    body[data-auth="1"] #installTopBtn,
+    body[data-auth="1"] #siteBtn,
+    body[data-auth="1"] #adminPortalTopBtn {
+      display: none !important;
+    }
+    .topbar .btn {
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    /* 2) Crisp AllEasy Weight Hierarchy & Spacing (Eliminating heavy font-weight:900 fatigue) */
+    body:not(.dark-marine-mode) h1,
+    body:not(.dark-marine-mode) h2,
+    body:not(.dark-marine-mode) h3,
+    body:not(.dark-marine-mode) h4 {
+      color: #1d2733;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    body:not(.dark-marine-mode) .btn {
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+      border-color: #d5dde6;
+      color: #2c3a47;
+      box-shadow: none;
+    }
+    body:not(.dark-marine-mode) .btn:hover {
+      background: #f8fafc;
+      border-color: #09757a;
+      color: #09757a;
+      transform: none;
+    }
+    body:not(.dark-marine-mode) .btn-primary {
+      background: #09757a !important;
+      border-color: #075e62 !important;
+      color: #ffffff !important;
+    }
+    body:not(.dark-marine-mode) .btn-primary:hover {
+      background: #075e62 !important;
+    }
+    body:not(.dark-marine-mode) .btn-emerald {
+      background: #16a34a !important;
+      border-color: #15803d !important;
+      color: #ffffff !important;
+    }
+    body:not(.dark-marine-mode) .btn-emerald:hover {
+      background: #15803d !important;
+    }
+    .ae-whatsapp-btn {
+      background: #22c55e !important;
+      border: 1px solid #16a34a !important;
+      color: #ffffff !important;
+      font-weight: 600 !important;
+    }
+    .ae-whatsapp-btn:hover {
+      background: #16a34a !important;
+      color: #ffffff !important;
+    }
+    body:not(.dark-marine-mode) .card {
+      border: 1px solid #e2e8f0 !important;
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+    }
+    body:not(.dark-marine-mode) .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    body:not(.dark-marine-mode) .kpi-val {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1d2733;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    body:not(.dark-marine-mode) .kpi-sub {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #64748b;
+    }
+
+    /* 3) Flat Full-Bleed Underlined AllEasy Sub-Tab Strip (Matching /utility/statements/) */
+    body:not(.dark-marine-mode) #navTabs.tabs,
+    body:not(.dark-marine-mode) #navTabs.tabs.subtabs-focused,
+    body:not(.dark-marine-mode) .tabs.ae-flush-subtabs {
+      background: #ffffff !important;
+      border: none !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+      border-radius: 0 !important;
+      margin: -8px -12px 16px !important;
+      padding: 0 18px !important;
+      gap: 4px !important;
+      min-height: 43px;
+      align-items: stretch;
+      box-shadow: none !important;
+    }
+    body:not(.dark-marine-mode) .tabs {
+      background: #ffffff !important;
+      border: none !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+      border-radius: 0 !important;
+      padding: 0 8px !important;
+      gap: 4px !important;
+    }
+    body:not(.dark-marine-mode) .tab-btn {
+      font-size: 13.5px !important;
+      font-weight: 500 !important;
+      color: #52606d !important;
+      padding: 10px 13px !important;
+      border-bottom: 2px solid transparent !important;
+      background: transparent !important;
+    }
+    body:not(.dark-marine-mode) .tab-btn:hover {
+      color: #09757a !important;
+      background: transparent !important;
+    }
+    body:not(.dark-marine-mode) .tab-btn.active {
+      color: #09757a !important;
+      font-weight: 700 !important;
+      border-bottom: 2.5px solid #09757a !important;
+      background: transparent !important;
+    }
+    body:not(.dark-marine-mode) .excel-tabs-bar {
+      background: #ffffff !important;
+      border: 1px solid #e2e8f0 !important;
+      border-radius: 10px !important;
+      padding: 0 10px !important;
+      margin-bottom: 10px !important;
+      gap: 4px !important;
+      box-shadow: none !important;
+    }
+    body:not(.dark-marine-mode) .excel-tabs-bar.bottom-attached {
+      display: none !important;
+    }
+    body:not(.dark-marine-mode) .excel-sheet-tab {
+      background: transparent !important;
+      border: none !important;
+      border-bottom: 2px solid transparent !important;
+      border-radius: 0 !important;
+      color: #52606d !important;
+      font-size: 13px !important;
+      font-weight: 500 !important;
+      padding: 9px 11px !important;
+      box-shadow: none !important;
+    }
+    body:not(.dark-marine-mode) .excel-sheet-tab:hover {
+      color: #09757a !important;
+      background: transparent !important;
+    }
+    body:not(.dark-marine-mode) .excel-sheet-tab.active {
+      color: #09757a !important;
+      font-weight: 700 !important;
+      border-bottom: 2.5px solid #09757a !important;
+      background: transparent !important;
+    }
+
+    /* 4) Spacious, High-Contrast Standard Tables (While keeping Excel sheets crisp) */
+    body:not(.dark-marine-mode) table:not(.ops-excel-tbl):not(.res-sheet-table) {
+      font-size: 13.5px;
+    }
+    body:not(.dark-marine-mode) table:not(.ops-excel-tbl):not(.res-sheet-table) th {
+      background: #f8fafc !important;
+      color: #475569 !important;
+      font-weight: 600 !important;
+      font-size: 12.5px;
+      padding: 11px 14px;
+      border-bottom: 1px solid #e2e8f0 !important;
+    }
+    body:not(.dark-marine-mode) table:not(.ops-excel-tbl):not(.res-sheet-table) td {
+      padding: 11px 14px;
+      color: #1d2733 !important;
+      border-bottom: 1px solid #eef2f6 !important;
+      font-weight: 500;
+    }
+    body:not(.dark-marine-mode) .res-sheet-table.res-fit-desktop th {
+      font-size: 11px;
+      font-weight: 700;
+    }
+    body:not(.dark-marine-mode) .res-sheet-table.res-fit-desktop td {
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 5px 5px;
+    }
+    body:not(.dark-marine-mode) .res-sheet-table tfoot tr td {
+      background: #f1f5f9 !important;
+      color: #1d2733 !important;
+      border-top: 2px solid #09757a !important;
+      font-weight: 700;
+    }
+    body:not(.dark-marine-mode) .res-date-collapse-btn,
+    body:not(.dark-marine-mode) .res-move-mini-btn {
+      background: #ffffff !important;
+      color: #09757a !important;
+      border-color: #cbd5e1 !important;
+      font-weight: 600;
+    }
+
+    /* 5) Clean AllEasy Page Header, Segmented Filter & Collapsible Secondary Drawers */
+    .ae-page-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .ae-page-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ae-page-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+    body:not(.dark-marine-mode) .seg-group {
+      background: #ffffff;
+      border: 1px solid #d5dde6;
+      padding: 2px;
+      border-radius: 8px;
+    }
+    body:not(.dark-marine-mode) .seg-btn {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #475569;
+      padding: 5px 12px;
+      border-radius: 6px;
+    }
+    body:not(.dark-marine-mode) .seg-btn.active {
+      background: #09757a;
+      color: #ffffff;
+    }
+    details.ae-more-tools,
+    details.ae-section-details {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      margin-bottom: 10px;
+    }
+    details.ae-more-tools > summary,
+    details.ae-section-details > summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 8px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      user-select: none;
+    }
+    details.ae-more-tools > summary::-webkit-details-marker,
+    details.ae-section-details > summary::-webkit-details-marker { display: none; }
+    details.ae-more-tools > summary:hover,
+    details.ae-section-details > summary:hover { color: var(--cyan); }
+    details.ae-more-tools[open] > summary,
+    details.ae-section-details[open] > summary {
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    .ae-details-body { padding: 11px 13px; }
+
+    /* 6) Universal Daylight Contrast Rescue for Login Tiles, Date Chips & Legacy Inline Styles */
+    body:not(.dark-marine-mode) .seller-login-tile,
+    body:not(.dark-marine-mode) .res-date-chip,
+    body:not(.dark-marine-mode) .react-chip,
+    body:not(.dark-marine-mode) .contact-chip,
+    body:not(.dark-marine-mode) .info-badge,
+    body:not(.dark-marine-mode) .easy-cat-tile,
+    body:not(.dark-marine-mode) .stepper-wrap {
+      background: #f8fafc !important;
+      color: #1d2733 !important;
+      border: 1px solid #d5dde6 !important;
+    }
+    body:not(.dark-marine-mode) .seller-login-tile:hover,
+    body:not(.dark-marine-mode) .seller-login-tile.selected,
+    body:not(.dark-marine-mode) .res-date-chip:hover {
+      background: #eef6f7 !important;
+      border-color: #09757a !important;
+      color: #09757a !important;
+    }
+    body:not(.dark-marine-mode) .res-date-chip.active,
+    body:not(.dark-marine-mode) .easy-cat-tile.active {
+      background: #09757a !important;
+      border-color: #09757a !important;
+      color: #ffffff !important;
+    }
+    body:not(.dark-marine-mode) .stepper-btn {
+      background: #ffffff !important;
+      color: #1d2733 !important;
+      border-color: #cbd5e1 !important;
+    }
+
+    /* Rescue dark inline backgrounds on Daylight cards */
+    body:not(.dark-marine-mode) [style*="background:rgba(4,16,30"],
+    body:not(.dark-marine-mode) [style*="background: rgba(4, 16, 30"],
+    body:not(.dark-marine-mode) [style*="background:rgba(6,21,38"],
+    body:not(.dark-marine-mode) [style*="background: rgba(6, 21, 38"],
+    body:not(.dark-marine-mode) [style*="background:rgba(11,34,57"],
+    body:not(.dark-marine-mode) [style*="background:rgba(17,46,74"],
+    body:not(.dark-marine-mode) [style*="background:rgba(5,19,35"],
+    body:not(.dark-marine-mode) [style*="background:rgba(8,27,46"],
+    body:not(.dark-marine-mode) [style*="background:#04101e"],
+    body:not(.dark-marine-mode) [style*="background:#07192d"] {
+      background: #f8fafc !important;
+      border-color: #dfe5ec !important;
+      color: #1d2733 !important;
+    }
+    /* Rescue washed-out pastel inline text colors on Daylight white surfaces */
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#fde68a"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#fef3c7"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#fef08a"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#fcd34d"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#fbbf24"] {
+      color: #92400e !important;
+    }
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#6ee7b7"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#a7f3d0"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#34d399"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#86efac"] {
+      color: #15803d !important;
+    }
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#7dd3fc"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#93c5fd"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#bae6fd"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#e0f2fe"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#38bdf8"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#67e8f9"] {
+      color: #09757a !important;
+    }
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#e9d5ff"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#d8b4fe"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#fbcfe8"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#f472b6"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#ddd6fe"] {
+      color: #6b21a8 !important;
+    }
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#fca5a5"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#fda4af"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#fecdd3"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge)[style*="color:#fecaca"] {
+      color: #b91c1c !important;
+    }
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge):not(.avatar-circle)[style*="color:#f8fafc"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge):not(.avatar-circle)[style*="color:#e2e8f0"],
+    body:not(.dark-marine-mode) :not(.btn):not(.notif-badge):not(.ae-rail-badge):not(.avatar-circle)[style*="color:#cbd5e1"],
+    body:not(.dark-marine-mode) .trip-mobile-card :not(.btn):not(.pill)[style*="color:#fff"],
+    body:not(.dark-marine-mode) .card :not(.btn):not(.notif-badge):not(.ae-rail-badge):not(.avatar-circle):not(.pill)[style*="color:#fff"] {
+      color: #1d2733 !important;
+    }
+    body:not(.dark-marine-mode) .btn[style*="color:#fde68a"],
+    body:not(.dark-marine-mode) .btn[style*="color:#6ee7b7"],
+    body:not(.dark-marine-mode) .btn[style*="color:#7dd3fc"],
+    body:not(.dark-marine-mode) .btn[style*="color:#e9d5ff"],
+    body:not(.dark-marine-mode) .btn[style*="color:#34d399"] {
+      color: #1d2733 !important;
+      background: #ffffff !important;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+    #appTitle {
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    @media (max-width: 680px) {
+      .topbar { padding: 6px 8px !important; gap: 6px !important; }
+      .topbar .brand { gap: 6px; flex: 1; min-width: 0; }
+      body:not(.dark-marine-mode) .brand-crest-wrap { width: 28px; height: 28px; }
+      body:not(.dark-marine-mode) .brand h1 { font-size: 12.5px !important; max-width: 128px; }
+      .topbar > .ae-topbar-actions { width: auto !important; overflow-x: visible !important; gap: 4px !important; }
+      .topbar .btn { padding: 5px 7px !important; font-size: 11.5px !important; }
+      .ae-live-status,
+      #quickJumpTopLbl,
+      #inboxTopLbl,
+      body[data-auth="1"] #inboxTopBtn,
+      #userBadge > span { display: none !important; }
+      #userBadge { padding: 2px !important; }
+      body:not(.dark-marine-mode) #navTabs.tabs,
+      body:not(.dark-marine-mode) #navTabs.tabs.subtabs-focused,
+      body:not(.dark-marine-mode) .tabs.ae-flush-subtabs {
+        margin: -8px -8px 12px !important;
+        padding: 0 8px !important;
+      }
+      .ae-page-title { font-size: 17px; }
+    }
   </style>
 </head>
 <body>
 
 <header class="topbar">
-  <div class="brand" style="cursor:pointer;" onclick="if(STATE.user){goHomeErpNav();}" title="Click to return to Main Dashboard / Home">
-    <div class="brand-crest-wrap" title="Sea College Dive Club — Official Sharm El Sheikh Crest">
-      <img src="/assets/images/erp-brand-crest.webp" onerror="this.onerror=null;this.src='/assets/images/logo.png';" alt="Sea College Dive Club Logo" class="brand-crest-img" width="40" height="40">
+  <div class="brand" style="cursor:pointer;" onclick="if(STATE.user){goHomeErpNav();}" title="Main Dashboard">
+    <div class="brand-crest-wrap">
+      <img src="/assets/images/erp-brand-crest.webp" onerror="this.onerror=null;this.src='/assets/images/logo.png';" alt="Sea College Dive Club" class="brand-crest-img" width="32" height="32">
     </div>
-    <div>
-      <div class="brand-overline">
-        <span>⚓ PADI 5★ DIVE RESORT • CDWS SHARM EL SHEIKH</span>
-        <span class="pill" style="padding:1px 7px;font-size:10px;"><span class="ae-live-dot"></span>SHEETS v3.22 LIVE</span>
-      </div>
+    <div style="min-width:0;">
+      <span class="ae-sr-only">SHEETS v3.24 LIVE</span>
+      <div class="brand-overline"><span>SHEETS v3.24 LIVE</span></div>
       <h1 id="appTitle">SEA COLLEGE DIVE CLUB</h1>
-      <p id="appSub">RESERVATION • SITUATION • تقفيل المركب • الخدمات السياحية • الخزينة • لنا وعلينا</p>
+      <p id="appSub">RESERVATION • SITUATION</p>
     </div>
   </div>
-  <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-    <button type="button" id="quickJumpTopBtn" class="btn btn-primary" style="display:none;font-weight:900;" onclick="openQuickJumpModal()" title="Quick Jump to Any Screen, Sheet, Client or Supplier (Ctrl+K)">🔍 <span id="quickJumpTopLbl">Quick Jump</span></button>
-    <a href="/erp-admin" id="adminPortalTopBtn" class="btn btn-amber" style="display:none;">⚙️ Control Portal</a>
-    <button type="button" id="sheetThemeBtn" class="btn" style="font-weight:800;" onclick="toggleAeThemeMode()" title="Switch between Clean Daylight Mode & Night Marine Mode">🌙 وضع ليلي / Dark</button>
-    <button type="button" id="inboxTopBtn" class="btn" style="display:none;position:relative;" onclick="openCompanyInboxTab()">📨 <span id="inboxTopLbl">Inbox</span> <span id="inboxCountBadge" class="notif-badge" style="display:none;">0</span></button>
-    <button type="button" id="notifBtn" class="btn" style="display:none;position:relative;" onclick="openNotificationsModal()">🔔 <span id="notifCountBadge" class="notif-badge" style="display:none;">0</span></button>
-    <button type="button" id="userBadge" class="btn" style="display:none;padding:5px 11px;border-radius:999px;" onclick="navigateErpTab('my_profile')"></button>
-    <a href="/downloads/sea-college-erp.apk" id="apkTopBtn" class="btn btn-emerald" title="Download Official Signed Android APK">📲 APK</a>
-    <button type="button" id="installTopBtn" class="btn btn-emerald" onclick="triggerInstallApp()">📲 Install</button>
-    <button type="button" class="btn" id="langBtn" style="font-weight:900;" onclick="toggleLang()">🇪🇬 عربي / AR</button>
-    <a href="/" class="btn" id="siteBtn">🌐 Website</a>
-    <button type="button" class="btn btn-amber" id="logoutBtn" style="display:none;" onclick="doLogout()">Logout</button>
+  <div class="ae-topbar-actions">
+    <span class="ae-live-status"><span class="ae-live-dot"></span><span id="aeLiveTxt">Live</span></span>
+    <button type="button" id="quickJumpTopBtn" class="btn" style="display:none;" onclick="openQuickJumpModal()" title="Quick Search (Ctrl+K)">🔍 <span id="quickJumpTopLbl">بحث</span></button>
+    <a href="/erp-admin" id="adminPortalTopBtn" class="btn btn-amber" style="display:none;">⚙️ Admin</a>
+    <button type="button" id="inboxTopBtn" class="btn" style="display:none;position:relative;" onclick="openCompanyInboxTab()" title="Inbox">📨 <span id="inboxTopLbl" style="display:none;">Inbox</span> <span id="inboxCountBadge" class="notif-badge" style="display:none;">0</span></button>
+    <button type="button" id="notifBtn" class="btn" style="display:none;position:relative;" onclick="openNotificationsModal()" title="Notifications">🔔 <span id="notifCountBadge" class="notif-badge" style="display:none;">0</span></button>
+    <button type="button" id="sheetThemeBtn" class="btn" onclick="toggleAeThemeMode()" title="Toggle Theme">🌙</button>
+    <button type="button" class="btn" id="langBtn" onclick="toggleLang()">عربي</button>
+    <a href="/downloads/sea-college-erp.apk" id="apkTopBtn" class="btn btn-emerald" title="Download Android APK">📲 APK</a>
+    <button type="button" id="installTopBtn" class="btn" onclick="triggerInstallApp()">Install</button>
+    <a href="/" class="btn" id="siteBtn">Website</a>
+    <button type="button" id="userBadge" class="btn" style="display:none;padding:4px 10px;border-radius:999px;" onclick="navigateErpTab('my_profile')"></button>
+    <button type="button" class="btn" id="logoutBtn" style="display:none;" onclick="doLogout()">Logout</button>
   </div>
 </header>
 
 <aside id="erpSideRail" class="ae-side-rail" aria-label="Main Navigation Rail"></aside>
 
 <main class="container">
-  <!-- ================= LOGIN VIEW (1-TAP EASY PHOTO LOGIN FOR SELLERS & STAFF) ================= -->
-  <section id="loginView" class="login-box card" style="display:none;max-width:560px;">
-    <div class="login-hero-brand">
-      <div class="login-hero-crest">
-        <img src="/assets/images/erp-brand-crest.webp" onerror="this.onerror=null;this.src='/assets/images/logo.png';" alt="Sea College Dive Club Official Emblem" width="80" height="80">
+  <!-- ================= CLEAN ALLEASY LOGIN VIEW ================= -->
+  <section id="loginView" class="login-box card" style="display:none;max-width:440px;padding:24px;">
+    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;margin-bottom:18px;">
+      <div class="login-hero-crest" style="width:64px;height:64px;padding:2px;box-shadow:none;background:#09757a;margin-bottom:10px;">
+        <img src="/assets/images/erp-brand-crest.webp" onerror="this.onerror=null;this.src='/assets/images/logo.png';" alt="Sea College Dive Club" width="60" height="60">
       </div>
-      <div style="font-size:10.5px;font-weight:900;letter-spacing:1.1px;color:#fde68a;text-transform:uppercase;">⚓ EST. SHARM EL SHEIKH • PADI 5★ DIVE RESORT</div>
-      <div style="font-size:19px;font-weight:900;color:#f8fafc;margin-top:2px;">SEA COLLEGE DIVE CLUB</div>
-      <div style="font-size:11.5px;color:#93c5fd;margin-top:2px;">نادي سي كوليدج للغوص والرحلات البحرية والسفاري — شرم الشيخ</div>
+      <h2 style="font-size:18px;font-weight:700;" id="loginHeading">SEA COLLEGE DIVE CLUB</h2>
+      <p style="font-size:12.5px;color:var(--muted);margin-top:3px;" id="loginDesc">تسجيل الدخول لنظام الحجوزات والتشغيل والحسابات</p>
     </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-      <h2 style="font-size:17.5px;" id="loginHeading">👋 تسجيل الدخول السريع • Staff &amp; Verified Guest Sign In</h2>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <a href="/downloads/sea-college-erp.apk" class="btn btn-emerald">📲 Android APK</a>
-        <button type="button" class="btn" onclick="toggleLang()">🌍 عربي / EN</button>
-      </div>
-    </div>
-    <p style="font-size:12.5px;color:var(--muted);margin-bottom:8px;" id="loginDesc">
-      اضغط على اسمك بالأسفل أو اكتب اسم المستخدم / بريد العميل المؤكد • Tap your staff profile or sign in with your Verified Guest Email!
-    </p>
-    <div style="margin-bottom:11px;padding:7px 11px;border-radius:9px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.32);font-size:11.5px;color:#a7f3d0;">
-      🔒 <b>Verified Club Members &amp; Team Only:</b> Guest accounts are created automatically when your Sea College booking is confirmed (no public spam sign-ups).
-    </div>
-    <form onsubmit="doLogin(event)" class="grid" style="gap:11px;">
+
+    <form onsubmit="doLogin(event)" class="grid" style="gap:12px;">
       <div>
-        <label id="lblUser" style="font-weight:700;color:var(--text);">👤 اسم المستخدم أو إيميل الضيف • Username or Verified Guest Email</label>
-        <input type="text" id="inpUser" required autocomplete="username" style="font-size:15px;padding:11px;font-weight:700;" placeholder="Tap your name below or enter username / guest email">
+        <label id="lblUser" style="font-weight:600;color:var(--text);">اسم المستخدم • Username</label>
+        <input type="text" id="inpUser" required autocomplete="username" style="font-size:14px;padding:10px 12px;font-weight:500;" placeholder="username / email">
       </div>
       <div>
-        <label id="lblPass" style="font-weight:700;color:var(--text);">🔑 كلمة المرور • Password</label>
+        <label id="lblPass" style="font-weight:600;color:var(--text);">كلمة المرور • Password</label>
         <div style="display:flex;gap:6px;">
-          <input type="password" id="inpPass" required autocomplete="current-password" style="font-size:15px;padding:11px;" placeholder="••••••••••••">
-          <button type="button" class="btn" style="padding:0 13px;font-size:15px;" onclick="const p=document.getElementById('inpPass');p.type=p.type==='password'?'text':'password';" title="Show / Hide Password">👁️</button>
+          <input type="password" id="inpPass" required autocomplete="current-password" style="font-size:14px;padding:10px 12px;" placeholder="••••••••">
+          <button type="button" class="btn" style="padding:0 12px;font-size:14px;" onclick="const p=document.getElementById('inpPass');p.type=p.type==='password'?'text':'password';" title="Show / Hide Password">👁️</button>
         </div>
       </div>
-      <div id="loginErr" style="color:var(--rose);font-size:13px;font-weight:700;display:none;"></div>
-      <button type="submit" class="btn btn-primary" style="justify-content:center;padding:13px;font-size:15px;font-weight:900;border-radius:12px;" id="btnSignIn">
-        🔐 دخول الآن • Sign In
+      <div id="loginErr" style="color:var(--rose);font-size:13px;font-weight:600;display:none;"></div>
+      <button type="submit" class="btn btn-primary" style="justify-content:center;padding:11px;font-size:14.5px;font-weight:700;border-radius:9px;" id="btnSignIn">
+        تسجيل الدخول • Sign In
       </button>
     </form>
 
-    <div style="margin-top:15px;border-top:1px solid var(--border);padding-top:12px;">
-      <div style="font-size:12.5px;color:var(--cyan);font-weight:800;margin-bottom:8px;">
-        ⚡ اضغط على اسمك للدخول السريع • 1-Tap Select Your Account:
+    <details class="ae-more-tools" style="margin-top:16px;margin-bottom:0;">
+      <summary>
+        <span>⚡ دخول سريع بحسابات الفريق • Quick Team Select</span>
+        <span>▾</span>
+      </summary>
+      <div class="ae-details-body">
+        <div id="roleDirectoryList" style="display:grid;gap:8px;max-height:260px;overflow-y:auto;"></div>
       </div>
-      <div id="roleDirectoryList" style="display:grid;gap:8px;max-height:310px;overflow-y:auto;"></div>
-    </div>
+    </details>
   </section>
 
   <!-- ================= AUTHENTICATED APP SHELL ================= -->
@@ -3825,31 +4310,24 @@ function syncTopHeaderBrandingForRole() {
   const ar = STATE.lang === 'ar';
   const ttlEl = document.getElementById('appTitle');
   const subEl = document.getElementById('appSub');
-  const deskOnly = Boolean(STATE.user) && isResOrOpsDeskOnly();
+  const liveEl = document.getElementById('aeLiveTxt');
+  const langEl = document.getElementById('langBtn');
   const guestOnly = Boolean(STATE.user) && isGuestCustomerUser();
   if (ttlEl) {
     if (guestOnly) {
-      ttlEl.textContent = ar
-        ? 'نادي سي كوليدج للغوص — بوابة الضيوف والرحلات المعتمدة'
-        : 'SEA COLLEGE DIVE CLUB — Verified Club Member Portal';
-    } else if (deskOnly) {
-      ttlEl.textContent = ar
-        ? 'سي كوليدج دايف كلوب — شيتات الحجوزات والتشغيل والترانسفير'
-        : 'SEA COLLEGE DIVE CLUB — Reservations, Operations & Dispatch';
+      ttlEl.textContent = ar ? 'نادي سي كوليدج للغوص' : 'SEA COLLEGE DIVE CLUB';
     } else {
-      ttlEl.textContent = ar
-        ? 'سي كولدج دايف كلوب — دفاتر شيتات الحجوزات والحسابات والخزينة'
-        : 'SEA COLLEGE DIVE CLUB — Reservations & Accounting Sheets';
+      ttlEl.textContent = 'SEA COLLEGE DIVE CLUB';
     }
   }
   if (subEl) {
-    if (guestOnly) {
-      subEl.textContent = ar ? 'رحلاتي • الغوص • السفاري • مستشار الرحلات' : 'MY TRIPS • DIVING • SAFARI • VIP CONCIERGE';
-    } else if (deskOnly) {
-      subEl.textContent = 'RESERVATION • OPERTION • TRANSFIR • RESERV • BOATS & DIVERS';
-    } else {
-      subEl.textContent = 'RESERVATION • OPERTION • TRANSFIR • الخزينة • اجمالى الايراد • ACC P&L';
-    }
+    subEl.textContent = guestOnly ? (ar ? 'بوابة الضيوف' : 'CLUB PORTAL') : 'RESERVATION • SITUATION';
+  }
+  if (liveEl) {
+    liveEl.textContent = ar ? 'مباشر' : 'Live';
+  }
+  if (langEl) {
+    langEl.textContent = ar ? 'EN' : 'عربي';
   }
 }
 
@@ -4306,11 +4784,10 @@ function isSalesRepUser() {
 }
 
 function syncSheetThemeButton() {
-  const ar = STATE.lang === 'ar';
   if (document.body) {
     const cls = [];
     if (STATE.user && isSalesRepUser()) cls.push('role-seller');
-    if (STATE.user && !isGuestCustomerUser()) {
+    if (STATE.user && !isGuestCustomerUser() && !isSalesRepUser()) {
       cls.push('has-ae-rail');
       if (STATE.sideRailExpanded) cls.push('ae-rail-expanded');
     }
@@ -4318,12 +4795,13 @@ function syncSheetThemeButton() {
     if (STATE.sheetPaperMode) cls.push('sheet-paper-mode');
     if (STATE.resFocusSheet && STATE.activeTab === 'vouchers_ops') cls.push('res-focus-sheet');
     document.body.className = cls.join(' ');
+    if (document.body.dataset) {
+      document.body.dataset.auth = STATE.user ? '1' : '0';
+    }
   }
   const btn = document.getElementById('sheetThemeBtn');
   if (btn) {
-    btn.innerHTML = STATE.darkMarineMode
-      ? (ar ? '☀️ نهاري / Light' : '☀️ Daylight Mode')
-      : (ar ? '🌙 ليلي / Dark' : '🌙 Night Mode');
+    btn.innerHTML = STATE.darkMarineMode ? '☀️' : '🌙';
   }
 }
 
@@ -4816,11 +5294,13 @@ async function boot() {
 }
 
 function renderAvatarHtml(u, size = 44) {
-  const name = String((u && (u.display_name_en || u.username)) || 'SC').trim();
-  const initials = name.split(/\s+/).slice(0, 2).map((w) => (w[0] || '')).join('').toUpperCase() || 'SC';
+  const rawName = String((u && (u.display_name_en || u.username)) || 'SC').trim();
+  const cleanName = rawName.replace(/\s*\(.*?\)\s*/g, ' ').replace(/[^A-Za-z0-9\u0600-\u06FF\s]+/g, ' ').trim() || 'SC';
+  const parts = cleanName.split(/\s+/).filter(Boolean);
+  const initials = (parts.length >= 2 ? (parts[0][0] + parts[1][0]) : cleanName.slice(0, 2)).toUpperCase() || 'SC';
   const fSize = Math.max(11, Math.round(size * 0.36));
   if (u && u.avatar_url) {
-    return `<img src="${esc(u.avatar_url)}" alt="${esc(name)}" class="avatar-circle" style="width:${size}px;height:${size}px;" onerror="this.outerHTML='<span class=\\'avatar-circle\\' style=\\'width:${size}px;height:${size}px;font-size:${fSize}px;\\'>${esc(initials)}</span>'">`;
+    return `<img src="${esc(u.avatar_url)}" alt="${esc(rawName)}" class="avatar-circle" style="width:${size}px;height:${size}px;" onerror="this.outerHTML='<span class=\\'avatar-circle\\' style=\\'width:${size}px;height:${size}px;font-size:${fSize}px;\\'>${esc(initials)}</span>'">`;
   }
   return `<span class="avatar-circle" style="width:${size}px;height:${size}px;font-size:${fSize}px;">${esc(initials)}</span>`;
 }
@@ -5237,16 +5717,15 @@ async function loadUserData() {
   document.getElementById('appView').style.display = 'block';
   document.getElementById('logoutBtn').style.display = 'inline-flex';
   const isGuest = isGuestCustomerUser();
-  document.getElementById('fabFeedback').style.display = isGuest ? 'none' : 'block';
+  document.getElementById('fabFeedback').style.display = 'none';
   const ub = document.getElementById('userBadge');
   ub.style.display = 'inline-flex';
-  const isOwnerSession = String(STATE.user.role_code || '').toUpperCase() === 'OWNER_ADMIN';
-  ub.style.borderColor = isOwnerSession ? 'rgba(251,191,36,0.72)' : 'rgba(56,189,248,0.35)';
-  ub.style.background = isOwnerSession ? 'rgba(251,191,36,0.14)' : '';
+  ub.style.borderColor = '';
+  ub.style.background = '';
   const dispName = STATE.lang === 'ar'
     ? (STATE.user.display_name_ar || STATE.user.display_name_en || STATE.user.username)
     : (STATE.user.display_name_en || STATE.user.username);
-  ub.innerHTML = `${renderAvatarHtml(STATE.user, 24)} <span>${esc(dispName)} <small style="opacity:0.85;font-weight:900;">(@${esc(STATE.user.username)})</small></span>`;
+  ub.innerHTML = `${renderAvatarHtml(STATE.user, 22)} <span>${esc(dispName)}</span>`;
 
   if (isGuest) {
     await Promise.all([
@@ -5534,45 +6013,45 @@ function buildTabsForUser() {
 
   const tabs = [];
   if (hasPerm('bi.view_executive')) {
-    tabs.push({ id: 'exec_bi', ico: '📊', short: ar ? 'الرئيسية' : 'Home', label: ar ? '📊 الرئيسية ولوحة الملاك' : '📊 Owner Dashboard & BI' });
+    tabs.push({ id: 'exec_bi', ico: '📊', short: ar ? 'الرئيسية' : 'Dashboard', label: ar ? '📊 الرئيسية ولوحة الملاك' : '📊 Owner Dashboard & BI' });
   }
-  tabs.push({ id: 'company_inbox', ico: '📨', short: ar ? 'الرسائل' : 'Inbox', badge: STATE.unreadInbox, label: (ar ? '📨 صندوق الرسائل وإعلانات الإدارة' : '📨 Company Inbox & Broadcasts') + inbBadgeTxt });
+  tabs.push({ id: 'company_inbox', ico: '📨', short: (ar ? 'الرسائل' : 'Inbox') + inbBadgeTxt, badge: STATE.unreadInbox, label: (ar ? '📨 صندوق الرسائل وإعلانات الإدارة' : '📨 Company Inbox & Broadcasts') + inbBadgeTxt });
   if (canViewOnlineSellerRevenues()) {
-    tabs.push({ id: 'website_crm', ico: '🌐', short: ar ? 'أونلاين والموقع' : 'Online Hub', label: ar ? '🌐 مبيعات الموقع والأونلاين الموحدة (WEBSITE)' : '🌐 Website & All Online Hubs Seller' });
+    tabs.push({ id: 'website_crm', ico: '🌐', short: ar ? 'حجوزات الموقع' : 'Online Hub', label: ar ? '🌐 مبيعات الموقع والأونلاين الموحدة (WEBSITE)' : '🌐 Website & All Online Hubs Seller' });
     tabs.push({ id: 'omnichannel_crm', ico: '🤖', short: ar ? 'CRM الذكي' : 'Omni CRM', label: ar ? '🤖 منظومة CRM الموحدة والذكاء الاصطناعي' : '🤖 Omnichannel CRM & AI Hub' });
   }
   if (hasPerm('bi.view_executive', 'gl.view_all_ledgers')) {
-    tabs.push({ id: 'monthly_reports', ico: '📑', short: 'Monthly', label: ar ? '📑 التقارير الشهرية الختامية (Monthly)' : '📑 Monthly Reports Pack' });
+    tabs.push({ id: 'monthly_reports', ico: '📑', short: ar ? 'التقارير الشهرية' : 'Monthly Reports', label: ar ? '📑 التقارير الشهرية الختامية (Monthly)' : '📑 Monthly Reports Pack' });
   }
   if (canViewTripCosts()) {
-    tabs.push({ id: 'receivables_payables', ico: '⚖️', short: ar ? 'لنا وعلينا' : 'To Receive/Pay', label: ar ? '⚖️ لنا وعلينا (مستحقات والتزامات)' : '⚖️ To Receive vs. To Pay (لنا وعلينا)' });
-    tabs.push({ id: 'tourist_utilities', ico: '🏛️', short: ar ? 'الخدمات السياحية' : 'Utilities', label: ar ? '🏛️ كشوف الخدمات السياحية (السقاله والمحمية)' : '🏛️ Tourist Utility Statements' });
+    tabs.push({ id: 'receivables_payables', ico: '⚖️', short: ar ? 'لنا وعلينا' : 'To Receive / Pay', label: ar ? '⚖️ لنا وعلينا (مستحقات والتزامات)' : '⚖️ To Receive vs. To Pay (لنا وعلينا)' });
+    tabs.push({ id: 'tourist_utilities', ico: '🏛️', short: ar ? 'الخدمات السياحية' : 'Tourist Utilities', label: ar ? '🏛️ كشوف الخدمات السياحية (السقاله والمحمية)' : '🏛️ Tourist Utility Statements' });
   }
   if (hasPerm('gl.view_all_ledgers')) {
-    tabs.push({ id: 'accounting_gl', ico: '📚', short: 'Accounting', label: ar ? '📚 الحسابات والتسويات والمرتبات' : '📚 Accounting, Settlements & Payroll' });
+    tabs.push({ id: 'accounting_gl', ico: '📚', short: ar ? 'الحسابات والمرتبات' : 'Accounting & Payroll', label: ar ? '📚 الحسابات والتسويات والمرتبات' : '📚 Accounting, Settlements & Payroll' });
   }
   if (canViewTripCosts()) {
     tabs.push({ id: 'diver_ledgers', ico: '🤿', short: ar ? 'عمولات الغواصين' : 'Diver Ledgers', label: ar ? '🤿 دفاتر عمولات الغواصين (دائمين وفري لانس)' : '🤿 Separated Diver Commission Ledgers' });
   }
   if (canViewTripCosts() || hasPerm('hr.manage_payroll', 'safe.view_balances')) {
-    tabs.push({ id: 'accounts_hub', ico: '📒', short: ar ? 'كشوف الحساب' : 'Accounts', label: ar ? '📒 كشوف حسابات الموردين والمبيعات والموظفين والدفعات' : '📒 Accounts, Installments & Final Balances' });
+    tabs.push({ id: 'accounts_hub', ico: '📒', short: ar ? 'كشوف الحساب' : '360° Ledgers', label: ar ? '📒 كشوف حسابات الموردين والمبيعات والموظفين والدفعات' : '📒 Accounts, Installments & Final Balances' });
   }
   if (canViewTripCosts()) {
     tabs.push({ id: 'suppliers_costs_hub', ico: '🏭', short: ar ? 'الموردين والتكلفة' : 'Suppliers', label: ar ? '🏭 الموردين وتكلفة الرحلات والسفاري' : '🏭 Suppliers & Trip Cost Matrix' });
   }
   if (hasPerm('bi.view_executive', 'gl.view_all_ledgers', 'hr.manage_payroll', 'safe.record_tx')) {
-    tabs.push({ id: 'staff_rewards', ico: '🎁', short: ar ? 'مكافآت وبدلات' : 'Bonuses', label: ar ? '🎁 مكافآت وبدلات وسلف الموظفين' : '🎁 Staff Bonus & Allowances' });
+    tabs.push({ id: 'staff_rewards', ico: '🎁', short: ar ? 'المكافآت والسلف' : 'Bonuses', label: ar ? '🎁 مكافآت وبدلات وسلف الموظفين' : '🎁 Staff Bonus & Allowances' });
   }
   if (hasPerm('bi.view_executive')) {
-    tabs.push({ id: 'profitability', ico: '🏆', short: 'ROI', label: ar ? '🏆 الأعلى مبيعاً وربحية الرحلات والمراكب' : '🏆 Best Sellers, Trips & Boats ROI' });
-    tabs.push({ id: 'exports_hub', ico: '📥', short: 'Exports', label: ar ? '📥 تصدير الشيتات والتقارير' : '📥 Export Sheets (.xlsx / .csv)' });
+    tabs.push({ id: 'profitability', ico: '🏆', short: ar ? 'الربحية والأعلى مبيعاً' : 'ROI & Best Sellers', label: ar ? '🏆 الأعلى مبيعاً وربحية الرحلات والمراكب' : '🏆 Best Sellers, Trips & Boats ROI' });
+    tabs.push({ id: 'exports_hub', ico: '📥', short: ar ? 'تصدير التقارير' : 'Exports', label: ar ? '📥 تصدير الشيتات والتقارير' : '📥 Export Sheets (.xlsx / .csv)' });
   }
   if (hasPerm('bi.view_partner_fleet') && !hasPerm('bi.view_executive')) {
-    tabs.push({ id: 'partner_fleet', ico: '🛥️', short: 'Vessels', label: ar ? '🛥️ حصص المراكب وعمرة الازق' : '🛥️ My Partner Vessels & Drydock' });
+    tabs.push({ id: 'partner_fleet', ico: '🛥️', short: ar ? 'حصص المراكب' : 'Partner Vessels', label: ar ? '🛥️ حصص المراكب وعمرة الازق' : '🛥️ My Partner Vessels & Drydock' });
   }
   if (hasPerm('safe.view_balances')) {
     const shCnt = Number((STATE.ws && STATE.ws.pending_approvals_strip && STATE.ws.pending_approvals_strip.pending_safe_handovers_count) || 0);
-    tabs.push({ id: 'treasury_safe', ico: '💵', short: ar ? 'الخزينة' : 'Safe', badge: shCnt, label: ar ? '💵 الخزينة والعهد متعددة العملات' : '💵 Multi-Currency Safe & Cashbox' });
+    tabs.push({ id: 'treasury_safe', ico: '💵', short: ar ? 'الخزينة والعُهد' : 'Safe & Cashbox', badge: shCnt, label: ar ? '💵 الخزينة والعهد متعددة العملات' : '💵 Multi-Currency Safe & Cashbox' });
   }
   if (hasPerm('ops.view_manifests', 'jetty.scan_boarding_collect_rest', 'sales.view_own_sales', 'crew.view_own_manifest', 'res.manage_bookings', 'ops.allocate_divers_extras')) {
     tabs.push({ id: 'vouchers_ops', ico: '🎫', short: ar ? 'الحجوزات' : 'Reservations', label: ar ? '🎫 الحجوزات والتشغيل والسقالة' : '🎫 Reservations, Dispatch & Jetty' });
@@ -5583,30 +6062,30 @@ function buildTabsForUser() {
     tabs.push({ id: 'boat_closing', ico: '✅', short: ar ? 'تقفيل المركب' : 'Boat Closing', badge: uncCnt, label: ar ? '🛥️✅ تقفيل المركب (4 خطوات)' : '🛥️✅ Boat Closing Wizard (4-Step)' });
   }
   if (hasPerm('sales.create_voucher')) {
-    tabs.push({ id: 'seller_pitch', ico: '⚡', short: 'Pitch', label: ar ? '⚡ عرض المبيعات الذكي (Pitch)' : '⚡ Seller Pitch & Fast Book' });
+    tabs.push({ id: 'seller_pitch', ico: '⚡', short: ar ? 'كتالوج الرحلات' : 'Trips Catalog', label: ar ? '⚡ عرض المبيعات الذكي (Pitch)' : '⚡ Seller Pitch & Fast Book' });
   }
   if (hasReservationDeskPerm()) {
-    tabs.push({ id: 'new_voucher', ico: '➕', short: 'Voucher', label: ar ? '➕ إصدار فوتشر / حجز جديد' : '➕ Issue Reservation Voucher' });
+    tabs.push({ id: 'new_voucher', ico: '➕', short: ar ? 'حجز جديد' : 'New Booking', label: ar ? '➕ إصدار فوتشر / حجز جديد' : '➕ Issue Reservation Voucher' });
   }
   if (hasPerm('sales.view_own_sales', 'bi.view_executive', 'gl.view_all_ledgers', 'hr.manage_payroll')) {
-    tabs.push({ id: 'seller_wallet', ico: '💰', short: 'Wallets', label: ar ? '💰 محافظ عمولات المناديب و QR' : '💰 Seller QR & Commissions' });
+    tabs.push({ id: 'seller_wallet', ico: '💰', short: ar ? 'عمولات المناديب' : 'Commissions', label: ar ? '💰 محافظ عمولات المناديب و QR' : '💰 Seller QR & Commissions' });
   }
   if (hasPerm('jetty.manage_gear_photo')) {
-    tabs.push({ id: 'gear_assets', ico: '🤿', short: 'Gear', label: ar ? '🤿 جرد معدات الغوص S.C#' : '🤿 Dive Gear Assets (S.C #)' });
+    tabs.push({ id: 'gear_assets', ico: '🤿', short: ar ? 'معدات الغوص' : 'Dive Gear', label: ar ? '🤿 جرد معدات الغوص S.C#' : '🤿 Dive Gear Assets (S.C #)' });
   }
   if (canViewOnlineSellerRevenues()) {
     tabs.push({ id: 'guest_crm_vault', ico: '🎯', short: ar ? 'عملاء فعليون' : 'Real Guests', label: ar ? '🎯 حسابات وإيميلات العملاء الفعليين (Marketing)' : '🎯 Real Guests Accounts & Marketing CRM' });
   }
   if (hasPerm('bi.view_executive')) {
-    tabs.push({ id: 'team_profiles', ico: '👥', short: 'Team', label: ar ? '👥 ملفات فريق العمل (34)' : '👥 Team Profiles & Directory' });
-    tabs.push({ id: 'trial_pilot', ico: '🧪', short: 'Feedback', label: ar ? '🧪 إدارة النسخة التجريبية والملاحظات' : '🧪 Trial Launch & Feedback' });
+    tabs.push({ id: 'team_profiles', ico: '👥', short: ar ? 'دليل الفريق' : 'Team', label: ar ? '👥 ملفات فريق العمل (34)' : '👥 Team Profiles & Directory' });
+    tabs.push({ id: 'trial_pilot', ico: '🧪', short: ar ? 'الملاحظات' : 'Feedback', label: ar ? '🧪 إدارة النسخة التجريبية والملاحظات' : '🧪 Trial Launch & Feedback' });
   } else {
     if (hasPerm('gl.view_all_ledgers')) {
-      tabs.push({ id: 'trial_pilot', ico: '🧪', short: 'Feedback', label: ar ? '🧪 ملاحظات النسخة التجريبية' : '🧪 Trial Feedback Inbox' });
+      tabs.push({ id: 'trial_pilot', ico: '🧪', short: ar ? 'الملاحظات' : 'Feedback', label: ar ? '🧪 ملاحظات النسخة التجريبية' : '🧪 Trial Feedback Inbox' });
     }
-    tabs.push({ id: 'team_profiles', ico: '👥', short: 'Team', label: ar ? '👥 دليل أرقام وإيميلات الفريق' : '👥 Team Contacts Directory' });
+    tabs.push({ id: 'team_profiles', ico: '👥', short: ar ? 'دليل الفريق' : 'Team', label: ar ? '👥 دليل أرقام وإيميلات الفريق' : '👥 Team Contacts Directory' });
   }
-  tabs.push({ id: 'my_profile', ico: '👤', short: 'Profile', label: ar ? '👤 ملفي الشخصي وصورتي' : '👤 My Profile' });
+  tabs.push({ id: 'my_profile', ico: '👤', short: ar ? 'حسابي' : 'Profile', label: ar ? '👤 ملفي الشخصي وصورتي' : '👤 My Profile' });
   return tabs;
 }
 
@@ -5753,7 +6232,7 @@ function renderApp() {
   const qjTop = document.getElementById('quickJumpTopBtn');
   const qjLbl = document.getElementById('quickJumpTopLbl');
   if (qjTop) qjTop.style.display = guestMode ? 'none' : 'inline-flex';
-  if (qjLbl) qjLbl.textContent = ar ? 'انتقال سريع' : 'Quick Jump';
+  if (qjLbl) qjLbl.textContent = ar ? 'بحث' : 'Search';
   const roleBannerEl = document.getElementById('roleBanner');
   if (roleBannerEl && !sellerMode && !guestMode) {
     roleBannerEl.style.display = STATE.compactBanner ? 'none' : 'flex';
@@ -5873,24 +6352,22 @@ function renderApp() {
 
   const navEl = document.getElementById('navTabs');
   const useTwoLevelNav = !sellerMode && !guestMode && tabs.length > 6;
+  navEl.style.display = (STATE.activeTab === 'tourist_utilities' && !STATE.navShowAllTabs) ? 'none' : '';
   if (useTwoLevelNav) {
     const pillars = getDepartmentPillarsForTabs(tabs, ar);
     const activePillar = pillars.find((p) => p.tabs.some((t) => t.id === STATE.activeTab) || (p.extraActiveIds || []).includes(STATE.activeTab)) || pillars[0];
     const visibleTabs = STATE.navShowAllTabs ? tabs : ((activePillar && activePillar.tabs) || tabs);
     navEl.className = 'tabs subtabs-focused';
-    navEl.innerHTML = (activePillar && !STATE.navShowAllTabs
-      ? `<span style="font-size:11.5px;font-weight:900;color:var(--cyan);padding:9px 8px;white-space:nowrap;display:inline-flex;align-items:center;">${esc(activePillar.ico)} ${esc(activePillar.title)}:</span>`
-      : '')
-      + visibleTabs.map((t) => `
-        <button type="button" class="tab-btn ${STATE.activeTab === t.id ? 'active' : ''}" onclick="navigateErpTab('${t.id}')">${esc(t.label)}</button>
+    navEl.innerHTML = visibleTabs.map((t) => `
+        <button type="button" class="tab-btn ${STATE.activeTab === t.id ? 'active' : ''}" onclick="navigateErpTab('${t.id}')">${esc(t.short || t.label)}</button>
       `).join('')
-      + `<button type="button" class="tab-btn" style="margin-inline-start:auto;border-style:dashed;opacity:0.92;" onclick="STATE.navShowAllTabs=!STATE.navShowAllTabs;renderApp();">
-          ${STATE.navShowAllTabs ? `▴ ${ar ? 'عرض قسمي فقط' : 'Focus Pillar'}` : `🗂️ ${ar ? `كل الأقسام (${tabs.length})` : `All Tabs (${tabs.length})`}`}
+      + `<button type="button" class="tab-btn" style="margin-inline-start:auto;opacity:0.85;" onclick="STATE.navShowAllTabs=!STATE.navShowAllTabs;renderApp();">
+          ${STATE.navShowAllTabs ? `▴ ${ar ? 'اختصار' : 'Less'}` : `${ar ? `المزيد (${tabs.length})` : `More (${tabs.length})`}`}
         </button>`;
   } else {
     navEl.className = 'tabs';
     navEl.innerHTML = tabs.map((t) => `
-      <button type="button" class="tab-btn ${STATE.activeTab === t.id ? 'active' : ''}" onclick="navigateErpTab('${t.id}')">${esc(t.label)}</button>
+      <button type="button" class="tab-btn ${STATE.activeTab === t.id ? 'active' : ''}" onclick="navigateErpTab('${t.id}')">${esc(t.short || t.label)}</button>
     `).join('');
   }
 
@@ -5912,15 +6389,21 @@ function renderApp() {
       dockTabs = picked;
     }
     const isActiveInMore = hasMore && !dockTabs.some((t) => t.id === STATE.activeTab);
-    dock.innerHTML = dockTabs.map((t) => `
-      <button type="button" class="dock-btn ${STATE.activeTab === t.id ? 'active' : ''}" onclick="navigateErpTab('${t.id}')">
-        <span class="ico">${esc(t.ico || '•')}${Number(t.badge || 0) > 0 ? `<span class="notif-badge" style="position:absolute;top:2px;right:14%;font-size:9.5px;padding:0 5px;">${Number(t.badge)}</span>` : ''}</span>
-        <span>${esc(t.short || t.label.slice(0, 9))}</span>
-      </button>
-    `).join('') + (hasMore ? `
+    dock.innerHTML = dockTabs.map((t) => {
+      const dockIco = t.id === 'boat_divers_ops' ? '🛥️' : (t.ico || '•');
+      const dockTxt = t.id === 'boat_divers_ops'
+        ? (ar ? 'التشغيل' : 'Ops')
+        : (t.id === 'treasury_safe' ? (ar ? 'الخزينة' : 'Safe') : (t.short || t.label.slice(0, 9)));
+      return `
+        <button type="button" class="dock-btn ${STATE.activeTab === t.id ? 'active' : ''}" onclick="navigateErpTab('${t.id}')">
+          <span class="ico">${esc(dockIco)}${Number(t.badge || 0) > 0 ? `<span class="notif-badge" style="position:absolute;top:2px;right:14%;font-size:9.5px;padding:0 5px;">${Number(t.badge)}</span>` : ''}</span>
+          <span style="white-space:nowrap;">${esc(dockTxt)}</span>
+        </button>
+      `;
+    }).join('') + (hasMore ? `
       <button type="button" class="dock-btn ${isActiveInMore ? 'active' : ''}" onclick="openMobileMoreDrawer()">
         <span class="ico">☰</span>
-        <span>${ar ? 'القائمة' : 'Menu'}</span>
+        <span style="white-space:nowrap;">${ar ? 'القائمة' : 'Menu'}</span>
       </button>
     ` : '');
   }
@@ -7057,67 +7540,51 @@ function renderExecBi(ar) {
   });
   return `
     ${renderHomePendingApprovalsStrip(ar)}
-    ${renderOwnerQuickSheetsLauncher(ar)}
-    ${renderOwnerTripsTimelineWidget(ar)}
     ${renderHorizonBar(ar)}
-    <div class="grid grid-kpi" style="margin-bottom:12px;">
-      <div class="card dash-click-card" onclick="openOfficialWorkbookSheet('accounting','daily_rev')" title="${ar ? 'اضغط لفتح شيت إجمالي الإيرادات اليومية' : 'Click to open Daily Revenue Sheet'}">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-          <div class="kpi-label">${ar ? 'إجمالي الإيرادات (P&L)' : 'Total Revenue (P&L)'}</div>
-          <span class="dash-open-chip">💵 ${ar ? 'الشيت ↗' : 'Sheet ↗'}</span>
-        </div>
-        <div class="kpi-val">${fmt(k.total_revenue_egp)} <span style="font-size:12px;color:var(--muted);">EGP</span></div>
-        <div class="kpi-sub" style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
-          <span>≈ €${fmt((k.total_revenue_egp || 0) / 54)} EUR Equiv</span>
-          <button type="button" class="pill" style="cursor:pointer;font-weight:800;" onclick="event.stopPropagation();openReportScheduleLedgerModal('schedule_1_daily_rev', '${esc(activeMo)}', 'ALL', 'ALL', '')">📒 ${ar ? 'الدفتر' : 'Ledger'}</button>
+
+    <div class="grid grid-kpi" style="margin-bottom:14px;">
+      <div class="card dash-click-card" onclick="openOfficialWorkbookSheet('accounting','daily_rev')" title="${ar ? 'شيت إجمالي الإيرادات اليومية' : 'Daily Revenue Sheet'}">
+        <div class="kpi-label">${ar ? 'إجمالي الإيرادات' : 'Total Revenue'}</div>
+        <div class="kpi-val"><small style="font-size:12px;color:var(--muted);font-weight:600;">LE</small> ${fmt(k.total_revenue_egp)}</div>
+        <div class="kpi-sub" style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:6px;">
+          <span>${ar ? 'الإيرادات اليومية' : 'Daily Revenue'}</span>
+          <button type="button" class="pill" style="cursor:pointer;" onclick="event.stopPropagation();openReportScheduleLedgerModal('schedule_1_daily_rev', '${esc(activeMo)}', 'ALL', 'ALL', '')">${ar ? 'الدفتر' : 'Ledger'}</button>
         </div>
       </div>
 
-      <div class="card dash-click-card" onclick="openOfficialWorkbookSheet('accounting','expenses')" title="${ar ? 'اضغط لفتح شيت أذون الصرف والمصروفات' : 'Click to open Expense Vouchers Sheet'}">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-          <div class="kpi-label">${ar ? 'إجمالي المصروفات والتكاليف' : 'Total Operating Expenses'}</div>
-          <span class="dash-open-chip">🧾 ${ar ? 'أذون الصرف ↗' : 'Expenses ↗'}</span>
-        </div>
-        <div class="kpi-val" style="color:#fcd34d;">${fmt(k.total_expense_egp)} <span style="font-size:12px;color:var(--muted);">EGP</span></div>
-        <div class="kpi-sub" style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
-          <span>${fmt(wh.expense_vouchers)} ${ar ? 'إذن صرف مسجل' : 'Expense Vouchers'}</span>
-          <button type="button" class="pill" style="cursor:pointer;font-weight:800;" onclick="event.stopPropagation();navigateErpTab('suppliers_costs_hub')">🏭 ${ar ? 'الموردين' : 'Vendors'}</button>
+      <div class="card dash-click-card" onclick="openOfficialWorkbookSheet('accounting','expenses')" title="${ar ? 'شيت أذون الصرف والمصروفات' : 'Expense Vouchers Sheet'}">
+        <div class="kpi-label">${ar ? 'إجمالي المصروفات' : 'Operating Expenses'}</div>
+        <div class="kpi-val"><small style="font-size:12px;color:var(--muted);font-weight:600;">LE</small> ${fmt(k.total_expense_egp)}</div>
+        <div class="kpi-sub" style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:6px;">
+          <span>${fmt(wh.expense_vouchers)} ${ar ? 'إذن صرف' : 'Vouchers'}</span>
+          <button type="button" class="pill" style="cursor:pointer;" onclick="event.stopPropagation();navigateErpTab('suppliers_costs_hub')">${ar ? 'الموردين' : 'Vendors'}</button>
         </div>
       </div>
 
-      <div class="card dash-click-card" onclick="openOfficialWorkbookSheet('accounting','pnl')" title="${ar ? 'اضغط لفتح قائمة الأرباح والخسائر الموحدة والفروع' : 'Click to open Branch & Consolidated P&L'}">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-          <div class="kpi-label">${ar ? 'صافي الربح التشغيلي' : 'Net Operating Profit'}</div>
-          <span class="dash-open-chip">📊 P&amp;L ↗</span>
-        </div>
-        <div class="kpi-val ${k.net_profit_egp >= 0 ? 'pos' : 'neg'}">${fmt(k.net_profit_egp)} <span style="font-size:12px;color:var(--muted);">EGP</span></div>
-        <div class="kpi-sub" style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
-          <span>${ar ? 'هامش صافي الربح:' : 'Net Margin:'} ${marginPct}%</span>
-          <button type="button" class="pill" style="cursor:pointer;font-weight:800;" onclick="event.stopPropagation();navigateErpTab('monthly_reports')">📑 ${ar ? 'التقارير' : 'Closing Pack'}</button>
+      <div class="card dash-click-card" onclick="openOfficialWorkbookSheet('accounting','pnl')" title="${ar ? 'قائمة الأرباح والخسائر' : 'Branch & Consolidated P&L'}">
+        <div class="kpi-label">${ar ? 'صافي الربح التشغيلي' : 'Net Profit'}</div>
+        <div class="kpi-val ${k.net_profit_egp >= 0 ? 'pos' : 'neg'}"><small style="font-size:12px;color:var(--muted);font-weight:600;">LE</small> ${fmt(k.net_profit_egp)}</div>
+        <div class="kpi-sub" style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:6px;">
+          <span>${ar ? 'الهامش:' : 'Margin:'} ${marginPct}%</span>
+          <button type="button" class="pill" style="cursor:pointer;" onclick="event.stopPropagation();navigateErpTab('monthly_reports')">${ar ? 'التقارير' : 'Reports'}</button>
         </div>
       </div>
 
-      <div class="card dash-click-card" onclick="openOfficialWorkbookSheet('reservations','sheet')" title="${ar ? 'اضغط لفتح شيت الحجوزات والتشغيل الكامل' : 'Click to open Full Reservations Sheet'}">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-          <div class="kpi-label">${ar ? 'إجمالي الحجوزات والأفراد' : 'Total Vouchers & PAX'}</div>
-          <span class="dash-open-chip">🎫 ${ar ? 'الحجوزات ↗' : 'Trips ↗'}</span>
-        </div>
-        <div class="kpi-val">${fmt(k.total_pax)} <span style="font-size:12px;color:var(--muted);">PAX</span></div>
-        <div class="kpi-sub" style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
-          <span>${fmt(k.vouchers_count)} Vouchers (VO.NO)</span>
-          <button type="button" class="pill" style="cursor:pointer;font-weight:800;" onclick="event.stopPropagation();navigateErpTab('profitability')">🏆 ${ar ? 'ربحية الرحلات' : 'Trips ROI'}</button>
+      <div class="card dash-click-card" onclick="openOfficialWorkbookSheet('reservations','sheet')" title="${ar ? 'شيت الحجوزات' : 'Reservations Sheet'}">
+        <div class="kpi-label">${ar ? 'الحجوزات والأفراد' : 'Bookings & PAX'}</div>
+        <div class="kpi-val">${fmt(k.total_pax)} <small style="font-size:12px;color:var(--muted);font-weight:600;">PAX</small></div>
+        <div class="kpi-sub" style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:6px;">
+          <span>${fmt(k.vouchers_count)} ${ar ? 'حجز' : 'Vouchers'}</span>
+          <button type="button" class="pill" style="cursor:pointer;" onclick="event.stopPropagation();navigateErpTab('profitability')">${ar ? 'الربحية' : 'ROI'}</button>
         </div>
       </div>
 
-      <div class="card dash-click-card" onclick="navigateErpTab('accounts_hub')" title="${ar ? 'اضغط لفتح دليل كشوف الحسابات والدفعات 360°' : 'Click to open 360° Accounts & Ledgers Hub'}">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-          <div class="kpi-label">${ar ? 'مستودع البيانات وكشوف الحساب' : 'Unified SQL & 360° Accounts'}</div>
-          <span class="dash-open-chip">📒 ${ar ? 'الحسابات ↗' : 'Accounts ↗'}</span>
-        </div>
+      <div class="card dash-click-card" onclick="navigateErpTab('accounts_hub')" title="${ar ? 'كشوف الحسابات 360°' : '360° Accounts & Ledgers'}">
+        <div class="kpi-label">${ar ? 'كشوف الحساب والأرصدة' : '360° Accounts'}</div>
         <div class="kpi-val" style="color:var(--cyan);">${fmt(wh.raw_rows_archived)}</div>
-        <div class="kpi-sub" style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;">
-          <span>${fmt(wh.workbooks_ingested)} Sheets + Live Sync</span>
-          <button type="button" class="pill" style="cursor:pointer;font-weight:800;" onclick="event.stopPropagation();navigateErpTab('exports_hub')">📥 ${ar ? 'تصدير Excel' : 'Exports'}</button>
+        <div class="kpi-sub" style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:6px;">
+          <span>${fmt(wh.workbooks_ingested)} ${ar ? 'شيت متزامن' : 'Synced Sheets'}</span>
+          <button type="button" class="pill" style="cursor:pointer;" onclick="event.stopPropagation();navigateErpTab('exports_hub')">${ar ? 'تصدير' : 'Exports'}</button>
         </div>
       </div>
     </div>
@@ -7126,26 +7593,27 @@ function renderExecBi(ar) {
 
     <div class="card" style="margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-        <div>
-          <h3 class="clickable-schedule-title" onclick="openOfficialWorkbookSheet('accounting','pnl')" style="font-size:14px;">📗 ${ar ? 'شيت ملخص الأداء المالي حسب الفترة والفروع (اضغط على أي رقم لفتح الدفتر التفصيلي)' : 'Period-by-Period Financial Summary Sheet (Click Any Cell to Open Detailed Ledger)'} <span class="ledger-open-hint">📒 P&amp;L</span></h3>
-        </div>
+        <h3 class="clickable-schedule-title" onclick="openOfficialWorkbookSheet('accounting','pnl')" style="font-size:15px;">
+          ${ar ? 'ملخص الأداء المالي حسب الفترة والفروع' : 'Financial Performance by Period & Branch'}
+          <span class="ledger-open-hint">P&amp;L</span>
+        </h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:11.5px;" onclick="navigateErpTab('monthly_reports')">📑 ${ar ? 'حزمة التقارير الختامية' : 'Monthly Reports Pack'}</button>
-          <a class="btn btn-emerald" href="${exportUrl('pnl', 'xlsx')}">⬇ P&amp;L .xlsx</a>
+          <button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:12px;" onclick="navigateErpTab('monthly_reports')">${ar ? 'التقارير الشهرية' : 'Monthly Reports'}</button>
+          <a class="btn" href="${exportUrl('pnl', 'xlsx')}">⬇ P&amp;L .xlsx</a>
           <a class="btn" href="${exportUrl('cashflow', 'xlsx')}">⬇ Cash Flow .xlsx</a>
         </div>
       </div>
-      <div class="res-sheet-wrap">
-        <table class="res-sheet-table" style="min-width:740px;">
+      <div class="table-wrap">
+        <table>
           <thead>
             <tr>
-              <th>${ar ? 'الفترة / الشهر' : 'Period'}</th>
-              <th class="grp-inc">${ar ? 'إجمالي الإيرادات (EGP)' : 'Revenue (EGP)'}</th>
-              <th class="grp-exp">${ar ? 'إجمالي المصروفات (EGP)' : 'Expenses (EGP)'}</th>
-              <th class="grp-cyr">${ar ? 'ربح فرع سيرين (Cyrene)' : 'Cyrene Profit'}</th>
-              <th class="grp-jet">${ar ? 'ربح السقالة (Travco Jetty)' : 'Travco Jetty Profit'}</th>
-              <th class="grp-bal">${ar ? 'صافي الربح الموحد (EGP)' : 'Consolidated Net Profit'}</th>
-              <th>${ar ? 'فتح الشيت / التقرير' : 'Open Sheet / Pack'}</th>
+              <th>${ar ? 'الفترة' : 'Period'}</th>
+              <th>${ar ? 'الإيرادات (LE)' : 'Revenue (LE)'}</th>
+              <th>${ar ? 'المصروفات (LE)' : 'Expenses (LE)'}</th>
+              <th>${ar ? 'ربح سيرين' : 'Cyrene Profit'}</th>
+              <th>${ar ? 'ربح السقالة' : 'Jetty Profit'}</th>
+              <th>${ar ? 'صافي الربح (LE)' : 'Net Profit (LE)'}</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -7155,29 +7623,29 @@ function renderExecBi(ar) {
               const moTarget = /^\d{4}-\d{2}$/.test(pk) ? pk : (isDayKey ? pk.slice(0, 7) : activeMo);
               return `
                 <tr class="clickable-report-row" onclick="drillDownDashboardPeriod('${esc(pk)}', 'daily_rev')">
-                  <td class="c-center" style="font-weight:900;color:var(--cyan);text-decoration:underline;">${esc(pk)}</td>
-                  <td class="c-num pos dash-cell-link" onclick="event.stopPropagation();drillDownDashboardPeriod('${esc(moTarget)}', 'rev_ledger')" title="${ar ? 'افتح دفتر الإيرادات اليومية' : 'Open Daily Revenue Ledger'}">${fmt(r.revenue_egp)}</td>
-                  <td class="c-num neg dash-cell-link" onclick="event.stopPropagation();drillDownDashboardPeriod('${esc(moTarget)}', 'expenses')" title="${ar ? 'افتح شيت أذون الصرف والمصروفات' : 'Open Expense Vouchers Sheet'}">${fmt(r.expense_egp)}</td>
-                  <td class="c-num dash-cell-link" onclick="event.stopPropagation();drillDownDashboardPeriod('${esc(moTarget)}', 'pnl_branch', 'CYRENE')" title="${ar ? 'افتح دفتر أرباح وخسائر فرع سيرين' : 'Open Cyrene Branch P&L Ledger'}">${fmt(r.cyrene_profit_egp)}</td>
-                  <td class="c-num dash-cell-link" onclick="event.stopPropagation();drillDownDashboardPeriod('${esc(moTarget)}', 'pnl_branch', 'TRAVCO_JETTY')" title="${ar ? 'افتح دفتر أرباح وخسائر السقالة' : 'Open Travco Jetty P&L Ledger'}">${fmt(r.jetty_profit_egp)}</td>
-                  <td class="c-num ${r.net_profit_egp >= 0 ? 'pos' : 'neg'} dash-cell-link" onclick="event.stopPropagation();drillDownDashboardPeriod('${esc(moTarget)}', 'pnl')"><b>${fmt(r.net_profit_egp)}</b></td>
-                  <td class="c-center" onclick="event.stopPropagation();" style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;">
-                    <button type="button" class="btn btn-emerald" style="padding:3px 8px;font-size:11px;" onclick="drillDownDashboardPeriod('${esc(pk)}', 'daily_rev')">📗 ${isDayKey ? (ar ? 'حجوزات اليوم' : 'Day Trips') : (ar ? 'شيتات الشهر' : 'Sheets')}</button>
-                    <button type="button" class="btn" style="padding:3px 7px;font-size:11px;" onclick="openFullMonthReservationSheet('${esc(moTarget)}')">🎫 ${ar ? 'حجوزات' : 'Trips'}</button>
+                  <td style="font-weight:700;color:var(--cyan);">${esc(pk)}</td>
+                  <td class="num pos dash-cell-link" onclick="event.stopPropagation();drillDownDashboardPeriod('${esc(moTarget)}', 'rev_ledger')">${fmt(r.revenue_egp)}</td>
+                  <td class="num neg dash-cell-link" onclick="event.stopPropagation();drillDownDashboardPeriod('${esc(moTarget)}', 'expenses')">${fmt(r.expense_egp)}</td>
+                  <td class="num dash-cell-link" onclick="event.stopPropagation();drillDownDashboardPeriod('${esc(moTarget)}', 'pnl_branch', 'CYRENE')">${fmt(r.cyrene_profit_egp)}</td>
+                  <td class="num dash-cell-link" onclick="event.stopPropagation();drillDownDashboardPeriod('${esc(moTarget)}', 'pnl_branch', 'TRAVCO_JETTY')">${fmt(r.jetty_profit_egp)}</td>
+                  <td class="num ${r.net_profit_egp >= 0 ? 'pos' : 'neg'} dash-cell-link" onclick="event.stopPropagation();drillDownDashboardPeriod('${esc(moTarget)}', 'pnl')"><b>${fmt(r.net_profit_egp)}</b></td>
+                  <td onclick="event.stopPropagation();" style="text-align:end;">
+                    <button type="button" class="btn" style="padding:3px 9px;font-size:11.5px;" onclick="drillDownDashboardPeriod('${esc(pk)}', 'daily_rev')">${isDayKey ? (ar ? 'اليوم' : 'Day') : (ar ? 'الشيتات' : 'Sheets')}</button>
+                    <button type="button" class="btn" style="padding:3px 9px;font-size:11.5px;" onclick="openFullMonthReservationSheet('${esc(moTarget)}')">${ar ? 'الحجوزات' : 'Trips'}</button>
                   </td>
                 </tr>
               `;
             }).join('')}
           </tbody>
           <tfoot>
-            <tr>
-              <td class="c-center">${ar ? 'الإجمالي الكلي' : 'GRAND TOTAL'} (${series.length})</td>
-              <td class="c-num pos dash-cell-link" onclick="openOfficialWorkbookSheet('accounting','daily_rev')">${fmt(sumRev)}</td>
-              <td class="c-num neg dash-cell-link" onclick="openOfficialWorkbookSheet('accounting','expenses')">${fmt(sumExp)}</td>
-              <td class="c-num dash-cell-link" onclick="drillDownDashboardPeriod('${esc(activeMo)}', 'pnl_branch', 'CYRENE')">${fmt(sumCyr)}</td>
-              <td class="c-num dash-cell-link" onclick="drillDownDashboardPeriod('${esc(activeMo)}', 'pnl_branch', 'TRAVCO_JETTY')">${fmt(sumJet)}</td>
-              <td class="c-num ${sumNet >= 0 ? 'pos' : 'neg'} dash-cell-link" onclick="openOfficialWorkbookSheet('accounting','pnl')">${fmt(sumNet)}</td>
-              <td class="c-center"><button type="button" class="btn btn-primary" style="padding:3px 8px;font-size:11px;" onclick="navigateErpTab('monthly_reports')">📑 ${ar ? 'التقارير' : 'Pack'}</button></td>
+            <tr style="font-weight:700;background:var(--surface-2);">
+              <td>${ar ? 'الإجمالي' : 'TOTAL'} (${series.length})</td>
+              <td class="num pos dash-cell-link" onclick="openOfficialWorkbookSheet('accounting','daily_rev')">${fmt(sumRev)}</td>
+              <td class="num neg dash-cell-link" onclick="openOfficialWorkbookSheet('accounting','expenses')">${fmt(sumExp)}</td>
+              <td class="num dash-cell-link" onclick="drillDownDashboardPeriod('${esc(activeMo)}', 'pnl_branch', 'CYRENE')">${fmt(sumCyr)}</td>
+              <td class="num dash-cell-link" onclick="drillDownDashboardPeriod('${esc(activeMo)}', 'pnl_branch', 'TRAVCO_JETTY')">${fmt(sumJet)}</td>
+              <td class="num ${sumNet >= 0 ? 'pos' : 'neg'} dash-cell-link" onclick="openOfficialWorkbookSheet('accounting','pnl')">${fmt(sumNet)}</td>
+              <td style="text-align:end;"><button type="button" class="btn btn-primary" style="padding:3px 9px;font-size:11.5px;" onclick="navigateErpTab('monthly_reports')">${ar ? 'التقارير' : 'Pack'}</button></td>
             </tr>
           </tfoot>
         </table>
@@ -7186,15 +7654,25 @@ function renderExecBi(ar) {
 
     <div class="card" style="margin-bottom:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-        <h3 style="font-size:14px;margin:0;">📈 ${ar ? 'منحنى اتجاه الإيرادات والمصروفات وصافي الربح (اضغط على أي عمود لفتح تفاصيل الفترة)' : 'Interactive Performance Trend — Click Any Bar to Open Period Sheets'} (${STATE.horizon.toUpperCase()})</h3>
-        <div id="trendChartHoverHint" style="font-size:11.5px;font-weight:800;color:var(--cyan);">
-          ${ar ? '👆 مرر أو اضغط على أي فترة في الرسم البياني لفتح الشيت مباشرة' : '👆 Hover or click any bar to drill into that period'}
+        <h3 style="font-size:14.5px;margin:0;">${ar ? 'منحنى الإيرادات والمصروفات وصافي الربح' : 'Revenue, Expenses & Net Profit Trend'}</h3>
+        <div id="trendChartHoverHint" style="font-size:12px;font-weight:600;color:var(--muted);">
+          ${ar ? 'اضغط على أي عمود لفتح تفاصيل الفترة' : 'Click any bar to open period details'}
         </div>
       </div>
-      <canvas id="trendCanvas" height="230" style="width:100%;height:230px;display:block;cursor:pointer;"></canvas>
+      <canvas id="trendCanvas" height="210" style="width:100%;height:210px;display:block;cursor:pointer;"></canvas>
     </div>
 
-    ${renderOwnerSellerCommandCenter(ar)}
+    <details class="ae-section-details">
+      <summary>
+        <span>📂 ${ar ? 'شيتات العمل اليومية السريعة وأرشيف الرحلات وترتيب المبيعات' : 'Quick Daily Workbook Sheets, Trips Timeline & Sales Leaderboard'}</span>
+        <span>▾</span>
+      </summary>
+      <div class="ae-details-body">
+        ${renderOwnerTripsTimelineWidget(ar)}
+        ${renderOwnerQuickSheetsLauncher(ar)}
+        ${renderOwnerSellerCommandCenter(ar)}
+      </div>
+    </details>
   `;
 }
 
@@ -10425,18 +10903,18 @@ function renderResWorkbookTabsBar(ar, data, sellerOnlyView, subView, dispMode, p
   const trCnt = (data.transfers_manifest || []).length;
   const excCnt = (data.excursions_manifest || []).length;
   const tabs = [
-    ['sheet',      '📋', `${ar ? 'RESERVATION (شيت الحجوزات)' : 'RESERVATION Sheet'} (${fmt(tot.active_vouchers || 0)})`, subView === 'sheet' && dispMode !== 'cards'],
-    ['operation',  '⚡📗', `${ar ? 'فتح شيت التشغيل التفاعلي (OPERTION)' : 'Open Interactive Excel Operation Sheet (OPERTION)'} (${exCnt})`, subView === 'operation'],
-    ['transfer',   '🚌', `${ar ? 'TRANSFIR (كشف الباصات)' : 'TRANSFIR (Bus Pickups)'} (${trCnt})`, subView === 'transfer'],
-    ['excursions', '🏜️', `${ar ? 'RESERV (سفاري وخارجي)' : 'RESERV (Safari & Excursions)'} (${excCnt})`, subView === 'excursions'],
-    ['crew',       '🤿', ar ? 'جياد-هلابر-طقم (الطاقم البحري)' : 'Marine Crew (جياد-هلابر-طقم)', subView === 'crew'],
-    ['cards',      '📱', ar ? 'بطاقات الموبايل' : 'Mobile Cards', subView === 'sheet' && dispMode === 'cards']
+    ['sheet',      `${ar ? 'الحجوزات' : 'Reservations'} (${fmt(tot.active_vouchers || 0)})`, subView === 'sheet' && dispMode !== 'cards'],
+    ['operation',  `${ar ? 'التشغيل' : 'Operations'} (${exCnt})`, subView === 'operation'],
+    ['transfer',   `${ar ? 'الباصات' : 'Transfers'} (${trCnt})`, subView === 'transfer'],
+    ['excursions', `${ar ? 'السفاري والخارجي' : 'Excursions'} (${excCnt})`, subView === 'excursions'],
+    ['crew',       ar ? 'الطاقم البحري' : 'Marine Crew', subView === 'crew'],
+    ['cards',      ar ? 'البطاقات' : 'Cards', subView === 'sheet' && dispMode === 'cards']
   ];
   return `
     <div class="excel-tabs-bar ${positionCls}">
-      ${tabs.map(([id, ico, lbl, isAct]) => `
+      ${tabs.map(([id, lbl, isAct]) => `
         <button type="button" class="excel-sheet-tab ${isAct ? 'active' : ''}" onclick="openOfficialWorkbookSheet('reservations','${id}')">
-          <span>${ico}</span><span>${esc(lbl)}</span>
+          <span>${esc(lbl)}</span>
         </button>
       `).join('')}
     </div>
@@ -10512,332 +10990,268 @@ function renderVouchersOps(ar) {
   const daysStrip = (data.month_days_strip && data.month_days_strip.length) ? data.month_days_strip : (data.recent_dates || []);
   const activeFiltersCount = (STATE.resSection !== 'ALL' ? 1 : 0) + (STATE.resExecutor !== 'ALL' ? 1 : 0) + (STATE.resState !== 'ALL' ? 1 : 0) + (activeChannel !== 'ALL' ? 1 : 0) + (STATE.resB2bClient !== 'ALL' ? 1 : 0) + (hz === 'date_range' ? 1 : 0);
 
+  const unverifiedCnt = Number((data.global_unverified_alert && data.global_unverified_alert.count) || 0);
+  const unverifiedAmt = Number((data.global_unverified_alert && data.global_unverified_alert.amount_egp) || 0);
+
   return `
     ${sellerOnlyView ? `
       <div class="grid grid-3" style="margin-bottom:10px;">
         <div class="card" style="padding:11px;"><div class="kpi-label">${ar ? 'إجمالي حجوزاتي' : 'My Bookings'}</div><div class="kpi-val">${fmt(myStats ? myStats.total_vouchers : (ws.vouchers || []).length)}</div></div>
-        <div class="card" style="padding:11px;"><div class="kpi-label">${ar ? 'بانتظار تأكيدي' : 'Need My Confirm'}</div><div class="kpi-val" style="color:${waitingConfirm > 0 ? '#fcd34d' : 'var(--teal)'};">${fmt(waitingConfirm)}</div></div>
+        <div class="card" style="padding:11px;"><div class="kpi-label">${ar ? 'بانتظار تأكيدي' : 'Need My Confirm'}</div><div class="kpi-val" style="color:${waitingConfirm > 0 ? '#b45309' : 'var(--teal)'};">${fmt(waitingConfirm)}</div></div>
         <div class="card" style="padding:11px;"><div class="kpi-label">${ar ? 'إجمالي مبيعاتي المنفذة' : 'Completed Sales'}</div><div class="kpi-val pos">${fmt(myStats ? myStats.est_rev_egp : 0)} EGP</div></div>
       </div>
     ` : `
-      <!-- Prominent Hero CTA + Category, Supplier & Executor Grouping Switcher -->
-      <div class="card" style="margin-bottom:10px;padding:12px 14px;background:linear-gradient(135deg,rgba(16,185,129,0.16),rgba(14,165,233,0.12));border-color:rgba(16,185,129,0.48);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <!-- Clean AllEasy 1-Row Page Header -->
+      <div class="ae-page-head" style="margin-bottom:10px;">
+        <div>
+          <div class="ae-page-title">
+            <span>${ar ? 'الحجوزات' : 'Reservations'}</span>
+            <span class="pill" style="font-size:12px;font-weight:600;">
+              ${fmt(tot.active_vouchers)} ${ar ? 'حجز' : 'Vou'} · ${fmt(tot.total_pax)} PAX${Number(tot.rest_egp || 0) > 0.5 ? ` · ${ar ? 'الباقي:' : 'Rest:'} ${fmt(tot.rest_egp)} LE` : ''}
+            </span>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+          <div class="seg-group">
+            <button type="button" class="seg-btn ${hz === 'current' ? 'active' : ''}" onclick="jumpToTodayReservations()">${ar ? 'اليوم' : 'Today'} (${fmt(cur.vouchers_count || 0)})</button>
+            <button type="button" class="seg-btn ${hz === 'future' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'future', date:'', month:'ALL', page:1})">${ar ? 'القادمة' : 'Upcoming'}</button>
+            <button type="button" class="seg-btn ${hz === 'month_sheet' ? 'active' : ''}" onclick="openFullMonthReservationSheet('${esc(activeMo)}')">${ar ? 'الشهر' : 'Month'}</button>
+            <button type="button" class="seg-btn ${hz === 'day_sheet' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.active_date || past.latest_date || '2026-11-01')}', page:1})">${ar ? 'يوم' : 'Day'}</button>
+            <button type="button" class="seg-btn ${hz === 'past' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'past', date:'', month:'ALL', page:1})">${ar ? 'الأرشيف' : 'Past'}</button>
+          </div>
+
+          <div style="display:inline-flex;align-items:center;gap:4px;">
+            ${data.prev_active_date ? `<button type="button" class="btn" style="padding:5px 8px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.prev_active_date)}', page:1})" title="${esc(data.prev_active_date)}">◀</button>` : ''}
+            <input type="date" aria-label="${ar ? 'اختر تاريخ الرحلات' : 'Jump to Date'}" value="${esc(data.active_date || '')}" style="width:auto;padding:5px 8px;font-size:12.5px;font-weight:600;" onchange="if(this.value)reloadReservationsSheet({horizon:'day_sheet', date:this.value, page:1})">
+            ${data.next_active_date ? `<button type="button" class="btn" style="padding:5px 8px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.next_active_date)}', page:1})" title="${esc(data.next_active_date)}">▶</button>` : ''}
+            <button type="button" class="btn ${STATE.resCalendarOpen ? 'btn-primary' : ''}" style="padding:5px 9px;" onclick="STATE.resCalendarOpen=!STATE.resCalendarOpen;renderApp();" title="${ar ? 'تقويم الحجوزات' : 'Calendar'}">📅</button>
+          </div>
+
+          ${monthsSum.length ? `
+            <select style="width:auto;padding:5px 9px;font-size:12.5px;font-weight:600;" onchange="if(this.value==='ALL'){reloadReservationsSheet({horizon:'all',month:'ALL',date:'',page:1});}else{openFullMonthReservationSheet(this.value);}">
+              <option value="ALL" ${hz === 'all' && STATE.resMonth === 'ALL' ? 'selected' : ''}>${ar ? 'كل الشهور' : 'All Months'}</option>
+              ${monthsSum.map((ms) => `<option value="${esc(ms.month)}" ${(hz === 'month_sheet' && activeMo === ms.month) || (STATE.resMonth === ms.month && hz !== 'all') ? 'selected' : ''}>${esc(ms.month)}${ms.rows_count ? ` (${fmt(ms.rows_count)})` : ''}</option>`).join('')}
+            </select>
+          ` : ''}
+
           ${hasReservationDeskPerm() ? `
-            <button type="button" id="bigNewReservationBtn" class="btn btn-emerald" style="padding:13px 24px;font-size:15.5px;font-weight:900;border-radius:12px;box-shadow:0 6px 20px rgba(16,185,129,0.32);" onclick="STATE.activeTab='new_voucher';renderApp();">
-              ➕ ${ar ? 'إضافة حجز جديد / إدخال فوتشر سريع' : 'New Reservation / Fast Voucher Entry'}
+            <button type="button" id="bigNewReservationBtn" class="btn btn-emerald" style="padding:7px 14px;font-weight:700;" onclick="STATE.activeTab='new_voucher';renderApp();">
+              + ${ar ? 'حجز جديد' : 'New Reservation'}
             </button>
           ` : ''}
           ${hasOperationDeskPerm() ? `
-            <button type="button" class="btn btn-primary" style="padding:10px 16px;font-size:13px;font-weight:900;border-radius:10px;" onclick="STATE.opsSubMode='excel_sheet';jumpToBoatDiversOpsDate('${esc(data.active_date || '')}')">
-              🛥️🚐 ${ar ? 'شيت التشغيل وتوزيع المراكب والباصات والغواصين' : 'Operation Sheet: Boats, OUT/IN Cars & Divers'}
+            <button type="button" class="btn btn-primary" style="padding:7px 12px;" onclick="STATE.opsSubMode='excel_sheet';jumpToBoatDiversOpsDate('${esc(data.active_date || '')}')">
+              ${ar ? 'شيت التشغيل' : 'Operation Sheet'}
             </button>
           ` : ''}
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <span style="font-size:11.5px;font-weight:900;color:#7dd3fc;">🗂️ ${ar ? 'تجميع الشيت حسب:' : 'Group Trips By:'}</span>
-          <button type="button" id="grpByDateBtn" class="btn ${groupMode === 'date' ? 'btn-primary' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="STATE.resGroupBy='date';renderApp();">
-            📅 ${ar ? 'التاريخ / الأقسام' : 'Date / Sections'}
-          </button>
-          <button type="button" id="grpByCategoryBtn" class="btn ${groupMode === 'category' ? 'btn-emerald' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="STATE.resGroupBy='category';STATE.resSubView='sheet';renderApp();">
-            🧭 ${ar ? 'تصنيف الرحلة' : 'Trip Category'} (${catGroups.length})
-          </button>
-          <button type="button" id="grpBySupplierBtn" class="btn ${groupMode === 'supplier' ? 'btn-amber' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="STATE.resGroupBy='supplier';STATE.resSubView='sheet';renderApp();">
-            🏢 ${ar ? 'المورد (Supplier)' : 'Supplier'} (${supGroups.length})
-          </button>
-          <button type="button" id="grpByExecutorBtn" class="btn ${groupMode === 'executor' ? 'btn-primary' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="STATE.resGroupBy='executor';STATE.resSubView='sheet';renderApp();">
-            🛥️ ${ar ? 'المنفذ / المركب (Executor)' : 'Executor'} (${execGroups.length})
-          </button>
-        </div>
-      </div>
-
-      ${(() => {
-        const legendGroups = groupMode === 'category'
-          ? catGroups
-          : (groupMode === 'supplier' ? supGroups : (groupMode === 'executor' ? execGroups : []));
-        if (!legendGroups.length) return '';
-        const modeTitle = groupMode === 'category'
-          ? (ar ? '🎨 دليل ألوان تصنيفات الرحلات:' : '🎨 Category Color Legend (Click to Jump):')
-          : (groupMode === 'supplier'
-            ? (ar ? '🎨 دليل ألوان الموردين:' : '🎨 Supplier Color Legend (Click to Jump):')
-            : (ar ? '🎨 دليل ألوان المراكب / المنفذين:' : '🎨 Executor Color Legend (Click to Jump):'));
-        return `
-          <div id="resCustomGroupsLegendBar" class="card" style="margin-bottom:10px;padding:9px 12px;background:rgba(4,16,30,0.86);border-color:rgba(56,189,248,0.32);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span style="font-size:11px;font-weight:900;color:#7dd3fc;">${modeTitle}</span>
-              ${legendGroups.map((lg) => {
-                const lgKey = groupMode + ':' + String(lg.group_key || '');
-                const pal = getScGroupPaletteJs(lg.group_key);
-                const cHex = lg.color_hex || pal.color_hex;
-                const cLight = lg.color_light || pal.color_light;
-                const cBg = lg.bg_rgba || pal.bg_rgba;
-                const isCol = Boolean(STATE.collapsedResGroups && STATE.collapsedResGroups[lgKey]);
-                return `
-                  <button type="button" class="btn" data-legend-grp="${esc(lgKey)}" style="padding:4px 9px;font-size:11px;font-weight:800;border-radius:999px;background:${esc(cBg)};border:1.5px solid ${esc(cHex)};color:${esc(cLight)};opacity:${isCol ? '0.68' : '1'};" onclick="jumpToResCustomGroup('${esc(lgKey)}')">
-                    <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(cHex)};margin-inline-end:4px;"></span>
-                    ${esc(lg.icon || '📦')} ${esc(ar ? (lg.label_ar || lg.label_en) : lg.label_en)} <b>(${fmt(lg.active_count)} / ${fmt(lg.total_pax)} PAX)</b>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-            <div style="display:flex;gap:5px;flex-wrap:wrap;">
-              <button type="button" class="btn" style="padding:4px 8px;font-size:10.5px;" onclick="collapseAllResCustomGroups(false)">▼ ${ar ? 'فتح الكل' : 'Expand All'}</button>
-              <button type="button" class="btn" style="padding:4px 8px;font-size:10.5px;" onclick="collapseAllResCustomGroups(true)">▶ ${ar ? 'طي الكل' : 'Collapse All'}</button>
-            </div>
-          </div>
-        `;
-      })()}
-
-      <!-- 3-Channel Reservations Navigation Bar (v3.20) -->
-      <div id="resChannelNavBar" class="card" style="margin-bottom:10px;padding:10px 13px;background:rgba(4,16,30,0.82);border-color:rgba(56,189,248,0.34);">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <span style="font-size:11.5px;font-weight:900;color:#7dd3fc;">🧭 ${ar ? 'تقسيم قنوات الحجز:' : 'Booking Channel:'}</span>
-            <button type="button" class="btn ${activeChannel === 'ALL' ? 'btn-primary' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="reloadReservationsSheet({booking_channel:'ALL',seller:'ALL',b2b_client:'ALL',page:1})">
-              🌐 ${ar ? 'كل القنوات' : 'All Channels'} (${fmt(chCounts.all || tot.total_rows || 0)})
-            </button>
-            <button type="button" id="resChInternalBtn" class="btn ${activeChannel === 'INTERNAL_SELLERS' ? 'btn-emerald' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="reloadReservationsSheet({booking_channel:'INTERNAL_SELLERS',b2b_client:'ALL',page:1})">
-              🏷️ ${ar ? '١- البائعون الداخليون المعتمدون' : '1. Internal Verified Sellers'} (${fmt(chCounts.internal_sellers || 0)})
-            </button>
-            <button type="button" id="resChB2bBtn" class="btn ${activeChannel === 'B2B_CLIENTS' ? 'btn-amber' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="reloadReservationsSheet({booking_channel:'B2B_CLIENTS',seller:'ALL',page:1})">
-              🏢 ${ar ? '٢- عملاء وشركات B2B' : '2. B2B Business Clients'} (${fmt(chCounts.b2b_clients || 0)})
-            </button>
-            <button type="button" id="resChCenterBtn" class="btn ${activeChannel === 'DIRECT_CENTER' ? 'btn-primary' : ''}" style="padding:6px 11px;font-size:12px;font-weight:800;" onclick="reloadReservationsSheet({booking_channel:'DIRECT_CENTER',seller:'ALL',b2b_client:'ALL',page:1})">
-              🏨 ${ar ? '٣- حجوزات المركز المباشرة' : '3. Direct Center / Walk-In'} (${fmt(chCounts.direct_center || 0)})
-            </button>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            ${activeChannel === 'INTERNAL_SELLERS' ? `
-              <select id="resChannelSellerFilter" class="alpha-typeahead-select" style="width:auto;padding:5px 9px;font-size:11.5px;font-weight:800;" onchange="reloadReservationsSheet({booking_channel:'INTERNAL_SELLERS',seller:this.value,page:1})">
-                <option value="ALL">${ar ? 'كل البائعين النشطين' : 'All Active Sellers'}</option>
-                ${activeSellersList.map((sl) => `<option value="${esc(sl.username)}" ${STATE.resSeller === sl.username ? 'selected' : ''}>🏷️ ${esc(sl.rep_scope || sl.display_name_en)} (@${esc(sl.username)})</option>`).join('')}
-              </select>
-              ${canViewSellerLedgerUi() ? `<button type="button" class="btn btn-amber" style="padding:5px 10px;font-size:11.5px;font-weight:900;" onclick="openSellerLedgerFromResSheet()">📒 ${ar ? 'دفتر وحسابات البائع' : 'Seller Period Ledger'}</button>` : ''}
-            ` : ''}
-            ${activeChannel === 'B2B_CLIENTS' ? `
-              <select id="resChannelB2bFilter" class="alpha-typeahead-select" style="width:auto;padding:5px 9px;font-size:11.5px;font-weight:800;" onchange="reloadReservationsSheet({booking_channel:'B2B_CLIENTS',b2b_client:this.value,page:1})">
-                <option value="ALL">${ar ? 'كل عملاء B2B' : 'All B2B Business Clients'}</option>
-                ${resB2bList.map((bc) => `<option value="${esc(bc.client_code)}" ${STATE.resB2bClient === bc.client_code ? 'selected' : ''}>🏢 ${esc(cleanB2bClientNameJs(bc.name_en))}${!deskHiddenFin ? ` (${esc(bc.client_code)})` : ''}</option>`).join('')}
-              </select>
-              ${!deskHiddenFin ? `<button type="button" class="btn btn-emerald" style="padding:5px 10px;font-size:11.5px;font-weight:900;" onclick="openB2bClientInvoiceModal(STATE.resB2bClient && STATE.resB2bClient !== 'ALL' ? STATE.resB2bClient : 'AR_DARWISH', STATE.resMonth !== 'ALL' ? STATE.resMonth : 'ALL')">🧾 ${ar ? 'فاتورة فترة / شهر للعميل' : 'Period / Monthly Invoice'}</button>` : ''}
-            ` : ''}
-          </div>
+          <button type="button" class="btn" style="padding:7px 10px;" onclick="exportCurrentResSheetCsv()">⬇ CSV</button>
         </div>
       </div>
     `}
 
-    <!-- Full Month / Current / Future / Past & Daily Sheet Horizon Cards -->
-    <div class="res-horizon-grid">
-      <button type="button" class="res-horizon-card ${hz === 'month_sheet' ? 'active' : ''}" onclick="openFullMonthReservationSheet('${esc(activeMo)}')">
-        <div style="font-size:11.5px;font-weight:900;color:#6ee7b7;">📗 ${ar ? `شيت شهر ${esc(activeMo)} بالكامل (كل الأيام)` : `Full Month Sheet (${esc(activeMo)})`}</div>
-        <div style="font-size:20px;font-weight:900;">${fmt(activeMoMeta.rows_count || tot.total_rows || 0)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(activeMoMeta.pax_count || tot.total_pax || 0)} PAX</span></div>
-        <div style="font-size:11px;color:#a7f3d0;">📅 ${ar ? `كل رحلات الشهر (${fmt(activeMoMeta.days_count || daysStrip.length)} يوم تشغيل)` : `All Month Trips (${fmt(activeMoMeta.days_count || daysStrip.length)} Operating Days)`}</div>
-      </button>
-
-      <button type="button" class="res-horizon-card ${hz === 'current' ? 'active' : ''}" onclick="jumpToTodayReservations()">
-        <div style="font-size:11.5px;font-weight:900;color:#34d399;">🟢 ${ar ? 'رحلات اليوم (الحالية)' : 'Current / Today Trips'}</div>
-        <div style="font-size:20px;font-weight:900;">${fmt(cur.vouchers_count)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(cur.total_pax)} PAX</span></div>
-        <div style="font-size:11px;color:#a7f3d0;">📅 ${esc(todayIso)}${Number(cur.rest_egp || 0) > 0.5 ? ` • Rest: <b>${fmt(cur.rest_egp)} LE</b>` : ''}</div>
-      </button>
-
-      <button type="button" class="res-horizon-card ${hz === 'future' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'future', date:'', month:'ALL', page:1})">
-        <div style="font-size:11.5px;font-weight:900;color:#38bdf8;">🔵 ${ar ? 'الرحلات القادمة والمستقبلية' : 'Future & Upcoming Trips'}</div>
-        <div style="font-size:20px;font-weight:900;">${fmt(fut.vouchers_count)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(fut.total_pax)} PAX</span></div>
-        <div style="font-size:11px;color:#bae6fd;">${fut.next_date ? `${ar ? 'أقرب موعد:' : 'Next Date:'} <b>${esc(fut.next_date)}</b>` : (ar ? 'حجوزات الأيام القادمة' : 'Upcoming scheduled trips')}</div>
-      </button>
-
-      <button type="button" class="res-horizon-card ${hz === 'past' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'past', date:'', month:'ALL', page:1})">
-        <div style="font-size:11.5px;font-weight:900;color:#fcd34d;">⚪ ${ar ? 'الرحلات السابقة والأرشيف' : 'Past & Completed Trips'}</div>
-        <div style="font-size:20px;font-weight:900;">${fmt(past.vouchers_count)} <span style="font-size:12px;color:var(--muted);">${ar ? 'حجز' : 'Vouchers'} • ${fmt(past.total_pax)} PAX</span></div>
-        <div style="font-size:11px;color:#fde68a;">${past.latest_date ? `${ar ? 'آخر شيت:' : 'Latest:'} <b>${esc(past.latest_date)}</b>` : ''}${!deskHiddenFin && past.rev_egp !== undefined ? ` • ${fmt(past.rev_egp)} LE` : ''}</div>
-      </button>
-
-      <button type="button" class="res-horizon-card ${hz === 'day_sheet' ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.active_date || past.latest_date || '2026-11-01')}', page:1})">
-        <div style="font-size:11.5px;font-weight:900;color:#f472b6;">📋 ${ar ? 'شيت الحجوزات ليوم محدد' : 'Daily Reservation Sheet'}</div>
-        <div style="font-size:18px;font-weight:900;">${esc(data.active_date || past.latest_date || '2026-11-01')} ${data.active_weekday_ar ? `<span style="font-size:12px;color:#fbcfe8;">(${esc(data.active_weekday_ar)})</span>` : ''}</div>
-        <div style="font-size:11px;color:#fbcfe8;">${ar ? 'نفس تصميم شيت الإكسيل اليومي (5 شيتات)' : 'Exact 5-Tab Excel Daily Workbook'}</div>
-      </button>
-    </div>
-
-    <!-- Unverified Deposit & Anti-Duplication Alert Bar (ERP v3.10 — Hidden for Res/Ops Desk-Only Roles) -->
-    ${!deskHiddenFin && ((data.global_unverified_alert && Number(data.global_unverified_alert.count || 0) > 0) || !sellerOnlyView) ? `
-      <div class="card" style="margin-bottom:10px;padding:10px 13px;background:${(data.global_unverified_alert && Number(data.global_unverified_alert.count || 0) > 0) ? 'rgba(245,158,11,0.14)' : 'rgba(14,165,233,0.08)'};border-color:${(data.global_unverified_alert && Number(data.global_unverified_alert.count || 0) > 0) ? 'rgba(245,158,11,0.48)' : 'var(--border)'};display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <div style="font-size:12.5px;line-height:1.5;">
-          ${(data.global_unverified_alert && Number(data.global_unverified_alert.count || 0) > 0)
-            ? `<b style="color:#fde68a;">⚠️ ${ar ? 'تنبيه رقابة الخزينة والمحاسبة:' : 'Treasury & Accounting Audit Alert:'}</b>
-               <span style="color:#fef3c7;">${ar
-                 ? `يوجد <b>${fmt(data.global_unverified_alert.count)}</b> حجز بمبالغ عربون/مدفوع معلنة (<b>${fmt(data.global_unverified_alert.amount_egp)} ج.م</b>) بدون إيصال استلام من المحاسب!`
-                 : `<b>${fmt(data.global_unverified_alert.count)}</b> reservation(s) claim <b>${fmt(data.global_unverified_alert.amount_egp)} EGP</b> paid deposit with NO Accountant Treasury Receipt!`}</span>`
-            : `<b style="color:#6ee7b7;">🛡️ ${ar ? 'رقابة الخزينة ومنع تكرار الحجوزات نشطة:' : 'Treasury Receipt Audit & Anti-Duplication Active:'}</b>
-               <span style="color:var(--muted);">${ar ? 'جميع مبالغ العربون مؤكدة بإيصالات، ومنع تكرار حجوزات نفس العميل مفعل.' : 'All claimed deposits verified & online client/activity deduplication active.'}</span>`}
+    ${!deskHiddenFin && unverifiedCnt > 0 ? `
+      <div class="card" style="margin-bottom:8px;padding:8px 12px;border-inline-start:4px solid #d97706 !important;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="font-size:12.5px;">
+          <b style="color:#b45309;">⚠️ ${ar ? 'تنبيه رقابة الخزينة:' : 'Treasury Audit Alert:'}</b>
+          <span>${ar
+            ? `${fmt(unverifiedCnt)} حجز بمبالغ عربون معلنة (${fmt(unverifiedAmt)} LE) بدون إيصال خزينة.`
+            : `${fmt(unverifiedCnt)} booking(s) claim ${fmt(unverifiedAmt)} LE deposit without a treasury receipt.`}</span>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          ${(data.global_unverified_alert && Number(data.global_unverified_alert.count || 0) > 0) ? `
-            <button type="button" class="btn btn-amber" style="padding:5px 10px;font-size:11.5px;font-weight:900;" onclick="STATE.resState='UNVERIFIED_DEPOSIT';reloadReservationsSheet({horizon:'all', date:'', state:'UNVERIFIED_DEPOSIT', page:1})">
-              🏦 ${ar ? 'مراجعة العربون بدون إيصال' : 'Review Unverified Deposits'} (${fmt(data.global_unverified_alert.count)})
-            </button>
-          ` : ''}
-          ${!sellerOnlyView && hasPerm('bi.view_executive', 'gl.view_all_ledgers', 'ops.view_manifests', 'crm.manage_leads_ads') ? `
-            <button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;" onclick="runDeduplicateReservations()">
-              🧹 ${ar ? 'دمج الحجوزات المكررة' : 'Merge Duplicate Bookings'}
-            </button>
-          ` : ''}
-        </div>
+        <button type="button" class="btn btn-amber" style="padding:4px 10px;font-size:12px;" onclick="STATE.resState='UNVERIFIED_DEPOSIT';reloadReservationsSheet({horizon:'all', date:'', state:'UNVERIFIED_DEPOSIT', page:1})">
+          ${ar ? 'مراجعة' : 'Review'} (${fmt(unverifiedCnt)})
+        </button>
       </div>
     ` : ''}
 
-    <!-- Month Workbook Bar, Today Finder, Interactive Calendar, Date Range & Sheet Filters (ERP v3.15) -->
-    <div class="card" style="margin-bottom:10px;padding:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          ${!sellerOnlyView ? `<span class="excel-fx-tag">fx =RESERVATION_SHEET(${esc(hz === 'month_sheet' ? (activeMo + '_ALL_MONTH') : (hz === 'date_range' ? ((data.date_from || '') + '..' + (data.date_to || '')) : (data.active_date || hz)))})</span>` : ''}
-          <button type="button" class="btn ${hz === 'current' || data.active_date === todayIso ? 'btn-emerald' : ''}" style="padding:6px 11px;font-size:12px;font-weight:900;border-color:rgba(16,185,129,0.6);" onclick="jumpToTodayReservations()">
-            🟢 ${ar ? `رحلات اليوم (${esc(todayIso.slice(5))})` : `Today Trips (${esc(todayIso.slice(5))})`} [${fmt(cur.vouchers_count || 0)}]
-          </button>
-          <button type="button" class="btn ${STATE.resCalendarOpen ? 'btn-primary' : ''}" style="padding:6px 11px;font-size:12px;font-weight:900;border-color:rgba(0,210,255,0.55);" onclick="STATE.resCalendarOpen=!STATE.resCalendarOpen;renderApp();">
-            📅 ${ar ? 'تقويم الحجوزات' : 'Calendar'} ${STATE.resCalendarOpen ? '▴' : '▾'}
-          </button>
-          ${monthsSum.length ? `
-            <select style="width:auto;padding:6px 10px;font-weight:900;border-color:rgba(16,185,129,0.55);" onchange="if(this.value==='ALL'){reloadReservationsSheet({horizon:'all',month:'ALL',date:'',page:1});}else{openFullMonthReservationSheet(this.value);}">
-              <option value="ALL" ${hz === 'all' && STATE.resMonth === 'ALL' ? 'selected' : ''}>📅 ${ar ? 'كل الشهور' : 'All Months'}</option>
-              ${monthsSum.map((ms) => `<option value="${esc(ms.month)}" ${(hz === 'month_sheet' && activeMo === ms.month) || (STATE.resMonth === ms.month && hz !== 'all') ? 'selected' : ''}>📅 ${esc(ms.month)}${ms.rows_count ? ` (${fmt(ms.rows_count)} ${ar ? 'حجز' : 'Trips'})` : ''}</option>`).join('')}
-            </select>
-          ` : ''}
-          ${quickMonths.map((qm) => `
-            <button type="button" class="btn ${(hz === 'month_sheet' && activeMo === qm.month) ? 'btn-emerald' : ''}" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="openFullMonthReservationSheet('${esc(qm.month)}')">
-              📗 ${esc(qm.month)} ${ar ? 'كل الشهر' : 'Full Month'}${qm.rows_count ? ` (${fmt(qm.rows_count)})` : ''}
+    <!-- Compact Search, Grouping & Quick Sheet Controls Bar -->
+    <div class="card" style="margin-bottom:8px;padding:9px 12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:220px;">
+          <input type="search" style="flex:1;min-width:190px;padding:6px 10px;font-size:13px;" placeholder="🔍 ${ar ? 'ابحث برقم الفوتشر، الفندق، الرحلة، الغرفة، الضيف، البائع...' : 'Search Vou, Hotel, Trip, Room, Guest, Sales...'}" value="${esc(STATE.resSearch || '')}" onkeydown="if(event.key==='Enter'){reloadReservationsSheet({q:this.value, page:1});}" onchange="reloadReservationsSheet({q:this.value, page:1})">
+          ${sellerOnlyView ? `
+            <button type="button" class="btn ${hz === 'current' || data.active_date === todayIso ? 'btn-emerald' : ''}" style="padding:6px 10px;font-size:12px;" onclick="jumpToTodayReservations()">
+              ${ar ? 'اليوم' : 'Today'} (${fmt(cur.vouchers_count || 0)})
             </button>
-          `).join('')}
-          ${data.prev_active_date ? `<button type="button" class="btn" style="padding:6px 9px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.prev_active_date)}', page:1})">◀ ${ar ? 'السابق' : 'Prev'} (${esc(data.prev_active_date.slice(5))})</button>` : ''}
-          <input type="date" aria-label="${ar ? 'اختر تاريخ الرحلات' : 'Jump to Date'}" value="${esc(data.active_date || '')}" style="width:auto;padding:6px 10px;font-weight:800;" onchange="if(this.value)reloadReservationsSheet({horizon:'day_sheet', date:this.value, page:1})">
-          ${data.next_active_date ? `<button type="button" class="btn" style="padding:6px 9px;" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(data.next_active_date)}', page:1})">${ar ? 'التالي' : 'Next'} (${esc(data.next_active_date.slice(5))}) ▶</button>` : ''}
-          <button type="button" class="btn ${hz === 'all' ? 'btn-primary' : ''}" style="padding:6px 9px;" onclick="reloadReservationsSheet({horizon:'all', month:'ALL', date:'', page:1})">🗂️ ${ar ? 'كل التواريخ' : 'All Dates'}</button>
+            ${hasReservationDeskPerm() ? `<button type="button" class="btn btn-primary" style="padding:6px 11px;font-size:12px;" onclick="STATE.activeTab='seller_pitch';renderApp();">+ ${ar ? 'حجز جديد' : 'New Booking'}</button>` : ''}
+          ` : ''}
         </div>
 
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          ${multiDatesCount > 1 && groupMode === 'date' ? `
-            <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="collapseAllResDates(true)" title="${ar ? 'طي جميع التواريخ لسهولة الوصول لأي يوم' : 'Collapse all dates to scan days quickly'}">📁 ${ar ? 'طي التواريخ' : 'Collapse Dates'}</button>
-            <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="collapseAllResDates(false)" title="${ar ? 'فتح جميع التواريخ' : 'Expand all dates'}">📂 ${ar ? 'فتح التواريخ' : 'Expand Dates'}</button>
-          ` : ''}
-          ${['category', 'supplier', 'executor'].includes(groupMode) ? `
-            <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="collapseAllResCustomGroups(true)" title="${ar ? 'طي جميع المجموعات لمعاينة ملخص الأعداد سريعاً' : 'Collapse all groups to scan totals quickly'}">📁 ${ar ? 'طي المجموعات' : 'Collapse Groups'}</button>
-            <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;font-weight:800;" onclick="collapseAllResCustomGroups(false)" title="${ar ? 'فتح جميع المجموعات' : 'Expand all groups'}">📂 ${ar ? 'فتح المجموعات' : 'Expand Groups'}</button>
-          ` : ''}
-          <button type="button" class="btn ${dispMode === 'cards' ? 'btn-amber' : ''}" style="padding:5px 10px;font-size:11.5px;font-weight:800;" onclick="STATE.resSubView='sheet';STATE.resDisplayMode='${nextDispMode}';renderApp();">
-            ${dispMode === 'cards' ? `📋 ${ar ? 'عرض الجدول' : 'Sheet View'}` : `📱 ${ar ? 'بطاقات موبايل' : 'Mobile Cards'}`}
-          </button>
-          <button type="button" class="btn ${STATE.resFocusSheet ? 'btn-primary' : ''} desktop-only-inline" style="padding:5px 10px;font-size:11.5px;font-weight:800;" onclick="toggleResFocusSheet()" title="${ar ? 'عرض الشيت بملء الشاشة على الكمبيوتر' : 'Fit full-screen sheet mode on desktop'}">
-            🖥️ ${STATE.resFocusSheet ? (ar ? 'وضع عادي' : 'Exit Focus') : (ar ? 'ملء الشاشة' : 'Full-Screen')}
-          </button>
-          <button type="button" class="btn btn-emerald" style="padding:5px 10px;font-size:11.5px;" onclick="exportCurrentResSheetCsv()">⬇️ ${ar ? 'تصدير Excel/CSV' : 'Export CSV'}</button>
-          ${hasReservationDeskPerm() ? `<button type="button" class="btn btn-primary" style="padding:5px 11px;font-size:11.5px;" onclick="STATE.activeTab='${sellerOnlyView ? 'seller_pitch' : 'new_voucher'}';renderApp();">➕ ${ar ? 'حجز جديد' : 'New Booking'}</button>` : ''}
-        </div>
+        ${!sellerOnlyView ? `
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <span style="font-size:12px;color:var(--muted);font-weight:600;">${ar ? 'تجميع:' : 'Group:'}</span>
+            <button type="button" id="grpByDateBtn" class="btn ${groupMode === 'date' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:12px;" onclick="STATE.resGroupBy='date';renderApp();">
+              ${ar ? 'التاريخ' : 'Date'}
+            </button>
+            <button type="button" id="grpByCategoryBtn" class="btn ${groupMode === 'category' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:12px;" onclick="STATE.resGroupBy='category';STATE.resSubView='sheet';renderApp();">
+              ${ar ? 'التصنيف' : 'Category'} (${catGroups.length})
+            </button>
+            <button type="button" id="grpBySupplierBtn" class="btn ${groupMode === 'supplier' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:12px;" onclick="STATE.resGroupBy='supplier';STATE.resSubView='sheet';renderApp();">
+              ${ar ? 'المورد' : 'Supplier'} (${supGroups.length})
+            </button>
+            <button type="button" id="grpByExecutorBtn" class="btn ${groupMode === 'executor' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:12px;" onclick="STATE.resGroupBy='executor';STATE.resSubView='sheet';renderApp();">
+              ${ar ? 'المركب / المنفذ' : 'Executor'} (${execGroups.length})
+            </button>
+
+            ${multiDatesCount > 1 && groupMode === 'date' ? `
+              <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;" onclick="collapseAllResDates(true)">${ar ? 'طي التواريخ' : 'Collapse Dates'}</button>
+              <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;" onclick="collapseAllResDates(false)">${ar ? 'فتح التواريخ' : 'Expand Dates'}</button>
+            ` : ''}
+            ${['category', 'supplier', 'executor'].includes(groupMode) ? `
+              <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;" onclick="collapseAllResCustomGroups(true)">${ar ? 'طي المجموعات' : 'Collapse Groups'}</button>
+              <button type="button" class="btn" style="padding:5px 9px;font-size:11.5px;" onclick="collapseAllResCustomGroups(false)">${ar ? 'فتح المجموعات' : 'Expand Groups'}</button>
+            ` : ''}
+
+            <button type="button" class="btn ${dispMode === 'cards' ? 'btn-amber' : ''}" style="padding:5px 9px;font-size:11.5px;" onclick="STATE.resSubView='sheet';STATE.resDisplayMode='${nextDispMode}';renderApp();">
+              ${dispMode === 'cards' ? (ar ? 'عرض الجدول' : 'Table') : (ar ? 'كروت موبايل' : 'Cards')}
+            </button>
+            <button type="button" class="btn ${STATE.resFocusSheet ? 'btn-primary' : ''} desktop-only-inline" style="padding:5px 9px;font-size:11.5px;" onclick="toggleResFocusSheet()" title="${ar ? 'ملء الشاشة' : 'Full-Screen'}">
+              ${STATE.resFocusSheet ? (ar ? 'وضع عادي' : 'Exit') : '⛶'}
+            </button>
+          </div>
+        ` : ''}
       </div>
 
       ${STATE.resCalendarOpen ? renderInteractiveResCalendarHtml(data, ar) : ''}
 
-      ${daysStrip.length ? `
-        <div class="res-date-strip">
-          <button type="button" class="res-date-chip ${hz === 'month_sheet' ? 'active' : ''}" style="border-color:rgba(16,185,129,0.55);" onclick="openFullMonthReservationSheet('${esc(activeMo)}')">
-            <span>📗 ${ar ? `كل أيام ${esc(activeMo)} بالكامل` : `All ${esc(activeMo)} Days`}</span>
-            <span style="font-size:10px;opacity:0.9;">${fmt(activeMoMeta.rows_count || tot.total_rows || 0)} ${ar ? 'حجز' : 'Vou'} • ${fmt(activeMoMeta.pax_count || tot.total_pax || 0)} PAX</span>
-          </button>
-          <button type="button" class="res-date-chip ${hz === 'current' || data.active_date === todayIso ? 'active' : ''}" style="border-color:rgba(52,211,153,0.65);" onclick="jumpToTodayReservations()">
-            <span>🟢 ${ar ? 'اليوم' : 'Today'} (${esc(todayIso.slice(5))})</span>
-            <span style="font-size:10px;opacity:0.9;">${fmt(cur.vouchers_count || 0)} ${ar ? 'حجز' : 'Vou'} • ${fmt(cur.total_pax || 0)} PAX</span>
-          </button>
-          ${daysStrip.map((d) => {
-            const isAct = (hz === 'day_sheet' || hz === 'current') && data.active_date === d.date;
-            const dot = d.time_bucket === 'CURRENT' ? '🟢' : (d.time_bucket === 'FUTURE' ? '🔵' : '📋');
-            return `
-              <button type="button" class="res-date-chip ${isAct ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(d.date)}', page:1})">
-                <span>${dot} ${esc(d.date.slice(5))} ${d.weekday_ar ? esc(d.weekday_ar) : ''}</span>
-                <span style="font-size:10px;opacity:0.86;">${d.rows_count} ${ar ? 'حجز' : 'Vou'} • ${d.pax_count} PAX</span>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      ` : ''}
-
       ${(STATE.resDrillLabel || activeChannel !== 'ALL' || (STATE.resB2bClient && STATE.resB2bClient !== 'ALL') || (STATE.resSeller && STATE.resSeller !== 'ALL') || STATE.resSearch || (STATE.resState && STATE.resState !== 'ALL') || (STATE.resExecutor && STATE.resExecutor !== 'ALL')) ? `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding:7px 11px;border-radius:9px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.42);">
-          <div style="font-size:12px;font-weight:900;color:#6ee7b7;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span>🎯 ${ar ? 'فلتر نشط:' : 'Active Filter:'}</span>
-            <span>${esc(STATE.resDrillLabel ? (ar ? STATE.resDrillLabel.ar : STATE.resDrillLabel.en) : [activeChannel !== 'ALL' ? activeChannel : '', STATE.resB2bClient !== 'ALL' ? STATE.resB2bClient : '', STATE.resSeller !== 'ALL' ? STATE.resSeller : '', STATE.resExecutor !== 'ALL' ? STATE.resExecutor : '', STATE.resState !== 'ALL' ? STATE.resState : '', STATE.resSearch].filter(Boolean).join(' • '))}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(9,117,122,0.08);border:1px solid var(--border);">
+          <div style="font-size:12px;font-weight:600;color:var(--cyan);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span>${ar ? 'فلتر نشط:' : 'Active Filter:'}</span>
+            <b>${esc(STATE.resDrillLabel ? (ar ? STATE.resDrillLabel.ar : STATE.resDrillLabel.en) : [activeChannel !== 'ALL' ? activeChannel : '', STATE.resB2bClient !== 'ALL' ? STATE.resB2bClient : '', STATE.resSeller !== 'ALL' ? STATE.resSeller : '', STATE.resExecutor !== 'ALL' ? STATE.resExecutor : '', STATE.resState !== 'ALL' ? STATE.resState : '', STATE.resSearch].filter(Boolean).join(' · '))}</b>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn" style="padding:3px 9px;font-size:11px;font-weight:800;" onclick="clearReservationsDrillDown()">✕ ${ar ? 'إلغاء الفلتر وعرض الكل' : 'Clear Filter'}</button>
-            ${Array.isArray(STATE.navHistory) && STATE.navHistory.length > 0 ? `<button type="button" class="btn btn-primary" style="padding:3px 9px;font-size:11px;font-weight:800;" onclick="goBackErpNav()">← ${ar ? 'رجوع' : 'Back'}</button>` : ''}
+          <div style="display:flex;gap:5px;">
+            <button type="button" class="btn" style="padding:3px 9px;font-size:11.5px;" onclick="clearReservationsDrillDown()">✕ ${ar ? 'مسح الفلتر' : 'Clear'}</button>
+            ${Array.isArray(STATE.navHistory) && STATE.navHistory.length > 0 ? `<button type="button" class="btn btn-primary" style="padding:3px 9px;font-size:11.5px;" onclick="goBackErpNav()">← ${ar ? 'رجوع' : 'Back'}</button>` : ''}
           </div>
         </div>
       ` : ''}
+    </div>
 
-      <!-- Instant Search + Mobile Filter Toggle + Collapsible Advanced Filters & Custom Date Range -->
-      <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;">
-        <input type="search" style="flex:1;min-width:210px;" placeholder="🔍 ${ar ? 'ابحث برقم الفوتشر، الفندق، الرحلة، الغرفة، الضيف، البائع...' : 'Search Vou, Hotel, Trip, Room, Guest, Sales...'}" value="${esc(STATE.resSearch || '')}" onkeydown="if(event.key==='Enter'){reloadReservationsSheet({q:this.value, page:1});}" onchange="reloadReservationsSheet({q:this.value, page:1})">
-        <button type="button" class="btn mobile-filter-toggle-btn ${STATE.mobileFiltersOpen || activeFiltersCount > 0 ? 'btn-primary' : ''}" onclick="STATE.mobileFiltersOpen=!STATE.mobileFiltersOpen;renderApp();">
-          ⚙️ ${ar ? 'فلاتر وتاريخ' : 'Filters & Dates'}${activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''} ${STATE.mobileFiltersOpen ? '▴' : '▾'}
-        </button>
-      </div>
+    ${(() => {
+      const legendGroups = groupMode === 'category'
+        ? catGroups
+        : (groupMode === 'supplier' ? supGroups : (groupMode === 'executor' ? execGroups : []));
+      if (!legendGroups.length) return '';
+      return `
+        <div id="resCustomGroupsLegendBar" class="card" style="margin-bottom:8px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            ${legendGroups.map((lg) => {
+              const lgKey = groupMode + ':' + String(lg.group_key || '');
+              const pal = getScGroupPaletteJs(lg.group_key);
+              const cHex = lg.color_hex || pal.color_hex;
+              const isCol = Boolean(STATE.collapsedResGroups && STATE.collapsedResGroups[lgKey]);
+              return `
+                <button type="button" class="btn" data-legend-grp="${esc(lgKey)}" style="padding:4px 9px;font-size:11.5px;border-radius:999px;border:1.5px solid ${esc(cHex)};opacity:${isCol ? '0.68' : '1'};" onclick="jumpToResCustomGroup('${esc(lgKey)}')">
+                  <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(cHex)};margin-inline-end:4px;"></span>
+                  ${esc(ar ? (lg.label_ar || lg.label_en) : lg.label_en)} <b>(${fmt(lg.active_count)} / ${fmt(lg.total_pax)} PAX)</b>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    })()}
 
-      <div class="res-filters-collapsible ${STATE.mobileFiltersOpen || activeFiltersCount > 0 ? '' : 'mob-collapsed'}" style="margin-top:8px;">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;">
+    <!-- Collapsible Advanced Filters, Channels, Day Chips & Reports Drawer (Keeps Table Above the Fold!) -->
+    <details class="ae-more-tools" ${STATE.mobileFiltersOpen || activeChannel !== 'ALL' ? 'open' : ''} style="margin-bottom:8px;">
+      <summary>
+        <span>⚙️ ${ar ? 'قنوات الحجز، التواريخ اليومية، الفلاتر المتقدمة والتقارير' : 'Booking Channels, Daily Strip, Advanced Filters & Reports'}${activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}</span>
+        <span style="font-size:11.5px;">Snk ${fmt(tot.snk)} · Intro ${fmt(Number(tot.intro1 || 0) + 2 * Number(tot.intro2 || 0))} · Diver ${fmt(tot.diver)} ▾</span>
+      </summary>
+      <div class="ae-details-body" style="display:grid;gap:10px;">
+        ${!sellerOnlyView ? `
+          <div id="resChannelNavBar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <span style="font-size:12px;font-weight:600;color:var(--muted);">${ar ? 'القناة:' : 'Channel:'}</span>
+              <button type="button" class="btn ${activeChannel === 'ALL' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:12px;" onclick="reloadReservationsSheet({booking_channel:'ALL',seller:'ALL',b2b_client:'ALL',page:1})">
+                ${ar ? 'كل القنوات' : 'All Channels'} (${fmt(chCounts.all || tot.total_rows || 0)})
+              </button>
+              <button type="button" id="resChInternalBtn" class="btn ${activeChannel === 'INTERNAL_SELLERS' ? 'btn-emerald' : ''}" style="padding:5px 10px;font-size:12px;" onclick="reloadReservationsSheet({booking_channel:'INTERNAL_SELLERS',b2b_client:'ALL',page:1})">
+                ${ar ? '١- البائعون المعتمدون' : '1. Internal Sellers'} (${fmt(chCounts.internal_sellers || 0)})
+              </button>
+              <button type="button" id="resChB2bBtn" class="btn ${activeChannel === 'B2B_CLIENTS' ? 'btn-amber' : ''}" style="padding:5px 10px;font-size:12px;" onclick="reloadReservationsSheet({booking_channel:'B2B_CLIENTS',seller:'ALL',page:1})">
+                ${ar ? '٢- شركات B2B' : '2. B2B Clients'} (${fmt(chCounts.b2b_clients || 0)})
+              </button>
+              <button type="button" id="resChCenterBtn" class="btn ${activeChannel === 'DIRECT_CENTER' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:12px;" onclick="reloadReservationsSheet({booking_channel:'DIRECT_CENTER',seller:'ALL',b2b_client:'ALL',page:1})">
+                ${ar ? '٣- حجوزات المركز' : '3. Direct Center'} (${fmt(chCounts.direct_center || 0)})
+              </button>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              ${activeChannel === 'INTERNAL_SELLERS' ? `
+                <select id="resChannelSellerFilter" class="alpha-typeahead-select" style="width:auto;padding:5px 9px;font-size:12px;" onchange="reloadReservationsSheet({booking_channel:'INTERNAL_SELLERS',seller:this.value,page:1})">
+                  <option value="ALL">${ar ? 'كل البائعين النشطين' : 'All Active Sellers'}</option>
+                  ${activeSellersList.map((sl) => `<option value="${esc(sl.username)}" ${STATE.resSeller === sl.username ? 'selected' : ''}>${esc(sl.rep_scope || sl.display_name_en)} (@${esc(sl.username)})</option>`).join('')}
+                </select>
+                ${canViewSellerLedgerUi() ? `<button type="button" class="btn btn-amber" style="padding:5px 10px;font-size:11.5px;" onclick="openSellerLedgerFromResSheet()">${ar ? 'دفتر البائع' : 'Seller Ledger'}</button>` : ''}
+              ` : ''}
+              ${activeChannel === 'B2B_CLIENTS' ? `
+                <select id="resChannelB2bFilter" class="alpha-typeahead-select" style="width:auto;padding:5px 9px;font-size:12px;" onchange="reloadReservationsSheet({booking_channel:'B2B_CLIENTS',b2b_client:this.value,page:1})">
+                  <option value="ALL">${ar ? 'كل عملاء B2B' : 'All B2B Clients'}</option>
+                  ${resB2bList.map((bc) => `<option value="${esc(bc.client_code)}" ${STATE.resB2bClient === bc.client_code ? 'selected' : ''}>${esc(cleanB2bClientNameJs(bc.name_en))}${!deskHiddenFin ? ` (${esc(bc.client_code)})` : ''}</option>`).join('')}
+                </select>
+                ${!deskHiddenFin ? `<button type="button" class="btn btn-emerald" style="padding:5px 10px;font-size:11.5px;" onclick="openB2bClientInvoiceModal(STATE.resB2bClient && STATE.resB2bClient !== 'ALL' ? STATE.resB2bClient : 'AR_DARWISH', STATE.resMonth !== 'ALL' ? STATE.resMonth : 'ALL')">${ar ? 'فاتورة العميل' : 'Client Invoice'}</button>` : ''}
+              ` : ''}
+            </div>
+          </div>
+        ` : ''}
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
           <select onchange="reloadReservationsSheet({section:this.value, page:1})">
             ${sectionOpts.map(([k, lbl]) => `<option value="${k}" ${STATE.resSection === k ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
           </select>
           <select onchange="reloadReservationsSheet({executor:this.value, page:1})">
-            <option value="ALL">${ar ? '🛥️ كل المراكب والمنفذين (EXCUTER)' : '🛥️ All Boats / Executors'}</option>
+            <option value="ALL">${ar ? 'كل المراكب والمنفذين' : 'All Boats / Executors'}</option>
             ${(data.available_executors || []).map((ex) => `<option value="${esc(ex)}" ${STATE.resExecutor === ex ? 'selected' : ''}>${esc(ex)}</option>`).join('')}
           </select>
           <select onchange="reloadReservationsSheet({state:this.value, page:1})">
-            <option value="ALL" ${STATE.resState === 'ALL' ? 'selected' : ''}>${ar ? 'كل الحالات (شامل الملغي)' : 'All Statuses (incl. Cancel)'}</option>
-            <option value="EXECUTED" ${STATE.resState === 'EXECUTED' ? 'selected' : ''}>✅ ${ar ? 'المنفذ والمؤكد فقط' : 'Active / Executed Only'}</option>
-            <option value="OPEN_REST" ${STATE.resState === 'OPEN_REST' ? 'selected' : ''}>💵 ${ar ? 'عليه باقي للتحصيل (Rest)' : 'Has Open Rest Due'}</option>
-            ${!deskHiddenFin ? `<option value="UNVERIFIED_DEPOSIT" ${STATE.resState === 'UNVERIFIED_DEPOSIT' ? 'selected' : ''}>⚠️ ${ar ? 'عربون بدون إيصال محاسب' : 'Unverified Deposit (No Receipt)'}</option>` : ''}
-            <option value="CANCELLED" ${STATE.resState === 'CANCELLED' ? 'selected' : ''}>❌ ${ar ? 'الملغي فقط (CANCEL)' : 'Cancelled Only'}</option>
+            <option value="ALL" ${STATE.resState === 'ALL' ? 'selected' : ''}>${ar ? 'كل الحالات' : 'All Statuses'}</option>
+            <option value="EXECUTED" ${STATE.resState === 'EXECUTED' ? 'selected' : ''}>${ar ? 'المنفذ والمؤكد فقط' : 'Active / Executed Only'}</option>
+            <option value="OPEN_REST" ${STATE.resState === 'OPEN_REST' ? 'selected' : ''}>${ar ? 'عليه باقي للتحصيل (Rest)' : 'Has Open Rest Due'}</option>
+            ${!deskHiddenFin ? `<option value="UNVERIFIED_DEPOSIT" ${STATE.resState === 'UNVERIFIED_DEPOSIT' ? 'selected' : ''}>${ar ? 'عربون بدون إيصال محاسب' : 'Unverified Deposit'}</option>` : ''}
+            <option value="CANCELLED" ${STATE.resState === 'CANCELLED' ? 'selected' : ''}>${ar ? 'الملغي فقط' : 'Cancelled Only'}</option>
           </select>
-          <div style="display:flex;align-items:center;gap:4px;grid-column:span 2;min-width:265px;">
-            <span style="font-size:11px;color:var(--muted);font-weight:800;white-space:nowrap;">📅 ${ar ? 'فترة:' : 'Range:'}</span>
-            <input type="date" id="resFilterDateFrom" value="${esc(data.date_from || STATE.resDateFrom || '')}" title="${ar ? 'من تاريخ' : 'From Date'}" style="padding:6px 7px;font-size:11.5px;">
-            <span style="color:var(--muted);font-size:11px;">→</span>
-            <input type="date" id="resFilterDateTo" value="${esc(data.date_to || STATE.resDateTo || '')}" title="${ar ? 'إلى تاريخ' : 'To Date'}" style="padding:6px 7px;font-size:11.5px;">
-            <button type="button" class="btn ${hz === 'date_range' ? 'btn-primary' : ''}" style="padding:6px 9px;font-size:11.5px;white-space:nowrap;" onclick="applyResDateRangeFilter()">🔍 ${ar ? 'عرض' : 'Go'}</button>
+          <div style="display:flex;align-items:center;gap:4px;grid-column:span 2;min-width:260px;">
+            <span style="font-size:11.5px;color:var(--muted);white-space:nowrap;">${ar ? 'فترة:' : 'Range:'}</span>
+            <input type="date" id="resFilterDateFrom" value="${esc(data.date_from || STATE.resDateFrom || '')}" title="${ar ? 'من تاريخ' : 'From Date'}" style="padding:5px 7px;font-size:12px;">
+            <span style="color:var(--muted);">→</span>
+            <input type="date" id="resFilterDateTo" value="${esc(data.date_to || STATE.resDateTo || '')}" title="${ar ? 'إلى تاريخ' : 'To Date'}" style="padding:5px 7px;font-size:12px;">
+            <button type="button" class="btn ${hz === 'date_range' ? 'btn-primary' : ''}" style="padding:5px 10px;font-size:12px;" onclick="applyResDateRangeFilter()">${ar ? 'عرض' : 'Go'}</button>
+            <button type="button" class="btn ${hz === 'all' ? 'btn-primary' : ''}" style="padding:5px 9px;font-size:12px;" onclick="reloadReservationsSheet({horizon:'all', month:'ALL', date:'', page:1})">${ar ? 'كل التواريخ' : 'All'}</button>
           </div>
         </div>
-      </div>
 
-      <!-- Live Sheet Totals Strip matching Excel Top Summary -->
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:8px 11px;border-radius:10px;background:rgba(4,16,30,0.72);border:1px solid rgba(125,211,252,0.18);font-size:12px;">
-        <div style="color:#f8fafc;">
-          🎫 <b>${fmt(tot.active_vouchers)}</b> ${ar ? 'حجز نشط' : 'Active Vouchers'}
-          ${Number(tot.cancelled_vouchers || 0) > 0 ? `<span style="color:#fca5a5;"> • ❌ ${fmt(tot.cancelled_vouchers)} ${ar ? 'ملغي' : 'Cancelled'}</span>` : ''}
-        </div>
-        <div style="color:#7dd3fc;font-weight:800;">
-          👨‍👩‍👧 PAX: <b>${fmt(tot.adl)}</b> Adl + <b>${fmt(tot.ch)}</b> CH + <b>${fmt(tot.inf)}</b> Inf = <b style="color:#fde68a;">${fmt(tot.total_pax)} PAX</b>
-        </div>
-        <div style="color:#6ee7b7;font-weight:800;">
-          🤿 Snk: <b>${fmt(tot.snk)}</b> | 1-Intro: <b>${fmt(tot.intro1)}</b> | 2-Intro: <b>${fmt(tot.intro2)}</b> | <b>Total Intro: ${fmt(Number(tot.intro1 || 0) + 2 * Number(tot.intro2 || 0))}</b> | Diver: <b>${fmt(tot.diver)}</b>
-        </div>
-        <div style="color:#f8fafc;">
-          ${deskHiddenFin ? '' : `✅ ${ar ? 'مؤكد بالخزينة:' : 'Verified Safe:'} <b style="color:#34d399;">${fmt(tot.verified_paid_egp ?? tot.paid_egp)} LE</b>${Number(tot.unverified_deposit_egp || 0) > 0.5 ? ` • <span style="color:#fbbf24;font-weight:900;">⚠️ ${ar ? 'عربون بدون إيصال:' : 'Unverified:'} ${fmt(tot.unverified_deposit_egp)} LE</span>` : ''} • `}
-          Rest: <b style="color:${Number(tot.rest_egp || 0) > 0.5 ? '#fda4af' : '#34d399'};">${fmt(tot.rest_egp)} LE</b>
-        </div>
-      </div>
+        ${daysStrip.length ? `
+          <div class="res-date-strip">
+            <button type="button" class="res-date-chip ${hz === 'month_sheet' ? 'active' : ''}" onclick="openFullMonthReservationSheet('${esc(activeMo)}')">
+              <span>${ar ? `كل أيام ${esc(activeMo)}` : `All ${esc(activeMo)}`}</span>
+              <span style="font-size:10px;opacity:0.85;">${fmt(activeMoMeta.rows_count || tot.total_rows || 0)} · ${fmt(activeMoMeta.pax_count || tot.total_pax || 0)} PAX</span>
+            </button>
+            ${daysStrip.map((d) => {
+              const isAct = (hz === 'day_sheet' || hz === 'current') && data.active_date === d.date;
+              return `
+                <button type="button" class="res-date-chip ${isAct ? 'active' : ''}" onclick="reloadReservationsSheet({horizon:'day_sheet', date:'${esc(d.date)}', page:1})">
+                  <span>${esc(d.date.slice(5))} ${d.weekday_ar ? esc(d.weekday_ar) : ''}</span>
+                  <span style="font-size:10px;opacity:0.85;">${d.rows_count} · ${d.pax_count} PAX</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
 
-      <!-- Connected Reports & Boat Operations Strip (Strict Cost/Finance Gate Applied) -->
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;">
-        <button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;border-color:rgba(0,210,255,0.45);color:#7dd3fc;" onclick="openNationalityReportModal(STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">🌍 ${ar ? 'تقرير الجنسيات خلال الفترة' : 'Nationality Period Report'}</button>
-        <button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;border-color:rgba(16,185,129,0.45);color:#6ee7b7;" onclick="openExecutorLedgerModal(STATE.resExecutor && STATE.resExecutor !== 'ALL' ? STATE.resExecutor : 'OCEANO', STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">🛥️ ${ar ? 'شيت وكشف المركب / المنفذ' : 'Boat / Executor Sheet'}</button>
-        ${hasOperationDeskPerm() ? `<button type="button" class="btn btn-primary" style="padding:5px 10px;font-size:11.5px;" onclick="STATE.opsSubMode='excel_sheet';jumpToBoatDiversOpsDate('${esc(data.active_date || '')}')">🛥️🚐 ${ar ? 'شيت التشغيل والباصات والغواصين' : 'Operation Sheet, Cars & Divers'}</button>` : ''}
-        ${!sellerOnlyView && (showCostReports || hasPerm('safe.view_balances')) ? `<button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;background:rgba(16,185,129,0.14);border-color:rgba(16,185,129,0.62);color:#34d399;font-weight:900;" onclick="openB2bClientInvoiceModal('AR_DARWISH', STATE.resMonth !== 'ALL' ? STATE.resMonth : 'ALL')">🏢 ${ar ? 'فواتير عملاء الشركات B2B (نحصل منهم)' : 'B2B Clients Receivable Invoices (Darwish & Partners)'}</button>` : ''}
-        ${showCostReports ? `<button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;border-color:rgba(245,158,11,0.45);color:#fde68a;" onclick="openSupplierInvoiceModal('AP_BAKAR', STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">🧾 ${ar ? 'فواتير الموردين الخارجيين (التكلفة)' : 'Supplier Invoices (Trip Costs)'}</button>` : ''}
-        ${canViewSellerLedgerUi() ? `<button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;border-color:rgba(245,158,11,0.52);color:#fde68a;font-weight:900;" onclick="openSellerLedgerFromResSheet()">📒 ${ar ? 'دفتر حسابات وعمولات البائع' : 'Seller Period Ledger'}</button>` : ''}
-        ${showCostReports || hasPerm('hr.manage_payroll') ? `<button type="button" class="btn" style="padding:5px 10px;font-size:11.5px;border-color:rgba(168,85,247,0.45);color:#e9d5ff;" onclick="openSalariesCommissionsModal(STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-10')">💼 ${ar ? 'مرتبات الموظفين وعمولات البائعين' : 'Staff Salaries & Seller Commissions'}</button>` : ''}
-        ${!sellerOnlyView ? `<button type="button" id="resAuditLogBtn" class="btn" style="padding:5px 10px;font-size:11.5px;border-color:rgba(245,158,11,0.48);color:#fde68a;" onclick="openReservationAuditLogModal()">🛡️ ${ar ? 'سجل رقابة تعديلات الحجوزات' : 'Reservation Change Audit'}</button>` : ''}
-        ${isOwnerAdminUi() ? `<button type="button" id="resOpenDeleteRbacBtn" class="btn" style="padding:5px 10px;font-size:11.5px;border-color:#e03131;color:#e03131;font-weight:900;" onclick="openDeleteRbacManagerModal()">🔐 ${ar ? 'تفعيل صلاحيات الحذف للمستخدمين/الأدوار' : 'Role & User Delete Permissions'}</button>` : ''}
-        <span class="pill" style="border-color:rgba(192,132,252,0.5);color:#e9d5ff;background:rgba(168,85,247,0.16);font-size:10.5px;">🟣 ${ar ? 'الصف الملون = حجز معدّل' : 'Purple Row = Edited'}</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openNationalityReportModal(STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">${ar ? 'تقرير الجنسيات' : 'Nationalities'}</button>
+          <button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openExecutorLedgerModal(STATE.resExecutor && STATE.resExecutor !== 'ALL' ? STATE.resExecutor : 'OCEANO', STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">${ar ? 'كشف المركب / المنفذ' : 'Boat Ledger'}</button>
+          ${!sellerOnlyView && (showCostReports || hasPerm('safe.view_balances')) ? `<button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openB2bClientInvoiceModal('AR_DARWISH', STATE.resMonth !== 'ALL' ? STATE.resMonth : 'ALL')">${ar ? 'فواتير عملاء B2B' : 'B2B Invoices'}</button>` : ''}
+          ${showCostReports ? `<button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openSupplierInvoiceModal('AP_BAKAR', STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-11')">${ar ? 'فواتير الموردين' : 'Supplier Invoices'}</button>` : ''}
+          ${canViewSellerLedgerUi() ? `<button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openSellerLedgerFromResSheet()">${ar ? 'عمولات البائع' : 'Seller Ledger'}</button>` : ''}
+          ${showCostReports || hasPerm('hr.manage_payroll') ? `<button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openSalariesCommissionsModal(STATE.resMonth !== 'ALL' ? STATE.resMonth : '2026-10')">${ar ? 'المرتبات والعمولات' : 'Salaries'}</button>` : ''}
+          ${!sellerOnlyView ? `<button type="button" id="resAuditLogBtn" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="openReservationAuditLogModal()">${ar ? 'سجل التعديلات' : 'Audit Log'}</button>` : ''}
+          ${!sellerOnlyView && hasPerm('bi.view_executive', 'gl.view_all_ledgers', 'ops.view_manifests', 'crm.manage_leads_ads') ? `<button type="button" class="btn" style="padding:4px 10px;font-size:11.5px;" onclick="runDeduplicateReservations()">${ar ? 'دمج المكرر' : 'Merge Duplicates'}</button>` : ''}
+          ${isOwnerAdminUi() ? `<button type="button" id="resOpenDeleteRbacBtn" class="btn" style="padding:4px 10px;font-size:11.5px;border-color:#dc2626;color:#dc2626;" onclick="openDeleteRbacManagerModal()">${ar ? 'صلاحيات الحذف' : 'Delete Permissions'}</button>` : ''}
+        </div>
       </div>
-    </div>
+    </details>
 
     ${renderResWorkbookTabsBar(ar, data, sellerOnlyView, subView, dispMode, 'top-attached')}
 
@@ -10854,12 +11268,11 @@ function renderVouchersOps(ar) {
       </div>
     ` : ''}
 
-    <div style="margin-top:8px;margin-bottom:8px;">
+    <div style="margin-top:0;margin-bottom:8px;">
       ${activeSheetBody}
     </div>
 
-
-    ${renderResWorkbookTabsBar(ar, data, sellerOnlyView, subView, dispMode, '')}
+    ${((data.rows || []).length > 15) ? renderResWorkbookTabsBar(ar, data, sellerOnlyView, subView, dispMode, '') : ''}
 
     ${Number(data.total_pages || 1) > 1 ? `
       <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px;">
@@ -16470,127 +16883,90 @@ function renderBoatDiversOpsTab(ar) {
   const dockBoatsList = Object.values(dockBoatsMap);
 
   return `
-    <!-- Command Header & 3-Mode Operation Switcher -->
-    <div class="card" style="margin-bottom:12px;padding:13px;border-color:rgba(16,185,129,0.45);">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-        <div>
-          <h3 style="font-size:16px;color:#6ee7b7;margin-bottom:3px;">
-            ⚡📗 ${ar ? 'فتح شيت التشغيل التفاعلي (توزيع المراكب • سيارات الذهاب والعودة • المواعيد • الغواصين)' : 'Open Interactive Excel Operation Sheet (Boats • OUT/IN Cars • Pickups • Divers)'}
-          </h3>
-          <div style="font-size:12px;color:var(--muted);">
-            ${ar
-              ? 'متصل مباشرة بالحجوزات: اسحب وأفلت أي حجز من مركب لآخر، غيّر السيارات بضغطة (HS Sea College + HS1, HS2, HS3...)، وتابع تجميعة مواقف المراكب والغواصين أسفل اليوم.'
-              : 'Live-synced with Reservations: Drag & drop bookings between boat tables, switch cars in 1 tap (HS Sea College + HS1, HS2, HS3...), and view consolidated Boats & Guides Situations below.'}
-          </div>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" id="opsAutoFillPickupsBtn" class="btn btn-amber" onclick="opsAutoFillPickups('${esc(activeDate)}', false)">⚡ ${ar ? 'تحديد مواعيد الفنادق تلقائياً' : 'Auto-Fill Hotel Pickups'}</button>
-          <button type="button" id="opsActivateMainHsBtn" class="btn" style="font-weight:900;border-color:#0b6e8f;color:var(--cyan);" onclick="opsAutoAddNextHsCarUi('${esc(activeDate)}', 'MAIN_SC', false)">🚐 HS Sea College</button>
-          <button type="button" id="opsAutoAddHsCarBtn" class="btn btn-emerald" style="font-weight:900;" onclick="opsAutoAddNextHsCarUi('${esc(activeDate)}', 'NEXT_HS', false)">🚐➕ ${ar ? 'سيارة HS جديدة تلقائياً (+HS)' : 'Auto-Add Next HS Car (+HS#)'}</button>
-          <button type="button" id="opsOpenEmptyBoatBtn" class="btn btn-primary" onclick="openOpsNewBoatSheetModal('${esc(activeDate)}')">🛥️➕ ${ar ? 'فتح شيت مركب' : 'Open Boat Sheet'}</button>
-          <button type="button" class="btn" onclick="openDiversDirectoryModal()">🤿 ${ar ? `الغواصين (${permCount} دائم • ${freeCount} حر)` : `Divers (${permCount}P · ${freeCount}F)`}</button>
-          <button type="button" class="btn btn-emerald" onclick="openAllocateDiverModal('${esc(activeDate)}','${esc(defaultBoatForBtn)}')">➕ ${ar ? 'توزيع غواص' : 'Allocate Diver'}</button>
-          <button type="button" class="btn btn-amber" onclick="openExtraDiveModal('${esc(activeDate)}','${esc(defaultBoatForBtn)}')">⚡➕ ${ar ? 'تسجيل إكسترا' : 'Log Extra Dive'}</button>
-          <a class="btn" href="/api/erp?action=export_ops_boat_sheet_csv&amp;date=${encodeURIComponent(activeDate)}&amp;boat=${encodeURIComponent(flt.boat || 'ALL')}" target="_blank" rel="noopener">📥 CSV / Excel</a>
-          <button type="button" class="btn" onclick="openPrintOpsBoatSheetModal('${esc(flt.boat || 'ALL')}')">🖨️ ${ar ? 'طباعة الشيت' : 'Print Sheet'}</button>
-          ${canSeeCost ? `<button type="button" class="btn" style="border-color:#a855f7;color:#e9d5ff;" onclick="navigateErpTab('diver_ledgers')">📒 ${ar ? 'دفاتر عمولات الغواصين' : 'Diver Ledgers'}</button>` : ''}
-        </div>
+    <!-- Clean AllEasy 1-Row Operations Header -->
+    <div class="ae-page-head" style="margin-bottom:10px;">
+      <div>
+        <h3 class="ae-page-title" style="font-size:18px;margin:0;">
+          <span>${ar ? 'فتح شيت التشغيل التفاعلي' : 'Open Interactive Excel Operation Sheet'}</span>
+          <span class="pill" style="font-size:12px;font-weight:600;">
+            ${fmt(kpis.total_pax ?? sum.booked_pax ?? 0)} PAX · ${fmt(kpis.total_vouchers || 0)} ${ar ? 'حجز' : 'Vou'} · ${fmt(kpis.active_boats_count ?? sum.boat_days ?? 0)} ${ar ? 'مراكب' : 'Boats'}
+          </span>
+        </h3>
       </div>
 
-      <!-- Sub-View Tabs: 1) Excel Boat & Operation Sheet (Default) | 2) Transfer Cars (OUT / IN) | 3) Multi-Day Boats & Divers -->
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:rgba(4,16,30,0.72);border:1px solid rgba(56,189,248,0.25);margin-bottom:10px;">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" id="opsTabExcelSheetBtn" class="btn ${subMode === 'excel_sheet' ? 'btn-emerald' : ''}" style="font-weight:900;" onclick="STATE.opsSubMode='excel_sheet';STATE.boatOpsHorizon='day';renderApp();">
-            ⚡📗 ${ar ? 'شيت التشغيل التفاعلي والمراكب (Excel 20-Col)' : 'Interactive Excel Boat & Operation Sheet'} (${boatSheets.length})
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <div class="seg-group">
+          <button type="button" id="opsTabExcelSheetBtn" class="seg-btn ${subMode === 'excel_sheet' ? 'active' : ''}" onclick="STATE.opsSubMode='excel_sheet';STATE.boatOpsHorizon='day';renderApp();">
+            ${ar ? 'شيت المراكب' : 'Boat Sheets'} (${boatSheets.length})
           </button>
-          <button type="button" id="opsTabTransferCarsBtn" class="btn ${subMode === 'transfer_cars' ? 'btn-primary' : ''}" style="font-weight:900;" onclick="STATE.opsSubMode='transfer_cars';STATE.boatOpsHorizon='day';renderApp();">
-            🚐 ${ar ? 'سيارات الذهاب والعودة (HS Sea College & HS1..)' : 'OUT & IN Transfer Cars (HS Sea College & HS1..)'} (${Number(kpis.out_cars_used_count || 0)}/${Number(kpis.in_cars_used_count || 0)})
+          <button type="button" id="opsTabTransferCarsBtn" class="seg-btn ${subMode === 'transfer_cars' ? 'active' : ''}" onclick="STATE.opsSubMode='transfer_cars';STATE.boatOpsHorizon='day';renderApp();">
+            ${ar ? 'السيارات OUT/IN' : 'OUT/IN Cars'} (${Number(kpis.out_cars_used_count || 0)}/${Number(kpis.in_cars_used_count || 0)})
           </button>
-          <button type="button" id="opsTabMonthlyBoardBtn" class="btn ${subMode === 'monthly_board' ? 'btn-amber' : ''}" style="font-weight:900;" onclick="STATE.opsSubMode='monthly_board';reloadBoatDiversOps({horizon:'month', month:STATE.boatOpsMonth || '${esc(activeDate.slice(0, 7))}', date:''});">
-            📅 ${ar ? 'ملخص أيام الشهر والغواصين' : 'Monthly Boats & Divers Overview'}
+          <button type="button" id="opsTabMonthlyBoardBtn" class="seg-btn ${subMode === 'monthly_board' ? 'active' : ''}" onclick="STATE.opsSubMode='monthly_board';reloadBoatDiversOps({horizon:'month', month:STATE.boatOpsMonth || '${esc(activeDate.slice(0, 7))}', date:''});">
+            ${ar ? 'ملخص الشهر' : 'Monthly'}
           </button>
         </div>
 
-        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-          <button type="button" id="opsLayoutExcelBtn" class="btn ${layoutMode === 'excel' ? 'btn-primary' : ''}" style="padding:4px 9px;font-size:11.5px;" onclick="STATE.opsLayoutMode='excel';renderApp();">📗 ${ar ? 'جدول Excel' : 'Excel Grid'}</button>
-          <button type="button" id="opsLayoutCardsBtn" class="btn ${layoutMode === 'mobile_cards' ? 'btn-emerald' : ''}" style="padding:4px 9px;font-size:11.5px;" onclick="STATE.opsLayoutMode='mobile_cards';renderApp();">📱 ${ar ? 'كروت موبايل سهلة' : 'Mobile Touch Cards'}</button>
-        </div>
-      </div>
-
-      <!-- Date Navigator & Quick Boat Filter Bar -->
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          ${ws.prev_date ? `<button type="button" class="btn" style="padding:5px 9px;" onclick="reloadBoatDiversOps({horizon:'day', date:'${esc(ws.prev_date)}'})">◀ ${esc(ws.prev_date.slice(5))}</button>` : ''}
-          <input type="date" id="opsDateInput" aria-label="Operation Date" value="${esc(activeDate)}" style="width:auto;font-weight:900;" onchange="if(this.value)reloadBoatDiversOps({horizon:'day', date:this.value})">
-          ${ws.next_date ? `<button type="button" class="btn" style="padding:5px 9px;" onclick="reloadBoatDiversOps({horizon:'day', date:'${esc(ws.next_date)}'})">${esc(ws.next_date.slice(5))} ▶</button>` : ''}
-          <button type="button" class="btn" style="padding:5px 9px;" onclick="reloadBoatDiversOps({horizon:'day', date:'<?= gmdate('Y-m-d') ?>', boat:'ALL'})">🟢 ${ar ? 'اليوم' : 'Today'}</button>
-          <button type="button" class="btn" style="padding:5px 9px;" onclick="reloadBoatDiversOps({horizon:'day', date:'2026-11-28', month:'2026-11', boat:'ALL'})">📋 28-Nov</button>
+        <div style="display:inline-flex;align-items:center;gap:4px;">
+          ${ws.prev_date ? `<button type="button" class="btn" style="padding:5px 8px;" onclick="reloadBoatDiversOps({horizon:'day', date:'${esc(ws.prev_date)}'})" title="${esc(ws.prev_date)}">◀</button>` : ''}
+          <input type="date" id="opsDateInput" aria-label="Operation Date" value="${esc(activeDate)}" style="width:auto;padding:5px 8px;font-size:12.5px;font-weight:600;" onchange="if(this.value)reloadBoatDiversOps({horizon:'day', date:this.value})">
+          ${ws.next_date ? `<button type="button" class="btn" style="padding:5px 8px;" onclick="reloadBoatDiversOps({horizon:'day', date:'${esc(ws.next_date)}'})" title="${esc(ws.next_date)}">▶</button>` : ''}
+          <button type="button" class="btn" style="padding:5px 9px;font-size:12px;" onclick="reloadBoatDiversOps({horizon:'day', date:'<?= gmdate('Y-m-d') ?>', boat:'ALL'})">${ar ? 'اليوم' : 'Today'}</button>
+          <button type="button" class="btn" style="padding:5px 9px;font-size:12px;" onclick="reloadBoatDiversOps({horizon:'day', date:'2026-11-28', month:'2026-11', boat:'ALL'})">28-Nov</button>
           ${subMode === 'monthly_board' ? `
-            <select style="width:auto;" onchange="reloadBoatDiversOps({horizon:'month', month:this.value, date:''})">
-              <option value="2026-12" ${flt.month === '2026-12' ? 'selected' : ''}>2026-12 (Dec)</option>
-              <option value="2026-11" ${flt.month === '2026-11' ? 'selected' : ''}>2026-11 (Nov)</option>
-              <option value="2026-10" ${flt.month === '2026-10' ? 'selected' : ''}>2026-10 (Oct)</option>
+            <select style="width:auto;padding:5px 8px;font-size:12.5px;" onchange="reloadBoatDiversOps({horizon:'month', month:this.value, date:''})">
+              <option value="2026-12" ${flt.month === '2026-12' ? 'selected' : ''}>2026-12</option>
+              <option value="2026-11" ${flt.month === '2026-11' ? 'selected' : ''}>2026-11</option>
+              <option value="2026-10" ${flt.month === '2026-10' ? 'selected' : ''}>2026-10</option>
             </select>
           ` : ''}
         </div>
 
-        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-          <button type="button" class="btn ${(!flt.boat || flt.boat === 'ALL') ? 'btn-primary' : ''}" style="padding:4px 9px;font-size:11.5px;font-weight:800;" onclick="reloadBoatDiversOps({boat:'ALL'})">
-            🛥️ ${ar ? 'كل المراكب' : 'All Boats'} (${Number(kpis.total_vouchers || 0)})
-          </button>
-          ${boatSheets.map((bs) => `
-            <button type="button" class="btn ${String(flt.boat || '').toUpperCase() === String(bs.boat_code).toUpperCase() ? 'btn-emerald' : ''}" style="padding:4px 9px;font-size:11.5px;font-weight:800;border-color:${esc(bs.border_rgba || '')};" onclick="reloadBoatDiversOps({boat:'${esc(bs.boat_code)}'})">
-              ${bs.is_unassigned_pool ? '⏳' : '🛥️'} ${esc(bs.boat_code)} (${Number((bs.totals && bs.totals.guest_pax) || 0)}p)
-            </button>
-          `).join('')}
-        </div>
-      </div>
-
-      <!-- Operational Dispatch Readiness KPIs (Strictly Cost-Free for Operation/Reservation Roles!) -->
-      <div class="grid grid-kpi">
-        <div class="card" style="padding:9px;">
-          <div class="kpi-label">${ar ? 'حجوزات وأفراد اليوم' : 'Day Vouchers & PAX'}</div>
-          <div class="kpi-val" style="color:var(--cyan);">${fmt(kpis.total_pax ?? sum.booked_pax ?? 0)} <small style="font-size:12px;">PAX</small></div>
-          <div class="kpi-sub">${fmt(kpis.total_vouchers || 0)} ${ar ? 'فوتشر' : 'Vouchers'} • ${fmt(kpis.active_boats_count ?? sum.boat_days ?? 0)} ${ar ? 'مراكب' : 'Boats'}</div>
-        </div>
-        <div class="card" style="padding:9px;">
-          <div class="kpi-label">${ar ? 'بانتظار تحديد المركب' : 'Needs Boat Allocation'}</div>
-          <div class="kpi-val" style="color:${Number(kpis.unassigned_boat_count || 0) > 0 ? '#fbbf24' : '#34d399'};">${fmt(kpis.unassigned_boat_count || 0)}</div>
-          <div class="kpi-sub">${Number(kpis.unassigned_boat_count || 0) > 0 ? (ar ? 'اسحب الحجز أو اختر من BOAT' : 'Drag row or pick BOAT') : (ar ? '✅ تم توزيع كل المراكب' : '✅ All Boats Assigned')}</div>
-        </div>
-        <div class="card" style="padding:9px;">
-          <div class="kpi-label">${ar ? 'بانتظار موعد الاستلام (PICK)' : 'Missing Pickup Time'}</div>
-          <div class="kpi-val" style="color:${Number(kpis.missing_pickup_count || 0) > 0 ? '#fbbf24' : '#34d399'};">${fmt(kpis.missing_pickup_count || 0)}</div>
-          <div class="kpi-sub">${Number(kpis.missing_pickup_count || 0) > 0 ? `<a href="javascript:void(0)" style="color:#fde68a;text-decoration:underline;" onclick="opsAutoFillPickups('${esc(activeDate)}', false)">⚡ ${ar ? 'تعبئة تلقائية الآن' : 'Auto-Fill Now'}</a>` : (ar ? '✅ كل المواعيد محددة' : '✅ All Pickups Set')}</div>
-        </div>
-        <div class="card" style="padding:9px;">
-          <div class="kpi-label">${ar ? 'سيارات الذهاب والعودة' : 'OUT & IN Transfer Cars'}</div>
-          <div class="kpi-val" style="color:#67e8f9;">${fmt(kpis.out_cars_used_count || 0)} <small style="font-size:12px;">OUT</small> / ${fmt(kpis.in_cars_used_count || 0)} <small style="font-size:12px;">IN</small></div>
-          <div class="kpi-sub">${ar ? 'بدون سيارة:' : 'Unassigned:'} OUT ${fmt(kpis.missing_out_car_count || 0)} • IN ${fmt(kpis.missing_in_car_count || 0)}</div>
-        </div>
-        <div class="card" style="padding:9px;">
-          <div class="kpi-label">${ar ? 'الغواصين والإكسترا' : 'Divers & Extra Dives'}</div>
-          <div class="kpi-val" style="color:#6ee7b7;">${fmt(kpis.allocated_divers_count ?? sum.allocations_count ?? 0)} <small style="font-size:12px;">🤿</small> / ${fmt(kpis.extra_dives_count ?? sum.extra_dives_count ?? 0)} <small style="font-size:12px;">⚡</small></div>
-          <div class="kpi-sub">${canSeeCost ? `Extra Rev: ${fmt(sum.extra_dives_rev_egp || 0)} EGP` : (ar ? 'العدد والغواص فقط (بدون أسعار)' : 'Counts & Divers Only')}</div>
-        </div>
+        <button type="button" id="opsOpenEmptyBoatBtn" class="btn btn-primary" onclick="openOpsNewBoatSheetModal('${esc(activeDate)}')">+ ${ar ? 'فتح مركب' : 'Open Boat'}</button>
+        <button type="button" id="opsActivateMainHsBtn" class="btn" onclick="opsAutoAddNextHsCarUi('${esc(activeDate)}', 'MAIN_SC', false)">🚐 HS Sea College</button>
+        <button type="button" id="opsAutoAddHsCarBtn" class="btn btn-emerald" onclick="opsAutoAddNextHsCarUi('${esc(activeDate)}', 'NEXT_HS', false)">+HS</button>
+        <button type="button" id="opsAutoFillPickupsBtn" class="btn btn-amber" onclick="opsAutoFillPickups('${esc(activeDate)}', false)">⚡ ${ar ? 'المواعيد' : 'Pickups'}</button>
       </div>
     </div>
 
-    <!-- SITUATION Compact Top Summary Matrix (BOAT + PAX + NAT alongside TRANSFER OUT / IN) & Row Color Swatches -->
-    ${subMode === 'excel_sheet' ? renderOpsSituationTopMatrix(ws, boatSheets, ar) : ''}
-    ${subMode === 'excel_sheet' ? renderOpsRowColorSwatchBar(ar, selectedIds) : ''}
+    <!-- Compact 1-Bar Boat Filter, Drag-Drop Boat Dock & Secondary Actions -->
+    <div id="opsBoatDropDock" class="card" style="margin-bottom:10px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn ${(!flt.boat || flt.boat === 'ALL') ? 'btn-primary' : ''}" style="padding:4px 10px;font-size:12px;" onclick="reloadBoatDiversOps({boat:'ALL'})">
+          ${ar ? 'كل المراكب' : 'All Boats'} (${Number(kpis.total_vouchers || 0)})
+        </button>
+        ${dockBoatsList.map((db) => {
+          const isFlt = String(flt.boat || '').toUpperCase() === String(db.code).toUpperCase();
+          return `
+            <span class="ops-boat-dock-pill ${isFlt ? 'active' : ''}" style="${isFlt ? 'border-color:#09757a;background:rgba(9,117,122,0.1);color:var(--cyan);' : ''}" data-ops-dock-boat="${esc(db.code)}" onclick="reloadBoatDiversOps({boat:'${esc(db.code)}'})" ondragover="handleOpsBoatDragOver(event)" ondragleave="handleOpsBoatDragLeave(event)" ondrop="handleOpsBoatDrop(event, '${esc(db.code)}')" title="${ar ? `اضغط للفلترة أو اسحب الحجز هنا لنقله إلى ${db.code}` : `Click to filter or drop voucher here to move to ${db.code}`}">
+              ${db.isPool ? '⏳' : '🛥️'} ${esc(db.code)} ${db.pax > 0 ? `<small style="opacity:0.8;">(${db.pax}p)</small>` : ''}
+            </span>
+          `;
+        }).join('')}
+      </div>
 
-    <!-- Quick Drag-and-Drop Boat Relocation Dock (Drop any row onto any boat pill even without scrolling!) -->
-    ${subMode === 'excel_sheet' ? `
-      <div id="opsBoatDropDock" class="card" style="margin-bottom:10px;padding:8px 12px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;border-style:dashed;">
-        <span style="font-size:11.5px;font-weight:900;color:var(--cyan);">✋🛥️ ${ar ? 'شريط السحب السريع للمراكب (اسحب أي حجز وأفلته على المركب المطلوب):' : 'Drag & Drop Boat Relocation Dock (Drop any booking onto a boat):'}</span>
-        ${dockBoatsList.map((db) => `
-          <span class="ops-boat-dock-pill" data-ops-dock-boat="${esc(db.code)}" ondragover="handleOpsBoatDragOver(event)" ondragleave="handleOpsBoatDragLeave(event)" ondrop="handleOpsBoatDrop(event, '${esc(db.code)}')" title="${ar ? `اسحب الحجز هنا لنقله إلى ${db.code}` : `Drop voucher here to move to ${db.code}`}">
-            ${db.isPool ? '⏳' : '🛥️'} ${esc(db.code)} ${db.pax > 0 ? `<small style="opacity:0.8;">(${db.pax}p)</small>` : ''}
-          </span>
-        `).join('')}
+      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-emerald" style="padding:4px 10px;font-size:12px;" onclick="openAllocateDiverModal('${esc(activeDate)}','${esc(defaultBoatForBtn)}')">+ ${ar ? 'توزيع غواص' : 'Diver'}</button>
+        <button type="button" class="btn btn-amber" style="padding:4px 10px;font-size:12px;" onclick="openExtraDiveModal('${esc(activeDate)}','${esc(defaultBoatForBtn)}')">+ ${ar ? 'إكسترا' : 'Extra'}</button>
+        <button type="button" class="btn" style="padding:4px 9px;font-size:12px;" onclick="openDiversDirectoryModal()">${ar ? `الغواصين (${permCount + freeCount})` : `Divers (${permCount + freeCount})`}</button>
+        <button type="button" class="btn" style="padding:4px 9px;font-size:12px;" onclick="openPrintOpsBoatSheetModal('${esc(flt.boat || 'ALL')}')">🖨️ ${ar ? 'طباعة' : 'Print'}</button>
+        <a class="btn" style="padding:4px 9px;font-size:12px;" href="/api/erp?action=export_ops_boat_sheet_csv&amp;date=${encodeURIComponent(activeDate)}&amp;boat=${encodeURIComponent(flt.boat || 'ALL')}" target="_blank" rel="noopener">⬇ CSV</a>
+        ${canSeeCost ? `<button type="button" class="btn" style="padding:4px 9px;font-size:12px;" onclick="navigateErpTab('diver_ledgers')">${ar ? 'عمولات الغواصين' : 'Diver Ledgers'}</button>` : ''}
+        <button type="button" id="opsLayoutExcelBtn" class="btn ${layoutMode === 'excel' ? 'btn-primary' : ''}" style="padding:4px 8px;font-size:11.5px;" onclick="STATE.opsLayoutMode='excel';renderApp();">${ar ? 'جدول' : 'Grid'}</button>
+        <button type="button" id="opsLayoutCardsBtn" class="btn ${layoutMode === 'mobile_cards' ? 'btn-primary' : ''}" style="padding:4px 8px;font-size:11.5px;" onclick="STATE.opsLayoutMode='mobile_cards';renderApp();">${ar ? 'كروت' : 'Cards'}</button>
+      </div>
+    </div>
+
+    ${(Number(kpis.unassigned_boat_count || 0) > 0 || Number(kpis.missing_pickup_count || 0) > 0) ? `
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px;padding:6px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12px;font-weight:600;">
+        ${Number(kpis.unassigned_boat_count || 0) > 0 ? `<span>⏳ ${ar ? 'بانتظار مركب:' : 'Unassigned Boat:'} <b>${fmt(kpis.unassigned_boat_count)}</b></span>` : ''}
+        ${Number(kpis.missing_pickup_count || 0) > 0 ? `<span>⏰ ${ar ? 'بدون موعد استلام:' : 'Missing Pickup:'} <b>${fmt(kpis.missing_pickup_count)}</b> <a href="javascript:void(0)" style="color:#09757a;text-decoration:underline;margin-inline-start:4px;" onclick="opsAutoFillPickups('${esc(activeDate)}', false)">${ar ? 'تعبئة تلقائية' : 'Auto-Fill'}</a></span>` : ''}
       </div>
     ` : ''}
+
+    <!-- SITUATION Compact Top Summary Matrix & Row Color Swatches -->
+    ${subMode === 'excel_sheet' ? renderOpsSituationTopMatrix(ws, boatSheets, ar) : ''}
+    ${subMode === 'excel_sheet' ? renderOpsRowColorSwatchBar(ar, selectedIds) : ''}
 
     <!-- Bulk Multi-Voucher Dispatch Bar (Appears whenever 1+ rows are checked) -->
     ${selectedIds.length > 0 ? `
@@ -23619,7 +23995,7 @@ function getAeRailSvgIcon(key) {
 function renderErpSideRail(ar) {
   const rail = document.getElementById('erpSideRail');
   if (!rail) return;
-  if (!STATE.user || isGuestCustomerUser()) {
+  if (!STATE.user || isGuestCustomerUser() || isSalesRepUser()) {
     rail.className = 'ae-side-rail';
     rail.innerHTML = '';
     return;
@@ -24506,18 +24882,18 @@ function renderTouristUtilitiesTab(ar) {
   const availMonths = d.available_months || ['2026-12', '2026-11', '2026-10'];
   const availBoats = d.available_boats || ['OCEANO', 'OMAR 4', 'NIZAR', 'SOHS'];
 
-  const methodBadge = (pm) => {
+  const methodText = (pm) => {
     const m = String(pm || 'CASH').toUpperCase();
-    if (m === 'INVOICE') return `<span class="pill" style="background:#fffbeb;color:#b45309;border-color:#f59e0b;font-weight:800;">🧾 ${ar ? 'فاتورة' : 'Invoice'}</span>`;
-    if (m === 'VISA') return `<span class="pill" style="background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;font-weight:800;">💳 ${ar ? 'فيزا' : 'Visa'}</span>`;
-    return `<span class="pill" style="background:#dcfce7;color:#15803d;border-color:#86efac;font-weight:800;">💵 ${ar ? 'نقدي' : 'Cash'}</span>`;
+    if (m === 'INVOICE') return ar ? 'فاتورة' : 'Invoice';
+    if (m === 'VISA') return ar ? 'فيزا' : 'Visa';
+    return ar ? 'نقدي' : 'Cash';
   };
 
   return `
-    <!-- Clean Underlined Utility Sub-Tabs matching /utility/statements/ -->
-    <div class="tabs" style="margin-bottom:10px;">
+    <!-- Flush Underlined Utility Sub-Tabs matching demo.getalleasy.com/utility/statements/ -->
+    <div class="tabs ae-flush-subtabs">
       <button type="button" class="tab-btn ${flt.utility_type === 'ALL' ? 'active' : ''}" onclick="reloadTouristUtilities({utility_type:'ALL'})">
-        ${ar ? 'كشوف الحساب' : 'All Statements'}
+        ${ar ? 'كشوف الحساب' : 'Statements'}
       </button>
       ${cat.map((c) => `
         <button type="button" class="tab-btn ${flt.utility_type === c.code ? 'active' : ''}" onclick="reloadTouristUtilities({utility_type:'${esc(c.code)}'})">
@@ -24526,8 +24902,13 @@ function renderTouristUtilitiesTab(ar) {
       `).join('')}
     </div>
 
-    <!-- Filter & Action Toolbar (اليوم | الشهر | سنة | فترة + Month Picker + Print + WhatsApp) -->
-    <div class="card" style="margin-bottom:12px;padding:10px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+    <!-- Clean AllEasy Page Header & Filter Row -->
+    <div class="ae-page-head">
+      <div>
+        <h2 class="ae-page-title">${ar ? 'كشوف الخدمات السياحية' : 'Tourist Utility Statements'}</h2>
+        <div class="ae-page-sub">${esc(flt.period_label)}</div>
+      </div>
+
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <div class="seg-group">
           <button type="button" class="seg-btn ${flt.horizon === 'day' ? 'active' : ''}" onclick="reloadTouristUtilities({horizon:'day'})">${ar ? 'اليوم' : 'Day'}</button>
@@ -24537,56 +24918,51 @@ function renderTouristUtilitiesTab(ar) {
         </div>
 
         ${flt.horizon === 'day' ? `
-          <input type="date" value="${esc(flt.date || '')}" style="width:auto;font-weight:800;" onchange="if(this.value)reloadTouristUtilities({date:this.value})">
+          <input type="date" value="${esc(flt.date || '')}" style="width:auto;padding:6px 10px;font-weight:600;" onchange="if(this.value)reloadTouristUtilities({date:this.value})">
         ` : (flt.horizon === 'year' ? `
-          <select style="width:auto;font-weight:800;" onchange="reloadTouristUtilities({year:this.value})">
+          <select style="width:auto;padding:6px 10px;font-weight:600;" onchange="reloadTouristUtilities({year:this.value})">
             <option value="2026" ${flt.year === '2026' ? 'selected' : ''}>2026</option>
             <option value="2025" ${flt.year === '2025' ? 'selected' : ''}>2025</option>
           </select>
         ` : (flt.horizon === 'range' ? `
-          <input type="date" value="${esc(flt.date_from || '')}" style="width:auto;" onchange="reloadTouristUtilities({date_from:this.value})">
+          <input type="date" value="${esc(flt.date_from || '')}" style="width:auto;padding:6px 8px;" onchange="reloadTouristUtilities({date_from:this.value})">
           <span>→</span>
-          <input type="date" value="${esc(flt.date_to || '')}" style="width:auto;" onchange="reloadTouristUtilities({date_to:this.value})">
+          <input type="date" value="${esc(flt.date_to || '')}" style="width:auto;padding:6px 8px;" onchange="reloadTouristUtilities({date_to:this.value})">
         ` : `
-          <select style="width:auto;font-weight:800;" onchange="reloadTouristUtilities({month:this.value})">
+          <select style="width:auto;padding:6px 10px;font-weight:600;" onchange="reloadTouristUtilities({month:this.value})">
             ${availMonths.map((m) => `<option value="${esc(m)}" ${flt.month === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}
           </select>
         `))}
 
-        <select style="width:auto;" onchange="reloadTouristUtilities({boat:this.value})">
+        <select style="width:auto;padding:6px 10px;" onchange="reloadTouristUtilities({boat:this.value})">
           <option value="ALL">${ar ? 'كل المراكب' : 'All Boats'}</option>
-          ${availBoats.map((b) => `<option value="${esc(b)}" ${flt.boat === b ? 'selected' : ''}>🛥️ ${esc(b)}</option>`).join('')}
+          ${availBoats.map((b) => `<option value="${esc(b)}" ${flt.boat === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}
         </select>
-      </div>
 
-      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" onclick="openAddTouristUtilityModal()">➕ ${ar ? 'تسجيل رسم يومي' : 'Log Utility Fee'}</button>
-        <button type="button" class="btn" onclick="window.print()">🖨️ ${ar ? 'طباعة' : 'Print'}</button>
-        <button type="button" class="btn btn-emerald" onclick="shareTouristUtilitiesWhatsApp()">💬 WhatsApp</button>
+        <button type="button" class="btn btn-primary" onclick="openAddTouristUtilityModal()">+ ${ar ? 'تسجيل رسم يومي' : 'Add Fee'}</button>
+        <button type="button" class="btn" style="border-color:#09757a;color:#09757a;" onclick="window.print()">${ar ? 'طباعة' : 'Print'}</button>
+        <button type="button" class="btn ae-whatsapp-btn" onclick="shareTouristUtilitiesWhatsApp()">💬 WhatsApp</button>
       </div>
     </div>
 
     <!-- 7 Semantic Top-Bordered KPI Tiles (6 Services + Grand Total) -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:12px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:10px;margin-bottom:14px;">
       ${summaryRows.map((s) => `
-        <div class="card dash-click-card" style="padding:12px;border-top:4px solid ${esc(s.color_hex)} !important;" onclick="reloadTouristUtilities({utility_type:'${esc(s.utility_type)}'})">
-          <div class="kpi-label" style="font-weight:800;">${esc(ar ? s.name_ar : s.name_en)}</div>
-          <div class="kpi-val" style="font-size:21px;margin-top:4px;">${fmt(s.total_egp)} <small style="font-size:11px;color:var(--muted);">LE</small></div>
-          <div class="kpi-sub" style="color:var(--muted);">${fmt(s.boat_days_count)} ${ar ? 'يوم مركب' : 'boat-days'}${s.remaining_egp > 0 ? ` • <b class="neg">${ar ? 'متبقي:' : 'Due:'} ${fmt(s.remaining_egp)}</b>` : ''}</div>
+        <div class="card dash-click-card" style="padding:13px 14px;border-top:4px solid ${esc(s.color_hex)} !important;" onclick="reloadTouristUtilities({utility_type:'${esc(s.utility_type)}'})">
+          <div class="kpi-label">${esc(ar ? s.name_ar : s.name_en)}</div>
+          <div class="kpi-val" style="font-size:21px;margin-top:5px;"><small style="font-size:11.5px;color:var(--muted);font-weight:600;">LE</small> ${fmt(s.total_egp)}</div>
+          <div class="kpi-sub">${fmt(s.boat_days_count)} ${ar ? 'يوم مركب' : 'boat-days'}${s.remaining_egp > 0 ? ` · <span class="neg">${ar ? 'المتبقي للصرف' : 'Due'} ${fmt(s.remaining_egp)}</span>` : ''}</div>
         </div>
       `).join('')}
-      <div class="card" style="padding:12px;border-top:4px solid #1d2733 !important;">
-        <div class="kpi-label" style="font-weight:900;">${ar ? 'الإجمالي الكلي' : 'Grand Total'}</div>
-        <div class="kpi-val" style="font-size:22px;margin-top:4px;color:var(--cyan);">${fmt(grand.total_egp)} <small style="font-size:11px;color:var(--muted);">LE</small></div>
-        <div class="kpi-sub">${fmt(grand.boat_days_count)} ${ar ? 'يوم مركب' : 'boat-days'} • ${ar ? 'مدفوع:' : 'Paid:'} ${fmt(grand.paid_egp)}</div>
+      <div class="card" style="padding:13px 14px;border-top:4px solid #1d2733 !important;">
+        <div class="kpi-label">${ar ? 'الإجمالي' : 'Grand Total'}</div>
+        <div class="kpi-val" style="font-size:21px;margin-top:5px;"><small style="font-size:11.5px;color:var(--muted);font-weight:600;">LE</small> ${fmt(grand.total_egp)}</div>
+        <div class="kpi-sub">${fmt(grand.boat_days_count)} ${ar ? 'يوم مركب' : 'boat-days'}</div>
       </div>
     </div>
 
-    <!-- Master Utility Summary Table -->
-    <div class="card" style="margin-bottom:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <h3 style="font-size:14.5px;font-weight:900;">🏛️ ${ar ? `ملخص كشوف الخدمات السياحية (${flt.period_label})` : `Tourist Utility Statements Summary (${flt.period_label})`}</h3>
-      </div>
+    <!-- Master Utility Summary Table Card -->
+    <div class="card" style="margin-bottom:12px;padding:16px;">
       <div class="table-wrap">
         <table>
           <thead>
@@ -24595,34 +24971,35 @@ function renderTouristUtilitiesTab(ar) {
               <th>${ar ? 'أيام المراكب' : 'Boat Days'}</th>
               <th>${ar ? 'المراكب' : 'Boats'}</th>
               <th>${ar ? 'الإجمالي (LE)' : 'Total (LE)'}</th>
-              <th>${ar ? 'طريقة الدفع والحالة' : 'Payment & Remaining'}</th>
-              <th>${ar ? 'كشف حساب / سداد' : 'Statement / Pay'}</th>
+              <th>${ar ? 'طريقة الدفع' : 'Payment Method'}</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
             ${summaryRows.map((s) => `
               <tr>
                 <td>
-                  <b style="color:${esc(s.color_hex)};font-size:13px;">${esc(ar ? s.name_ar : s.name_en)}</b>
-                  <div style="font-size:11px;color:var(--muted);">${esc(s.vendor_name || '')}</div>
+                  <a href="javascript:void(0)" onclick="reloadTouristUtilities({utility_type:'${esc(s.utility_type)}'})" style="color:var(--cyan);font-weight:600;text-decoration:none;">
+                    ${esc(ar ? s.name_ar : s.name_en)}
+                  </a>
                 </td>
-                <td class="num"><b>${fmt(s.boat_days_count)}</b></td>
-                <td>${fmt(s.boats_count)} <small style="color:var(--muted);">(${esc((s.boats_list || []).slice(0, 4).join(', '))})</small></td>
-                <td class="num" style="font-size:13.5px;"><b>${fmt(s.total_egp)} LE</b></td>
-                <td>
-                  ${methodBadge(s.primary_method)}
+                <td class="num">${fmt(s.boat_days_count)}</td>
+                <td class="num">${fmt(s.boats_count)}</td>
+                <td class="num" style="font-weight:700;">${fmt(s.total_egp)}</td>
+                <td style="color:var(--muted);">
+                  <span>${esc(methodText(s.primary_method))}</span>
                   ${s.remaining_egp > 0
-                    ? `<span class="neg" style="font-size:11.5px;font-weight:900;margin-inline-start:6px;">${ar ? 'متبقي للصرف:' : 'Unpaid:'} ${fmt(s.remaining_egp)} LE</span>`
-                    : `<span class="pos" style="font-size:11.5px;font-weight:800;margin-inline-start:6px;">✓ ${ar ? 'خالص' : 'Settled'}</span>`}
+                    ? ` · <span style="color:#b45309;font-weight:600;">${ar ? 'المتبقي للصرف' : 'Unpaid'} ${fmt(s.remaining_egp)}</span>`
+                    : ''}
                 </td>
-                <td>
-                  <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                    <button type="button" class="btn" style="padding:4px 9px;font-size:11px;font-weight:800;" onclick="reloadTouristUtilities({utility_type:'${esc(s.utility_type)}'})">
-                      📒 ${ar ? 'كشف حساب' : 'Statement'}
+                <td style="text-align:end;">
+                  <div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+                    <button type="button" class="btn" style="padding:5px 12px;font-size:12px;border-color:#09757a;color:#09757a;" onclick="reloadTouristUtilities({utility_type:'${esc(s.utility_type)}'})">
+                      ${ar ? 'كشف حساب' : 'Statement'}
                     </button>
                     ${s.remaining_egp > 0 ? `
-                      <button type="button" class="btn btn-emerald" style="padding:4px 9px;font-size:11px;font-weight:900;" onclick="openPayTouristUtilityModal('${esc(s.utility_type)}', ${Number(s.remaining_egp)}, '${esc(flt.month || '2026-11')}')">
-                        + ${ar ? 'تسجيل دفعة' : 'Pay Invoice'}
+                      <button type="button" class="btn btn-emerald" style="padding:5px 10px;font-size:12px;" onclick="openPayTouristUtilityModal('${esc(s.utility_type)}', ${Number(s.remaining_egp)}, '${esc(flt.month || '2026-11')}')">
+                        + ${ar ? 'سداد' : 'Pay'}
                       </button>
                     ` : ''}
                   </div>
@@ -24631,12 +25008,12 @@ function renderTouristUtilitiesTab(ar) {
             `).join('')}
           </tbody>
           <tfoot>
-            <tr style="font-weight:900;background:var(--surface-2);">
-              <td>${ar ? 'الإجمالي' : 'TOTAL'}</td>
+            <tr style="font-weight:700;background:var(--surface-2);">
+              <td>${ar ? 'الإجمالي' : 'Total'}</td>
               <td class="num">${fmt(grand.boat_days_count)}</td>
-              <td>—</td>
-              <td class="num">${fmt(grand.total_egp)} LE</td>
-              <td>${grand.remaining_egp > 0 ? `<span class="neg">${ar ? 'متبقي للصرف:' : 'Total Due:'} ${fmt(grand.remaining_egp)} LE</span>` : `<span class="pos">✓ ${ar ? 'مسدد بالكامل' : 'Fully Settled'}</span>`}</td>
+              <td></td>
+              <td class="num">${fmt(grand.total_egp)}</td>
+              <td>${grand.remaining_egp > 0 ? `<span style="color:#b45309;">${ar ? 'المتبقي للصرف:' : 'Total Due:'} ${fmt(grand.remaining_egp)} LE</span>` : ''}</td>
               <td></td>
             </tr>
           </tfoot>
@@ -24644,46 +25021,45 @@ function renderTouristUtilitiesTab(ar) {
       </div>
     </div>
 
-    <!-- Detailed Chronological Utility Ledger Rows -->
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
-        <h4 style="font-size:13.5px;font-weight:900;">
-          📒 ${ar ? 'تفاصيل حركات المراكب اليومية' : 'Daily Boat Utility Statement Lines'}
-          (${flt.utility_type === 'ALL' ? (ar ? 'كل الخدمات' : 'All Services') : esc(flt.utility_type)} • ${details.length})
-        </h4>
-        ${flt.utility_type !== 'ALL' ? `<button type="button" class="btn" style="padding:3px 9px;font-size:11px;" onclick="reloadTouristUtilities({utility_type:'ALL'})">${ar ? 'عرض الكل' : 'Show All'}</button>` : ''}
-      </div>
-      <div class="table-wrap" style="max-height:420px;">
-        <table>
-          <thead>
-            <tr>
-              <th>${ar ? 'التاريخ' : 'Date'}</th>
-              <th>${ar ? 'المركب' : 'Boat'}</th>
-              <th>${ar ? 'الخدمة' : 'Utility'}</th>
-              <th>PAX</th>
-              <th>${ar ? 'الإجمالي' : 'Amount'}</th>
-              <th>${ar ? 'المدفوع' : 'Paid'}</th>
-              <th>${ar ? 'المتبقي' : 'Remaining'}</th>
-              <th>${ar ? 'طريقة الدفع' : 'Method'}</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${details.map((r) => `
+    <!-- Collapsible Daily Boat Utility Statement Lines (Auto-open when a specific utility tab is selected) -->
+    <details class="ae-section-details" ${flt.utility_type !== 'ALL' ? 'open' : ''}>
+      <summary>
+        <span>${ar ? 'تفاصيل حركات المراكب اليومية' : 'Daily Boat Utility Statement Lines'} (${flt.utility_type === 'ALL' ? (ar ? 'كل الخدمات' : 'All Services') : esc(flt.utility_type)} · ${details.length})</span>
+        <span>▾</span>
+      </summary>
+      <div class="ae-details-body">
+        <div class="table-wrap" style="max-height:420px;">
+          <table>
+            <thead>
               <tr>
-                <td>${esc(r.trip_date)}</td>
-                <td><b>🛥️ ${esc(r.boat_code)}</b></td>
-                <td>${esc(ar ? r.utility_name_ar : r.utility_name_en)}</td>
-                <td class="num">${Number(r.pax_count || 0)}</td>
-                <td class="num"><b>${fmt(r.amount_egp)} LE</b></td>
-                <td class="num pos">${fmt(r.paid_egp)} LE</td>
-                <td class="num ${Number(r.remaining_egp) > 0 ? 'neg' : ''}">${fmt(r.remaining_egp)} LE</td>
-                <td>${methodBadge(r.payment_method)}</td>
+                <th>${ar ? 'التاريخ' : 'Date'}</th>
+                <th>${ar ? 'المركب' : 'Boat'}</th>
+                <th>${ar ? 'الخدمة' : 'Utility'}</th>
+                <th>PAX</th>
+                <th>${ar ? 'الإجمالي' : 'Amount'}</th>
+                <th>${ar ? 'المدفوع' : 'Paid'}</th>
+                <th>${ar ? 'المتبقي' : 'Remaining'}</th>
+                <th>${ar ? 'طريقة الدفع' : 'Method'}</th>
               </tr>
-            `).join('')}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              ${details.map((r) => `
+                <tr>
+                  <td>${esc(r.trip_date)}</td>
+                  <td style="font-weight:600;">${esc(r.boat_code)}</td>
+                  <td>${esc(ar ? r.utility_name_ar : r.utility_name_en)}</td>
+                  <td class="num">${Number(r.pax_count || 0)}</td>
+                  <td class="num" style="font-weight:700;">${fmt(r.amount_egp)} LE</td>
+                  <td class="num pos">${fmt(r.paid_egp)} LE</td>
+                  <td class="num ${Number(r.remaining_egp) > 0 ? 'neg' : ''}">${fmt(r.remaining_egp)} LE</td>
+                  <td>${esc(methodText(r.payment_method))}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+    </details>
   `;
 }
 
